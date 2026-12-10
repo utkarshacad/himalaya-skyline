@@ -475,7 +475,7 @@ html[data-font=classic] { --f-display: "Fraunces", Georgia, serif; --lp-d-weight
 .lp-bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--lp-copper); width: 0; transition: width .3s linear; }
 
 /* home: pastel atlas chrome (light theme), route points, badges */
-:root, body[data-theme=light] { --accent: #b8734a; --accent-soft: rgba(184,115,74,.3); }
+#home, #lp-card, #lp-shelf { --accent: #b8734a; --accent-soft: rgba(184,115,74,.3); }   /* copper on the landing pages only; the panorama keeps its own theme */
 body[data-theme=light] #home #map { background: #eef1ef; }
 body[data-theme=light] #home .chip { background: rgba(246,243,236,.88); color: var(--lp-ink); border-color: var(--lp-line); font-family: var(--f-serif); }
 body[data-theme=light] #home .chip small { color: var(--lp-ink2); }
@@ -760,7 +760,7 @@ body:not([data-theme=light]) .lp-icons .lp-round { background: var(--chrome); co
       <button class="lp-btn primary" id="lp-go" type="button">Begin the climb</button>
       <button class="lp-btn" id="lp-quiet" type="button">Enter without sound</button>
     </div>
-    <div class="lp-hint" data-enter style="--d:2100">Best with headphones: wind, prayer bells and a flute from across the valley.</div>
+    <div class="lp-hint" data-enter style="--d:2100">Best with headphones: wind, prayer bells and a flute from far away.</div>
   </div>
 </div>
 
@@ -3988,7 +3988,7 @@ function parseTopo() {
   return out;
 }
 const Topo = (() => {
-  const cv = $l('lp-topo'); let ctx, W, H, dpr, art, s, ox, oy, lines = null, rivers = [];
+  const cv = $l('lp-topo'); let ctx, W, H, dpr, art, s, ox, oy, lines = null;
   const INDEX = new Set([1200, 3000, 5700]), DOTTED = new Set([800, 2400, 4200]);
   function smooth(g, p, k, ox, oy) {
     g.moveTo(p[0] * k + ox, p[1] * k + oy);
@@ -3998,7 +3998,7 @@ const Topo = (() => {
   function layout() {
     dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx = cv.getContext('2d');
     s = Math.max(W / TOPO.w * 1.04, H * (W < H ? .5 : .66) / TOPO.h); oy = (H - TOPO.h * s) * .55;
-    if (!lines) { lines = parseTopo(); rivers = NE_RIVERS.map(c => c.flatMap(([lo, la]) => topoXY(lo, la))); }
+    if (!lines) lines = parseTopo();
     art = document.createElement('canvas'); art.width = Math.ceil(TOPO.w * s * dpr); art.height = Math.ceil(TOPO.h * s * dpr);
     const g = art.getContext('2d'); g.scale(dpr, dpr); g.lineJoin = g.lineCap = 'round';
     // pastel washes under the lines: sage foothills, mist and lilac heights
@@ -4007,8 +4007,7 @@ const Topo = (() => {
       g.setLineDash(DOTTED.has(ln.L) ? [1.5, 3.2] : []);
       g.strokeStyle = INDEX.has(ln.L) ? 'rgba(84,72,64,.78)' : 'rgba(84,72,64,.42)'; g.lineWidth = INDEX.has(ln.L) ? 1.5 : .8; g.stroke();
     }
-    g.setLineDash([]); g.strokeStyle = 'rgba(96,150,196,.85)'; g.lineWidth = 1.6;
-    for (const r of rivers) { g.beginPath(); smooth(g, r, s, 0, 0); g.stroke(); }
+    g.setLineDash([]);
   }
   let route = null;
   function routePts() { return ORDER.map(v => topoXY(v.lon, v.lat)); }

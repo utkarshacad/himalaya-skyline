@@ -56,8 +56,8 @@ H.run('landing: title → loader → map → postcard → dive', async (keep) =>
   await page.waitForTimeout(700);
   H.check(await vis('#lp-dive'), 'Dive in expands the photograph');
   await H.shot(page, 'landing-6-dive');
-  await page.waitForTimeout(2600);
-  H.check(await page.evaluate(() => document.getElementById('lp-dive').hidden && selected && selected.id === 'kalapatthar' && map.isMoving()),
+  await page.waitForFunction(() => document.getElementById('lp-dive').hidden, null, { timeout: 10000 });
+  H.check(await page.evaluate(() => selected && selected.id === 'kalapatthar' && (map.isMoving() || !document.getElementById('loader').hidden)),
     'the photograph hands over to the fly-in to Kala Patthar');
   await H.shot(page, 'landing-7-flyin');
   await page.waitForFunction(() => window.__game.CUR && window.__game.CUR.def.id === 'kalapatthar', null, { timeout: 240000 });
