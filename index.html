@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#232427">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;800&family=Bowlby+One&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Big+Shoulders+Display:wght@500;800&family=Bowlby+One&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&display=swap">
 <style>
 /* Layout: full-screen stage. Home = 2D/3D map with viewpoints; play = PeakFinder-style panorama with thin chrome. */
 :root {
@@ -409,7 +409,8 @@ body[data-theme=light] .brand span { color: #5b6370; }
   --f-serif: "Fraunces", Georgia, "Times New Roman", serif;
   --lp-d-weight: 800; --lp-d-track: .01em; --lp-d-case: uppercase;
 }
-html[data-font=roadside] { --f-display: "Bowlby One", "Arial Black", sans-serif; --lp-d-weight: 400; --lp-d-track: 0; }
+html[data-font=poster] { --f-display: "Alfa Slab One", Rockwell, "Roboto Slab", Georgia, serif; --lp-d-weight: 400; --lp-d-track: .01em; --lp-w-size: clamp(46px, 8.4vw, 136px); --lp-w-m: 14.2vw; --lp-n-size: clamp(24px, 3.9vw, 60px); }
+html[data-font=roadside] { --f-display: "Bowlby One", "Arial Black", sans-serif; --lp-d-weight: 400; --lp-d-track: 0; --lp-w-size: clamp(46px, 8.6vw, 140px); --lp-w-m: 13.6vw; --lp-n-size: clamp(24px, 3.9vw, 60px); }
 html[data-font=classic] { --f-display: "Fraunces", Georgia, serif; --lp-d-weight: 600; --lp-d-track: -.01em; --lp-d-case: none; }
 
 .lp { position: fixed; inset: 0; z-index: 200; background: var(--lp-paper); color: var(--lp-ink); font-family: var(--f-serif); overflow: hidden;
@@ -439,11 +440,29 @@ html[data-font=classic] { --f-display: "Fraunces", Georgia, serif; --lp-d-weight
 .lp-eyebrow { font: italic 400 clamp(15px, 1.5vw, 19px)/1.3 var(--f-serif); color: var(--lp-ink2); margin-bottom: 14px; }
 .lp-row { display: flex; align-items: center; justify-content: center; gap: clamp(14px, 3vw, 46px); width: 100%; }
 .lp-num { display: grid; justify-items: center; gap: 6px; }
-.lp-num b { font: var(--lp-d-weight) clamp(30px, 5.4vw, 82px)/.9 var(--f-display); letter-spacing: var(--lp-d-track); color: var(--lp-copper); font-variant-numeric: tabular-nums; }
+.lp-num b { font: var(--lp-d-weight) var(--lp-n-size, clamp(30px, 5.4vw, 82px))/.9 var(--f-display); letter-spacing: var(--lp-d-track); color: var(--lp-copper); font-variant-numeric: tabular-nums; }
 .lp-num small { font: 500 11px/1 var(--f-serif); letter-spacing: .2em; text-transform: uppercase; color: var(--lp-ink2); }
-.lp-word { font: var(--lp-d-weight) clamp(58px, 12.5vw, 196px)/.82 var(--f-display); letter-spacing: var(--lp-d-track); text-transform: var(--lp-d-case);
+.lp-word { font: var(--lp-d-weight) var(--lp-w-size, clamp(58px, 12.5vw, 196px))/.82 var(--f-display); letter-spacing: var(--lp-d-track); text-transform: var(--lp-d-case);
   color: var(--lp-ink); margin: 0; display: flex; }
 .lp-word span { display: inline-block; }
+/* a line of the real range, west to east, runs through the title: in front of some letters, behind others */
+.lp-wordwrap { position: relative; display: grid; place-items: center; }
+.lp-wordwrap .lp-word { position: relative; z-index: 1; }
+.lp-ridge { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.lp-ridge.back { z-index: 0; } .lp-ridge.front { z-index: 2; }
+.lp-ridge path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.lp-ridge .case { stroke: var(--lp-paper); }
+.lp-ridge .ink { stroke: var(--lp-ink); }
+.lp-ridge .ink, .lp-ridge .case { stroke-dasharray: var(--len) var(--len); stroke-dashoffset: var(--len); }
+.lp.on .lp-ridge .ink, .lp.on .lp-ridge .case { stroke-dashoffset: 0; transition: stroke-dashoffset 2.6s cubic-bezier(.45,.05,.2,1) 1.25s; }
+.lp-ridge .top { fill: var(--lp-copper); opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(.2); }
+.lp.on .lp-ridge .top { opacity: 1; transform: none; transition: opacity .4s ease 3.1s, transform .6s cubic-bezier(.3,1.6,.5,1) 3.1s; }
+.lp-ridge text { font: italic 400 13px/1 var(--f-serif); fill: var(--lp-copper); opacity: 0; }
+.lp.on .lp-ridge text { opacity: 1; transition: opacity .8s ease 3.3s; }
+/* the whole scene leans a little with the cursor (or the phone's tilt) */
+#lp-title .lp-hero { transform: translate3d(calc(var(--lp-px, 0) * -14px), calc(var(--lp-py, 0) * -8px), 0); }
+#lp-load canvas { transform: translate3d(calc(var(--lp-px, 0) * -22px), calc(var(--lp-py, 0) * -14px), 0) scale(1.05); }
+#lp-load .lp-count, #lp-load .lp-foot { translate: calc(var(--lp-px, 0) * 8px) calc(var(--lp-py, 0) * 5px); }
 .lp-sub { font: var(--lp-d-weight) clamp(15px, 1.9vw, 26px)/1 var(--f-display); letter-spacing: .32em; text-transform: uppercase; color: var(--lp-ink); margin-top: 16px; }
 .lp-sub em { font: italic 400 1em/1 var(--f-serif); letter-spacing: 0; text-transform: none; color: var(--lp-copper); padding: 0 .3em; }
 .lp-copy { max-width: 600px; margin: 22px auto 0; font: 400 clamp(15px, 1.25vw, 17.5px)/1.62 var(--f-serif); color: var(--lp-ink2); text-wrap: pretty; }
@@ -663,7 +682,9 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
 @media (max-width: 640px) {
   .lp-hero { top: 10vh; }
   .lp-row { flex-wrap: wrap; row-gap: 14px; column-gap: 36px; }
-  .lp-word { order: -1; flex-basis: 100%; justify-content: center; font-size: clamp(56px, 19vw, 96px); }
+  .lp-wordwrap { order: -1; flex-basis: 100%; }
+  .lp-mark i { display: none; }
+  .lp-word { justify-content: center; font-size: var(--lp-w-m, clamp(56px, 19vw, 96px)); }
   .lp-num b { font-size: 34px; }
   .lp-copy { font-size: 15px; line-height: 1.55; }
   #home .lp-icons [aria-haspopup] { display: none; }
@@ -679,6 +700,7 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
 @media (max-height: 640px) and (min-width: 641px) { .lp-hero { top: 7vh; } .lp-copy { margin-top: 14px; } .lp-actions { margin-top: 18px; } }
 @media (prefers-reduced-motion: reduce) {
   [data-enter], .lp-word span { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .lp-ridge .ink, .lp-ridge .case { stroke-dashoffset: 0 !important; transition: none !important; } .lp-ridge .top, .lp-ridge text { opacity: 1 !important; transform: none !important; transition: none !important; }
   .lp-stage::before { animation: none; }
 }
 </style>
@@ -838,7 +860,11 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
     <div class="lp-eyebrow" data-enter style="--d:200">Fifty million years in the making</div>
     <div class="lp-row">
       <div class="lp-num" data-enter style="--d:900"><b id="lp-n1">2,400</b><small>kilometres long</small></div>
-      <h1 class="lp-word" id="lp-word" aria-label="Himalaya"></h1>
+      <div class="lp-wordwrap" id="lp-wordwrap">
+        <svg class="lp-ridge back" id="lp-ridge-back" aria-hidden="true"></svg>
+        <h1 class="lp-word" id="lp-word" aria-label="Himalaya"></h1>
+        <svg class="lp-ridge front" id="lp-ridge-front" aria-hidden="true"></svg>
+      </div>
       <div class="lp-num" data-enter style="--d:1050"><b id="lp-n2">8,848</b><small>metres high</small></div>
     </div>
     <div class="lp-sub" data-enter style="--d:1300">The Abode <em>of</em> Snow</div>
@@ -863,6 +889,7 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
 
 <div class="lp-pop" id="lp-fonts" role="menu" aria-label="Lettering" hidden>
   <h4>Lettering</h4>
+  <button type="button" role="menuitemradio" data-font="poster"><b style="font-family:'Alfa Slab One'">Poster</b><small>Heavy travel-poster slab, the default</small></button>
   <button type="button" role="menuitemradio" data-font="summit"><b style="font-family:'Big Shoulders Display';font-weight:800;text-transform:uppercase">Summit</b><small>Tall condensed capitals with a calm serif</small></button>
   <button type="button" role="menuitemradio" data-font="roadside"><b style="font-family:'Bowlby One'">Roadside</b><small>Chunky retro display, poster style</small></button>
   <button type="button" role="menuitemradio" data-font="classic"><b style="font-family:Fraunces;font-weight:600">Classic</b><small>A soft old-style serif throughout</small></button>
@@ -3835,12 +3862,13 @@ const earnedCount = () => VIEWPOINTS.filter(earned).length;
 // ---------- lettering ----------
 const FONT_KEY = 'himalaya-skyline-font';
 function setFont(f) {
-  if (!['summit', 'roadside', 'classic'].includes(f)) f = 'summit';
+  if (!['poster', 'summit', 'roadside', 'classic'].includes(f)) f = 'poster';
   document.documentElement.dataset.font = f;
   try { localStorage.setItem(FONT_KEY, f); } catch (e) {}
   for (const b of document.querySelectorAll('#lp-fonts [data-font]')) b.setAttribute('aria-pressed', b.dataset.font === f);
+  if (typeof buildRidge === 'function' && !$l('lp-title').hidden) requestAnimationFrame(() => (document.fonts ? document.fonts.ready : Promise.resolve()).then(buildRidge));
 }
-setFont((() => { try { return localStorage.getItem(FONT_KEY); } catch (e) { return null; } })() || 'summit');
+setFont((() => { try { return localStorage.getItem(FONT_KEY); } catch (e) { return null; } })() || 'poster');
 function togglePop(pop, btn) {
   const open = pop.hidden;
   for (const p of document.querySelectorAll('.lp-pop, #lp-shelf')) p.hidden = true;
@@ -4041,8 +4069,65 @@ const LAYERS = [
   { y: .80, amp: .10, seed: 51, rough: .95, col: ['#b2c3cf', '#a4b6c2'], ink: null, peaks: [[.12, .2, .2]] },
   { y: .90, amp: .09, seed: 73, rough: 1, col: ['#93a7b4', '#879cab'], ink: null, peaks: [[.9, .25, .3]] },
 ];
+// ---------- parallax: the scene leans a little with the cursor, or with the phone's tilt ----------
+const Par = (() => {
+  let tx = 0, ty = 0, x = 0, y = 0, raf = 0, lx = 9, ly = 9;
+  const els = [$l('lp-title'), $l('lp-load')], clamp = (v) => Math.max(-.5, Math.min(.5, v));
+  addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; });
+  addEventListener('deviceorientation', (e) => { if (e.gamma == null) return; tx = clamp(e.gamma / 50); ty = clamp((e.beta - 40) / 50); });
+  function tick() {
+    x += (tx - x) * .055; y += (ty - y) * .055;
+    if (Math.abs(x - lx) > .0004 || Math.abs(y - ly) > .0004) {
+      lx = x; ly = y;
+      for (const el of els) { el.style.setProperty('--lp-px', x.toFixed(4)); el.style.setProperty('--lp-py', y.toFixed(4)); }
+    }
+    raf = els.every((el) => el.hidden) ? 0 : requestAnimationFrame(tick);
+  }
+  return {
+    get x() { return x; }, get y() { return y; },
+    start() { if (!RM && !raf) raf = requestAnimationFrame(tick); },
+  };
+})();
+
+// ---------- the range line through the title: the real summits, west to east ----------
+// [longitude, metres] of the great peaks from Nanga Parbat to Namcha Barwa; the ridge between them is the
+// highest of a cone round each peak, so the saddles fall where the range really dips.
+const RIDGE_PEAKS = [[74.59, 8126], [75.9, 6400], [76.08, 7135], [77.3, 6500], [78.6, 6900], [79.59, 7756], [79.97, 7816], [80.8, 7132],
+  [81.5, 6800], [82.4, 7400], [83.49, 8167], [83.82, 8091], [84.56, 8163], [85.52, 7227], [86.0, 7000], [86.66, 8188], [86.93, 8849],
+  [86.98, 8516], [87.09, 8485], [87.6, 7300], [88.15, 8586], [88.9, 6900], [89.27, 7326], [90.3, 7570], [90.6, 7538], [91.6, 6800],
+  [92.6, 6500], [93.8, 6900], [95.06, 7782]];
+function buildRidge() {
+  const wrap = $l('lp-wordwrap'), word = $l('lp-word'), back = $l('lp-ridge-back'), front = $l('lp-ridge-front');
+  if (!wrap || !word.children.length) return;
+  const W = wrap.offsetWidth, Hh = wrap.offsetHeight, fs = parseFloat(getComputedStyle(word).fontSize);
+  const wx = word.offsetLeft, wy = word.offsetTop, ww = word.offsetWidth, wh = word.offsetHeight;
+  const ov = ww * (innerWidth < 640 ? .02 : .07), x0 = wx - ov, x1 = wx + ww + ov, lc = getComputedStyle(word).textTransform !== 'uppercase', yHi = wy + wh * (lc ? .3 : .02), yLo = wy + wh * (lc ? .92 : .74), FL = 5600;
+  const L0 = 74.1, L1 = 95.5, N = 150, pts = [];
+  for (let i = 0; i <= N; i++) {
+    const lon = L0 + (L1 - L0) * i / N;
+    let h = FL;
+    for (const [pl, ph] of RIDGE_PEAKS) h = Math.max(h, ph - Math.abs(lon - pl) * 2100);
+    h += (Math.sin(i * 2.3) * .6 + Math.sin(i * 5.1 + 1) * .4) * 70; // small crags
+    pts.push([x0 + (x1 - x0) * i / N, yLo - Math.max(0, Math.min(8849, h) - FL) / (8849 - FL) * (yLo - yHi)]);
+  }
+  const d = 'M' + pts.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L');
+  const iE = pts.reduce((b, p, i) => p[1] < pts[b][1] ? i : b, 0), [ex, ey] = pts[iE];
+  const lw = Math.max(1.6, fs * .024), cw = lw + Math.max(5, fs * .075);
+  const clip = [...word.children].map((sp, i) => i % 2 ? '' : `<rect x="${wx + sp.offsetLeft - 2}" y="${wy - fs}" width="${sp.offsetWidth + 4}" height="${wh + fs * 2}"/>`).join('');
+  const grad = `<linearGradient id="lp-rg-$" gradientUnits="userSpaceOnUse" x1="${x0}" x2="${x1}" y1="0" y2="0"><stop offset="0" stop-color="#2f3540" stop-opacity="0"/><stop offset=".07" stop-color="#2f3540"/><stop offset=".93" stop-color="#2f3540"/><stop offset="1" stop-color="#2f3540" stop-opacity="0"/></linearGradient>`;
+  for (const sv of [back, front]) { sv.setAttribute('width', W); sv.setAttribute('height', Hh); sv.setAttribute('viewBox', `0 0 ${W} ${Hh}`); }
+  back.innerHTML = `<defs>${grad.replace('$', 'b')}</defs><path class="ink" d="${d}" stroke="url(#lp-rg-b)" style="stroke:url(#lp-rg-b)" stroke-width="${lw}"/>`;
+  front.innerHTML = `<defs>${grad.replace('$', 'f')}<clipPath id="lp-rclip">${clip}</clipPath></defs>` +
+    `<g clip-path="url(#lp-rclip)"><path class="case" d="${d}" stroke-width="${cw}"/><path class="ink" d="${d}" style="stroke:url(#lp-rg-f)" stroke-width="${lw}"/></g>` +
+    `<circle class="top" cx="${ex}" cy="${ey}" r="${Math.max(3.2, fs * .036)}" stroke="var(--lp-paper)" stroke-width="${Math.max(2, fs * .018)}"/>` +
+    (fs > 80 ? `<text x="${ex + fs * .07}" y="${ey - fs * .04}">Everest</text>` : '');
+  const len = back.querySelector('path').getTotalLength();
+  for (const sv of [back, front]) sv.style.setProperty('--len', Math.ceil(len + 2));
+}
+addEventListener('resize', () => { if (!$l('lp-title').hidden) buildRidge(); });
+
 const Range = (() => {
-  const cv = $l('lp-range'); let ctx, W, H, dpr, bufs = [], t0 = 0, raf = 0, mx = 0, my = 0, tmx = 0, tmy = 0;
+  const cv = $l('lp-range'); let ctx, W, H, dpr, bufs = [], t0 = 0, raf = 0;
   function build() {
     dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx = cv.getContext('2d');
     bufs = LAYERS.map((L) => {
@@ -4076,7 +4161,7 @@ const Range = (() => {
   }
   function frame(t) {
     if (!t0) t0 = t; const e = (t - t0) / 1000;
-    mx += (tmx - mx) * .05; my += (tmy - my) * .05;
+    const mx = Par.x, my = Par.y + .5;
     const sky = ctx.createLinearGradient(0, 0, 0, H * .7); sky.addColorStop(0, '#e4ecf4'); sky.addColorStop(.55, '#efede9'); sky.addColorStop(1, '#f6e7dc');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
     const sx = W * .73, sy = H * .29, sun = ctx.createRadialGradient(sx, sy, 0, sx, sy, H * .4);
@@ -4084,7 +4169,7 @@ const Range = (() => {
     ctx.fillStyle = sun; ctx.fillRect(0, 0, W, H);
     bufs.forEach((b, i) => {
       const k = RM ? 1 : easeOut(Math.min(1, Math.max(0, (e - .15 - i * .18) / 1.6)));
-      const px = -40 + mx * (6 + i * 7), py = (1 - k) * (60 + i * 30) + my * (3 + i * 3);
+      const px = -40 - mx * (10 + i * 13), py = (1 - k) * (60 + i * 30) + my * (4 + i * 4);
       ctx.globalAlpha = k; ctx.drawImage(b, px, py, W + 80, H); ctx.globalAlpha = 1;
       // drifting mist between the layers
       if (i < 3) { const mY = H * (LAYERS[i].y + .02), dx = Math.sin(e * .07 + i) * W * .08;
@@ -4097,7 +4182,6 @@ const Range = (() => {
     gl.addColorStop(0, 'rgba(246,243,236,.72)'); gl.addColorStop(1, 'rgba(246,243,236,0)'); ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H);
     raf = requestAnimationFrame(frame);
   }
-  addEventListener('pointermove', (e) => { tmx = e.clientX / innerWidth - .5; tmy = e.clientY / innerHeight - .5; });
   return {
     start() { build(); cancelAnimationFrame(raf); t0 = 0; raf = requestAnimationFrame(frame); addEventListener('resize', build); },
     stop() { cancelAnimationFrame(raf); removeEventListener('resize', build); },
@@ -4179,7 +4263,7 @@ const Topo = (() => {
 })();
 
 function runLoader(done) {
-  const el = $l('lp-load'); el.hidden = false; requestAnimationFrame(() => el.classList.add('on'));
+  const el = $l('lp-load'); el.hidden = false; requestAnimationFrame(() => el.classList.add('on')); Par.start();
   Topo.layout(); addEventListener('resize', Topo.layout);
   let fi = Math.floor(Math.random() * FACTS.length); const showFact = () => { const f = FACTS[fi++ % FACTS.length]; const n = $l('lp-fact'); n.style.opacity = 0;
     setTimeout(() => { n.innerHTML = `<b>${f[0]}</b>`; n.append(f[1]); n.style.opacity = 1; }, 350); };
@@ -4223,7 +4307,8 @@ function countUp(el, to, dur, delay) {
 function runTitle(next) {
   const el = $l('lp-title'); el.hidden = false;
   const word = $l('lp-word'); word.innerHTML = ''; [...'Himalaya'].forEach((ch, i) => { const sp = document.createElement('span'); sp.textContent = ch; sp.style.setProperty('--d', 450 + i * 70); word.append(sp); });
-  Range.start();
+  Range.start(); Par.start();
+  buildRidge(); if (document.fonts) document.fonts.ready.then(buildRidge);
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
   countUp($l('lp-n1'), 2400, 1700, 900); countUp($l('lp-n2'), 8848, 1900, 1050);
   const go = (sound) => {
