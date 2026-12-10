@@ -1195,23 +1195,30 @@ float crestX(ivec2 p, int dx) {
   return uRidgeA * (0.15 + 0.85 * smoothstep(0.12, 1.0, rho)) * (1.0 - 0.45 * sqrt(dn / uMaxD)) * (1.0 - smoothstep(0.55 * uMaxD, uMaxD, dn));
 }
 float lineAt(ivec2 p) { return max(crest(p), max(crestX(p, 1), crestX(p, -1))); }
+// rows of terrain between pixel p and the sky above it, up to n (n + 1 = no sky that close)
+int skyGap(ivec2 p, int n) { for (int k = 1; k <= 12; k++) { if (k > n) break; if (dist(p + ivec2(0, k)) > 1e8) return k; } return n + 1; }
 void outline() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   float d = dist(p), fd = clamp(d / uMaxD, 0.0, 1.0);
   vec3 fill = d > 1e8 ? texelFetch(uCol, p, 0).rgb : mix(uPaper, uPaperFar, pow(fd, 0.8));
-  // dilate the 1 px crest map to uThick buffer px; the skyline (crest with sky above) gets its own colour
-  float a = 0.0, sky = 0.0; int r = int(uThick);
-  for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
+  // dilate the 1 px crest map to a uThick-px line with a soft (antialiased) edge. The skyline is its own pass
+  // at full strength to the visibility limit; inner ridges that run within a few px under it are dropped, so the
+  // copper line never doubles with a grey one along a shoulder.
+  float a = 0.0, sky = 0.0, R = uThick + 0.75; int r = int(uThick) + 1, gap = int(uThick) * 5 + 2;
+  for (int j = -3; j <= 3; j++) for (int i = -3; i <= 3; i++) {
     if (abs(i) > r || abs(j) > r) continue;
     ivec2 q = p + ivec2(i, j);
-    float w = 1.0 - 0.35 * float(max(abs(i), abs(j))) / max(1.0, uThick);
-    float l = lineAt(q) * w; a = max(a, l);
-    if (l > 0.0 && dist(q + ivec2(0, 1)) > 1e8) sky = max(sky, l);
+    float w = clamp(R - length(vec2(i, j)), 0.0, 1.0);
+    if (w <= 0.0) continue;
+    float dq = dist(q); if (dq > 1e8) continue;
+    if (dist(q + ivec2(0, 1)) > 1e8) { sky = max(sky, w); continue; }
+    if (skyGap(q, gap) <= gap) continue;
+    a = max(a, lineAt(q) * w);
   }
-  a = clamp(a * uEdgeK * (sky > 0.0 ? 1.4 : 1.1), 0.0, 1.0);
-  vec3 ink = mix(uLine, uSkyLine, sky > 0.0 ? 1.0 : 0.0);
-  vec3 c = mix(fill, ink, a);
-  float al = max(uFillA, a);
+  a = clamp(a * uEdgeK * 1.1, 0.0, 1.0);
+  float sa = clamp(sky * uEdgeK, 0.0, 1.0);
+  vec3 c = mix(mix(fill, uLine, a), uSkyLine, sa);
+  float al = max(uFillA, max(a, sa));
   if (uSweepR >= 0.0) al *= d > 1e8 ? uSkyAlpha : 1.0 - smoothstep(0.75 * uSweepR, uSweepR + 1.0, d);
   o = vec4(c * al, al);
 }
