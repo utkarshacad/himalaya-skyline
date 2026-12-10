@@ -4,7 +4,8 @@ const lum = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 const hex = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
 const cdist = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
 const HIDE = '#labels, .corner, #vpbar, #compass, #guess, #info, #fx, .rtag, #scope { display: none !important; }';
-async function quiet(page) { await page.addStyleTag({ content: HIDE }); }
+// hide the overlays and wait for the arrival veil to finish fading (a fast entry can screenshot it mid-fade)
+async function quiet(page) { await page.addStyleTag({ content: HIDE }); await page.waitForFunction(() => { const v = document.getElementById('veil'); return !v || +getComputedStyle(v).opacity === 0; }, null, { timeout: 10000 }).catch(() => {}); }
 // set render layers, redraw, wait for the frame
 async function art(page, o) { await page.evaluate((o) => { window.__game.setArt(o); window.__game.onViewChanged(); }, o); await page.waitForTimeout(350); }
 // mean colour of a (2r+1)² box

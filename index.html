@@ -1420,6 +1420,9 @@ let CUR = null;                         // current viewpoint runtime object
 let view = { heading: 0, pitch: 0.03, hfov: 60 * Math.PI / 180 };
 let fovTarget = view.hfov;
 let G = null, Gprev = null, genId = 0;  // current and fallback panorama generations
+// Rivers are switched off for now (owner, 10 December 2026: "it doesn't look good"). Tracing and drawing are kept;
+// set RIVERS_ON (tests set window.HS_RIVERS) to bring them back.
+const RIVERS_ON = window.HS_RIVERS === true;
 let rivers = { verts: null, lines: null, ang: null, nv: 0, vis: null, buckets: null, anchors: [], tagEls: [] };
 let intro = null;
 let needDraw = false, settleT = null, miniOn = false, scopeOn = false, tuneOn = false;
@@ -2161,7 +2164,7 @@ function buildLabelEls() {
     labelsEl.append(el, qs, q);
     markerEls.set(p, { el, q, qs, txt, stem: el.querySelector('.stem'), key: '' });
   }
-  rivers.tagEls = CUR.def.rivers.map(([name]) => {
+  rivers.tagEls = !RIVERS_ON ? [] : CUR.def.rivers.map(([name]) => {
     const t = document.createElement('div'); t.className = 'river-tag'; t.textContent = name; t.hidden = true; labelsEl.append(t); return t;
   });
 }
@@ -3004,11 +3007,12 @@ async function enterViewpoint(def) {
     vp.peaks.forEach((p, i) => { p.visible = vis[i] && p.d < vp.maxD - 5000; });
     // rivers from the terrain (z10 mosaic)
     const lvl = levels.findIndex(l => l.z === 10);
-    const rv = await new Promise((res) => { w0._riv = res; w0.postMessage({ cmd: 'rivers', level: lvl, radius: 48000, threshold: 450 }); });
+    const rv = RIVERS_ON ? await new Promise((res) => { w0._riv = res; w0.postMessage({ cmd: 'rivers', level: lvl, radius: 48000, threshold: 450 }); })
+      : { lines: new ArrayBuffer(0), verts: new ArrayBuffer(0) };
     CUR = { def, ...vp, riverT: 450 };
     const lineArr = new Int32Array(rv.lines), verts = new Float32Array(rv.verts), lines = [];
     for (let i = 0; i < lineArr.length; i += 2) { let a = 0; for (let j = 0; j < lineArr[i + 1]; j++) a = Math.max(a, verts[(lineArr[i] + j) * 4 + 3]); lines.push({ o: lineArr[i], n: lineArr[i + 1], acc: a }); }
-    rivers = { verts, lines, ang: null, nv: 0, vis: null, buckets: null, anchors: [], tagEls: [] };
+    rivers = { verts: RIVERS_ON ? verts : null, lines, ang: null, nv: 0, vis: null, buckets: null, anchors: [], tagEls: [] };
     addDetailedRiversToMap(def.id, rivers);
     if (GLPano.ok) { showLoader('Building the terrain mesh', 1); GLPano.setTheme(PREFS.theme); GLPano.setMesh(await buildMesh()); }
     flyIdx = 0; eyeOff = 0; eyeTarget = 0; flying = null; selPeak = null; infoPeak = null;
@@ -3203,9 +3207,9 @@ function initMap() {
           'hillshade-illumination-direction': [270, 315, 0, 45], 'hillshade-illumination-altitude': [30, 30, 30, 30],
           'hillshade-highlight-color': ['#ffffff', '#f0f6ff', '#ffffff', '#f6f9ff'],
           'hillshade-shadow-color': ['#06090f', '#0a0f18', '#06090f', '#0b1019'], 'hillshade-exaggeration': 0.6 } },
-        { id: 'rivers-casing', type: 'line', source: 'rivers', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#0b0e13', 'line-opacity': 0.55, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 3, 8, 5.5] } },
-        { id: 'rivers', type: 'line', source: 'rivers', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#7cc8ff', 'line-opacity': 0.95, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 1.3, 8, 2.8] } },
-        { id: 'rivers-detail', type: 'line', source: 'rivers-detail', minzoom: 7, layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#6ec3ff', 'line-opacity': 0.8,
+        { id: 'rivers-casing', type: 'line', source: 'rivers', layout: { visibility: RIVERS_ON ? 'visible' : 'none', 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#0b0e13', 'line-opacity': 0.55, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 3, 8, 5.5] } },
+        { id: 'rivers', type: 'line', source: 'rivers', layout: { visibility: RIVERS_ON ? 'visible' : 'none', 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#7cc8ff', 'line-opacity': 0.95, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 1.3, 8, 2.8] } },
+        { id: 'rivers-detail', type: 'line', source: 'rivers-detail', minzoom: 7, layout: { visibility: RIVERS_ON ? 'visible' : 'none', 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#6ec3ff', 'line-opacity': 0.8,
           'line-width': ['interpolate', ['linear'], ['zoom'], 8, ['*', 0.7, ['+', 0.4, ['get', 'w']]], 13, ['*', 2.2, ['+', 0.4, ['get', 'w']]]] } },
       ],
       terrain: { source: 'dem', exaggeration: 1 },
@@ -3226,7 +3230,7 @@ function initMap() {
     new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([v.lon, v.lat]).addTo(map);
     vpMarkerEls[v.id] = el;
   }
-  for (const [name, lat, lon] of MAJOR_RIVERS) {
+  for (const [name, lat, lon] of RIVERS_ON ? MAJOR_RIVERS : []) {
     const el = document.createElement('div'); el.className = 'river-lbl'; el.textContent = name;
     new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(map);
   }
