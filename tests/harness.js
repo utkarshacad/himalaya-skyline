@@ -25,7 +25,7 @@ function serve() {
 
 const LAUNCH_ARGS = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'];
 
-// open({ theme, viewport, noWebGL2, noMap, dpr, browser, context, blockTiles, init, lines })  lines: keep flow lines drawn  init: a function run before the page's scripts
+// open({ theme, viewport, noWebGL2, noMap, dpr, browser, context, blockTiles, init, lines, rivers })  rivers: switch the (default-off) rivers on  lines: keep flow lines drawn  init: a function run before the page's scripts
 // noMap: MapLibre fails to load, so only the panorama's own tile fetches show up in `requests` → { page, browser, context, errors, requests }
 async function open(opts = {}) {
   const url = await serve();
@@ -43,16 +43,17 @@ async function open(opts = {}) {
     route.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'text/plain', body: fs.readFileSync(f) });
   });
   if (opts.blockTiles) await page.route(/terrarium/, (route) => (opts.blockTiles(route.request().url()) ? route.abort() : route.continue()));
+  // the app is light-only now; keepTheme lets tests run the dark theme too
   await page.addInitScript(({ theme, noWebGL2, rivers }) => {
     if (rivers) window.HS_RIVERS = true;                 // rivers are off by default (owner, Dec 2026)
-    try { localStorage.setItem('himalaya-skyline-prefs', JSON.stringify({ theme: theme || 'dark' })); } catch (e) {}
+    try { localStorage.setItem('himalaya-skyline-prefs', JSON.stringify({ theme: theme || 'dark', keepTheme: true })); } catch (e) {}
     if (noWebGL2) {
       const orig = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return type === 'webgl2' ? null : orig.call(this, type, ...rest); };
     }
   }, { theme: opts.theme, noWebGL2: !!opts.noWebGL2, rivers: !!opts.rivers });
   if (opts.init) await page.addInitScript(opts.init);
-  await page.goto(url + 'index.html');
+  await page.goto(url + 'index.html' + (opts.query || ''));   // opts.query: appended to the url, e.g. '?intro' keeps the landing intro
   await page.waitForFunction(() => !!window.__game);
   page.__lines = !!opts.lines;
   return { page, browser, context, errors, requests };
