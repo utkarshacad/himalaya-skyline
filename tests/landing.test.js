@@ -8,7 +8,7 @@ H.run('landing: title → loader → map → postcard → dive', async (keep) =>
 
   H.check(await vis('#lp-title'), 'the title screen shows on load');
   await page.waitForTimeout(3200);
-  H.check(await page.evaluate(() => document.getElementById('lp-word').textContent) === 'Himalaya', 'the title spells Himalaya');
+  H.check(await page.evaluate(() => document.getElementById('lp-word').textContent) === 'Himalayas', 'the title spells Himalayas');
   H.check(await page.evaluate(() => document.getElementById('lp-n2').textContent) === '8,848', 'the height counts up to 8,848');
   await H.shot(page, 'landing-1-title');
 
