@@ -194,6 +194,12 @@ body[data-theme=light] .brand span { color: #5b6370; }
 .pk .txt small i { font-style: normal; font-size: 8.5px; margin-left: 1px; }
 .pk .txt .mk { color: var(--accent); margin-right: 4px; font-size: 11px; }
 .pk.solved .txt { box-shadow: inset 0 -1.5px 0 var(--accent); }
+/* quiz: a named peak keeps its tag but the name is blanked out, a ruled gap and a copper tick (tap shows the name) */
+.pk.blank .txt { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px 5px 8px; }
+.pk .txt .bl { display: inline-block; width: 44px; height: 7px; border-bottom: 1.5px dotted currentColor; opacity: .5; }
+.pk .txt .ok { display: inline-block; width: 11px; height: 11px; transform: rotate(52deg); }   /* upright against the slanted tag */
+.pk .txt .ok svg { width: 100%; height: 100%; fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.pk.sel.blank .txt .ok svg { stroke: #ffffff; }
 .pk.sel .txt { background: var(--accent); color: #ffffff; }
 .pk.sel .stem { background: var(--accent); }
 
@@ -2126,7 +2132,9 @@ const GL_THEMES = {
           snow: '#9aa2ad', snowK: .5, snowLine: 4900,
           flowCol: '#dfeaf6', flowGain: 2.6, flowMax: .82,
           // icy look (owner, 10 Dec 2026, option 4): lines frosted into a soft 4 px disc with a faint cold glow
-          flowBlur: 4, flowSoft: .7, flowGlow: .6, glowCol: '#bfd4ea', gullyK: .7, maxC: .89 },
+          flowBlur: 4, flowSoft: .7, flowGlow: .6, glowCol: '#bfd4ea', gullyK: .7, maxC: .89,
+          // height contours, drawn only when the Contours setting is on (off by default in dark, owner's option 4)
+          contA: .3, contCol: '#9aa1ab' },
   // Ink & Mist: warm paper, ink-wash ranges that lighten with distance, paper-coloured mist in the valleys
   light: { skyTop: '#f6f3ec', skyHor: '#ece8de', near: '#4b4844', far: '#d8d3c8', glow: '#bcb7ad', deep: '#2f2d2a', mist: '#e6e2d8',
           glowK: .4, deepK: .55, sun: 1, curvK: .5, haze: .25, mistK: 1.15, mistLo: 120, mistHi: 1100, line: '#1d1c1a', skyA: .8, ridgeA: .7,
@@ -2290,7 +2298,7 @@ const GLPano = (() => {
       gl.uniform3fv(u.uFarC, T.far); gl.uniform3fv(u.uHor, T.skyHor);
       gl.uniform3fv(u.uSnow, T.snow); gl.uniform1f(u.uSnowK, P.art.snow ? T.snowK : 0); gl.uniform1f(u.uSnowLine, T.snowLine);
       gl.uniform1f(u.uGlowK, T.glowK); gl.uniform1f(u.uDeepK, T.deepK); gl.uniform1f(u.uSun, T.sun); gl.uniform1f(u.uCurvK, T.curvK);
-      gl.uniform1f(u.uContA, P.art.contours === false ? 0 : (T.contA || 0)); if (T.contCol) gl.uniform3fv(u.uContCol, T.contCol);
+      gl.uniform1f(u.uContA, P.art.contours ? (T.contA || 0) : 0); if (T.contCol) gl.uniform3fv(u.uContCol, T.contCol);
       gl.uniform1f(u.uHaze, T.haze); gl.uniform1f(u.uMistK, T.mistK); gl.uniform1f(u.uMistLo, T.mistLo); gl.uniform1f(u.uMistHi, T.mistHi);
       // only the columns in view (x depends on azimuth alone), plus a margin; two ranges across the seam
       gl.bindVertexArray(vao);
@@ -2522,7 +2530,9 @@ function buildLabelEls() {
     const t = document.createElement('div'); t.className = 'river-tag'; t.textContent = name; t.hidden = true; labelsEl.append(t); return t;
   });
 }
-function labelHTML(p) {
+const BLANK_HTML = '<span class="bl"></span><span class="ok"><svg viewBox="0 0 12 12"><path d="M2.2 6.4 4.9 9 9.8 3.2"/></svg></span>';
+function labelHTML(p, blank) {
+  if (blank) return BLANK_HTML;
   const m = marksOf(p.name);
   const mk = (m.fav ? '♥' : '') + (m.flag ? '⚑' : '');
   return (mk ? `<span class="mk">${mk}</span>` : '') + `${p.name}<small>${fmt(p.h)}<i>m</i></small>`;
@@ -2555,8 +2565,12 @@ function updateLabels() {
     n.m.el.hidden = false;
     n.m.el.style.transform = `translate(${n.pr.x}px, ${base}px)`;
     n.m.stem.style.height = Math.max(0, n.pr.y - base + 1) + 'px';      // to the summit pixel itself
-    const key = n.p.name + (marksOf(n.p.name).fav ? 1 : 0) + (marksOf(n.p.name).flag ? 1 : 0);
-    if (n.m.key !== key) { n.m.txt.innerHTML = labelHTML(n.p); n.m.key = key; }
+    // Quiz hides every name, solved ones too (Prithu, Dec 2026): the tag stays as a blank with a tick
+    const blank = mode === 'quiz';
+    const key = blank ? 'blank' : n.p.name + (marksOf(n.p.name).fav ? 1 : 0) + (marksOf(n.p.name).flag ? 1 : 0);
+    if (n.m.key !== key) { n.m.txt.innerHTML = labelHTML(n.p, blank); n.m.key = key; }
+    n.m.el.classList.toggle('blank', blank);
+    n.m.txt.setAttribute('aria-label', blank ? 'Named peak: tap to show its name' : n.p.name);
     n.m.el.classList.toggle('solved', n.isSolved);
     n.m.el.classList.toggle('sel', selPeak === n.p);
   }
@@ -3187,17 +3201,17 @@ $('vis').addEventListener('input', () => {
   if (GLPano.ok) { if (CUR) viewMoved(); return; }                  // v3: visibility is a uniform
   clearTimeout(visT); visT = setTimeout(() => { if (CUR && !flying) { newGen(); updateLabels(); } }, 160);
 });
-segInit('seg-theme', PREFS.theme, (v) => { PREFS.theme = v; savePrefs(); GLPano.setTheme(v); $('seg-contours')._paint && $('seg-contours')._paint(contoursOn() ? 'on' : 'off'); applyTheme(); if (CUR && !flying) newGen(); needDraw = true; });
+segInit('seg-theme', PREFS.theme, (v) => { PREFS.theme = v; savePrefs(); GLPano.setTheme(v); GLPano.art.contours = contoursOn(); $('seg-contours')._paint && $('seg-contours')._paint(contoursOn() ? 'on' : 'off'); applyTheme(); if (CUR && !flying) newGen(); needDraw = true; });
 segInit('seg-labels', PREFS.labels, (v) => { PREFS.labels = v; savePrefs(); needDraw = true; });
 PREFS.ct = Object.assign({ dark: false, light: true }, PREFS.ct);
-segInit('seg-contours', contoursOn() ? 'on' : 'off', (v) => { PREFS.ct[PREFS.theme] = v === 'on'; savePrefs(); if (CUR && !flying) newGen(); });
+segInit('seg-contours', contoursOn() ? 'on' : 'off', (v) => { PREFS.ct[PREFS.theme] = v === 'on'; savePrefs(); GLPano.art.contours = contoursOn(); needDraw = true; if (CUR && !flying) newGen(); });
 function applyTheme() {
   document.body.dataset.theme = PREFS.theme;
   document.querySelector('meta[name=theme-color]') && document.querySelector('meta[name=theme-color]').setAttribute('content', TH().bg);
   try { applyMapTheme(); } catch (e) {}   // the map may not exist yet; it themes itself on load
 }
 document.body.dataset.theme = PREFS.theme;
-if (GLPano.init($('gl'))) { $('play').classList.add('gl'); GLPano.setTheme(PREFS.theme); }
+if (GLPano.init($('gl'))) { $('play').classList.add('gl'); GLPano.setTheme(PREFS.theme); GLPano.art.contours = contoursOn(); }
 // context restored: rebuild the mesh from the workers (they keep the terrain), then redraw
 GLPano.onRestore = (had) => {
   if (!had || !CUR || !workers.length) return;
