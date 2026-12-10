@@ -77,10 +77,17 @@ H.run('gl-art: snow, valley mist', async (keep) => {
   H.check(white === 0, `light: no pure-white pixel (${white})`);
   H.check(sd < 0.5, `light: the sky is smooth, no grain (σ ${sd.toFixed(2)})`);
   await art(page, { edges: false });
-  const lw = await H.pixels(page);
+  // the opening view faces the main peak; if its massif hides every range at 60–100 km, turn until some show
+  let lw = await H.pixels(page), lg2 = lg, used = 0;
+  for (const off of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9]) {
+    if (off) { await page.evaluate((o) => { window.__game.view.heading += o; window.__game.onViewChanged(); }, off); await page.waitForTimeout(600); lw = await H.pixels(page); lg2 = await grid(page); }
+    if (lg2.filter(c => c.d > 60000 && c.d < 100000).length >= 20) { used = off; break; }
+    if (off) await page.evaluate((o) => { window.__game.view.heading -= o; window.__game.onViewChanged(); }, off);
+  }
   const meanL = (cells) => cells.reduce((s, c) => s + lum(lw.px(c.x, c.y)), 0) / Math.max(1, cells.length);
-  const nearL = meanL(lg.filter(c => c.d < 6000 && c.d > 300)), farL = meanL(lg.filter(c => c.d > 60000 && c.d < 100000));
+  const nearL = meanL(lg2.filter(c => c.d < 6000 && c.d > 300)), farL = meanL(lg2.filter(c => c.d > 60000 && c.d < 100000));
   H.check(nearL < 110 && farL > 170, `light: ranges lighten with distance (near ${nearL.toFixed(0)} < 110, 60–100 km ${farL.toFixed(0)} > 170)`);
+  if (used) { await page.evaluate((o) => { window.__game.view.heading -= o; window.__game.onViewChanged(); }, used); await page.waitForTimeout(600); lw = await H.pixels(page); }
   const lv = valleyAndRidge(lg, 8000, 30000), lvc = box(lw, lv.valley.x, lv.valley.y, 2);
   H.check(cdist(lvc, hex('#e6e2d8')) <= 16, `light: the valley floor is paper mist (${lvc.map(Math.round)} vs ${hex('#e6e2d8')})`);
   const W = li.width, xs = Array.from({ length: 9 }, (_, k) => Math.round(W * (k + 0.5) / 9));

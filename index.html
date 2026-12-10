@@ -2231,7 +2231,7 @@ function updateLabels() {
     const base = Math.min(n.pr.y - 18, band);
     n.m.el.hidden = false;
     n.m.el.style.transform = `translate(${n.pr.x}px, ${base}px)`;
-    n.m.stem.style.height = Math.max(0, n.pr.y - base - 2) + 'px';
+    n.m.stem.style.height = Math.max(0, n.pr.y - base + 1) + 'px';      // to the summit pixel itself
     const key = n.p.name + (marksOf(n.p.name).fav ? 1 : 0) + (marksOf(n.p.name).flag ? 1 : 0);
     if (n.m.key !== key) { n.m.txt.innerHTML = labelHTML(n.p); n.m.key = key; }
     n.m.el.classList.toggle('solved', n.isSolved);
@@ -3006,22 +3006,29 @@ async function prepareViewpoint(def) {
   // snap viewer to the local high point (summits) and set eye height
   const sn = snapHigh(levels, vp.lat, vp.lon, def.snap);
   vp.lat = sn.lat; vp.lon = sn.lon; vp.eye = sn.h + def.eyeAdd; vp.ground = sn.h;
-  // peaks: snap to highest cell within 1.6 km
+  // peaks: snap to the highest cell within 1.6 km. Some listed positions are a few km off the real summit (Dunagiri
+  // snapped to a 6,112 m shoulder, so its name tag sat inside the mountain): when the terrain there is well below the
+  // listed height, look up to 5 km out, but never take a neighbour clearly higher than this peak.
   vp.peaks = def.peaks.map(([name, lat, lon, h, fact], i) => {
-    const s = snapHigh(levels, lat, lon, 1600);
+    let s = snapHigh(levels, lat, lon, 1600);
+    if (s.h < h - 250) { const w = snapHigh(levels, lat, lon, 5000, h + 250); if (w.h > s.h + 50) s = w; }
     const [az, d] = azDist(vp.lat, vp.lon, s.lat, s.lon);
     return { name, lat: s.lat, lon: s.lon, h, hs: s.h, az, d, fact, rank: i, visible: false };
   });
   return { vp, levels };
 }
-function snapHigh(levels, lat, lon, radius) {
+function snapHigh(levels, lat, lon, radius, hMax = Infinity) {
   let best = { lat, lon, h: -1e9 };
-  const n = 18;
+  const n = Math.max(18, Math.round(radius / 90));       // about 90 m between samples
   for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
     const dy = i / n * radius, dx = j / n * radius; if (dx * dx + dy * dy > radius * radius) continue;
     const la = lat + dy / K_DEG, lo = lon + dx / (K_DEG * Math.cos(la * Math.PI / 180));
     const h = elevAt(levels, lo, la, 0);
-    if (h === h && h > best.h) best = { lat: la, lon: lo, h };
+    if (!(h === h && h > best.h && h <= hMax)) continue;
+    // with a height cap, only a real top counts (not a point partway up a higher neighbour's slope)
+    if (hMax < Infinity && [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, -.7], [.7, -.7], [-.7, .7]].some(([u, v]) =>
+      elevAt(levels, lo + u * 250 / (K_DEG * Math.cos(la * Math.PI / 180)), la + v * 250 / K_DEG, 0) > h)) continue;
+    best = { lat: la, lon: lo, h };
   }
   if (best.h < -1e8) best.h = 0;
   return best;
