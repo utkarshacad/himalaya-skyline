@@ -27,7 +27,8 @@ H.run('gl-flow-setting: Flow lines row', async (keep) => {
   // light: a fresh viewpoint traces nothing and draws exactly what lines-off draws; switching to dark traces and fades in
   ({ page, browser, errors } = await H.open({ theme: 'light', noMap: true, lines: true }));
   keep(browser);
-  await H.enter(page, 'pangarchulla'); await quiet(page); await page.waitForTimeout(800);
+  await H.enter(page, 'pangarchulla'); await quiet(page);
+  await page.evaluate(() => { window.__game.setArt({ spark: false }); window.__game.onViewChanged(); }); await page.waitForTimeout(800);   // the river sparkle moves
   H.check(await page.evaluate(() => (window.__game.stats().flowTraces || 0) === 0 && window.__game.Flow.state().done === 0), 'light: entering a viewpoint traces no lines');
   const a = (await H.pixels(page)).data;
   await page.evaluate(() => { window.__game.setArt({ flow: false }); window.__game.onViewChanged(); }); await page.waitForTimeout(500);

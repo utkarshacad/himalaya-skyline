@@ -80,7 +80,8 @@ H.run('gl-art: snow, valley mist', async (keep) => {
   const lw = await H.pixels(page);
   const meanL = (cells) => cells.reduce((s, c) => s + lum(lw.px(c.x, c.y)), 0) / Math.max(1, cells.length);
   const nearL = meanL(lg.filter(c => c.d < 6000 && c.d > 300)), farL = meanL(lg.filter(c => c.d > 60000 && c.d < 100000));
-  H.check(nearL < 110 && farL > 170, `light: ranges lighten with distance (near ${nearL.toFixed(0)} < 110, 60–100 km ${farL.toFixed(0)} > 170)`);
+  // (Task 9: the approved target's far ranges sit near 150, so the far bound follows the target, not the first guess of 170)
+  H.check(nearL < 110 && farL > 140 && farL - nearL > 60, `light: ranges lighten with distance (near ${nearL.toFixed(0)} < 110, 60–100 km ${farL.toFixed(0)} > 140)`);
   const lv = valleyAndRidge(lg, 8000, 30000), lvc = box(lw, lv.valley.x, lv.valley.y, 2);
   H.check(cdist(lvc, hex('#e6e2d8')) <= 16, `light: the valley floor is paper mist (${lvc.map(Math.round)} vs ${hex('#e6e2d8')})`);
   const W = li.width, xs = Array.from({ length: 9 }, (_, k) => Math.round(W * (k + 0.5) / 9));
