@@ -171,9 +171,22 @@ On Kausani this gave **10,739 segments in about 445 ms**. They sit exactly in th
 - Terrain exaggeration 1.25. Sky and fog in PeakFinder night-blue.
 - Fly-in: `flyTo` at zoom 12.6 and pitch 76, facing the main peak, run while the tiles stream.
 
+## Landing: title screen, contour loader, postcards (December 2026)
+
+Modelled on the structure of Expedia's Route 66 page (title film, then a loader, then a map with pop-up stops), with original art and copy. All of it lives in three blocks of `index.html`: `<style id="landing-css">`, the `#lp-*` markup before the shared sources, and `<script id="landing-js">` after the main script.
+
+- **Flow:** `#lp-title` (painted pastel ranges on a canvas, count-up numbers, "Begin the climb" / "Enter without sound") → `#lp-load` (real contours drawing west to east with a metre counter that climbs to 8,848 m, tied to real progress: fonts, MapLibre, style, tiles; minimum 5.2 s, maximum 14 s) → the map with a slow camera move and two coach marks (shown once, `himalaya-skyline-coached`).
+- **Contours:** `#topo-data` holds contours traced offline from Terrarium z7 tiles (400 to 5,700 m, Gaussian-smoothed, Douglas-Peucker simplified) as compact relative paths in a 1000-wide Web Mercator frame of 72-97.5°E, 25.8-37°N.
+- **Hooks, by name:** the landing script reassigns `selectVp` (a postcard replaces the old viewpoint card), `solve` (badge toast), `refreshHome` (earned markers, chip) and `goHome`. It reads `map`, `selected`, `CUR`, `SAVE`, `VIEWPOINTS`.
+- **Postcards:** photos in `assets/postcards/` (Wikimedia Commons, credited on the card) drawn through the SVG filter `#lp-inkwash` (greyscale, posterised washes mapped onto warm ink and paper, grain) and a pastel multiply wash. "Dive in" expands the photo to full screen, then hands over to the existing fly-in (`#vp-go`).
+- **Summit badges:** earned when the viewpoint's `main` peak is solved, so they are derived from `SAVE.solved` and need no new storage.
+- **Sound:** synthesised with Web Audio, no files: brown-noise wind with gusts, inharmonic prayer-flag chimes (D major pentatonic), a singing bowl, a slow open-fifth swell with an original horn call, and a bansuri-like flute playing raga Bhupali phrases far away (panned, valley echo, long reverb). On after "Begin the climb", off after "Enter without sound"; suspended while the tab is hidden.
+- **Lettering:** the Aa button switches `html[data-font]` between Summit (Big Shoulders Display + Fraunces), Roadside (Bowlby One) and Classic (Fraunces), saved as `himalaya-skyline-font`. Fonts come from Google Fonts; the system fonts take over offline.
+- **Tests:** automated browsers skip the intro unless the URL has `?intro` (`?nointro` skips it anywhere). `tests/landing.test.js` walks the whole flow.
+
 ## Persistence
 
-Progress (solved peaks with points, total score, and marks) is kept in `localStorage` under the key `himalaya-skyline`. Display preferences (theme, visibility, label mode, contours) are under `himalaya-skyline-prefs`. Reads and writes are wrapped in try/catch.
+Progress (solved peaks with points, total score, and marks) is kept in `localStorage` under the key `himalaya-skyline`. Display preferences (theme, visibility, label mode, contours) are under `himalaya-skyline-prefs`; the lettering choice is `himalaya-skyline-font` and the coach marks flag `himalaya-skyline-coached`. The sound choice lasts for the browser session (`sessionStorage`). Reads and writes are wrapped in try/catch.
 
 ## Testing done
 
