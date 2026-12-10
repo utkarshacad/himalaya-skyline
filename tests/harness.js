@@ -43,9 +43,10 @@ async function open(opts = {}) {
     route.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'text/plain', body: fs.readFileSync(f) });
   });
   if (opts.blockTiles) await page.route(/terrarium/, (route) => (opts.blockTiles(route.request().url()) ? route.abort() : route.continue()));
+  // the app is light-only now; keepTheme lets tests run the dark theme too
   await page.addInitScript(({ theme, noWebGL2, rivers }) => {
     if (rivers) window.HS_RIVERS = true;                 // rivers are off by default (owner, Dec 2026)
-    try { localStorage.setItem('himalaya-skyline-prefs', JSON.stringify({ theme: theme || 'dark' })); } catch (e) {}
+    try { localStorage.setItem('himalaya-skyline-prefs', JSON.stringify({ theme: theme || 'dark', keepTheme: true })); } catch (e) {}
     if (noWebGL2) {
       const orig = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return type === 'webgl2' ? null : orig.call(this, type, ...rest); };
