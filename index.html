@@ -199,6 +199,34 @@ body[data-theme=light] .brand span { color: #5b6370; }
 .pk .txt .lb { display: inline-flex; gap: 3px; vertical-align: middle; }
 .pk .txt .lb i { display: inline-block; width: 6px; height: 7px; border-bottom: 1.5px solid currentColor; opacity: .7; }
 .pk .txt .lb + .lb { margin-left: 7px; }
+.pk.sel .txt { background: var(--accent); color: #ffffff; }
+.pk.sel .stem { background: var(--accent); }
+
+.q {
+  position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer;
+  width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%;
+  border: 1.5px solid var(--q-line); background: var(--q-bg); color: var(--q-fg);
+  display: grid; place-items: center; font: 600 15px/1 var(--f-ui);
+  box-shadow: 0 0 0 0 rgba(184,115,74,.6); animation: pulse 2.4s infinite;
+  transition: background .2s, color .2s, border-color .2s;
+}
+.q:hover, .q.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+.q-stem { position: absolute; width: 1px; background: var(--stem); pointer-events: none; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(184,115,74,.55); } 70% { box-shadow: 0 0 0 12px rgba(184,115,74,0); } 100% { box-shadow: 0 0 0 0 rgba(184,115,74,0); } }
+
+.river-tag { position: absolute; left: 0; top: 0; font: italic 600 12px/1 var(--f-ui); color: var(--river-tag); background: var(--river-tag-bg); padding: 3px 7px 4px; border-radius: 999px; white-space: nowrap; pointer-events: none; letter-spacing: .02em; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
+
+/* round icon buttons, like PeakFinder's */
+.rb {
+  width: 48px; height: 48px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+  display: grid; place-items: center; background: var(--rb-bg); color: #f4f5f7;
+  box-shadow: 0 2px 10px rgba(0,0,0,.28); transition: background .2s, transform .25s cubic-bezier(.2,.8,.2,1);
+  -webkit-tap-highlight-color: transparent;
+}
+.rb:hover { background: var(--rb-hover); }
+.rb:active { transform: scale(.94); }
+.rb.on { background: var(--accent); color: #ffffff; }
+.rb svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .rb.sm { width: 40px; height: 40px; }
 .rb.sm svg { width: 20px; height: 20px; }
 .corner { position: absolute; z-index: 20; display: flex; gap: 10px; align-items: center; }
