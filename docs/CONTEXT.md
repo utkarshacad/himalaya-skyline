@@ -154,6 +154,17 @@ He sent three frames from the PeakFinder app: an even darker look, with ridges a
 - Blur during camera moves.
 - From his other project (UP Travle), the topographic survey map aesthetic. It was rejected there, so avoid it here too.
 
+## Landing page (December 2026)
+
+He loved Expedia's Route 66 page and asked for the same opening, pacing, loader and pop-up stops, with original Himalayan art. His answers to the questions:
+- Title screen like theirs, both buttons kept, with copy on the grandness and significance of the Himalaya. **Pages in pastels and lighter shades.**
+- Loader: **yes** to a contour map of the range drawing itself with a counter climbing to 8,848 m. (Contours were rejected as a map style in UP Travle; he approved them here for the loader.)
+- Route points: **the 5 viewpoints first**; more later.
+- Postcards: **real photos with an ink-wash filter.**
+- Summit badges (0/5) like their key chains: yes.
+- Fonts: our pair (Big Shoulders Display + Fraunces), with **a switch** to a chunky retro face because he likes Expedia's lettering too.
+- Sound **on by default**, with Himalayan chimes, grand "Lord of the Rings"-mood chimes (original, not the film's music) and a soothing flute from far away.
+
 ## Corrections made along the way
 
 - Tiger Hill is **west of the Teesta**, so in Burrard's scheme it sits in the **Nepal Himalaya** section, not the Assam Himalaya. An early mock-up had it wrong.
