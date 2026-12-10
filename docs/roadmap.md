@@ -9,6 +9,12 @@ Last updated 14 November 2026.
 - [x] 60 fps panning: render the 360° once, then slide strips
 - [x] Visibility slider, fly-up, telescope with info bar, flag and favourite marks, slanted labels, round-button chrome
 
+## Done in renderer v3
+
+- [x] Stage 1, GPU core (15 November 2026): polar mesh, uniforms for every view change, drag to fly, context loss.
+- [x] Stage 2, art (December 2026): snow, valley mist, flow lines (dark), Ink & Mist light theme, rivers on the GPU, copper accent.
+- [ ] Stage 3, look and feel: Cormorant Garamond + IBM Plex Mono, PeakFinder-format labels, engraved viewpoint icons, arrival caption, edge turning, fly-track tap fix.
+
 ## Next up (waiting on Utkarsh)
 
 - [ ] Play renderer v2 on real terrain and react to the look: line density, contours on or off, label band, fly-up speed.

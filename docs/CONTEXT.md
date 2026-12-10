@@ -141,6 +141,12 @@ He sent three frames from the PeakFinder app: an even darker look, with ridges a
 - He chose approach 1: a full **WebGL2 renderer** (spec `docs/superpowers/specs/2026-11-15-webgl-renderer-v3-design.md`), delivered in three stages: GPU core, art, look and feel.
 - **Stage 1 shipped:** the panorama is a polar mesh on the GPU; pan, zoom, visibility and eye height are live uniforms; Summit Noir terrain tone and outlines; tiles cached on the device; a drag track to fly (0–5,000 m, no steps); the fly-in sweep on the GPU; context-loss recovery; v2.4 as the fallback. Flow lines, snow, the full Ink & Mist theme, copper and the new labels come in Stages 2 and 3.
 
+### Round 13: Stage 2 art (November to December 2026)
+
+- Owner decisions: gullies "quieter still" (the summits carry the light); **no flow lines in the light theme**; rivers in a **muted glacier blue** in both themes; no paper grain in light. He brought the **copper** accent forward from Stage 3.
+- Shipped: valley-floor mist, snow tone, flow lines traced in a worker and cached on the device, drawn on the GPU with the gain at 0.8 and no blur; the Flow lines setting (dark only); the Ink & Mist theme tuned to the target; rivers drawn and depth-tested on the GPU with a sparkle that never redraws the terrain; copper everywhere.
+- The first Stage 2 session stalled for hours on Task 6. Nothing in the renderer was slow: the time went into re-running the full suite for each hand-tuned value. `tests/compare.js` and runtime theme tweaks keep tuning to minutes.
+
 ## Things he has rejected or disliked
 
 - The first prototype's look: MapLibre colour ramp, editorial panel.

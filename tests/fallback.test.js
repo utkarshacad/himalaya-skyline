@@ -24,6 +24,9 @@ H.run('fallback: no WebGL2, then context loss', async (keep) => {
   const q = await quizOnce(page);
   H.check(q && q.info.startsWith('First try · ' + q.name) && /^1\//.test(q.prog), `quiz works: "${q && q.info}" ${q && q.prog}`);
   H.check(await page.evaluate(() => !!document.getElementById('fly-up') && getComputedStyle(document.getElementById('fly-up')).display !== 'none'), 'fallback keeps the stepped fly buttons');
+  H.check(await page.evaluate(() => getComputedStyle(document.querySelector('.t-flow')).display === 'none'), 'no Flow lines row without WebGL2');
+  const fxInk = await page.evaluate(() => { const c = document.getElementById('fx'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; });
+  H.check(fxInk > 100, `rivers still draw on the canvas without WebGL2 (${fxInk} px)`);
   await H.shot(page, 'stage1-fallback');
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close();
