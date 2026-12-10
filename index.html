@@ -3282,21 +3282,15 @@ $('vis').addEventListener('input', () => {
   if (GLPano.ok) { if (CUR) viewMoved(); return; }                  // v3: visibility is a uniform
   clearTimeout(visT); visT = setTimeout(() => { if (CUR && !flying) { newGen(); updateLabels(); } }, 160);
 });
-<<<<<<< Updated upstream
-segInit('seg-theme', PREFS.theme, (v) => { PREFS.theme = v; savePrefs(); GLPano.setTheme(v); GLPano.art.contours = contoursOn(); $('seg-contours')._paint && $('seg-contours')._paint(contoursOn() ? 'on' : 'off'); applyTheme(); if (CUR && !flying) newGen(); needDraw = true; });
-segInit('seg-labels', PREFS.labels, (v) => { PREFS.labels = v; savePrefs(); needDraw = true; });
-PREFS.ct = Object.assign({ dark: false, light: true }, PREFS.ct);
-segInit('seg-contours', contoursOn() ? 'on' : 'off', (v) => { PREFS.ct[PREFS.theme] = v === 'on'; savePrefs(); GLPano.art.contours = contoursOn(); needDraw = true; if (CUR && !flying) newGen(); });
-=======
 segInit('seg-theme', PREFS.theme, (v) => setAppTheme(v));
 segInit('seg-labels', PREFS.labels, (v) => { PREFS.labels = v; savePrefs(); needDraw = true; });
 PREFS.ct = Object.assign({ dark: false, light: true }, PREFS.ct);
-segInit('seg-contours', contoursOn() ? 'on' : 'off', (v) => { PREFS.ct[PREFS.theme] = v === 'on'; savePrefs(); if (CUR && !flying) newGen(); });
+segInit('seg-contours', contoursOn() ? 'on' : 'off', (v) => { PREFS.ct[PREFS.theme] = v === 'on'; savePrefs(); GLPano.art.contours = contoursOn(); needDraw = true; if (CUR && !flying) newGen(); });
 // the moon / sun button: one switch for the map, the panorama and the chrome
 function setAppTheme(v) {
   PREFS.theme = v; PREFS.themePicked = true; savePrefs();
   $('seg-theme')._paint && $('seg-theme')._paint(v);
-  GLPano.setTheme(v); $('seg-contours')._paint && $('seg-contours')._paint(contoursOn() ? 'on' : 'off');
+  GLPano.setTheme(v); GLPano.art.contours = contoursOn(); $('seg-contours')._paint && $('seg-contours')._paint(contoursOn() ? 'on' : 'off');
   applyTheme(); if (CUR && !flying) newGen(); needDraw = true;
   for (const b of document.querySelectorAll('.lp-theme')) paintThemeBtn(b);
 }
@@ -3307,7 +3301,6 @@ function paintThemeBtn(b) {
   b.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode'); b.title = dark ? 'Light mode' : 'Dark mode';
   b.setAttribute('aria-pressed', dark);
 }
->>>>>>> Stashed changes
 function applyTheme() {
   document.body.dataset.theme = PREFS.theme;
   document.querySelector('meta[name=theme-color]') && document.querySelector('meta[name=theme-color]').setAttribute('content', TH().bg);
