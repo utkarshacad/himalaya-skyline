@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#232427">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Big+Shoulders+Display:wght@500;800&family=Bowlby+One&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Cinzel:wght@500;700&family=Cinzel+Decorative:wght@700&family=Rozha+One&family=Big+Shoulders+Display:wght@500;800&family=Bowlby+One&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&display=swap">
 <style>
 /* Layout: full-screen stage. Home = 2D/3D map with viewpoints; play = PeakFinder-style panorama with thin chrome. */
 :root {
@@ -414,9 +414,11 @@ body[data-theme=light] .brand span { color: #5b6370; }
   --f-serif: "Fraunces", Georgia, "Times New Roman", serif;
   --lp-d-weight: 800; --lp-d-track: .01em; --lp-d-case: uppercase;
 }
-html[data-font=poster] { --f-display: "Alfa Slab One", Rockwell, "Roboto Slab", Georgia, serif; --lp-d-weight: 400; --lp-d-track: .01em; --lp-w-size: clamp(46px, 8.4vw, 136px); --lp-w-m: 14.2vw; --lp-n-size: clamp(24px, 3.9vw, 60px); }
-html[data-font=roadside] { --f-display: "Bowlby One", "Arial Black", sans-serif; --lp-d-weight: 400; --lp-d-track: 0; --lp-w-size: clamp(46px, 8.6vw, 140px); --lp-w-m: 13.6vw; --lp-n-size: clamp(24px, 3.9vw, 60px); }
-html[data-font=classic] { --f-display: "Fraunces", Georgia, serif; --lp-d-weight: 600; --lp-d-track: -.01em; --lp-d-case: none; }
+html[data-font=royal] { --f-display: "Cinzel", "Trajan Pro", Georgia, serif; --f-crown: "Cinzel Decorative", "Cinzel", Georgia, serif; --lp-d-weight: 700; --lp-d-track: .04em; }
+html[data-font=poster] { --f-display: "Alfa Slab One", Rockwell, "Roboto Slab", Georgia, serif; --lp-d-weight: 400; --lp-d-track: .01em; --lp-w-size: min(10.6vw, 19vh); --lp-w-m: 10.8vw; --lp-n-size: clamp(24px, 3.9vw, 60px); }
+html[data-font=roadside] { --f-display: "Bowlby One", "Arial Black", sans-serif; --lp-d-weight: 400; --lp-d-track: 0; --lp-w-size: min(10.4vw, 19vh); --lp-w-m: 10.6vw; --lp-n-size: clamp(24px, 3.9vw, 60px); }
+html[data-font=classic] { --f-display: "Fraunces", Georgia, serif; --lp-d-weight: 600; --lp-d-track: -.01em; --lp-d-case: none; --lp-w-size: min(15vw, 26vh); --lp-w-m: 16vw; }
+html[data-font=summit] { --lp-w-size: min(17vw, 29vh); --lp-w-m: 18vw; }
 
 .lp { position: fixed; inset: 0; z-index: 200; background: var(--lp-paper); color: var(--lp-ink); font-family: var(--f-serif); overflow: hidden;
   transition: opacity 1.1s ease, visibility 0s linear 1.1s; }
@@ -441,38 +443,28 @@ html[data-font=classic] { --f-display: "Fraunces", Georgia, serif; --lp-d-weight
 #lp-title .lp-corner.r { right: max(22px, env(safe-area-inset-right, 0px)); }
 .lp-mark { font: var(--lp-d-weight) 15px/1 var(--f-display); letter-spacing: .14em; text-transform: uppercase; color: var(--lp-ink); }
 .lp-mark i { font: italic 400 14px/1 var(--f-serif); letter-spacing: 0; text-transform: none; color: var(--lp-ink2); margin-left: 8px; }
-.lp-hero { position: absolute; z-index: 2; left: 0; right: 0; top: 13vh; display: grid; justify-items: center; text-align: center; padding: 0 22px; }
-.lp-eyebrow { font: italic 400 clamp(15px, 1.5vw, 19px)/1.3 var(--f-serif); color: var(--lp-ink2); margin-bottom: 14px; }
-.lp-row { display: flex; align-items: center; justify-content: center; gap: clamp(14px, 3vw, 46px); width: 100%; }
-.lp-num { display: grid; justify-items: center; gap: 6px; }
-.lp-num b { font: var(--lp-d-weight) var(--lp-n-size, clamp(30px, 5.4vw, 82px))/.9 var(--f-display); letter-spacing: var(--lp-d-track); color: var(--lp-copper); font-variant-numeric: tabular-nums; }
-.lp-num small { font: 500 11px/1 var(--f-serif); letter-spacing: .2em; text-transform: uppercase; color: var(--lp-ink2); }
-.lp-word { font: var(--lp-d-weight) var(--lp-w-size, clamp(58px, 12.5vw, 196px))/.82 var(--f-display); letter-spacing: var(--lp-d-track); text-transform: var(--lp-d-case);
-  color: var(--lp-ink); margin: 0; display: flex; }
+/* the crown: one enormous carved word, and the real range rising in front of its feet */
+.lp-crown { position: absolute; z-index: 1; left: 0; right: 0; top: 12vh; display: grid; justify-items: center; text-align: center; padding: 0 2vw; }
+.lp-eyebrow { font: italic 400 clamp(15px, 1.5vw, 20px)/1.3 var(--f-serif); color: var(--lp-ink2); margin-bottom: 3.2vh; }
+.lp-word { font: var(--lp-d-weight) var(--lp-w-size, min(14vw, 24vh))/.9 var(--f-crown, var(--f-display)); letter-spacing: var(--lp-d-track); text-transform: var(--lp-d-case);
+  color: var(--lp-ink); margin: 0; display: flex; justify-content: center; white-space: nowrap; }
 .lp-word span { display: inline-block; }
-/* a line of the real range, west to east, runs through the title: in front of some letters, behind others */
-.lp-wordwrap { position: relative; display: grid; place-items: center; }
-.lp-wordwrap .lp-word { position: relative; z-index: 1; }
-.lp-ridge { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
-.lp-ridge.back { z-index: 0; } .lp-ridge.front { z-index: 2; }
-.lp-ridge path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.lp-ridge .case { stroke: var(--lp-paper); }
-.lp-ridge .ink { stroke: var(--lp-ink); }
-.lp-ridge .ink, .lp-ridge .case { stroke-dasharray: var(--len) var(--len); stroke-dashoffset: var(--len); }
-.lp.on .lp-ridge .ink, .lp.on .lp-ridge .case { stroke-dashoffset: 0; transition: stroke-dashoffset 2.6s cubic-bezier(.45,.05,.2,1) 1.25s; }
-.lp-ridge .top { fill: var(--lp-copper); opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(.2); }
-.lp.on .lp-ridge .top { opacity: 1; transform: none; transition: opacity .4s ease 3.1s, transform .6s cubic-bezier(.3,1.6,.5,1) 3.1s; }
-.lp-ridge text { font: italic 400 13px/1 var(--f-serif); fill: var(--lp-copper); opacity: 0; }
-.lp.on .lp-ridge text { opacity: 1; transition: opacity .8s ease 3.3s; }
+#lp-range-front { z-index: 2; pointer-events: none; }
+.lp-hero { position: absolute; z-index: 3; left: 0; right: 0; top: calc(var(--crown-b, 40vh) + 7vh); display: grid; justify-items: center; text-align: center; padding: 0 22px; }
+.lp-deva { font: 400 clamp(26px, 2.6vw, 38px)/1.1 "Rozha One", "Noto Serif Devanagari", serif; color: var(--lp-ink); }
+.lp-sub { font: italic 400 clamp(16px, 1.5vw, 20px)/1.2 var(--f-serif); color: var(--lp-ink2); margin-top: 4px; }
+.lp-num { position: absolute; z-index: 3; bottom: calc(4.5vh + env(safe-area-inset-bottom, 0px)); display: grid; gap: 6px; color: #fbf9f4; }
+.lp-num.l { left: max(4vw, 22px); justify-items: start; } .lp-num.r { right: max(4vw, 22px); justify-items: end; text-align: right; }
+.lp-num b { font: var(--lp-d-weight) clamp(26px, 2.8vw, 42px)/.9 var(--f-display); letter-spacing: var(--lp-d-track); font-variant-numeric: tabular-nums; }
+.lp-num small { font: italic 400 14px/1 var(--f-serif); color: rgba(251,249,244,.85); }
 /* the whole scene leans a little with the cursor (or the phone's tilt) */
-#lp-title .lp-hero { transform: translate3d(calc(var(--lp-px, 0) * -14px), calc(var(--lp-py, 0) * -8px), 0); }
+#lp-title .lp-crown { transform: translate3d(calc(var(--lp-px, 0) * -18px), calc(var(--lp-py, 0) * -9px), 0); }
+#lp-title .lp-hero, #lp-title .lp-num { translate: calc(var(--lp-px, 0) * -6px) calc(var(--lp-py, 0) * -3px); }
 #lp-load canvas { transform: translate3d(calc(var(--lp-px, 0) * -22px), calc(var(--lp-py, 0) * -14px), 0) scale(1.05); }
 #lp-load .lp-count, #lp-load .lp-foot { translate: calc(var(--lp-px, 0) * 8px) calc(var(--lp-py, 0) * 5px); }
-.lp-sub { font: var(--lp-d-weight) clamp(15px, 1.9vw, 26px)/1 var(--f-display); letter-spacing: .32em; text-transform: uppercase; color: var(--lp-ink); margin-top: 16px; }
-.lp-sub em { font: italic 400 1em/1 var(--f-serif); letter-spacing: 0; text-transform: none; color: var(--lp-copper); padding: 0 .3em; }
-.lp-copy { max-width: 600px; margin: 22px auto 0; font: 400 clamp(15px, 1.25vw, 17.5px)/1.62 var(--f-serif); color: var(--lp-ink2); text-wrap: pretty; }
+.lp-copy { max-width: 560px; margin: 2.4vh auto 0; font: 400 clamp(15px, 1.25vw, 17.5px)/1.62 var(--f-serif); color: var(--lp-ink2); text-wrap: pretty; }
 .lp-copy strong { color: var(--lp-ink); font-weight: 600; }
-.lp-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 28px; }
+.lp-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 3vh; }
 .lp-hint { margin-top: 14px; font: italic 400 13px/1.3 var(--f-serif); color: var(--lp-ink3); }
 [data-enter] { opacity: 0; transform: translateY(18px); }
 .lp.on [data-enter] { opacity: 1; transform: none; transition: opacity 1s ease, transform 1.2s cubic-bezier(.2,.7,.1,1); transition-delay: calc(var(--d, 0) * 1ms); }
@@ -505,7 +497,18 @@ html[data-font=classic] { --f-display: "Fraunces", Georgia, serif; --lp-d-weight
 .lp-fact b { display: block; font: 500 11px/1 var(--f-serif); letter-spacing: .2em; text-transform: uppercase; color: var(--lp-copper); margin-bottom: 7px; }
 .lp-bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--lp-copper); width: 0; transition: width .3s linear; }
 
-/* home: always the pastel atlas, whatever theme the panorama uses */
+/* home in dark mode (moon button): charcoal chrome over the night atlas */
+body[data-theme=dark] #home { color-scheme: dark; --text: #e8ebef; --muted: #aab2bd; --lp-ink: #e8ebef; --lp-ink2: #b9c1cc; --lp-ink3: #8f98a5; --lp-line: rgba(232,235,239,.16); }
+body[data-theme=dark] #home #map { background: #1b2430; }
+body[data-theme=dark] #home .bar { background: linear-gradient(180deg, rgba(20,26,34,.92), rgba(20,26,34,0)); }
+body[data-theme=dark] #home .chip, body[data-theme=dark] #home .lp-chip, body[data-theme=dark] #home .lp-icons .lp-round,
+body[data-theme=dark] #home .maplibregl-ctrl-group, body[data-theme=dark] #lp-route { background: rgba(28,35,45,.88); color: var(--lp-ink); border-color: var(--lp-line); }
+body[data-theme=dark] #home .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1) brightness(.92); }
+body[data-theme=dark] #home .lp-rt-arrow { background: rgba(232,235,239,.1); color: var(--lp-ink); border-color: var(--lp-line); }
+body[data-theme=dark] #home .vp-marker .mt { filter: drop-shadow(0 0 2px rgba(20,26,34,.95)) drop-shadow(0 1px 5px rgba(20,26,34,.8)); }
+body[data-theme=dark] #home .vp-marker .mt .body { fill: rgba(28,35,45,.55); }
+body[data-theme=dark] #home .vp-marker .nm { text-shadow: 0 0 3px #141a22, 0 0 8px rgba(20,26,34,.9); }
+/* home: the pastel atlas by default */
 #home { color-scheme: light; --text: #2f3540; --muted: #5f6774; --chrome: rgba(246,243,236,.88); --chrome-line: rgba(47,53,64,.14);
   --panel-bg: rgba(246,243,236,.9); --panel-fg: #2f3540; --panel-mute: #7a818c; --panel-line: rgba(47,53,64,.12); --chip-on: rgba(184,115,74,.1);
   --river-tag: #4f7fa8; --river-tag-bg: rgba(246,243,236,.9); }
@@ -685,16 +688,15 @@ body #home .vp-marker .nm { color: var(--lp-ink); text-shadow: 0 0 3px #f6f3ec, 
 body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
 
 @media (max-width: 640px) {
-  .lp-hero { top: 10vh; }
-  .lp-row { flex-wrap: wrap; row-gap: 14px; column-gap: 36px; }
-  .lp-wordwrap { order: -1; flex-basis: 100%; }
+  .lp-crown { top: 11vh; padding: 0 10px; }
+  .lp-hero { top: calc(var(--crown-b, 30vh) + 11vh); }
   .lp-mark i { display: none; }
-  .lp-word { justify-content: center; font-size: var(--lp-w-m, clamp(56px, 19vw, 96px)); }
-  .lp-num b { font-size: 34px; }
+  .lp-word { font-size: var(--lp-w-m, 14.4vw); }
+  .lp-num b { font-size: 24px; }
+  .lp-num small { font-size: 12px; }
   .lp-copy { font-size: 15px; line-height: 1.55; }
   #home .lp-icons [aria-haspopup] { display: none; }
   #home .bar .chip small { display: none; }
-  .lp-num small { font-size: 9px; letter-spacing: .14em; }
   #lp-load .lp-foot { flex-direction: column; align-items: flex-start; }
   .lp-fact { text-align: left; }
   #lp-card { left: 14px; right: 14px; width: auto; top: auto; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: rotate(-.8deg); }
@@ -702,11 +704,10 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
   #lp-card .lp-card-blurb { display: none; }
   #lp-card h2 { font-size: 32px; }
 }
-@media (max-height: 640px) and (min-width: 641px) { .lp-hero { top: 7vh; } .lp-copy { margin-top: 14px; } .lp-actions { margin-top: 18px; } }
+@media (max-height: 640px) and (min-width: 641px) { .lp-crown { top: 8vh; } .lp-hero { top: calc(var(--crown-b, 40vh) + 4vh); } .lp-copy { display: none; } .lp-num { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   [data-enter], .lp-word span { opacity: 1 !important; transform: none !important; transition: none !important; }
-  .lp-ridge .ink, .lp-ridge .case { stroke-dashoffset: 0 !important; transition: none !important; } .lp-ridge .top, .lp-ridge text { opacity: 1 !important; transform: none !important; transition: none !important; }
-  .lp-stage::before { animation: none; }
+    .lp-stage::before { animation: none; }
 }
 </style>
 </head>
@@ -757,6 +758,7 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
 
   <div class="corner c-tr">
     <div class="tr-row">
+    <button class="rb sm lp-theme" id="theme-btn" type="button"></button>
     <button class="rb sm" id="mini-btn" aria-label="Show the mini map" title="Mini map"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 12 7.5 5.2M12 12l4.5-6.8" opacity=".8"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg></button>
     <button class="rb" id="rose" aria-label="Face true north" title="Face true north"><svg viewBox="-16 -16 32 32" id="rose-svg"><g id="rose-needle"><path d="M0 -13 L4.2 0 L-4.2 0 Z" fill="#ff5a4e" stroke="none"/><path d="M0 13 L4.2 0 L-4.2 0 Z" fill="#f4f5f7" stroke="none"/></g><circle r="2" fill="#15171a" stroke="none"/></svg></button>
     </div>
@@ -861,25 +863,23 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
   <div class="lp-corner r">
     <button class="lp-round" id="lp-font-btn" type="button" aria-label="Choose the lettering" title="Lettering" aria-haspopup="true">Aa</button>
   </div>
+  <div class="lp-crown" id="lp-crown">
+    <div class="lp-eyebrow" data-enter style="--d:150">Fifty million years in the making</div>
+    <h1 class="lp-word" id="lp-word" aria-label="Himalayas"></h1>
+  </div>
+  <canvas id="lp-range-front" aria-hidden="true"></canvas>
   <div class="lp-hero">
-    <div class="lp-eyebrow" data-enter style="--d:200">Fifty million years in the making</div>
-    <div class="lp-row">
-      <div class="lp-num" data-enter style="--d:900"><b id="lp-n1">2,400</b><small>kilometres long</small></div>
-      <div class="lp-wordwrap" id="lp-wordwrap">
-        <svg class="lp-ridge back" id="lp-ridge-back" aria-hidden="true"></svg>
-        <h1 class="lp-word" id="lp-word" aria-label="Himalaya"></h1>
-        <svg class="lp-ridge front" id="lp-ridge-front" aria-hidden="true"></svg>
-      </div>
-      <div class="lp-num" data-enter style="--d:1050"><b id="lp-n2">8,848</b><small>metres high</small></div>
-    </div>
-    <div class="lp-sub" data-enter style="--d:1300">The Abode <em>of</em> Snow</div>
-    <p class="lp-copy" data-enter style="--d:1600">When India drove into Asia, the earth folded into the highest wall on the planet. It holds <strong>ten of the world's fourteen 8,000&nbsp;m peaks</strong>, feeds the Indus, the Ganga and the Brahmaputra, and it is still rising. Stand where people stand, and learn its skyline by heart.</p>
-    <div class="lp-actions" data-enter style="--d:1900">
+    <div class="lp-deva" data-enter style="--d:1900" lang="hi">हिमालय</div>
+    <div class="lp-sub" data-enter style="--d:2050">the abode of snow</div>
+    <p class="lp-copy" data-enter style="--d:2250">When India drove into Asia, the earth folded into the highest wall on the planet. It holds <strong>ten of the world's fourteen 8,000&nbsp;m peaks</strong>, feeds the Indus, the Ganga and the Brahmaputra, and it is still rising. Stand where people stand, and learn its skyline by heart.</p>
+    <div class="lp-actions" data-enter style="--d:2450">
       <button class="lp-btn primary" id="lp-go" type="button">Begin the climb</button>
       <button class="lp-btn" id="lp-quiet" type="button">Enter without sound</button>
     </div>
-    <div class="lp-hint" data-enter style="--d:2100">Best with headphones: wind, prayer bells and a flute from far away.</div>
+    <div class="lp-hint" data-enter style="--d:2600">Best with headphones: wind, prayer bells and a flute from far away.</div>
   </div>
+  <div class="lp-num l" data-enter style="--d:2700"><b id="lp-n1">2,400</b><small>kilometres long</small></div>
+  <div class="lp-num r" data-enter style="--d:2800"><b id="lp-n2">8,848</b><small>metres high, at Everest</small></div>
 </div>
 
 <div id="lp-load" class="lp" aria-live="polite" hidden>
@@ -894,7 +894,8 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
 
 <div class="lp-pop" id="lp-fonts" role="menu" aria-label="Lettering" hidden>
   <h4>Lettering</h4>
-  <button type="button" role="menuitemradio" data-font="poster"><b style="font-family:'Alfa Slab One'">Poster</b><small>Heavy travel-poster slab, the default</small></button>
+  <button type="button" role="menuitemradio" data-font="royal"><b style="font-family:'Cinzel Decorative';font-weight:700">Royal</b><small>Carved Roman capitals, the default</small></button>
+  <button type="button" role="menuitemradio" data-font="poster"><b style="font-family:'Alfa Slab One'">Poster</b><small>Heavy travel-poster slab</small></button>
   <button type="button" role="menuitemradio" data-font="summit"><b style="font-family:'Big Shoulders Display';font-weight:800;text-transform:uppercase">Summit</b><small>Tall condensed capitals with a calm serif</small></button>
   <button type="button" role="menuitemradio" data-font="roadside"><b style="font-family:'Bowlby One'">Roadside</b><small>Chunky retro display, poster style</small></button>
   <button type="button" role="menuitemradio" data-font="classic"><b style="font-family:Fraunces;font-weight:600">Classic</b><small>A soft old-style serif throughout</small></button>
@@ -1862,7 +1863,7 @@ let needDraw = false, settleT = null, miniOn = false, scopeOn = false, tuneOn = 
 
 let PREFS = { theme: 'light', vis: 150, labels: 'quiz', ct: { dark: false, light: true } };
 try { Object.assign(PREFS, JSON.parse(localStorage.getItem('himalaya-skyline-prefs') || '{}')); } catch (e) {}
-if (!PREFS.keepTheme) PREFS.theme = 'light';   // one light experience from title to panorama (owner, Dec 2026); tests keep their theme with keepTheme
+if (!PREFS.keepTheme && !PREFS.themePicked) PREFS.theme = 'light';   // light by default (owner, Dec 2026); dark only when picked with the moon button
 const contoursOn = () => !!(PREFS.ct || {})[PREFS.theme];
 function savePrefs() { try { localStorage.setItem('himalaya-skyline-prefs', JSON.stringify(PREFS)); } catch (e) {} }
 SAVE.marks = SAVE.marks || {};
@@ -3281,10 +3282,32 @@ $('vis').addEventListener('input', () => {
   if (GLPano.ok) { if (CUR) viewMoved(); return; }                  // v3: visibility is a uniform
   clearTimeout(visT); visT = setTimeout(() => { if (CUR && !flying) { newGen(); updateLabels(); } }, 160);
 });
+<<<<<<< Updated upstream
 segInit('seg-theme', PREFS.theme, (v) => { PREFS.theme = v; savePrefs(); GLPano.setTheme(v); GLPano.art.contours = contoursOn(); $('seg-contours')._paint && $('seg-contours')._paint(contoursOn() ? 'on' : 'off'); applyTheme(); if (CUR && !flying) newGen(); needDraw = true; });
 segInit('seg-labels', PREFS.labels, (v) => { PREFS.labels = v; savePrefs(); needDraw = true; });
 PREFS.ct = Object.assign({ dark: false, light: true }, PREFS.ct);
 segInit('seg-contours', contoursOn() ? 'on' : 'off', (v) => { PREFS.ct[PREFS.theme] = v === 'on'; savePrefs(); GLPano.art.contours = contoursOn(); needDraw = true; if (CUR && !flying) newGen(); });
+=======
+segInit('seg-theme', PREFS.theme, (v) => setAppTheme(v));
+segInit('seg-labels', PREFS.labels, (v) => { PREFS.labels = v; savePrefs(); needDraw = true; });
+PREFS.ct = Object.assign({ dark: false, light: true }, PREFS.ct);
+segInit('seg-contours', contoursOn() ? 'on' : 'off', (v) => { PREFS.ct[PREFS.theme] = v === 'on'; savePrefs(); if (CUR && !flying) newGen(); });
+// the moon / sun button: one switch for the map, the panorama and the chrome
+function setAppTheme(v) {
+  PREFS.theme = v; PREFS.themePicked = true; savePrefs();
+  $('seg-theme')._paint && $('seg-theme')._paint(v);
+  GLPano.setTheme(v); $('seg-contours')._paint && $('seg-contours')._paint(contoursOn() ? 'on' : 'off');
+  applyTheme(); if (CUR && !flying) newGen(); needDraw = true;
+  for (const b of document.querySelectorAll('.lp-theme')) paintThemeBtn(b);
+}
+function paintThemeBtn(b) {
+  const dark = PREFS.theme === 'dark';
+  b.innerHTML = dark ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>'
+    : '<svg viewBox="0 0 24 24"><path d="M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2z"/></svg>';
+  b.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode'); b.title = dark ? 'Light mode' : 'Dark mode';
+  b.setAttribute('aria-pressed', dark);
+}
+>>>>>>> Stashed changes
 function applyTheme() {
   document.body.dataset.theme = PREFS.theme;
   document.querySelector('meta[name=theme-color]') && document.querySelector('meta[name=theme-color]').setAttribute('content', TH().bg);
@@ -3698,7 +3721,7 @@ function initMap() {
 // Light / dark home map, matching the panorama theme
 function applyMapTheme() {
   if (!map || !map.getLayer || !map.getLayer('relief')) return;
-  const L = true;   // the map home is always the pastel atlas (owner, Dec 2026); the panorama keeps PREFS.theme
+  const L = PREFS.theme !== 'dark';   // pastel atlas by default; the moon button switches map and panorama together
   try {
     map.setPaintProperty('bg', 'background-color', L ? '#f4f1e9' : '#1b2430');
     map.setPaintProperty('relief', 'color-relief-color', ['interpolate', ['linear'], ['elevation'], ...(L
@@ -3714,6 +3737,7 @@ function applyMapTheme() {
     map.setSky(L
       ? { 'sky-color': '#e6edf4', 'horizon-color': '#f4ebe2', 'fog-color': '#f1f1ee', 'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.8, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 10, 1, 13, 0] }
       : { 'sky-color': '#050a14', 'horizon-color': '#24456b', 'fog-color': '#1b2a3d', 'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.8, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 10, 1, 13, 0] });
+    for (const id of ['lp-topo', 'lp-topo-dots']) if (map.getLayer(id)) map.setPaintProperty(id, 'line-color', L ? '#544840' : '#c3ccd8');
   } catch (e) { console.warn(e); }
 }
 
@@ -3876,13 +3900,13 @@ const earnedCount = () => VIEWPOINTS.filter(earned).length;
 // ---------- lettering ----------
 const FONT_KEY = 'himalaya-skyline-font';
 function setFont(f) {
-  if (!['poster', 'summit', 'roadside', 'classic'].includes(f)) f = 'poster';
+  if (!['royal', 'poster', 'summit', 'roadside', 'classic'].includes(f)) f = 'royal';
   document.documentElement.dataset.font = f;
   try { localStorage.setItem(FONT_KEY, f); } catch (e) {}
   for (const b of document.querySelectorAll('#lp-fonts [data-font]')) b.setAttribute('aria-pressed', b.dataset.font === f);
-  if (typeof buildRidge === 'function' && !$l('lp-title').hidden) requestAnimationFrame(() => (document.fonts ? document.fonts.ready : Promise.resolve()).then(buildRidge));
+  if (!$l('lp-title').hidden) requestAnimationFrame(() => (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => Range.rebuild()));
 }
-setFont((() => { try { return localStorage.getItem(FONT_KEY); } catch (e) { return null; } })() || 'poster');
+setFont((() => { try { return localStorage.getItem(FONT_KEY); } catch (e) { return null; } })() || 'royal');
 function togglePop(pop, btn) {
   const open = pop.hidden;
   for (const p of document.querySelectorAll('.lp-pop, #lp-shelf')) p.hidden = true;
@@ -4075,14 +4099,6 @@ function makeRidge(seed, n, rough, peaks) {
   for (const [c, w, h] of peaks) for (let i = 0; i <= n; i++) { const d = Math.abs(i / n - c) / w; if (d < 1) a[i] += h * Math.pow(1 - d, 1.6); }
   return a;
 }
-const LAYERS = [
-  // far snow range with the great peaks, then four washes nearer
-  { y: .50, amp: .30, seed: 11, rough: .78, col: ['#f9f7f3', '#d7dbe8'], ink: 'rgba(80,88,110,.38)', peaks: [[.24, .16, .5], [.70, .2, .75], [.86, .1, .3]], snow: true },
-  { y: .62, amp: .16, seed: 23, rough: .85, col: ['#dcdfeb', '#cdd5e3'], ink: 'rgba(80,88,110,.22)', peaks: [[.45, .25, .25]] },
-  { y: .71, amp: .12, seed: 37, rough: .9, col: ['#c9d5df', '#bccad7'], ink: null, peaks: [] },
-  { y: .80, amp: .10, seed: 51, rough: .95, col: ['#b2c3cf', '#a4b6c2'], ink: null, peaks: [[.12, .2, .2]] },
-  { y: .90, amp: .09, seed: 73, rough: 1, col: ['#93a7b4', '#879cab'], ink: null, peaks: [[.9, .25, .3]] },
-];
 // ---------- parallax: the scene leans a little with the cursor, or with the phone's tilt ----------
 const Par = (() => {
   let tx = 0, ty = 0, x = 0, y = 0, raf = 0, lx = 9, ly = 9;
@@ -4110,95 +4126,101 @@ const RIDGE_PEAKS = [[74.59, 8126], [75.9, 6400], [76.08, 7135], [77.3, 6500], [
   [81.5, 6800], [82.4, 7400], [83.49, 8167], [83.82, 8091], [84.56, 8163], [85.52, 7227], [86.0, 7000], [86.66, 8188], [86.93, 8849],
   [86.98, 8516], [87.09, 8485], [87.6, 7300], [88.15, 8586], [88.9, 6900], [89.27, 7326], [90.3, 7570], [90.6, 7538], [91.6, 6800],
   [92.6, 6500], [93.8, 6900], [95.06, 7782]];
-function buildRidge() {
-  const wrap = $l('lp-wordwrap'), word = $l('lp-word'), back = $l('lp-ridge-back'), front = $l('lp-ridge-front');
-  if (!wrap || !word.children.length) return;
-  const W = wrap.offsetWidth, Hh = wrap.offsetHeight, fs = parseFloat(getComputedStyle(word).fontSize);
-  const wx = word.offsetLeft, wy = word.offsetTop, ww = word.offsetWidth, wh = word.offsetHeight;
-  const ov = ww * (innerWidth < 640 ? .02 : .07), x0 = wx - ov, x1 = wx + ww + ov, lc = getComputedStyle(word).textTransform !== 'uppercase', yHi = wy + wh * (lc ? .3 : .02), yLo = wy + wh * (lc ? .92 : .74), FL = 5600;
-  const L0 = 74.1, L1 = 95.5, N = 150, pts = [];
-  for (let i = 0; i <= N; i++) {
-    const lon = L0 + (L1 - L0) * i / N;
-    let h = FL;
-    for (const [pl, ph] of RIDGE_PEAKS) h = Math.max(h, ph - Math.abs(lon - pl) * 2100);
-    h += (Math.sin(i * 2.3) * .6 + Math.sin(i * 5.1 + 1) * .4) * 70; // small crags
-    pts.push([x0 + (x1 - x0) * i / N, yLo - Math.max(0, Math.min(8849, h) - FL) / (8849 - FL) * (yLo - yHi)]);
-  }
-  const d = 'M' + pts.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L');
-  const iE = pts.reduce((b, p, i) => p[1] < pts[b][1] ? i : b, 0), [ex, ey] = pts[iE];
-  const lw = Math.max(1.6, fs * .024), cw = lw + Math.max(5, fs * .075);
-  const clip = [...word.children].map((sp, i) => i % 2 ? '' : `<rect x="${wx + sp.offsetLeft - 2}" y="${wy - fs}" width="${sp.offsetWidth + 4}" height="${wh + fs * 2}"/>`).join('');
-  const grad = `<linearGradient id="lp-rg-$" gradientUnits="userSpaceOnUse" x1="${x0}" x2="${x1}" y1="0" y2="0"><stop offset="0" stop-color="#2f3540" stop-opacity="0"/><stop offset=".07" stop-color="#2f3540"/><stop offset=".93" stop-color="#2f3540"/><stop offset="1" stop-color="#2f3540" stop-opacity="0"/></linearGradient>`;
-  for (const sv of [back, front]) { sv.setAttribute('width', W); sv.setAttribute('height', Hh); sv.setAttribute('viewBox', `0 0 ${W} ${Hh}`); }
-  back.innerHTML = `<defs>${grad.replace('$', 'b')}</defs><path class="ink" d="${d}" stroke="url(#lp-rg-b)" style="stroke:url(#lp-rg-b)" stroke-width="${lw}"/>`;
-  front.innerHTML = `<defs>${grad.replace('$', 'f')}<clipPath id="lp-rclip">${clip}</clipPath></defs>` +
-    `<g clip-path="url(#lp-rclip)"><path class="case" d="${d}" stroke-width="${cw}"/><path class="ink" d="${d}" style="stroke:url(#lp-rg-f)" stroke-width="${lw}"/></g>` +
-    `<circle class="top" cx="${ex}" cy="${ey}" r="${Math.max(3.2, fs * .036)}" stroke="var(--lp-paper)" stroke-width="${Math.max(2, fs * .018)}"/>` +
-    (fs > 80 ? `<text x="${ex + fs * .07}" y="${ey - fs * .04}">Everest</text>` : '');
-  const len = back.querySelector('path').getTotalLength();
-  for (const sv of [back, front]) sv.style.setProperty('--len', Math.ceil(len + 2));
-}
-addEventListener('resize', () => { if (!$l('lp-title').hidden) buildRidge(); });
 
+// The title scene. Back canvas: sky, sun and a far snow range behind the word. Front canvas: the real
+// skyline (RIDGE_PEAKS, Nanga Parbat to Namcha Barwa) rising in front of the letters' feet, then three
+// washes of foothills that carry the copy and the buttons. Each layer leans with Par by its depth.
 const Range = (() => {
-  const cv = $l('lp-range'); let ctx, W, H, dpr, bufs = [], t0 = 0, raf = 0;
-  function build() {
-    dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx = cv.getContext('2d');
-    bufs = LAYERS.map((L) => {
-      const c = document.createElement('canvas'); c.width = (W + 80) * dpr; c.height = H * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr);
-      const n = 512, r = makeRidge(L.seed, n, L.rough, L.peaks), w = W + 80;
-      let mn = Infinity, mxv = -Infinity; for (const v of r) { mn = Math.min(mn, v); mxv = Math.max(mxv, v); }
-      const yAt = (i) => H * L.y - (r[i] - mn) / (mxv - mn) * H * L.amp;
-      const top = H * (L.y - L.amp);
-      g.beginPath(); g.moveTo(0, H); for (let i = 0; i <= n; i++) g.lineTo(i / n * w, yAt(i)); g.lineTo(w, H); g.closePath();
-      const grd = g.createLinearGradient(0, top, 0, H * L.y + 40); grd.addColorStop(0, L.col[0]); grd.addColorStop(1, L.col[1]); g.fillStyle = grd; g.fill();
-      if (L.snow) {
-        // shaded flanks: the side away from the sun gets a soft lilac wash, and fine flow lines run down from the crest
-        g.save(); g.clip();
-        const sl = new Float32Array(n + 1);
-        for (let i = 6; i < n - 6; i++) { let a = 0; for (let j = -6; j <= 6; j++) a += yAt(i + j + 1) - yAt(i + j - 1); sl[i] = a / 13; }
-        g.strokeStyle = 'rgba(96,104,130,.2)'; g.lineWidth = .6;
-        for (let i = 3; i < n - 3; i += 2) {
-          const y = yAt(i); if (y > H * (L.y - L.amp * .3)) continue;
-          const dir = sl[i] > 0 ? 1 : -1, len = 14 + (H * L.y - y) * .16 * (.6 + ((i * 7919) % 10) / 25);
-          g.beginPath(); g.moveTo(i / n * w, y + 1.5); g.quadraticCurveTo(i / n * w + dir * len * .15, y + len * .55, i / n * w + dir * len * .42, y + len); g.stroke();
-        }
-        g.restore();
+  const cv = $l('lp-range'), cf = $l('lp-range-front'); let ctx, fx, W, H, dpr, layers = [], t0 = 0, raf = 0, ever = null;
+  const FLOOR = 5300;
+  function paint(L, w) {
+    const c = document.createElement('canvas'); c.width = w * dpr; c.height = H * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr);
+    const n = L.ys.length - 1, X = (i) => i / n * w;
+    g.beginPath(); g.moveTo(0, H); for (let i = 0; i <= n; i++) g.lineTo(X(i), L.ys[i]); g.lineTo(w, H); g.closePath();
+    const grd = g.createLinearGradient(0, L.top, 0, L.foot); L.col.forEach((cc, j) => grd.addColorStop(j / (L.col.length - 1), cc)); g.fillStyle = grd; g.fill();
+    if (L.snow) {
+      // fine flow lines run down from the crest on the side away from the sun
+      g.save(); g.clip(); g.strokeStyle = L.snow; g.lineWidth = .6;
+      for (let i = 4; i < n - 4; i += 3) {
+        // only the flanks facing away from the sun (it sits to the right), so the strokes never cross
+        const y = L.ys[i], sl = L.ys[i + 3] - L.ys[i - 3]; if (sl >= -.4 || y > L.top + (L.foot - L.top) * .5) continue;
+        const dir = -1, len = Math.min(H * .08, 12 + (L.foot - y) * .22 * (.55 + ((i * 7919) % 10) / 22));
+        g.beginPath(); g.moveTo(X(i), y + 1.5); g.quadraticCurveTo(X(i) + dir * len * .15, y + len * .55, X(i) + dir * len * .4, y + len); g.stroke();
       }
-      if (L.ink) { g.beginPath(); for (let i = 0; i <= n; i++) g.lineTo(i / n * w, yAt(i)); g.strokeStyle = L.ink; g.lineWidth = 1.1; g.stroke(); }
-      // mist: a paper-coloured band at the foot of each range
-      const m = g.createLinearGradient(0, H * L.y - H * .06, 0, H * L.y + H * .05);
-      m.addColorStop(0, 'rgba(246,243,236,0)'); m.addColorStop(.7, 'rgba(246,243,236,.32)'); m.addColorStop(1, 'rgba(246,243,236,0)');
-      g.fillStyle = m; g.fillRect(0, H * L.y - H * .06, w, H * .11);
-      return c;
-    });
+      g.restore();
+    }
+    if (L.ink) { g.beginPath(); for (let i = 0; i <= n; i++) g.lineTo(X(i), L.ys[i]); g.strokeStyle = L.ink; g.lineWidth = L.inkW || 1.1; g.stroke(); }
+    return c;
+  }
+  function wash(seed, n, rough, peaks, y, amp) {
+    const r = makeRidge(seed, n, rough, peaks); let mn = Infinity, mx = -Infinity; for (const v of r) { mn = Math.min(mn, v); mx = Math.max(mx, v); }
+    return Array.from(r, (v) => y - (v - mn) / (mx - mn) * amp);
+  }
+  function build() {
+    dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight;
+    for (const c of [cv, cf]) { c.width = W * dpr; c.height = H * dpr; }
+    ctx = cv.getContext('2d'); fx = cf.getContext('2d');
+    const crown = $l('lp-crown'), word = $l('lp-word'), fs = parseFloat(getComputedStyle(word).fontSize);
+    const top = crown.offsetTop + word.offsetTop, capH = fs * .7, base = top + (word.offsetHeight + capH) / 2;
+    $l('lp-title').style.setProperty('--crown-b', Math.round(base) + 'px');
+    const w = W + 80, n = W > 900 ? 1024 : 512; // makeRidge needs a power of two
+    // the real ridge: the highest of a cone round each great peak, with a little fractal rock on top
+    const rock = makeRidge(7, n, .64, []), yLo = base + H * .05, yHi = base - capH * .62, ys = [];
+    let iE = 0;
+    for (let i = 0; i <= n; i++) {
+      const lon = 73.6 + (96 - 73.6) * i / n; let h = FLOOR - 300;
+      RIDGE_PEAKS.forEach(([pl, ph], j) => { h = Math.max(h, ph - (1400 + (j * 37 % 7) * 160) * Math.pow(Math.abs(lon - pl), .78)); });
+      h += (rock[i] - .5) * 700;
+      ys.push(yLo - (Math.min(8849, h) - FLOOR) / (8849 - FLOOR) * (yLo - yHi));
+      if (ys[i] < ys[iE]) iE = i;
+    }
+    ever = { x: iE / n * w, y: ys[iE] };
+    const defs = [
+      { ys: wash(11, n, .78, [[.2, .16, .5], [.62, .2, .8], [.86, .1, .35]], base + H * .02, base - H * .08), col: ['#fbfaf7', '#e7e8f0', '#dde1eb'], ink: 'rgba(80,88,110,.28)', snow: 'rgba(96,104,130,.14)', back: true },
+      { ys, col: ['#fdfcf9', '#f3f2f2', '#e6e9f0', '#dfe4ec'], ink: 'rgba(47,53,64,.62)', inkW: 1.35, snow: 'rgba(96,104,130,.2)' },
+      { ys: wash(37, n, .9, [], H * .80, H * .10), col: ['#d6dfe7', '#c9d5df'] },
+      { ys: wash(51, n, .95, [[.12, .2, .2]], H * .89, H * .08), col: ['#b2c3cf', '#a4b6c2'] },
+      { ys: wash(73, n, 1, [[.9, .25, .3]], H * .96, H * .07), col: ['#93a7b4', '#879cab'] },
+    ];
+    layers = defs.map((L) => { L.top = Math.min(...L.ys); L.foot = Math.min(H, Math.max(...L.ys) + H * .35); return { L, img: paint(L, w) }; });
   }
   function frame(t) {
     if (!t0) t0 = t; const e = (t - t0) / 1000;
     const mx = Par.x, my = Par.y + .5;
-    const sky = ctx.createLinearGradient(0, 0, 0, H * .7); sky.addColorStop(0, '#e4ecf4'); sky.addColorStop(.55, '#efede9'); sky.addColorStop(1, '#f6e7dc');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-    const sx = W * .73, sy = H * .29, sun = ctx.createRadialGradient(sx, sy, 0, sx, sy, H * .4);
-    sun.addColorStop(0, 'rgba(255,246,232,.95)'); sun.addColorStop(.12, 'rgba(252,232,212,.7)'); sun.addColorStop(1, 'rgba(246,231,220,0)');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.clearRect(0, 0, W, H);
+    const sky = ctx.createLinearGradient(0, 0, 0, H * .6); sky.addColorStop(0, '#e2eaf3'); sky.addColorStop(.6, '#eeece9'); sky.addColorStop(1, '#f6e8dd');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    const sx = W * .7 - mx * 6, sy = H * .2, sun = ctx.createRadialGradient(sx, sy, 0, sx, sy, H * .45);
+    sun.addColorStop(0, 'rgba(255,247,234,.95)'); sun.addColorStop(.14, 'rgba(252,233,214,.6)'); sun.addColorStop(1, 'rgba(246,231,220,0)');
     ctx.fillStyle = sun; ctx.fillRect(0, 0, W, H);
-    bufs.forEach((b, i) => {
-      const k = RM ? 1 : easeOut(Math.min(1, Math.max(0, (e - .15 - i * .18) / 1.6)));
-      const px = -40 - mx * (10 + i * 13), py = (1 - k) * (60 + i * 30) + my * (4 + i * 4);
-      ctx.globalAlpha = k; ctx.drawImage(b, px, py, W + 80, H); ctx.globalAlpha = 1;
-      // drifting mist between the layers
-      if (i < 3) { const mY = H * (LAYERS[i].y + .02), dx = Math.sin(e * .07 + i) * W * .08;
-        const mg = ctx.createRadialGradient(W * (.3 + i * .2) + dx, mY, 0, W * (.3 + i * .2) + dx, mY, W * .45);
-        mg.addColorStop(0, 'rgba(250,248,244,' + (.5 * k) + ')'); mg.addColorStop(1, 'rgba(250,248,244,0)');
-        ctx.fillStyle = mg; ctx.fillRect(0, mY - H * .12, W, H * .24); }
+    layers.forEach(({ L, img }, i) => {
+      const g = L.back ? ctx : fx;
+      const k = RM ? 1 : easeOut(Math.min(1, Math.max(0, (e - (i ? .55 + i * .2 : .05)) / (i === 1 ? 2.2 : 1.7))));
+      const px = -40 - mx * (8 + i * 12), py = (1 - k) * (i === 1 ? H * .22 : 50 + i * 30) + my * (3 + i * 4);
+      g.globalAlpha = k; g.drawImage(img, px, py, W + 80, H); g.globalAlpha = 1;
+      if (i < 3) { // drifting mist at the foot of the layer: a soft ellipse, no hard edges
+        const mY = Math.max(...L.ys) + H * (i === 1 ? .03 : -.01) + py, dx = Math.sin(e * .07 + i) * W * .08, cx = W * (.28 + i * .22) + dx;
+        const mg = g.createRadialGradient(0, 0, 0, 0, 0, W * .55);
+        mg.addColorStop(0, `rgba(251,249,245,${.6 * k})`); mg.addColorStop(1, 'rgba(251,249,245,0)');
+        g.save(); g.translate(cx, mY); g.scale(1, .16); g.fillStyle = mg; g.fillRect(-W * .6, -W * .6, W * 1.2, W * 1.2); g.restore();
+      }
+      if (i === 1 && ever && k > .9) { // a copper mark on Everest
+        const a = RM ? 1 : Math.min(1, (k - .9) * 10), ex = ever.x + px, ey = ever.y + py;
+        g.globalAlpha = a; g.fillStyle = '#b8734a'; g.strokeStyle = '#fbfaf7'; g.lineWidth = 2;
+        g.beginPath(); g.arc(ex, ey, 4, 0, Math.PI * 2); g.fill(); g.stroke();
+        if (W > 700) { g.font = 'italic 400 13px Fraunces, Georgia, serif'; g.fillText('Everest', ex + 9, ey - 7); } g.globalAlpha = 1;
+      }
+      if (L.back) { // a soft paper glow behind the word keeps it easy to read
+        const cy = $l('lp-crown').offsetTop + $l('lp-crown').offsetHeight * .55, gl = ctx.createRadialGradient(W / 2, cy, 0, W / 2, cy, W * .5);
+        gl.addColorStop(0, 'rgba(246,243,236,.55)'); gl.addColorStop(1, 'rgba(246,243,236,0)'); ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H);
+      }
     });
-    // a soft paper glow behind the words keeps them easy to read
-    const gl = ctx.createRadialGradient(W / 2, H * .36, 0, W / 2, H * .36, Math.max(W, H) * .42);
-    gl.addColorStop(0, 'rgba(246,243,236,.72)'); gl.addColorStop(1, 'rgba(246,243,236,0)'); ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H);
     raf = requestAnimationFrame(frame);
   }
   return {
     start() { build(); cancelAnimationFrame(raf); t0 = 0; raf = requestAnimationFrame(frame); addEventListener('resize', build); },
-    stop() { cancelAnimationFrame(raf); removeEventListener('resize', build); },
+    rebuild() { if (raf) build(); },
+    stop() { cancelAnimationFrame(raf); raf = 0; removeEventListener('resize', build); },
   };
 })();
 
@@ -4320,9 +4342,9 @@ function countUp(el, to, dur, delay) {
 }
 function runTitle(next) {
   const el = $l('lp-title'); el.hidden = false;
-  const word = $l('lp-word'); word.innerHTML = ''; [...'Himalaya'].forEach((ch, i) => { const sp = document.createElement('span'); sp.textContent = ch; sp.style.setProperty('--d', 450 + i * 70); word.append(sp); });
+  const word = $l('lp-word'); word.innerHTML = ''; [...'Himalayas'].forEach((ch, i) => { const sp = document.createElement('span'); sp.textContent = ch; sp.style.setProperty('--d', 250 + i * 75); word.append(sp); });
   Range.start(); Par.start();
-  buildRidge(); if (document.fonts) document.fonts.ready.then(buildRidge);
+  if (document.fonts) document.fonts.ready.then(() => Range.rebuild());
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
   countUp($l('lp-n1'), 2400, 1700, 900); countUp($l('lp-n2'), 8848, 1900, 1050);
   const go = (sound) => {
@@ -4363,9 +4385,10 @@ function addHomeChrome() {
   bar.insertBefore(chip, bar.querySelector('.chip'));
   chip.onclick = () => { renderShelf(); const sh = $l('lp-shelf'); const open = sh.hidden; for (const p of document.querySelectorAll('.lp-pop')) p.hidden = true; sh.hidden = !open; if (open) Sound.tick(); };
   const icons = document.createElement('div'); icons.className = 'lp-icons';
-  icons.innerHTML = `<button class="lp-round lp-sound" type="button"></button><button class="lp-round" type="button" aria-haspopup="true" aria-label="Choose the lettering" title="Lettering">Aa</button>`;
+  icons.innerHTML = `<button class="lp-round lp-sound" type="button"></button><button class="lp-round lp-theme" type="button"></button><button class="lp-round" type="button" aria-haspopup="true" aria-label="Choose the lettering" title="Lettering">Aa</button>`;
   bar.append(icons);
-  icons.children[1].onclick = (e) => togglePop($l('lp-fonts'), e.currentTarget);
+  for (const b of document.querySelectorAll('.lp-theme')) { paintThemeBtn(b); b.onclick = () => { setAppTheme(PREFS.theme === 'dark' ? 'light' : 'dark'); Sound.tick(); }; }
+  icons.children[2].onclick = (e) => togglePop($l('lp-fonts'), e.currentTarget);
   // the panorama gets a sound button beside "back to the map"
   const tl = document.querySelector('#play .c-tl');
   if (tl && !tl.querySelector('.lp-sound')) { const b = document.createElement('button'); b.className = 'rb lp-sound'; b.type = 'button'; tl.insertBefore(b, tl.children[1] || null); }
