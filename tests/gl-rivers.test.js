@@ -93,8 +93,8 @@ H.run('gl-rivers: rivers on the GPU', async (keep) => {
   await page.evaluate(() => { const g = window.__game; g.setFov(g.view.hfov / 2.2, true); g.onViewChanged(); });   // wide enough to have a core
   await page.waitForTimeout(500);
   [A, B] = await onOff(page); d = diffPx(A, B);
-  // the strongest-changed pixels are the core
-  const sc = d.map(i => [i, Math.abs(A.data[i] - B.data[i]) + Math.abs(A.data[i + 2] - B.data[i + 2])]).sort((a, b) => b[1] - a[1]).slice(0, 30);
+  // the core: the changed pixels that are bluest (the halo and anti-aliased edges are mixed with the paper and ink)
+  const sc = d.map(i => [i, A.data[i + 2] - A.data[i]]).sort((a, b) => b[1] - a[1]).slice(0, 30);
   const core = [0, 1, 2].map(k => sc.reduce((s, [i]) => s + A.data[i + k], 0) / Math.max(1, sc.length));
   const tgt = [0x5c, 0x7a, 0x94];
   H.check(sc.length && core.every((v, k) => Math.abs(v - tgt[k]) <= 30), `light: river core ${core.map(v => v.toFixed(0))} within 30 of #5c7a94`);

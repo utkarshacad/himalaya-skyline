@@ -58,6 +58,34 @@ Spec: `docs/superpowers/specs/2026-11-15-webgl-renderer-v3-design.md`. Plan: `do
 ### Tests
 - `tests/`: headless Chromium (SwiftShader) on real tiles. `smoke`, `cache` (zero tile requests on a revisit), `mesh` (geometry, heights vs `elevAt`, holes without NaN), `gl-terrain` (sky colour, GPU skyline within 3 px of a CPU ray march, resize, dpr-3 cap), `gl-edges`, `gl-play` (quiz, telescope, no processor renders while panning, visibility as a uniform), `gl-fly`, `fallback` (no WebGL2; context loss and restore).
 
+## Panorama renderer v3, Stage 2: art (December 2026)
+
+Plan: `docs/superpowers/plans/2026-11-15-webgl-renderer-v3-stage2.md`. Targets: `docs/art/`.
+
+### Mesh attributes
+- Per vertex `attr` is an `Int16Array` of 6: `nx·32767, ny·32767, conv·2000, rel, floor, 0`. A hole is `rel = −32768`. `floor` (the valley floor) is the mean of the 3 lowest of 16 samples on rings of `R = max(1.5 km, 8 % of d)` and `R/2`.
+
+### Snow and mist
+- Snow (dark): toward `#9aa2ad` above `snowLine − 450·(L − .5) − 260·tanh(0.6·conv)`; lit ground holds snow lower.
+- Mist uses height **above the valley floor** (`mistLo`–`mistHi`), so it pools in valleys at every viewpoint. `mistMax` caps it per theme (dark .9, light .95).
+
+### Flow lines (`#flow-src`, worker command `flow`)
+- Traced once per viewpoint in world space on a log-polar lattice (one cell ≈ one screen pixel at the default zoom), 16 azimuth sectors, nearest the heading first, in two waves so neighbours never trace at once. Two density tiers; the fine tier fades in past 1.3× zoom.
+- Cached in IndexedDB `hs-v3` / `flow`, key `viewpointId@FLOW_ALGO`. **Bump `FLOW_ALGO` whenever a tracer constant changes**, or devices keep the old lines. Lines traced while tiles were missing are never stored. Every storage failure is quiet.
+- Drawn as instanced screen-space quads into a one-channel accumulation target (R16F, or R8 at ¼ strength, or off) that shares the terrain's depth buffer. The composite compresses the sum: `flowMax·(1 − e^(−flowGain·k·v))·(.5 + .5·L)`. **`flowGain` stays at the spec's 0.8**; line strength is the separate theme field `flowK` (dark 16), with `flowMax .62`. Note that gain and strength multiply, so the look is set by where the caps sit on the curve: keep caps below saturation (the "too strong" lesson) and never add a blur.
+- Both ends of every line taper; gullies are damped (`gullyK .7`, owner: "quieter still"). Dark theme only; the **Flow lines** setting (on by default, remembered) switches a uniform, and a viewpoint first seen in light traces when switched to dark.
+
+### Rivers on the GPU
+- `GLPano.setRivers` makes one instanced buffer per viewpoint (`east, north, h + 4, s, acc, flag`). Halo (3.2w + 1.5, α .13) and core (w, α .82; light 1.0) draw into the colour target, depth-tested with the v2 tolerance `(0.93·d − 150)`. The sparkle (every 65.5 px along the river, `big ≥ .25`) draws on the composed frame and tests itself against the distance target, so it animates by **re-running only the composite** (`GLPano.recompose`), not the terrain. Off under reduced motion. The canvas rivers on `#fx` remain for the v2.4 fallback only.
+- Colours (owner): muted glacier blue, dark `#7e9ab2` / `#dce8f2`, light `#5c7a94` / `#fbfaf6`.
+
+### Light theme (Ink & Mist)
+- Paper sky `#f6f3ec` → `#ece8de`, ink near `#2c2a27` → far `#c4bfb4`, mist `#e6e2d8`, no grain, no channel above 0.972. Tuned against the target with `tests/acceptance.test.js`.
+
+### Tuning without spending hours
+- `node tests/compare.js [tag] [--tour]` writes target-vs-render sheets; every wait is bounded (`COMPARE_BUDGET`, 240 s). A whole sheet takes under a minute in the sandbox. Tune by changing theme values at runtime in one browser (`GL_THEMES[...]` then `GLPano.setTheme`) rather than re-running the suite per value.
+- Tests: `mesh`, `gl-art`, `flow-trace`, `flow-cache`, `gl-lines`, `gl-flow-setting`, `gl-rivers`, `copper`, `acceptance`.
+
 ## Panorama renderer (v2, November 2026; the fallback since v3)
 
 The goal is PeakFinder's feel: a monochrome line drawing, and panning with no lag.
