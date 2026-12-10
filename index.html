@@ -194,12 +194,9 @@ body[data-theme=light] .brand span { color: #5b6370; }
 .pk .txt small i { font-style: normal; font-size: 8.5px; margin-left: 1px; }
 .pk .txt .mk { color: var(--accent); margin-right: 4px; font-size: 11px; }
 .pk.solved .txt { box-shadow: inset 0 -1.5px 0 var(--accent); }
-/* quiz: a named peak keeps its tag but the name is blanked out, a ruled gap and a copper tick (tap shows the name) */
-.pk.blank .txt { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px 5px 8px; }
-.pk .txt .bl { display: inline-block; width: 44px; height: 7px; border-bottom: 1.5px dotted currentColor; opacity: .5; }
-.pk .txt .ok { display: inline-block; width: 11px; height: 11px; transform: rotate(52deg); }   /* upright against the slanted tag */
-.pk .txt .ok svg { width: 100%; height: 100%; fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; display: block; }
-.pk.sel.blank .txt .ok svg { stroke: #ffffff; }
+/* quiz: a peak already named shows no name, just the round marker filled copper with a tick (tap shows the name) */
+.q.done { background: var(--accent); border-color: var(--accent); color: #ffffff; animation: none; box-shadow: none; }
+.q.done svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .pk.sel .txt { background: var(--accent); color: #ffffff; }
 .pk.sel .stem { background: var(--accent); }
 
@@ -2521,7 +2518,7 @@ function buildLabelEls() {
     const q = document.createElement('button'); q.className = 'q'; q.type = 'button'; q.textContent = '?';
     q.setAttribute('aria-label', 'Name this peak');
     q.addEventListener('pointerdown', (e) => e.stopPropagation());
-    q.addEventListener('click', (e) => { e.stopPropagation(); openGuess(p); });
+    q.addEventListener('click', (e) => { e.stopPropagation(); if (q.classList.contains('done')) showPeakInfo(p); else openGuess(p); });
     const qs = document.createElement('div'); qs.className = 'q-stem';
     labelsEl.append(el, qs, q);
     markerEls.set(p, { el, q, qs, txt, stem: el.querySelector('.stem'), key: '' });
@@ -2530,9 +2527,8 @@ function buildLabelEls() {
     const t = document.createElement('div'); t.className = 'river-tag'; t.textContent = name; t.hidden = true; labelsEl.append(t); return t;
   });
 }
-const BLANK_HTML = '<span class="bl"></span><span class="ok"><svg viewBox="0 0 12 12"><path d="M2.2 6.4 4.9 9 9.8 3.2"/></svg></span>';
-function labelHTML(p, blank) {
-  if (blank) return BLANK_HTML;
+const TICK_SVG = '<svg viewBox="0 0 12 12"><path d="M2.2 6.4 4.9 9 9.8 3.2"/></svg>';
+function labelHTML(p) {
   const m = marksOf(p.name);
   const mk = (m.fav ? '♥' : '') + (m.flag ? '⚑' : '');
   return (mk ? `<span class="mk">${mk}</span>` : '') + `${p.name}<small>${fmt(p.h)}<i>m</i></small>`;
@@ -2546,10 +2542,11 @@ function updateLabels() {
     const pr = project(p.az, p.d, p.hs);
     const on = p.visible && p.d < maxD && pr.x > -30 && pr.x < W + 30 && pr.y > 40 && pr.y < H - 20;
     const isSolved = solved[p.name] !== undefined, mk = marksOf(p.name);
-    const wantName = on && (mode === 'all' || (mode === 'quiz' && isSolved) || (mode === 'marked' && isSolved && (mk.fav || mk.flag)));
-    const wantQ = on && !isSolved && mode !== 'all';
+    // Quiz never shows a name (Dec 2026): peaks already named get a copper tick marker instead
+    const wantName = on && (mode === 'all' || (mode === 'marked' && isSolved && (mk.fav || mk.flag)));
+    const wantQ = on && mode !== 'all' && (!isSolved || mode === 'quiz');
     if (wantName) names.push({ p, pr, m, isSolved }); else m.el.hidden = true;
-    if (wantQ) qs.push({ p, pr, m }); else { m.q.hidden = true; m.qs.hidden = true; }
+    if (wantQ) qs.push({ p, pr, m, done: isSolved }); else { m.q.hidden = true; m.qs.hidden = true; }
   }
   // names: one band above the highest labelled summit, decluttered left to right
   const band = Math.max(70, Math.min(...names.map(n => n.pr.y), H) - 34);
@@ -2565,12 +2562,8 @@ function updateLabels() {
     n.m.el.hidden = false;
     n.m.el.style.transform = `translate(${n.pr.x}px, ${base}px)`;
     n.m.stem.style.height = Math.max(0, n.pr.y - base + 1) + 'px';      // to the summit pixel itself
-    // Quiz hides every name, solved ones too (Prithu, Dec 2026): the tag stays as a blank with a tick
-    const blank = mode === 'quiz';
-    const key = blank ? 'blank' : n.p.name + (marksOf(n.p.name).fav ? 1 : 0) + (marksOf(n.p.name).flag ? 1 : 0);
-    if (n.m.key !== key) { n.m.txt.innerHTML = labelHTML(n.p, blank); n.m.key = key; }
-    n.m.el.classList.toggle('blank', blank);
-    n.m.txt.setAttribute('aria-label', blank ? 'Named peak: tap to show its name' : n.p.name);
+    const key = n.p.name + (marksOf(n.p.name).fav ? 1 : 0) + (marksOf(n.p.name).flag ? 1 : 0);
+    if (n.m.key !== key) { n.m.txt.innerHTML = labelHTML(n.p); n.m.key = key; }
     n.m.el.classList.toggle('solved', n.isSolved);
     n.m.el.classList.toggle('sel', selPeak === n.p);
   }
@@ -2585,6 +2578,10 @@ function updateLabels() {
     q.m.q.style.transform = `translate(${q.pr.x}px, ${y}px)`;
     q.m.qs.style.left = q.pr.x + 'px'; q.m.qs.style.top = (y + 15) + 'px'; q.m.qs.style.height = Math.max(0, q.pr.y - y - 17) + 'px';
     q.m.q.classList.toggle('active', guessTarget === q.p);
+    if (q.m.q.classList.contains('done') !== q.done) {
+      q.m.q.classList.toggle('done', q.done); q.m.q.innerHTML = q.done ? TICK_SVG : '?';
+      q.m.q.setAttribute('aria-label', q.done ? 'Named: tap to show its name' : 'Name this peak');
+    }
   }
   // river names
   CUR.def.rivers.forEach((r, i) => {
