@@ -246,6 +246,20 @@ body[data-theme=light] .brand span { color: #5b6370; }
   background: var(--rb-bg); color: #f4f5f7; font-size: 13px; white-space: nowrap; box-shadow: 0 2px 10px rgba(0,0,0,.22);
 }
 .pill small { color: #b5bac3; font-size: 12px; }
+/* camera stencil: the live camera under the copper outline; only the camera's own round buttons stay */
+#cam-video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.cam-ui { display: none; }
+#play.cam .cam-ui { display: flex; }
+#play.cam .c-tl, #play.cam .c-ml, #play.cam .c-bl, #play.cam .c-br, #play.cam #vpbar, #play.cam #mini-btn, #play.cam #theme-btn, #play.cam #tune, #play.cam #info { display: none !important; }
+#play.cam #gl { background: #000; }
+.cam-top { left: max(14px, env(safe-area-inset-left, 0px)); top: calc(12px + env(safe-area-inset-top, 0px)); }
+.cam-bot { left: 0; right: 0; bottom: calc(44px + env(safe-area-inset-bottom, 0px)); justify-content: center; gap: 22px; }
+.cam-bot .rb.shut { width: 64px; height: 64px; background: rgba(255,255,255,.92); color: #15171a; box-shadow: 0 0 0 4px rgba(255,255,255,.35); }
+.cam-bot .rb.shut svg { width: 26px; height: 26px; }
+#cam-msg { position: absolute; left: 50%; transform: translateX(-50%); top: calc(14px + env(safe-area-inset-top, 0px)); z-index: 21; max-width: calc(100% - 140px); white-space: normal; height: auto; min-height: 30px; padding: 6px 12px; text-align: center; display: none; }
+#play.cam #cam-msg:not(:empty) { display: block; }
+#play.flash::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: .55; z-index: 30; pointer-events: none; }
+#play.cam.nostencil #labels, #play.cam.nostencil .pk { visibility: hidden; }
 .pill b { font-weight: 600; }
 
 /* fly-up control: one rounded stack, like PeakFinder's up/down chevrons */
@@ -776,6 +790,7 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
   </div>
 
   <div class="corner c-bl">
+ <button class="rb" id="cam-btn" aria-label="Camera stencil" title="Camera: line the outline up with the real mountains"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z"/><path d="M6.5 16.5l3.2-3.8 2.2 2.2 2.4-3.1 3.2 4.7" stroke-width="1.6"/></svg></button>
     <button class="rb" id="tune-btn" aria-label="Sliders" title="Visibility, theme and labels"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg></button>
   </div>
 
@@ -785,6 +800,16 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
     <button class="rb" id="scope-btn" aria-label="Telescope" title="Telescope: what is in the crosshair?"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
   </div>
 
+  <video id="cam-video" playsinline muted autoplay></video>
+  <div class="pill" id="cam-msg" aria-live="polite"></div>
+  <div class="corner cam-ui cam-top">
+    <button class="rb" id="cam-exit" aria-label="Close the camera" title="Close the camera"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="corner cam-ui cam-bot">
+    <button class="rb" id="cam-stencil" aria-label="Hide the outline" title="Show or hide the outline"><svg viewBox="0 0 24 24"><path d="M2.5 17l5.5-7 3.5 4 3-3.5 7 6.5"/></svg></button>
+    <button class="rb shut" id="cam-shot" aria-label="Take a picture" title="Take a picture with the outline"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z"/></svg></button>
+    <button class="rb" id="cam-lock" aria-label="Lock the alignment" title="Drag to line up, then lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7" id="cam-lock-shackle"/></svg></button>
+  </div>
   <div id="tune" class="off" role="dialog" aria-label="View settings">
     <div class="t-row t-vis">
       <div class="t-lab"><span>Visibility</span><b id="vis-val">150 km</b></div>
@@ -1587,7 +1612,10 @@ precision highp float;
 in vec2 vUv;
 uniform sampler2D uCol, uDep, uAcc;
 uniform float uFar, uMaxD, uEdgeK, uSkyA, uRidgeA, uSweepR, uSkyAlpha, uAccK, uFlowGain, uFlowMax, uMaxC, uFlowBlur, uFlowSoft, uFlowGlow;
-uniform float uOutline, uFillA, uThick, uRho;           // outline look: 1 = flat line drawing; uFillA 0 = lines only (camera stencil)
+uniform float uOutline, uFillA, uThick, uRho;
+// camera stencil: the live camera image behind the lines, resampled from its rectilinear lens into this view
+uniform sampler2D uCam;
+uniform float uCamOn, uCamF, uRoll, uPitch, uPpr, uS, uVW, uVH, uCW, uCH;           // outline look: 1 = flat line drawing; uFillA 0 = lines only (camera stencil)
 uniform vec3 uLine, uFlowCol, uGlowCol, uPaper, uPaperFar, uSkyLine;
 out vec4 o;
 float dist(ivec2 p) {
@@ -1618,29 +1646,46 @@ float crestX(ivec2 p, int dx) {
 }
 float lineAt(ivec2 p) { return max(crest(p), max(crestX(p, 1), crestX(p, -1))); }
 // rows of terrain between pixel p and the sky above it, up to n (n + 1 = no sky that close)
+// the camera pixel seen in the direction of buffer pixel f: this view maps azimuth and altitude linearly to x, y,
+// the lens is rectilinear (tangents), pitched by uPitch and rolled by uRoll
+vec3 camAt(vec2 f) {
+  vec2 c = vec2(f.x / uS, uCH - f.y / uS);                // css px, y down
+  float dx = (c.x - uCW * 0.5) / uPpr, alt = uPitch + (uCH * 0.5 - c.y) / uPpr;
+  float ca = cos(alt), sa = sin(alt), cp = cos(uPitch), sp = sin(uPitch);
+  float fw = ca * cos(dx) * cp + sa * sp, up = sa * cp - ca * cos(dx) * sp, rt = ca * sin(dx);
+  if (fw < 0.05) return vec3(0.0);
+  vec2 t = vec2(rt, up) / fw, r = vec2(cos(uRoll) * t.x - sin(uRoll) * t.y, sin(uRoll) * t.x + cos(uRoll) * t.y);
+  vec2 uv = vec2(0.5 + r.x * uCamF / uVW, 0.5 - r.y * uCamF / uVH);
+  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec3(0.0);
+  return texture(uCam, uv).rgb;
+}
 int skyGap(ivec2 p, int n) { for (int k = 1; k <= 12; k++) { if (k > n) break; if (dist(p + ivec2(0, k)) > 1e8) return k; } return n + 1; }
 void outline() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   float d = dist(p), fd = clamp(d / uMaxD, 0.0, 1.0);
   vec3 fill = d > 1e8 ? texelFetch(uCol, p, 0).rgb : mix(uPaper, uPaperFar, pow(fd, 0.8));
+  if (uCamOn > 0.5) fill = camAt(gl_FragCoord.xy);
   // dilate the 1 px crest map to a uThick-px line with a soft (antialiased) edge. The skyline is its own pass
   // at full strength to the visibility limit; inner ridges that run within a few px under it are dropped, so the
   // copper line never doubles with a grey one along a shoulder.
-  float a = 0.0, sky = 0.0, R = uThick + 0.75; int r = int(uThick) + 1, gap = int(uThick) * 5 + 2;
+  float a = 0.0, sky = 0.0, halo = 0.0, R = uThick + 0.75; int r = int(uThick) + 1, gap = int(uThick) * 5 + 2;
   for (int j = -3; j <= 3; j++) for (int i = -3; i <= 3; i++) {
     if (abs(i) > r || abs(j) > r) continue;
     ivec2 q = p + ivec2(i, j);
+    float hw = clamp(R + 1.5 - length(vec2(i, j)), 0.0, 1.0);
     float w = clamp(R - length(vec2(i, j)), 0.0, 1.0);
-    if (w <= 0.0) continue;
+    if (hw <= 0.0) continue;
     float dq = dist(q); if (dq > 1e8) continue;
-    if (dist(q + ivec2(0, 1)) > 1e8) { sky = max(sky, w); continue; }
+    if (dist(q + ivec2(0, 1)) > 1e8) { sky = max(sky, w); halo = max(halo, hw); continue; }
     if (skyGap(q, gap) <= gap) continue;
-    a = max(a, lineAt(q) * w);
+    float l = lineAt(q);
+    a = max(a, l * w); halo = max(halo, l * hw * 0.8);
   }
-  a = clamp(a * uEdgeK * 1.1, 0.0, 1.0);
+  a = clamp(a * uEdgeK * (uCamOn > 0.5 ? 2.0 : 1.1), 0.0, 1.0);
   float sa = clamp(sky * uEdgeK, 0.0, 1.0);
+  if (uCamOn > 0.5) fill *= 1.0 - 0.55 * clamp(halo * uEdgeK, 0.0, 1.0);   // a dark halo keeps copper readable on snow
   vec3 c = mix(mix(fill, uLine, a), uSkyLine, sa);
-  float al = max(uFillA, max(a, sa));
+  float al = uCamOn > 0.5 ? 1.0 : max(uFillA, max(a, sa));
   if (uSweepR >= 0.0) al *= d > 1e8 ? uSkyAlpha : 1.0 - smoothstep(0.75 * uSweepR, uSweepR + 1.0, d);
   o = vec4(c * al, al);
 }
@@ -2304,7 +2349,7 @@ const GLPano = (() => {
       };
       document.addEventListener('visibilitychange', arm);
       canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); P.ready = false; P.lost = true; arm(); });
-      canvas.addEventListener('webglcontextrestored', () => {
+      canvas.addEventListener('webglcontextrestored', () => { P.texCam = null;
         clearTimeout(P._giveUp);
         if (!P.ok) return;                                    // already handed over to v2.4
         try { setup(); P._bufs = []; P.lost = false; const had = !!P.mesh; P.mesh = null; P.onRestore && P.onRestore(had); }
@@ -2478,6 +2523,19 @@ const GLPano = (() => {
     gl.uniform1f(ue.uMaxC, T.maxC || 1);
     gl.uniform1f(ue.uFar, GL_FAR); gl.uniform1f(ue.uMaxD, v.maxD); gl.uniform1f(ue.uEdgeK, P.art.edges ? 1 : 0);
     gl.uniform1f(ue.uSkyA, T.skyA); gl.uniform1f(ue.uRidgeA, T.ridgeA); gl.uniform3fv(ue.uLine, T.line);
+    const cam = P.cam && P.cam.video && P.cam.video.readyState >= 2 ? P.cam : null;
+    gl.uniform1f(ue.uCamOn, cam && outl ? 1 : 0);
+    if (cam && outl) {
+      if (!P.texCam) { P.texCam = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, P.texCam);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, P.texCam);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cam.video); } catch (e) {}
+      gl.uniform1i(ue.uCam, 3); gl.activeTexture(gl.TEXTURE0);
+      gl.uniform1f(ue.uCamF, cam.focal); gl.uniform1f(ue.uRoll, cam.roll || 0); gl.uniform1f(ue.uPitch, v.pitch); gl.uniform1f(ue.uPpr, ppr);
+      gl.uniform1f(ue.uS, s); gl.uniform1f(ue.uVW, cam.video.videoWidth); gl.uniform1f(ue.uVH, cam.video.videoHeight); gl.uniform1f(ue.uCW, v.W); gl.uniform1f(ue.uCH, v.H);
+    } else { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, texCol); gl.uniform1i(ue.uCam, 3); gl.activeTexture(gl.TEXTURE0); }
     gl.uniform1f(ue.uRho, outl ? 0.035 : 0.06); gl.uniform1f(ue.uOutline, outl ? 1 : 0); gl.uniform1f(ue.uFillA, outl ? P.fillA : 1);
     gl.uniform1f(ue.uThick, Math.max(1, Math.min(2, Math.round(s * 0.75))));
     if (outl) { gl.uniform3fv(ue.uPaper, T.paper); gl.uniform3fv(ue.uPaperFar, T.paperFar); gl.uniform3fv(ue.uSkyLine, T.skyLine); gl.uniform3fv(ue.uLine, T.inkLine); }
@@ -2666,7 +2724,7 @@ function labelHTML(p, blank) {
 }
 function updateLabels() {
   if (!CUR) return;
-  const { W, H } = cssSize(), solved = vpSolved(CUR.def.id), mode = PREFS.labels, maxD = PREFS.vis * 1000;
+  const { W, H } = cssSize(), solved = vpSolved(CUR.def.id), mode = Cam.on ? 'all' : PREFS.labels, maxD = PREFS.vis * 1000;
   const names = [], qs = [];
   for (const p of CUR.peaks) {
     const m = markerEls.get(p); if (!m) continue;
@@ -3212,6 +3270,7 @@ async function playIntro() {
 const pointers = new Map();
 let dragStart = null, pinchStart = null, vel = 0, lastMoveT = 0, coasting = false;
 stage.addEventListener('pointerdown', (e) => {
+  if (Cam.on) return Cam.down(e);
   if (!CUR || flying || intro) return;
   stage.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -3220,6 +3279,7 @@ stage.addEventListener('pointerdown', (e) => {
   stage.classList.add('dragging');
 });
 stage.addEventListener('pointermove', (e) => {
+  if (Cam.on) return Cam.move(e);
   if (!pointers.has(e.pointerId)) return;
   const prev = pointers.get(e.pointerId);
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -3242,6 +3302,7 @@ stage.addEventListener('pointermove', (e) => {
   viewMoved();
 });
 function endPointer(e) {
+  if (Cam.on) return Cam.up(e);
   pointers.delete(e.pointerId);
   if (pointers.size < 2) pinchStart = null;
   if (pointers.size === 0) {
@@ -3254,7 +3315,7 @@ function endPointer(e) {
 }
 stage.addEventListener('pointerup', endPointer);
 stage.addEventListener('pointercancel', endPointer);
-stage.addEventListener('wheel', (e) => { e.preventDefault(); if (!flying) setFov(fovTarget * Math.exp(e.deltaY * 0.0015)); }, { passive: false });
+stage.addEventListener('wheel', (e) => { e.preventDefault(); if (Cam.on) return Cam.zoom(Math.exp(-e.deltaY * 0.0015)); if (!flying) setFov(fovTarget * Math.exp(e.deltaY * 0.0015)); }, { passive: false });
 $('z-in').onclick = () => setFov(fovTarget / 1.6);
 $('z-out').onclick = () => setFov(fovTarget * 1.6);
 const FOV_MIN = 2.5 * Math.PI / 180, FOV_MAX = 120 * Math.PI / 180;
@@ -3547,7 +3608,7 @@ async function enterViewpoint(def) {
     CUR.startPitch = view.pitch;
     $('pl-name').textContent = def.name;
     buildLabelEls(); updateProgress(); updateFlyUI();
-    if (GLPano.ok) Flow.start(CUR, view.heading);
+    if (GLPano.ok && !def.here) Flow.start(CUR, view.heading);
     hideLoader();
     return true;
   } catch (e) {
@@ -3597,6 +3658,198 @@ function goHome(selectNext) {
 }
 $('to-map').onclick = () => goHome();
 
+// =====================================================================================
+//  Camera stencil: the live camera behind the copper outline, turned by the compass and tilt sensor.
+//  The outline is drawn from the GPS spot when it is inside the Himalaya (otherwise from the current viewpoint).
+//  Drag lines the outline up with the real ridge (a heading and pitch correction), pinch fixes the lens width,
+//  Lock keeps the correction. Everything is drawn on the GPU (GLPano's compose pass samples the camera texture).
+// =====================================================================================
+const Cam = (() => {
+  const C = { on: false };
+  const video = $('cam-video'), CAL_KEY = 'himalaya-skyline-cam';
+  let stream = null, sensor = null, iosOff = null, locked = false, drag = null, pinch = null, prevStyle = null, prevFov = 0, prevHeading = 0, prevPitch = 0;
+  const pts = new Map();
+  // the correction the person dialled in (heading, pitch, lens long-side field of view) is kept per device
+  let cal = { dh: 0, dp: 0, fov: 67 * Math.PI / 180 };
+  try { Object.assign(cal, JSON.parse(localStorage.getItem(CAL_KEY) || '{}')); } catch (e) {}
+  const saveCal = () => { try { localStorage.setItem(CAL_KEY, JSON.stringify(cal)); } catch (e) {} };
+  const msg = (t) => { $('cam-msg').textContent = t || ''; };
+  const deg = (r) => r * 180 / Math.PI;
+  const angD = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+
+  // direction the back camera points (W3C deviceorientation: R = Rz(alpha)·Rx(beta)·Ry(gamma), camera looks along −z)
+  function pose(alpha, beta, gamma) {
+    const a = alpha * Math.PI / 180, b = beta * Math.PI / 180, g = gamma * Math.PI / 180;
+    const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
+    const e = -(ca * sg + sa * sb * cg), n = -(sa * sg - ca * sb * cg), u = -cb * cg;
+    // the screen's right edge in the world, for the roll (screen rotation turns it within the device plane)
+    const th = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * Math.PI / 180;
+    const c1 = [ca * cg - sa * sb * sg, sa * cg + ca * sb * sg, -cb * sg], c2 = [-sa * cb, ca * cb, sb];
+    const rz = Math.cos(th) * c1[2] - Math.sin(th) * c2[2];
+    return { heading: wrap(Math.atan2(e, n)), pitch: Math.asin(Math.max(-1, Math.min(1, u))), roll: -Math.asin(Math.max(-1, Math.min(1, rz))) };
+  }
+  function onOrient(e) {
+    if (e.alpha == null) return;
+    let alpha = e.alpha;
+    // iOS: alpha starts at an arbitrary zero; webkitCompassHeading is the true compass, so learn the offset
+    if (e.webkitCompassHeading != null && !e.absolute) {
+      const raw = pose(alpha, e.beta, e.gamma).heading, off = angD(e.webkitCompassHeading * Math.PI / 180, raw);
+      iosOff = iosOff == null ? off : iosOff + angD(off, iosOff) * 0.05;
+      alpha = alpha - deg(iosOff);
+    }
+    const p = pose(alpha, e.beta, e.gamma);
+    if (!sensor) sensor = { ...p };
+    else {                                               // light smoothing: steady lines without lag
+      sensor.heading = wrap(sensor.heading + angD(p.heading, sensor.heading) * 0.3);
+      sensor.pitch += (p.pitch - sensor.pitch) * 0.3; sensor.roll += (p.roll - sensor.roll) * 0.3;
+    }
+  }
+  // the view's width follows the lens so the camera image fills the screen
+  function fit() {
+    const vw = video.videoWidth, vh = video.videoHeight; if (!vw || !vh) return null;
+    const focal = (Math.max(vw, vh) / 2) / Math.tan(cal.fov / 2), { W, H } = cssSize();
+    const h = Math.min(2 * Math.atan(vw / 2 / focal), 2 * Math.atan(vh / 2 / focal) * W / H);
+    view.hfov = fovTarget = h;
+    return focal;
+  }
+  C.frame = () => {
+    const focal = fit(); if (!focal) return;
+    const base = sensor || { heading: prevHeading, pitch: 0, roll: 0 };
+    view.heading = wrap(base.heading + cal.dh); view.pitch = clampPitch(base.pitch + cal.dp);
+    GLPano.cam = { video, focal, roll: sensor ? sensor.roll : 0 };
+    needDraw = true;
+  };
+  const inHimalaya = (la, lo) => la > 26 && la < 37.5 && lo > 72 && lo < 97.5;
+  function hereDef(lat, lon) {
+    const seen = new Set(), peaks = [];
+    for (const v of VIEWPOINTS) for (const pk of v.peaks) {
+      if (seen.has(pk[0])) continue; seen.add(pk[0]);
+      if (azDist(lat, lon, pk[1], pk[2])[1] < 230000) peaks.push(pk);
+    }
+    peaks.sort((a, b) => b[3] - a[3]);
+    return { id: `here-${lat.toFixed(3)}-${lon.toFixed(3)}`, here: true, name: 'Where you stand', short: 'Here', lat, lon, snap: 40, eyeAdd: 1.7,
+      rivers: [], peaks, main: peaks[0] && peaks[0][0] };
+  }
+  function locate() {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      const { latitude: la, longitude: lo, accuracy } = pos.coords;
+      if (!C.on) return;
+      if (!inHimalaya(la, lo)) { msg(`You're outside the Himalaya, so this is the view from ${CUR.def.short || CUR.def.name}. Drag to explore.`); return; }
+      if (CUR && azDist(CUR.lat, CUR.lon, la, lo)[1] < Math.max(800, accuracy)) return;
+      msg('Drawing the mountains from where you stand…');
+      const ok = await enterViewpoint(hereDef(la, lo));
+      if (!C.on) return;
+      msg(ok ? 'Point at the mountains, then drag the outline onto the real ridge.' : 'The terrain didn\'t load here. Showing the last viewpoint.');
+      setTimeout(() => C.on && $('cam-msg').textContent.startsWith('Point') && msg(''), 6000);
+    }, () => { if (C.on) msg('No location, so this is the view from ' + (CUR.def.short || CUR.def.name) + '.'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  }
+  C.start = async () => {
+    if (C.on || !CUR || !GLPano.ok) { if (!GLPano.ok) alertCard('This phone can\'t run the camera stencil (it needs WebGL 2).'); return; }
+    // iOS asks for motion access only from inside the tap, before anything else is awaited
+    let motion = 'granted';
+    try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') motion = await DeviceOrientationEvent.requestPermission(); } catch (e) { motion = 'denied'; }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    } catch (e) { alertCard('The camera is blocked. Allow camera access for this page in your browser settings, then try again.'); return; }
+    video.srcObject = stream; try { await video.play(); } catch (e) {}
+    C.on = true; sensor = null; iosOff = null; locked = false; paintLock();
+    prevStyle = GLPano.style; prevFov = view.hfov; prevHeading = view.heading; prevPitch = view.pitch;
+    GLPano.style = 'outline';
+    closeTune(); hideInfo(); if (scopeOn) $('scope-btn').click();
+    setEyeOffset(0);
+    $('play').classList.add('cam'); $('play').classList.remove('nostencil');
+    if (motion === 'granted') { addEventListener('deviceorientationabsolute', onAbs); addEventListener('deviceorientation', onOrientMaybe); }
+    msg(motion === 'granted' ? 'Point at the mountains, then drag the outline onto the real ridge.' : 'No compass access: drag to turn the outline by hand.');
+    locate();
+  };
+  // Android sends both events; the absolute one wins once it has arrived
+  let gotAbs = false;
+  function onAbs(e) { if (e.alpha != null) gotAbs = true; onOrient(e); }
+  function onOrientMaybe(e) { if (!gotAbs) onOrient(e); }
+  C.stop = () => {
+    if (!C.on) return;
+    C.on = false;
+    removeEventListener('deviceorientationabsolute', onAbs); gotAbs = false; removeEventListener('deviceorientation', onOrientMaybe);
+    if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null;
+    GLPano.cam = null; GLPano.style = prevStyle || PREFS.style;
+    $('play').classList.remove('cam', 'nostencil'); msg(''); GLPano.art.edges = true; $('cam-stencil').classList.remove('on');
+    view.hfov = fovTarget = prevFov || view.hfov; view.pitch = clampPitch(view.pitch);
+    viewMoved();
+  };
+  function paintLock() {
+    $('cam-lock').classList.toggle('on', locked);
+    $('cam-lock-shackle').setAttribute('d', locked ? 'M8 11V8a4 4 0 0 1 8 0v3' : 'M8 11V8a4 4 0 0 1 7.6-1.7');
+    $('cam-lock').setAttribute('aria-label', locked ? 'Unlock the alignment' : 'Lock the alignment');
+  }
+  // drag: one finger moves the outline (heading and pitch correction); two fingers pinch the lens width
+  C.down = (e) => {
+    stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (locked) return;
+    if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, dh: cal.dh, dp: cal.dp };
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), fov: cal.fov }; drag = null; }
+  };
+  C.move = (e) => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (locked) return;
+    const ppr = cssSize().W / view.hfov;
+    if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; C.setFov(pinch.fov * pinch.d / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y))); return; }
+    if (!drag) return;
+    // the outline follows the finger: dragging right turns the view left
+    cal.dh = drag.dh - (e.clientX - drag.x) / ppr; cal.dp = drag.dp + (e.clientY - drag.y) / ppr;
+  };
+  C.up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) { drag = null; saveCal(); } };
+  C.zoom = (k) => { if (!locked) { C.setFov(cal.fov / k); saveCal(); } };
+  C.setFov = (f) => { cal.fov = Math.max(30 * Math.PI / 180, Math.min(110 * Math.PI / 180, f)); };
+  C.cal = () => ({ ...cal }); C.setCal = (o) => { Object.assign(cal, o); };
+  C.setSensor = (o) => { sensor = o; };                 // tests
+
+  // the picture: the GL frame (camera + lines) plus the peak names, burned into one image
+  async function shoot() {
+    drawGL();
+    const glc = $('gl'), out = document.createElement('canvas'); out.width = glc.width; out.height = glc.height;
+    const x = out.getContext('2d'); x.drawImage(glc, 0, 0);
+    const k = glc.width / cssSize().W;
+    if (!$('play').classList.contains('nostencil')) {
+      x.save(); x.scale(k, k);
+      for (const el of document.querySelectorAll('#labels .pk')) {
+        if (el.hidden) continue;
+        const m = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(el.style.transform); if (!m) continue;
+        const px = +m[1], py = +m[2], stemH = parseFloat(el.querySelector('.stem').style.height) || 0;
+        x.fillStyle = 'rgba(255,255,255,.85)'; x.fillRect(px, py, 1, stemH);
+        const name = el.querySelector('.txt').childNodes[0] ? el.querySelector('.txt').childNodes[0].textContent : '';
+        const small = el.querySelector('.txt small'); const elev = small ? small.textContent : '';
+        x.save(); x.translate(px - 3, py); x.rotate(-52 * Math.PI / 180);
+        x.font = '13px -apple-system, "Segoe UI", Roboto, sans-serif'; const w1 = x.measureText(name).width;
+        x.font = '10.5px -apple-system, "Segoe UI", Roboto, sans-serif'; const w2 = elev ? x.measureText(elev).width + 5 : 0;
+        x.fillStyle = 'rgba(20,21,24,.72)'; x.beginPath(); (x.roundRect ? x.roundRect(0, -10.5, w1 + w2 + 13, 21, 6) : x.rect(0, -10.5, w1 + w2 + 13, 21)); x.fill();
+        x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.font = '13px -apple-system, "Segoe UI", Roboto, sans-serif'; x.fillText(name, 6, 0.5);
+        if (elev) { x.globalAlpha = .8; x.font = '10.5px -apple-system, "Segoe UI", Roboto, sans-serif'; x.fillText(elev, 6 + w1 + 5, 1); x.globalAlpha = 1; }
+        x.restore();
+      }
+      x.restore();
+    }
+    // a small credit line, bottom left
+    const when = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    x.font = `${12 * k}px -apple-system, "Segoe UI", Roboto, sans-serif`; x.fillStyle = 'rgba(255,255,255,.8)'; x.textBaseline = 'alphabetic';
+    x.fillText(`Himalaya Skyline · ${CUR.def.name} · ${when}`, 14 * k, out.height - 14 * k);
+    const blob = await new Promise((res) => out.toBlob(res, 'image/jpeg', 0.92));
+    const file = new File([blob], `himalaya-skyline-${Date.now()}.jpg`, { type: 'image/jpeg' });
+    $('play').classList.add('flash'); setTimeout(() => $('play').classList.remove('flash'), 180);
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Himalaya Skyline' }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  C.shoot = shoot;
+  $('cam-btn').onclick = (e) => { e.stopPropagation(); C.start(); };
+  $('cam-exit').onclick = () => C.stop();
+  $('cam-lock').onclick = () => { locked = !locked; paintLock(); saveCal(); msg(locked ? 'Alignment locked.' : 'Drag the outline onto the real ridge; pinch to fix its size.'); };
+  $('cam-stencil').onclick = () => { const off = $('play').classList.toggle('nostencil'); GLPano.art.edges = !off; $('cam-stencil').classList.toggle('on', off); };
+  $('cam-shot').onclick = () => shoot();
+  return C;
+})();
+function alertCard(t) { const m = $('cam-msg'); $('play').classList.add('cam-alert'); m.style.display = 'block'; m.textContent = t; setTimeout(() => { m.style.display = ''; m.textContent = ''; $('play').classList.remove('cam-alert'); }, 5000); }
+
 // one animation loop: smooth zoom, momentum, fly-up film, redraw when anything moved, river glints
 let lastT = performance.now();
 function tick(t) {
@@ -3620,6 +3873,7 @@ function tick(t) {
     }
     if (intro && intro.gl) stepIntroGL(t);
     if (intro && intro.stage === 'sweep') needDraw = true;
+    if (Cam.on) Cam.frame();
     if (needDraw) {
       needDraw = false;
       drawPano(); drawGL(); updateLabels(); drawCompass(); drawRose(); drawMini();

@@ -187,6 +187,14 @@ Modelled on the structure of Expedia's Route 66 page (title film, then a loader,
 - **Parallax:** `Par` eases the cursor position (mouse only) or the phone's tilt (`deviceorientation`) into `--lp-px` / `--lp-py` on the title and loader; the painted ranges, the hero and the contour canvas shift by different amounts. Off with reduced motion. Fonts come from Google Fonts; the system fonts take over offline.
 - **Tests:** automated browsers skip the intro unless the URL has `?intro` (`?nointro` skips it anywhere). `tests/landing.test.js` walks the whole flow.
 
+## Outline look and camera stencil (December 2026)
+
+- **Outline look** (`PREFS.style`, settings card "Look: Shaded / Outline", both themes). The compose shader (`glsl-edge-fs`, `outline()`) skips shading: terrain is a flat paper fill that deepens with distance, crest lines come from vertical *and* side depth jumps, dilated to about 1.5 css px with a soft edge. The skyline (a crest with sky right above) is drawn as its own pass in copper at full strength to the visibility limit; grey ridge lines within a few px under it are dropped so they never double along a shoulder. Flow lines and snow are off in this look.
+- **Camera stencil** (`Cam`, the camera button in the bottom-left corner). The camera stream is a texture the same compose pass samples: each buffer pixel's (azimuth, altitude) is turned into the rectilinear lens' tangent coordinates (pitched and rolled), so the outline matches the photo across the whole frame and not only in the middle. The view's width is set so the camera image covers the screen; the lens' long-side field of view (default 67°) is what a pinch calibrates.
+- Pose: W3C `deviceorientation` (camera looks along −z of R = Rz(α)Rx(β)Ry(γ)); `deviceorientationabsolute` on Android, `webkitCompassHeading` learns the iOS offset. A one-finger drag adds a heading/pitch correction; the correction and lens width are kept in `localStorage['himalaya-skyline-cam']`. Lock stops drags from changing it.
+- GPS: inside the Himalaya and more than ~1 km from the current spot, the outline is rebuilt at the GPS position (`def.here`), labelled with every listed peak within 230 km. Flow tracing is skipped for these spots. Outside the Himalaya or without a fix, the current viewpoint stays.
+- The shutter draws the GL frame plus the peak names into a JPEG (share sheet where supported, else a download).
+
 ## Persistence
 
 Progress (solved peaks with points, total score, and marks) is kept in `localStorage` under the key `himalaya-skyline`. Display preferences (theme, visibility, label mode, contours) are under `himalaya-skyline-prefs`; the lettering choice is `himalaya-skyline-font` and the coach marks flag `himalaya-skyline-coached`. The sound choice lasts for the browser session (`sessionStorage`). Reads and writes are wrapped in try/catch.
