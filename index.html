@@ -240,7 +240,8 @@ body[data-theme=light] .brand span { color: #5b6370; }
 .fly button:hover { background: rgba(255,255,255,.08); }
 .fly button:disabled { opacity: .3; cursor: default; }
 .fly svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.fly .alt { font: 600 10.5px/1 var(--f-mono); color: #c9ced6; padding: 3px 0; min-height: 11px; }
+.fly .alt { font: 600 10.5px/1 var(--f-mono); color: #c9ced6; padding: 3px 0; min-height: 11px; text-align: center; }
+.fly .alt small { display: block; font-size: 9px; font-weight: 500; opacity: .75; margin-top: 2px; letter-spacing: .04em; }   /* viewing height: number, then "ft" */
 .fly .alt.up { color: var(--accent); }
 /* v3: a drag track instead of steps. The eye follows the handle continuously from 0 to +5,000 m. */
 .fly .track { display: none; position: relative; width: 48px; height: 150px; touch-action: none; cursor: ns-resize; outline: none; }
@@ -447,7 +448,7 @@ body[data-theme=light] .brand span { color: #5b6370; }
     <div class="fly" role="group" aria-label="Fly up">
       <button id="fly-up" aria-label="Fly up" title="Fly up"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
       <div class="track" id="fly-track" role="slider" tabindex="0" aria-label="Eye height above the viewpoint: drag up to fly" aria-valuemin="0" aria-valuemax="5000" aria-valuenow="0" title="Drag up to fly · double-click to land"><div class="rail"><i id="fly-fill"></i></div><div class="handle" id="fly-handle"></div></div>
-      <div class="alt" id="fly-alt"></div>
+      <div class="alt" id="fly-alt" title="Viewing height: the height you are looking from"></div>
       <button id="fly-down" aria-label="Fly down" title="Fly down" disabled><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
     </div>
   </div>
@@ -2392,20 +2393,23 @@ function drawCompass() {
 //  Fly-up: low-resolution frames at rising heights play as a cross-fading film while
 //  the full-quality panorama for the new height renders behind them
 // =====================================================================================
+// the height the panorama is seen from (viewpoint + fly height), in feet, shown under the height slider (owner, Dec 2026)
+const M_TO_FT = 3.28084;
+function flyAltText(eye) { return CUR ? `${fmt((eye == null ? curEye() : eye) * M_TO_FT)}<small>ft</small>` : ''; }
 function flyTravel() { return Math.max(1, $('fly-track').clientHeight - 28); }
 function updateFlyUIGL() {
   const f = eyeOff / EYE_MAX, tr = flyTravel();
   $('fly-handle').style.transform = `translateY(${-f * tr}px)`;
   $('fly-fill').style.height = (f * 100).toFixed(2) + '%';
   $('fly-track').setAttribute('aria-valuenow', Math.round(eyeOff));
-  const a = $('fly-alt'); a.textContent = eyeOff >= 1 ? '+' + fmt(eyeOff) : ''; a.classList.toggle('up', eyeOff >= 1);
+  const a = $('fly-alt'); a.innerHTML = flyAltText(); a.classList.toggle('up', eyeOff >= 1);
   $('pl-elev').textContent = `${fmt(curEye())} m`;
 }
 function updateFlyUI() {
   if (GLPano.ok) return updateFlyUIGL();
   $('fly-up').disabled = flyIdx >= FLY.length - 1 || !!flying;
   $('fly-down').disabled = flyIdx <= 0 || !!flying;
-  const a = $('fly-alt'); a.textContent = FLY[flyIdx] ? '+' + fmt(FLY[flyIdx]) : '';
+  const a = $('fly-alt'); a.innerHTML = flyAltText(CUR ? CUR.eye + FLY[flyIdx] : null);
   a.classList.toggle('up', flyIdx > 0);
   $('pl-elev').textContent = `${fmt(curEye())} m`;
 }
