@@ -480,22 +480,30 @@ html[data-font=classic] { --f-display: "Fraunces", Georgia, serif; --lp-d-weight
 body[data-theme=light] #home #map { background: #eef1ef; }
 body[data-theme=light] #home .chip { background: rgba(246,243,236,.88); color: var(--lp-ink); border-color: var(--lp-line); font-family: var(--f-serif); }
 body[data-theme=light] #home .chip small { color: var(--lp-ink2); }
-body[data-theme=light] .vp-marker .badge { background: #fbf9f4; border: 1.5px solid var(--lp-copper); box-shadow: 0 4px 14px rgba(47,53,64,.18); }
-body[data-theme=light] .vp-marker .mt { color: var(--lp-ink); }
-body[data-theme=light] .vp-marker .mt .body { fill: var(--lp-mist); stroke: var(--lp-ink); }
-body[data-theme=light] .vp-marker:hover .badge, body[data-theme=light] .vp-marker.sel .badge { background: var(--lp-copper); border-color: #fbf9f4; }
-body[data-theme=light] .vp-marker:hover .mt .body, body[data-theme=light] .vp-marker.sel .mt .body { fill: #fbf9f4; stroke: #fbf9f4; }
 body[data-theme=light] #home .bar { background: linear-gradient(180deg, rgba(246,243,236,.94), rgba(246,243,236,0)); color: var(--lp-ink); }
 #home .brand { font: var(--lp-d-weight) 17px/1 var(--f-display); letter-spacing: .12em; text-transform: uppercase; }
 #home .brand span { font: italic 400 14px/1 var(--f-serif); letter-spacing: 0; text-transform: none; }
-.vp-marker .badge { position: relative; }
-.vp-marker .badge::after { content: ""; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
-  border: 1.5px solid var(--lp-copper); opacity: 0; animation: lpRing 2.8s ease-out infinite; pointer-events: none; }
-.vp-marker:nth-child(odd) .badge::after { animation-delay: 1.1s; }
-@keyframes lpRing { 0% { transform: scale(.4); opacity: .8; } 80%, 100% { transform: scale(1.35); opacity: 0; } }
-.vp-marker.earned .nm::before { content: "\25C6"; color: var(--lp-copper); margin-right: 5px; font-size: 9px; vertical-align: 1px; }
-body[data-theme=light] .vp-marker .nm { background: rgba(246,243,236,.92); color: var(--lp-ink); box-shadow: 0 2px 10px rgba(47,53,64,.12); font-family: var(--f-serif); }
-.vp-marker:hover .nm { transform: translateY(-2px); transition: transform .18s ease; }
+/* viewpoints: just the line-art mountain and its name, no disc. A soft halo keeps them readable on snow and in valleys. */
+.vp-marker { gap: 3px; }
+.vp-marker > * { translate: var(--dx, 0px) var(--dy, 0px); transition: translate .35s ease; }
+.vp-marker .badge, body[data-theme] .vp-marker .badge { width: 40px; height: 30px; border-radius: 0; background: none; border: 0; box-shadow: none; }
+.vp-marker .mt { width: 34px; height: 24px; color: #f4f5f7; filter: drop-shadow(0 0 2px rgba(10,12,16,.9)) drop-shadow(0 1px 4px rgba(10,12,16,.55)); }
+.vp-marker .mt path { stroke: currentColor; stroke-width: 1.35; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.vp-marker .mt .body { fill: rgba(20,22,26,.35); }
+.vp-marker .mt .snow { fill: currentColor; }
+.vp-marker .nm, body[data-theme] .vp-marker .nm { background: none; box-shadow: none; padding: 0; font: italic 500 13px/1 var(--f-serif); letter-spacing: .01em; color: #f4f5f7;
+  text-shadow: 0 0 3px rgba(10,12,16,.95), 0 0 8px rgba(10,12,16,.6); transition: color .2s ease, transform .2s ease; }
+body[data-theme=light] .vp-marker .mt { color: var(--lp-ink); filter: drop-shadow(0 0 2px rgba(246,243,236,.95)) drop-shadow(0 1px 5px rgba(246,243,236,.8)); }
+body[data-theme=light] .vp-marker .mt .body { fill: rgba(246,243,236,.55); }
+body[data-theme=light] .vp-marker .nm { color: var(--lp-ink); text-shadow: 0 0 3px #f6f3ec, 0 0 8px rgba(246,243,236,.9); }
+.vp-marker:hover .badge, .vp-marker.sel .badge, body[data-theme] .vp-marker:hover .badge, body[data-theme] .vp-marker.sel .badge { transform: translateY(-3px) scale(1.12); background: none; }
+.vp-marker:hover .mt, .vp-marker.sel .mt, body[data-theme] .vp-marker:hover .mt, body[data-theme] .vp-marker.sel .mt { color: var(--lp-copper); }
+.vp-marker:hover .mt .body, .vp-marker.sel .mt .body, body[data-theme] .vp-marker:hover .mt .body, body[data-theme] .vp-marker.sel .mt .body { fill: rgba(184,115,74,.28); stroke: var(--lp-copper); }
+.vp-marker:hover .nm, .vp-marker.sel .nm { color: var(--lp-copper); transform: translateY(-2px); }
+.vp-marker.done .mt .body, body[data-theme] .vp-marker.done .mt .body { fill: rgba(184,115,74,.45); stroke: currentColor; }
+.vp-marker.earned .nm::before { content: "\25C6"; color: var(--lp-copper); margin-right: 5px; font-size: 9px; vertical-align: 1px; font-style: normal; }
+.vp-marker:focus-visible { outline: none; }
+.vp-marker:focus-visible .mt { color: var(--lp-copper); }
 #home #vp-card { display: none !important; }
 
 .lp-chip { all: unset; pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px 7px 9px; border-radius: 999px; font: 600 13px/1 var(--f-serif);
@@ -593,7 +601,7 @@ body:not([data-theme=light]) .lp-icons .lp-round { background: var(--chrome); co
 @media (max-height: 640px) and (min-width: 641px) { .lp-hero { top: 7vh; } .lp-copy { margin-top: 14px; } .lp-actions { margin-top: 18px; } }
 @media (prefers-reduced-motion: reduce) {
   [data-enter], .lp-word span { opacity: 1 !important; transform: none !important; transition: none !important; }
-  .vp-marker .badge::after, .lp-stage::before { animation: none; }
+  .lp-stage::before { animation: none; }
 }
 </style>
 </head>
@@ -4240,6 +4248,20 @@ goHome = function (...a) { closeCard(); return baseGoHome.apply(this, a); };
   };
   if (map.isStyleLoaded()) add(); else map.once('load', add);
   map.on('click', () => { if (!$l('lp-card').hidden) { closeCard(); selected = null; refreshHome(); } });
+  // pins that sit close together (Pangarchulla and Kausani are 65 km apart) slide apart sideways, so no icon covers another
+  let dq = 0;
+  const declutter = () => {
+    dq = 0; const P = VIEWPOINTS.map(v => ({ v, p: map.project([v.lon, v.lat]), dx: 0 }));
+    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+      const a = P[i], b = P[j], ddx = b.p.x - a.p.x, ddy = b.p.y - a.p.y;
+      if (Math.abs(ddy) > 46 || Math.abs(ddx) > 76) continue;
+      const push = (76 - Math.abs(ddx)) / 2, west = ddx > 0 || (ddx === 0 && ddy > 0) ? a : b, east = west === a ? b : a;
+      west.dx -= push; east.dx += push;
+    }
+    for (const q of P) { const el = vpMarkerEls[q.v.id]; if (el) el.style.setProperty('--dx', Math.round(q.dx) + 'px'); }
+  };
+  map.on('move', () => { if (!dq) dq = requestAnimationFrame(declutter); });
+  map.once('idle', declutter); declutter();
 })();
 
 // ---------- start ----------
