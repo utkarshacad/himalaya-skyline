@@ -469,6 +469,7 @@ body[data-theme=light] .brand span { color: #5b6370; }
       <input type="range" id="vis" min="20" max="230" step="5" value="150" aria-label="Visibility range in kilometres">
     </div>
     <div class="t-row"><span class="t-lab"><span>Names</span></span><div class="chips" id="seg-labels"><button data-v="quiz">Quiz</button><button data-v="all">All</button><button data-v="marked">Marked</button></div></div>
+    <div class="t-row"><span class="t-lab"><span>Look</span></span><div class="chips" id="seg-style"><button data-v="shaded">Shaded</button><button data-v="outline">Outline</button></div></div>
     <div class="t-row"><span class="t-lab"><span>Contours</span></span><div class="chips" id="seg-contours"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
     <div class="t-foot"><span class="t-lab"><span>Theme</span></span>
       <div class="switch" id="seg-theme">
@@ -1164,7 +1165,8 @@ precision highp float;
 in vec2 vUv;
 uniform sampler2D uCol, uDep, uAcc;
 uniform float uFar, uMaxD, uEdgeK, uSkyA, uRidgeA, uSweepR, uSkyAlpha, uAccK, uFlowGain, uFlowMax, uMaxC;
-uniform vec3 uLine, uFlowCol;
+uniform float uOutline, uFillA, uThick, uRho;           // outline look: 1 = flat line drawing; uFillA 0 = lines only (camera stencil)
+uniform vec3 uLine, uFlowCol, uPaper, uPaperFar, uSkyLine;
 out vec4 o;
 float dist(ivec2 p) {
   ivec2 sz = textureSize(uDep, 0);
@@ -1179,11 +1181,42 @@ float crest(ivec2 p) {
   float df = dist(p + ivec2(0, 1));
   if (df > 1e8) return uSkyA * (1.0 - 0.7 * smoothstep(0.7 * uMaxD, uMaxD, dn));                 // skyline
   float rho = df / dn - 1.0;
-  if (rho < 0.06 || df - dn < 0.025 * dn) return 0.0;
-  float w = 0.15 + 0.85 * smoothstep(0.06, 1.0, rho);
+  if (rho < uRho || df - dn < 0.025 * dn) return 0.0;
+  float w = 0.15 + 0.85 * smoothstep(uRho, 1.0, rho);
   return uRidgeA * w * (1.0 - 0.45 * sqrt(dn / uMaxD)) * (1.0 - smoothstep(0.55 * uMaxD, uMaxD, dn));
 }
+// side crest for the outline look: steep flanks, where the depth jumps across x rather than y
+float crestX(ivec2 p, int dx) {
+  float dn = dist(p); if (dn > 1e8) return 0.0;
+  float df = dist(p + ivec2(dx, 0));
+  if (df > 1e8) return uSkyA * (1.0 - 0.7 * smoothstep(0.7 * uMaxD, uMaxD, dn));
+  float rho = df / dn - 1.0;
+  if (rho < 0.12 || df - dn < 0.04 * dn) return 0.0;
+  return uRidgeA * (0.15 + 0.85 * smoothstep(0.12, 1.0, rho)) * (1.0 - 0.45 * sqrt(dn / uMaxD)) * (1.0 - smoothstep(0.55 * uMaxD, uMaxD, dn));
+}
+float lineAt(ivec2 p) { return max(crest(p), max(crestX(p, 1), crestX(p, -1))); }
+void outline() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  float d = dist(p), fd = clamp(d / uMaxD, 0.0, 1.0);
+  vec3 fill = d > 1e8 ? texelFetch(uCol, p, 0).rgb : mix(uPaper, uPaperFar, pow(fd, 0.8));
+  // dilate the 1 px crest map to uThick buffer px; the skyline (crest with sky above) gets its own colour
+  float a = 0.0, sky = 0.0; int r = int(uThick);
+  for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
+    if (abs(i) > r || abs(j) > r) continue;
+    ivec2 q = p + ivec2(i, j);
+    float w = 1.0 - 0.35 * float(max(abs(i), abs(j))) / max(1.0, uThick);
+    float l = lineAt(q) * w; a = max(a, l);
+    if (l > 0.0 && dist(q + ivec2(0, 1)) > 1e8) sky = max(sky, l);
+  }
+  a = clamp(a * uEdgeK * (sky > 0.0 ? 1.4 : 1.1), 0.0, 1.0);
+  vec3 ink = mix(uLine, uSkyLine, sky > 0.0 ? 1.0 : 0.0);
+  vec3 c = mix(fill, ink, a);
+  float al = max(uFillA, a);
+  if (uSweepR >= 0.0) al *= d > 1e8 ? uSkyAlpha : 1.0 - smoothstep(0.75 * uSweepR, uSweepR + 1.0, d);
+  o = vec4(c * al, al);
+}
 void main() {
+  if (uOutline > 0.5) { outline(); return; }
   ivec2 p = ivec2(gl_FragCoord.xy);
   vec4 base = texelFetch(uCol, p, 0);
   vec3 c = base.rgb;
@@ -1428,7 +1461,7 @@ let rivers = { verts: null, lines: null, ang: null, nv: 0, vis: null, buckets: n
 let intro = null;
 let needDraw = false, settleT = null, miniOn = false, scopeOn = false, tuneOn = false;
 
-let PREFS = { theme: 'dark', vis: 150, labels: 'quiz', ct: { dark: false, light: true } };
+let PREFS = { theme: 'dark', style: 'shaded', vis: 150, labels: 'quiz', ct: { dark: false, light: true } };
 try { Object.assign(PREFS, JSON.parse(localStorage.getItem('himalaya-skyline-prefs') || '{}')); } catch (e) {}
 const contoursOn = () => !!(PREFS.ct || {})[PREFS.theme];
 function savePrefs() { try { localStorage.setItem('himalaya-skyline-prefs', JSON.stringify(PREFS)); } catch (e) {} }
@@ -1776,14 +1809,16 @@ const GL_THEMES = {
   dark: { skyTop: '#0b0d11', skyHor: '#2b313a', near: '#0f1114', far: '#2a2f37', glow: '#8d939c', deep: '#07080a', mist: '#3a414b',
           glowK: .18, deepK: .3, sun: 1, curvK: .55, haze: .0, mistK: 1, mistLo: 120, mistHi: 1100, line: '#ffffff', skyA: .58, ridgeA: .55,
           snow: '#9aa2ad', snowK: .5, snowLine: 4900,
-          flowCol: '#eceff4', flowGain: 2.6, flowMax: .82, gullyK: .7, maxC: .89 },
+          flowCol: '#eceff4', flowGain: 2.6, flowMax: .82, gullyK: .7, maxC: .89,
+          paper: '#121418', paperFar: '#1f232a', inkLine: '#e6e9ee', skyLine: '#d08a5e' },
   // Ink & Mist: warm paper, ink-wash ranges that lighten with distance, paper-coloured mist in the valleys
   light: { skyTop: '#f6f3ec', skyHor: '#ece8de', near: '#4b4844', far: '#d8d3c8', glow: '#bcb7ad', deep: '#2f2d2a', mist: '#e6e2d8',
           glowK: .4, deepK: .55, sun: 1, curvK: .5, haze: .25, mistK: 1.15, mistLo: 120, mistHi: 1100, line: '#1d1c1a', skyA: .8, ridgeA: .7,
-          snow: '#d8d4ca', snowK: .25, snowLine: 4900, maxC: .972 },
+          snow: '#d8d4ca', snowK: .25, snowLine: 4900, maxC: .972,
+          paper: '#f6f3ec', paperFar: '#eeeae1', inkLine: '#22211f', skyLine: '#a5623b' },
 };
 const GLPano = (() => {
-  const P = { ok: false, ready: false, canvas: null, gl: null, flowOn: true, flowMode: 'off', sectors: [], fading: false, art: { edges: true, snow: true, flow: true, fine: true, rivers: true } };
+  const P = { ok: false, ready: false, canvas: null, gl: null, style: 'shaded', fillA: 1, flowOn: true, flowMode: 'off', sectors: [], fading: false, art: { edges: true, snow: true, flow: true, fine: true, rivers: true } };
   let gl, progT, progSky, progEdge, progLine, accFbo = null, texAcc = null, vao = null, nIdx = 0, fbo = null, texCol = null, texDep = null, rbDepth = null, fw = 0, fh = 0;
   let theme = null, last = null, depthCache = null;
   const U = {};
@@ -1938,7 +1973,7 @@ const GLPano = (() => {
       gl.uniform1f(u.uW, v.W); gl.uniform1f(u.uH, v.H); gl.uniform1f(u.uCurv, CURV); gl.uniform1f(u.uFar, GL_FAR); gl.uniform1f(u.uMaxD, v.maxD);
       gl.uniform3fv(u.uNear, T.near); gl.uniform3fv(u.uGlow, T.glow); gl.uniform3fv(u.uDeep, T.deep); gl.uniform3fv(u.uMist, T.mist);
       gl.uniform3fv(u.uFarC, T.far); gl.uniform3fv(u.uHor, T.skyHor);
-      gl.uniform3fv(u.uSnow, T.snow); gl.uniform1f(u.uSnowK, P.art.snow ? T.snowK : 0); gl.uniform1f(u.uSnowLine, T.snowLine);
+      gl.uniform3fv(u.uSnow, T.snow); gl.uniform1f(u.uSnowK, P.art.snow && P.style !== 'outline' ? T.snowK : 0); gl.uniform1f(u.uSnowLine, T.snowLine);
       gl.uniform1f(u.uGlowK, T.glowK); gl.uniform1f(u.uDeepK, T.deepK); gl.uniform1f(u.uSun, T.sun); gl.uniform1f(u.uCurvK, T.curvK);
       gl.uniform1f(u.uHaze, T.haze); gl.uniform1f(u.uMistK, T.mistK); gl.uniform1f(u.uMistLo, T.mistLo); gl.uniform1f(u.uMistHi, T.mistHi);
       // only the columns in view (x depends on azimuth alone), plus a margin; two ranges across the seam
@@ -1954,7 +1989,8 @@ const GLPano = (() => {
       gl.disable(gl.DEPTH_TEST);
     }
     // flow lines: additive into the accumulation target, depth-tested against the terrain, no depth writes
-    const flowK = accFbo && P.flowOn && P.art.flow && T.flowCol && vao ? (P.flowMode === 'half' ? 1 : 0.25) : 0;
+    const outl = P.style === 'outline';
+    const flowK = !outl && accFbo && P.flowOn && P.art.flow && T.flowCol && vao ? (P.flowMode === 'half' ? 1 : 0.25) : 0;
     stats.lineDraws = 0; P.fading = false;
     if (accFbo) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, accFbo); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -1994,6 +2030,9 @@ const GLPano = (() => {
     gl.uniform1f(ue.uMaxC, T.maxC || 1);
     gl.uniform1f(ue.uFar, GL_FAR); gl.uniform1f(ue.uMaxD, v.maxD); gl.uniform1f(ue.uEdgeK, P.art.edges ? 1 : 0);
     gl.uniform1f(ue.uSkyA, T.skyA); gl.uniform1f(ue.uRidgeA, T.ridgeA); gl.uniform3fv(ue.uLine, T.line);
+    gl.uniform1f(ue.uRho, outl ? 0.035 : 0.06); gl.uniform1f(ue.uOutline, outl ? 1 : 0); gl.uniform1f(ue.uFillA, outl ? P.fillA : 1);
+    gl.uniform1f(ue.uThick, Math.max(1, Math.min(2, Math.round(s * 0.75))));
+    if (outl) { gl.uniform3fv(ue.uPaper, T.paper); gl.uniform3fv(ue.uPaperFar, T.paperFar); gl.uniform3fv(ue.uSkyLine, T.skyLine); gl.uniform3fv(ue.uLine, T.inkLine); }
     gl.uniform1f(ue.uSweepR, P.sweep == null ? -1 : P.sweep * v.maxD); gl.uniform1f(ue.uSkyAlpha, P.sweep == null ? 1 : P.skyAlpha || 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (!last) last = {};
@@ -2835,6 +2874,7 @@ $('vis').addEventListener('input', () => {
   clearTimeout(visT); visT = setTimeout(() => { if (CUR && !flying) { newGen(); updateLabels(); } }, 160);
 });
 segInit('seg-theme', PREFS.theme, (v) => { PREFS.theme = v; savePrefs(); GLPano.setTheme(v); $('seg-contours')._paint && $('seg-contours')._paint(contoursOn() ? 'on' : 'off'); applyTheme(); if (CUR && !flying) newGen(); needDraw = true; });
+segInit('seg-style', PREFS.style, (v) => { PREFS.style = v; savePrefs(); GLPano.style = v; document.body.dataset.style = v; needDraw = true; });
 segInit('seg-labels', PREFS.labels, (v) => { PREFS.labels = v; savePrefs(); needDraw = true; });
 PREFS.ct = Object.assign({ dark: false, light: true }, PREFS.ct);
 segInit('seg-contours', contoursOn() ? 'on' : 'off', (v) => { PREFS.ct[PREFS.theme] = v === 'on'; savePrefs(); if (CUR && !flying) newGen(); });
@@ -2844,6 +2884,7 @@ function applyTheme() {
   try { applyMapTheme(); } catch (e) {}   // the map may not exist yet; it themes itself on load
 }
 document.body.dataset.theme = PREFS.theme;
+document.body.dataset.style = PREFS.style; GLPano.style = PREFS.style;
 if (GLPano.init($('gl'))) { $('play').classList.add('gl'); GLPano.setTheme(PREFS.theme); }
 // context restored: rebuild the mesh from the workers (they keep the terrain), then redraw
 GLPano.onRestore = (had) => {
