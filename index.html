@@ -1054,7 +1054,8 @@ in float vD, vH, vBehind, vFloor;
 in vec4 vAttr;
 uniform float uMaxD, uFar;
 uniform vec3 uNear, uFarC, uGlow, uDeep, uMist, uHor, uSnow;
-uniform float uGlowK, uDeepK, uSun, uCurvK, uHaze, uMistK, uMistLo, uMistHi, uSnowK, uSnowLine;
+uniform float uGlowK, uDeepK, uSun, uCurvK, uHaze, uMistK, uMistLo, uMistHi, uSnowK, uSnowLine, uContA;
+uniform vec3 uContCol;
 layout(location = 0) out vec4 oCol;
 layout(location = 1) out vec4 oDep;
 vec4 encDepth(float d) {
@@ -1081,6 +1082,19 @@ void main() {
   float pool = 1.0 - sm1;
   float mist = pool * sqrt(pool) * smoothstep(0.015, 0.12, fd) * 0.9 + smoothstep(0.35, 1.0, fd) * 0.35;
   c = mix(c, uMist, min(0.9, mist * uMistK));
+  // contours: height lines whose interval doubles with distance (50 m near → 800 m far), cross-faded between
+  // intervals so they never pop, anti-aliased with the screen-space height gradient; every 5th line stronger
+  if (uContA > 0.0) {
+    float lev = clamp(log2(max(vD, 1.0) / 1500.0), 0.0, 4.0), k0 = floor(lev), t = lev - k0;
+    float a = 0.0;
+    for (int i = 0; i < 2; i++) {
+      float I = 50.0 * exp2(k0 + float(i)), q = vH / I, w = fwidth(q);
+      float line = 1.0 - smoothstep(0.0, 1.2, abs(fract(q - 0.5) - 0.5) / max(w, 1e-4));
+      float major = mod(floor(q + 0.5), 5.0) == 0.0 ? 1.0 : 0.55;
+      a += line * major * (i == 0 ? 1.0 - t : t) * smoothstep(0.9, 0.25, w);   // fade where lines would crowd
+    }
+    c = mix(c, uContCol, clamp(a * uContA * (1.0 - 0.6 * fd) * (1.0 - min(0.8, mist * uMistK)), 0.0, 1.0));
+  }
   oCol = vec4(c, L);                                    // alpha carries the light value for the line composite
   oDep = encDepth(vD);
 }
@@ -1163,8 +1177,8 @@ void main() {
 precision highp float;
 in vec2 vUv;
 uniform sampler2D uCol, uDep, uAcc;
-uniform float uFar, uMaxD, uEdgeK, uSkyA, uRidgeA, uSweepR, uSkyAlpha, uAccK, uFlowGain, uFlowMax, uMaxC;
-uniform vec3 uLine, uFlowCol;
+uniform float uFar, uMaxD, uEdgeK, uSkyA, uRidgeA, uSweepR, uSkyAlpha, uAccK, uFlowGain, uFlowMax, uMaxC, uFlowBlur, uFlowSoft, uFlowGlow;
+uniform vec3 uLine, uFlowCol, uGlowCol;
 out vec4 o;
 float dist(ivec2 p) {
   ivec2 sz = textureSize(uDep, 0);
@@ -1190,6 +1204,17 @@ void main() {
   // flow lines: the accumulated sum compressed (1 − e^(−k·v)), dimmer in shadow (alpha holds the light value)
   if (uAccK > 0.0) {
     float v = texelFetch(uAcc, p, 0).r * uAccK;
+    // icy look: blend the lines with a soft 12-tap disc around them (frost), and lay a faint cold glow over the caps
+    if (uFlowBlur > 0.0) {
+      float b = v * 0.25, r = uFlowBlur;
+      for (int i = 0; i < 12; i++) {
+        float an = float(i) * 0.5236 + (i >= 6 ? 0.2618 : 0.0), rr = i >= 6 ? r : r * 0.5;
+        b += texelFetch(uAcc, p + ivec2(round(vec2(cos(an), sin(an)) * rr)), 0).r * uAccK * (i >= 6 ? 0.0625 : 0.0625);
+      }
+      float g = uFlowMax * (1.0 - exp(-uFlowGain * b)) * (0.5 + 0.5 * base.a);
+      c = mix(c, uGlowCol, g * uFlowGlow);
+      v = mix(v, b, uFlowSoft);
+    }
     c = mix(c, uFlowCol, uFlowMax * (1.0 - exp(-uFlowGain * v)) * (0.5 + 0.5 * base.a));
   }
   float a = max(crest(p), 0.3 * crest(p + ivec2(0, 1)));     // 1 px line plus a fainter pixel under it
@@ -1940,6 +1965,7 @@ const GLPano = (() => {
       gl.uniform3fv(u.uFarC, T.far); gl.uniform3fv(u.uHor, T.skyHor);
       gl.uniform3fv(u.uSnow, T.snow); gl.uniform1f(u.uSnowK, P.art.snow ? T.snowK : 0); gl.uniform1f(u.uSnowLine, T.snowLine);
       gl.uniform1f(u.uGlowK, T.glowK); gl.uniform1f(u.uDeepK, T.deepK); gl.uniform1f(u.uSun, T.sun); gl.uniform1f(u.uCurvK, T.curvK);
+      gl.uniform1f(u.uContA, P.art.contours === false ? 0 : (T.contA || 0)); if (T.contCol) gl.uniform3fv(u.uContCol, T.contCol);
       gl.uniform1f(u.uHaze, T.haze); gl.uniform1f(u.uMistK, T.mistK); gl.uniform1f(u.uMistLo, T.mistLo); gl.uniform1f(u.uMistHi, T.mistHi);
       // only the columns in view (x depends on azimuth alone), plus a margin; two ranges across the seam
       gl.bindVertexArray(vao);
@@ -1991,6 +2017,8 @@ const GLPano = (() => {
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, texAcc || texCol); gl.uniform1i(ue.uAcc, 2); gl.activeTexture(gl.TEXTURE0);
     gl.uniform1f(ue.uAccK, flowK ? 1 / flowK : 0); gl.uniform1f(ue.uFlowGain, T.flowGain || 0); gl.uniform1f(ue.uFlowMax, T.flowMax || 0);
     if (T.flowCol) gl.uniform3fv(ue.uFlowCol, T.flowCol);
+    gl.uniform1f(ue.uFlowBlur, P.art.icy === false ? 0 : (T.flowBlur || 0) * s); gl.uniform1f(ue.uFlowSoft, T.flowSoft || 0); gl.uniform1f(ue.uFlowGlow, T.flowGlow || 0);
+    gl.uniform3fv(ue.uGlowCol, T.glowCol || T.flowCol || T.line);
     gl.uniform1f(ue.uMaxC, T.maxC || 1);
     gl.uniform1f(ue.uFar, GL_FAR); gl.uniform1f(ue.uMaxD, v.maxD); gl.uniform1f(ue.uEdgeK, P.art.edges ? 1 : 0);
     gl.uniform1f(ue.uSkyA, T.skyA); gl.uniform1f(ue.uRidgeA, T.ridgeA); gl.uniform3fv(ue.uLine, T.line);
