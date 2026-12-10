@@ -1,5 +1,5 @@
 // Quiz hides every peak name, solved ones too (Dec 2026: names of named peaks kept showing in Quiz).
-// Solved peaks show a copper tick marker instead (owner's pick); All shows the names again. Also: the Contours setting draws
+// Solved peaks show letter blanks, one dash per letter (owner's pick); All shows the names again. Also: the Contours setting draws
 // the GPU contours in the dark theme (it did nothing in v3).
 const H = require('./harness');
 H.run('quiz-names: Quiz blanks names, Contours toggle works', async (keep) => {
@@ -12,9 +12,9 @@ H.run('quiz-names: Quiz blanks names, Contours toggle works', async (keep) => {
   await page.waitForTimeout(1000);
   const tags = () => page.evaluate(() => [...document.querySelectorAll('.pk')].filter(e => !e.hidden).map(e => ({ t: e.textContent })));
   let t = await tags();
-  H.check(t.length === 0, `quiz: no name tags shown (${JSON.stringify(t.map(x => x.t))})`);
-  const done = await page.evaluate(() => [...document.querySelectorAll('.q.done')].filter(e => !e.hidden).length);
-  H.check(done >= 2, `quiz: ${done} tick markers for named peaks`);
+  H.check(t.length >= 2 && t.every(x => !/[A-Za-z0-9]/.test(x.t)), `quiz: no names shown (${JSON.stringify(t.map(x => x.t))})`);
+  const dashes = await page.evaluate(() => [...document.querySelectorAll('.pk.blank')].filter(e => !e.hidden).map(e => e.querySelectorAll('.lb i').length));
+  H.check(dashes.includes(8) && dashes.includes(10), `quiz: one dash per letter (${dashes})`);
   await page.evaluate(() => document.querySelector('#seg-labels button[data-v=all]').click()); await page.waitForTimeout(600);
   t = await tags();
   H.check(t.some(x => x.t.includes('Dunagiri')) && t.length >= 2, 'all: names shown again');
