@@ -174,6 +174,7 @@ body[data-theme=light] .brand span { color: #5b6370; }
 #gl { display: none; background: var(--pano-bg); }
 #play.gl #gl { display: block; }
 #play.gl #pano { visibility: hidden; }
+body[data-theme=light] .t-flow, #play:not(.gl) .t-flow { display: none; }   /* flow lines: dark theme, WebGL2 only */
 #pano { background: var(--pano-bg); }
 #fx { pointer-events: none; }
 #stage { position: absolute; inset: 0; touch-action: none; cursor: grab; }
@@ -468,7 +469,7 @@ body[data-theme=light] .brand span { color: #5b6370; }
       <input type="range" id="vis" min="20" max="230" step="5" value="150" aria-label="Visibility range in kilometres">
     </div>
     <div class="t-row"><span class="t-lab"><span>Names</span></span><div class="chips" id="seg-labels"><button data-v="quiz">Quiz</button><button data-v="all">All</button><button data-v="marked">Marked</button></div></div>
-    <div class="t-row"><span class="t-lab"><span>Contours</span></span><div class="chips" id="seg-contours"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
+    <div class="t-row t-flow"><span class="t-lab"><span>Flow lines</span></span><div class="chips" id="seg-flow"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
     <div class="t-foot"><span class="t-lab"><span>Theme</span></span>
       <div class="switch" id="seg-theme">
         <button data-v="dark" aria-label="Dark theme" title="Dark"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
@@ -1426,7 +1427,10 @@ let needDraw = false, settleT = null, miniOn = false, scopeOn = false, tuneOn = 
 
 let PREFS = { theme: 'dark', vis: 150, labels: 'quiz', ct: { dark: false, light: true } };
 try { Object.assign(PREFS, JSON.parse(localStorage.getItem('himalaya-skyline-prefs') || '{}')); } catch (e) {}
-const contoursOn = () => !!(PREFS.ct || {})[PREFS.theme];
+// contours are retired in v3 (§10.3): the v2.4 fallback keeps its per-theme defaults (off in dark, on in light), no control
+const contoursOn = () => PREFS.theme === 'light';
+// flow lines: dark theme only (owner decision 2), on by default, the choice remembered
+const flowOn = () => PREFS.theme === 'dark' && PREFS.fl !== false;
 function savePrefs() { try { localStorage.setItem('himalaya-skyline-prefs', JSON.stringify(PREFS)); } catch (e) {} }
 SAVE.marks = SAVE.marks || {};
 
@@ -2827,17 +2831,25 @@ $('vis').addEventListener('input', () => {
   if (GLPano.ok) { if (CUR) viewMoved(); return; }                  // v3: visibility is a uniform
   clearTimeout(visT); visT = setTimeout(() => { if (CUR && !flying) { newGen(); updateLabels(); } }, 160);
 });
-segInit('seg-theme', PREFS.theme, (v) => { PREFS.theme = v; savePrefs(); GLPano.setTheme(v); $('seg-contours')._paint && $('seg-contours')._paint(contoursOn() ? 'on' : 'off'); applyTheme(); if (CUR && !flying) newGen(); needDraw = true; });
+segInit('seg-theme', PREFS.theme, (v) => { PREFS.theme = v; savePrefs(); GLPano.setTheme(v); syncFlow(); applyTheme(); if (CUR && !flying) newGen(); needDraw = true; });
 segInit('seg-labels', PREFS.labels, (v) => { PREFS.labels = v; savePrefs(); needDraw = true; });
-PREFS.ct = Object.assign({ dark: false, light: true }, PREFS.ct);
-segInit('seg-contours', contoursOn() ? 'on' : 'off', (v) => { PREFS.ct[PREFS.theme] = v === 'on'; savePrefs(); if (CUR && !flying) newGen(); });
+if (PREFS.fl === undefined) PREFS.fl = true;
+delete PREFS.ct;
+// switching lines on is a uniform; a viewpoint whose lines were never traced (entered in light, or with lines off)
+// starts its trace here and the sectors fade in
+let flowFor = null;
+function syncFlow() {
+  GLPano.flowOn = flowOn(); needDraw = true;
+  if (GLPano.ok && CUR && flowOn() && flowFor !== CUR) { flowFor = CUR; Flow.start(CUR, view.heading); }
+}
+segInit('seg-flow', PREFS.fl ? 'on' : 'off', (v) => { PREFS.fl = v === 'on'; savePrefs(); syncFlow(); });
 function applyTheme() {
   document.body.dataset.theme = PREFS.theme;
   document.querySelector('meta[name=theme-color]') && document.querySelector('meta[name=theme-color]').setAttribute('content', TH().bg);
   try { applyMapTheme(); } catch (e) {}   // the map may not exist yet; it themes itself on load
 }
 document.body.dataset.theme = PREFS.theme;
-if (GLPano.init($('gl'))) { $('play').classList.add('gl'); GLPano.setTheme(PREFS.theme); }
+if (GLPano.init($('gl'))) { $('play').classList.add('gl'); GLPano.setTheme(PREFS.theme); GLPano.flowOn = flowOn(); }
 // context restored: rebuild the mesh from the workers (they keep the terrain), then redraw
 GLPano.onRestore = (had) => {
   if (!had || !CUR || !workers.length) return;
@@ -3021,7 +3033,7 @@ async function enterViewpoint(def) {
     CUR.startPitch = view.pitch;
     $('pl-name').textContent = def.name;
     buildLabelEls(); updateProgress(); updateFlyUI();
-    if (GLPano.ok) Flow.start(CUR, view.heading);
+    flowFor = null; syncFlow();
     hideLoader();
     return true;
   } catch (e) {
@@ -3328,7 +3340,7 @@ window.__game = { VIEWPOINTS, get CUR() { return CUR; }, view, selectVp, enterVi
   },
   stats: () => ({ ...stats }),
   Flow, FlowStore, flowLog, GLPano,
-  flowSettled: () => { const s = Flow.state(); return s.done === FLOW_SECTORS && !s.tracing && !GLPano.fading && !needDraw; },
+  flowSettled: () => { const s = Flow.state(); return !flowOn() ? GLPano.ready && !needDraw : s.done === FLOW_SECTORS && !s.tracing && !GLPano.fading && !needDraw; },
   flowMode: () => GLPano.flowMode,
   setFov,
   keepFlow: () => { flowKeep = []; },
