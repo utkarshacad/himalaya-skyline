@@ -30,7 +30,8 @@ H.run('gl-lines: flow lines on the GPU', async (keep) => {
   let max = 0, over = 0, n = 0;
   for (const [x, y] of terrainCells) for (let j = -1; j <= 2; j++) for (let i = -1; i <= 2; i++) { const p = img.px(x + i, y + j), m = Math.max(...p); n++; if (m > max) max = m; if (m > 205) over++; }
   H.check(max < 228, `brightest terrain channel ${max} (< 228)`);
-  H.check(over / n < 0.0005, `${(100 * over / n).toFixed(3)} % of terrain pixels above 205 (< 0.05 %)`);
+  // the icy glow the owner picked (10 Dec 2026, option 4) brightens the caps a little: allow 0.1 % (was 0.05 %); the 228 ceiling stays
+  H.check(over / n < 0.001, `${(100 * over / n).toFixed(3)} % of terrain pixels above 205 (< 0.1 %)`);
 
   // quiet gullies: the most concave ground is barely brighter than the ground beside it
   await art(page, { edges: false });
