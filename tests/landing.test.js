@@ -10,16 +10,17 @@ H.run('landing: night cabin → clouds → map → postcard → dive', async (ke
   H.check(!(await page.$('#lp-go')), 'there is no begin button');
   await page.waitForTimeout(2500);
   H.check(await page.evaluate(() => document.getElementById('lc-word').textContent) === 'Himalayas', 'the title spells Himalayas');
-  H.check(await page.evaluate(() => { const c = document.getElementById('lc-view'); return c.width > 0 && c.height > 0; }), 'the window view is drawn');
+  H.check(await page.evaluate(() => { const c = document.getElementById('lc-gl'); return c.width > 0 && c.height > 0; }), 'the cabin canvas is drawn');
   await H.shot(page, 'landing-1-cabin');
 
-  // scroll down: the window pushes in, clouds close over it
+  // scroll down: the window pushes in, clouds close over it (virtual, eased scrolling)
   await page.mouse.move(720, 450);
-  for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 500); await page.waitForTimeout(250); }
+  for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 260); await page.waitForTimeout(200); }
   await page.waitForTimeout(1200);
-  H.check(await page.evaluate(() => +getComputedStyle(document.getElementById('lp-cabin')).getPropertyValue('--lc-zoom') > 1.2 || +document.getElementById('lp-cabin').style.getPropertyValue('--lc-zoom') > 1.2), 'scrolling pushes in to the window');
+  const p1 = await page.evaluate(() => window.__cabin.p);
+  H.check(p1 > .1 && p1 < .6, `scrolling pushes in to the window (progress ${p1.toFixed(2)})`);
   await H.shot(page, 'landing-2-push');
-  await page.evaluate(() => { const s = document.getElementById('lc-scroll'); s.scrollTop = s.scrollHeight; });
+  await page.keyboard.press('End');
   await page.waitForFunction(() => document.getElementById('lp-cabin').hidden, null, { timeout: 60000 });
   H.check(true, 'the clouds part and the cabin gives way to the map');
   await page.mouse.click(5, 450);
@@ -28,6 +29,16 @@ H.run('landing: night cabin → clouds → map → postcard → dive', async (ke
   await H.shot(page, 'landing-3-map');
   await page.click('#lp-coach button'); await page.click('#lp-coach button');
   H.check(!(await page.$('#lp-coach')), 'the coach marks close after two steps');
+  // the wordmark takes you back to the window seat, and scrolling brings you down again
+  await page.click('#home-brand');
+  await page.waitForTimeout(400);
+  H.check(await vis('#lp-cabin'), 'the wordmark brings the cabin back');
+  await page.waitForFunction(() => window.__cabin.p < .02, null, { timeout: 30000 });
+  H.check(true, 'the clouds close and the window pulls back out');
+  await H.shot(page, 'landing-3b-back');
+  await page.keyboard.press('End');
+  await page.waitForFunction(() => document.getElementById('lp-cabin').hidden, null, { timeout: 60000 });
+  H.check(true, 'scrolling down again returns to the map');
   H.check(await page.evaluate(() => /0\/5/.test(document.getElementById('lp-badge-chip').textContent)), 'the badge chip reads 0/5');
   H.check(await page.evaluate(() => !!(map && map.getLayer('lp-route'))), 'the copper route line is on the map');
 
