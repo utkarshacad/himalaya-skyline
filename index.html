@@ -4208,21 +4208,49 @@ const PLACE_LABELS = [
   ['Dhaka', 23.81, 90.41, 'city'], ['Lhasa', 29.65, 91.17, 'city'],
   ['Indo-Gangetic Plain', 26.6, 82.6, 'region'], ['Thar Desert', 27.1, 71.4, 'region'], ['Tibetan Plateau', 33.4, 88.5, 'region'],
 ];
+// The overview's height data ships with the page (assets/dem, zoom 0-7, lossless WebP of the same Terrarium tiles), so the whole
+// range comes from the site's own fast CDN in one go instead of square by square from a far-away bucket; closer zooms stream as before.
+const FOG_GROUND = ['interpolate', ['linear'], ['zoom'], 8, 0.8, 11.5, 0.05];   // close to the ground the fog draws back, so far peaks stand clear as in the window photos
+const FOG_HORIZON = ['interpolate', ['linear'], ['zoom'], 8, 0.6, 11.5, 0.3];
+const DEM_LOCAL = { maxz: 7, w: 66, e: 102, s: 20, n: 41 };
+// plus the closer tiles the two window views and their opening drift need (recorded at 1440 and 1920 px wide), so the clouds
+// part onto a finished view; any window photo added later should get its tiles listed here too
+const DEM_WINDOW = new Set('10/758/428 10/758/429 10/759/428 10/759/429 10/760/428 10/761/430 10/762/430 10/763/430 11/1516/856 11/1517/856 11/1517/857 11/1517/858 11/1518/856 11/1518/857 11/1518/858 11/1518/859 11/1519/856 11/1519/857 11/1519/858 11/1524/860 11/1524/861 11/1525/860 11/1525/861 11/1525/862 11/1526/860 11/1526/861 11/1526/862 11/1527/860 12/3035/1716 12/3036/1716 12/3036/1717 12/3036/1718 12/3037/1716 12/3037/1717 12/3037/1718 12/3038/1716 12/3050/1722 12/3050/1723 12/3050/1724 12/3051/1722 12/3051/1723 12/3051/1724 12/3051/1725 12/3052/1722 12/3052/1723 12/3052/1724 12/3053/1722 8/189/106 8/190/106 8/190/107 8/191/106 8/191/107 9/378/212 9/378/213 9/379/212 9/379/213 9/379/214 9/380/212 9/380/213 9/380/214 9/380/215 9/381/212 9/381/214 9/381/215 9/382/214'.split(' '));
+function demLocal(z, x, y) {
+  if (DEM_WINDOW.has(z + '/' + x + '/' + y)) return true;
+  if (z > DEM_LOCAL.maxz) return false;
+  const n = 2 ** z, lon0 = x / n * 360 - 180, lon1 = (x + 1) / n * 360 - 180;
+  const lat = (t) => Math.atan(Math.sinh(Math.PI * (1 - 2 * t / n))) * 180 / Math.PI;
+  return lon1 > DEM_LOCAL.w && lon0 < DEM_LOCAL.e && lat(y + 1) < DEM_LOCAL.n && lat(y) > DEM_LOCAL.s;
+}
+function demProtocol() {
+  if (demProtocol.done || !window.maplibregl || !maplibregl.addProtocol) return !!demProtocol.done; demProtocol.done = true;
+  maplibregl.addProtocol('hdem', async (params, abort) => {
+    const [z, x, y] = params.url.slice(7).split('/').map(Number);
+    const url = demLocal(z, x, y) ? `assets/dem/${z}/${x}/${y}.webp` : TILE_URLS[0].replace('{z}', z).replace('{x}', x).replace('{y}', y);
+    let r = await fetch(url, { signal: abort.signal });
+    if (!r.ok && url.startsWith('assets/')) r = await fetch(TILE_URLS[0].replace('{z}', z).replace('{x}', x).replace('{y}', y), { signal: abort.signal });
+    if (!r.ok) throw new Error('tile ' + r.status);
+    return { data: await r.arrayBuffer() };
+  });
+  return true;
+}
 function initMap() {
-  const DEM = { type: 'raster-dem', tiles: TILE_URLS.slice(0, 1), encoding: 'terrarium', tileSize: 256, maxzoom: 12,
+  const DEM = { type: 'raster-dem', tiles: demProtocol() ? ['hdem://{z}/{x}/{y}'] : TILE_URLS.slice(0, 1), encoding: 'terrarium', tileSize: 256, maxzoom: 12,
     attribution: 'Terrain: Mapzen / AWS Terrain Tiles (SRTM, GMTED, ETOPO1) · Rivers: Natural Earth and traced from terrain' };
   const mapOpts = {
     container: 'map',
     style: {
       version: 8,
-      sources: { dem: DEM, demShade: DEM, demRelief: DEM,
+      transition: { duration: 0, delay: 0 },   // paint changes land at once: a 300 ms colour fade left the terrain's cached drape stuck on the old theme
+      sources: { dem: DEM, demArt: DEM,   // terrain keeps its own source (MapLibre's advice); relief and shading share one, so each tile is fetched twice, not three times
         rivers: { type: 'geojson', data: { type: 'FeatureCollection', features: NE_RIVERS.map(c => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c } })) } },
         'rivers-detail': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } } },
       layers: [
         { id: 'bg', type: 'background', paint: { 'background-color': '#f4f1e9' } },   // paper from the first frame: no dark flash before the theme applies
-        { id: 'relief', type: 'color-relief', source: 'demRelief', paint: { 'color-relief-color': ['interpolate', ['linear'], ['elevation'],
+        { id: 'relief', type: 'color-relief', source: 'demArt', paint: { 'color-relief-color': ['interpolate', ['linear'], ['elevation'],
           -400, '#dce5e9', -1, '#e2e9eb', 0, '#ece6d5', 250, '#eeeadb', 500, '#eeede1', 800, '#ebeee4', 2000, '#e4ebe5', 3500, '#e2e7ee', 4800, '#e6e2ee', 5600, '#f0eef4', 7000, '#faf9f6'] } },
-        { id: 'shade', type: 'hillshade', source: 'demShade', paint: {
+        { id: 'shade', type: 'hillshade', source: 'demArt', paint: {
           'hillshade-method': 'multidirectional',
           'hillshade-illumination-direction': [270, 315, 0, 45], 'hillshade-illumination-altitude': [30, 30, 30, 30],
           'hillshade-highlight-color': ['#ffffff', '#f0f6ff', '#ffffff', '#f6f9ff'],
@@ -4233,12 +4261,13 @@ function initMap() {
           'line-width': ['interpolate', ['linear'], ['zoom'], 8, ['*', 0.7, ['+', 0.4, ['get', 'w']]], 13, ['*', 2.2, ['+', 0.4, ['get', 'w']]]] } },
       ],
       terrain: { source: 'dem', exaggeration: 1 },
-      sky: { 'sky-color': '#e6edf4', 'horizon-color': '#f4ebe2', 'fog-color': '#f1f1ee', 'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.8,
+      sky: { 'sky-color': '#e6edf4', 'horizon-color': '#f4ebe2', 'fog-color': '#f1f1ee', 'sky-horizon-blend': 0.7, 'horizon-fog-blend': FOG_HORIZON, 'fog-ground-blend': FOG_GROUND,
         'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 10, 1, 13, 0] },
     },
     center: [83.2, 30.4], zoom: 4.7, pitch: 20, bearing: 0, maxPitch: 95,
-    maxBounds: [[66, 20], [102, 41]], attributionControl: { compact: true },
-    pixelRatio: Math.min(devicePixelRatio || 1, 2), fadeDuration: 180, maxTileCacheSize: 400, refreshExpiredTiles: false,
+    maxBounds: [[55, 4], [112, 47]], attributionControl: { compact: true },   // roomy enough for a tall phone to step back and see the whole route
+    pixelRatio: Math.min(devicePixelRatio || 1, 2), fadeDuration: 180, maxTileCacheZoomLevels: 9, refreshExpiredTiles: false,
+    cancelPendingTileRequestsWhileZooming: false, maxZoom: 14,   // coarse tiles keep arriving during a flight, so there is always something under the camera
   };
   map = window.ENGINE_TERRA ? new Terra(mapOpts) : new maplibregl.Map(mapOpts);
   if (!window.ENGINE_TERRA) map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
@@ -4290,27 +4319,57 @@ function recolorPlaceLabels() {
   for (const [name, , , kind] of PLACE_LABELS) { const im = placeLabelImage(name, kind, color); try { map.updateImage('pl-' + name, { width: im.width, height: im.height, data: im.data }); } catch (e) {} }
 }
 
-// Smooth map movement, in the spirit of Lenis: every move eases to a target, repeated presses add to the target instead of restarting,
-// a released drag glides to rest, and the wheel zooms in small eased steps.
+// Smooth map movement, in the spirit of Lenis: the wheel, the trackpad and the zoom buttons only move a target zoom, and a
+// critically damped spring carries the camera toward it every frame (frame-rate independent, keeps its speed between wheel
+// bursts, never restarts). A released drag glides to rest. Close in, the camera tilts up a little to look across the peaks.
 const glide = (t) => 1 - Math.pow(1 - t, 4);                          // fast start, long soft landing
 const glideIO = (t) => t < .5 ? 16 * t ** 5 : 1 - Math.pow(-2 * t + 2, 5) / 2;   // for long flights: gentle off, gentle on
+const Glide = { tz: null, v: 0, around: null, raf: 0, own: false, stop() { cancelAnimationFrame(this.raf); this.raf = 0; this.tz = null; this.v = 0; } };
 function smoothMap() {
   if (window.ENGINE_TERRA) return;   // Terra drives its own spring camera and has no MapLibre controls to wire
   try {
-    map.dragPan.enable({ linearity: .22, easing: glide, deceleration: 1800, maxSpeed: 1600 });
-    map.scrollZoom.setWheelZoomRate(1 / 520); map.scrollZoom.setZoomRate(1 / 120);
+    map.dragPan.enable({ linearity: .3, easing: glide, deceleration: 2600, maxSpeed: 1600 });
+    map.scrollZoom.disable();                         // replaced by the spring below
     map.touchZoomRotate.enableRotation();
   } catch (e) {}
-  // the zoom and compass buttons: one eased move toward a target that repeated taps keep extending
-  let zt = null;
-  const zoomBy = (d, e) => { e.preventDefault(); e.stopPropagation();
-    const base = map.isEasing() && zt != null ? zt : map.getZoom(); zt = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), base + d));
-    map.easeTo({ zoom: zt, duration: 700, easing: glide }); map.once('moveend', () => { if (!map.isEasing()) zt = null; }); };
+  const OMEGA = 16;                                   // spring stiffness: light and quick, settles in about a quarter of a second
+  let last = 0;
+  const step = (now) => {
+    const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now;
+    const z = map.getZoom(), d = z - Glide.tz, j = Glide.v + OMEGA * d, e = Math.exp(-OMEGA * dt);
+    let nz = Glide.tz + (d + j * dt) * e; Glide.v = (Glide.v - OMEGA * j * dt) * e;
+    const done = Math.abs(nz - Glide.tz) < .0015 && Math.abs(Glide.v) < .01; if (done) nz = Glide.tz;
+    // closer than the range view, lift the eye toward the horizon so peaks are seen across, not from straight above
+    const p = map.getPitch(), want = nz > 7 && nz > z ? Math.min(68, 30 + (nz - 6.5) * 6) : p;
+    Glide.own = true;
+    map.easeTo({ zoom: nz, pitch: want > p ? p + (want - p) * (1 - e) : p, around: Glide.around || undefined, duration: 0 });
+    Glide.own = false;
+    if (done) { Glide.raf = 0; Glide.tz = null; Glide.v = 0; return; }
+    Glide.raf = requestAnimationFrame(step);
+  };
+  const push = (dz, around) => {
+    if (map.isEasing() && !Glide.raf) map.stop();
+    const lo = map.getMinZoom(), hi = map.getMaxZoom();
+    Glide.tz = Math.max(lo, Math.min(hi, (Glide.tz == null ? map.getZoom() : Glide.tz) + dz)); Glide.around = around;
+    if (!Glide.raf) { last = performance.now(); Glide.raf = requestAnimationFrame(step); }
+  };
+  // any other camera move (a flight, the dive, a drag) takes over from the spring
+  map.on('movestart', (e) => { if (!Glide.own && Glide.raf && !(e.originalEvent && e.originalEvent.type === 'wheel')) Glide.stop(); });
+  const box = map.getCanvasContainer();
+  box.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    let dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 600 : 1);
+    const dz = Math.max(-1, Math.min(1, -dy / (e.ctrlKey ? 110 : 320)));   // ctrl+wheel is a trackpad pinch: finer deltas
+    const r = box.getBoundingClientRect();
+    push(dz, map.unproject([e.clientX - r.left, e.clientY - r.top]));
+  }, { passive: false });
+  // the zoom and compass buttons feed the same spring
   const wire = () => {
     const zi = document.querySelector('#home .maplibregl-ctrl-zoom-in'), zo = document.querySelector('#home .maplibregl-ctrl-zoom-out'), cp = document.querySelector('#home .maplibregl-ctrl-compass');
     if (!zi) return setTimeout(wire, 200);
-    zi.addEventListener('click', (e) => zoomBy(1, e), true); zo.addEventListener('click', (e) => zoomBy(-1, e), true);
-    cp.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); map.easeTo({ bearing: 0, pitch: 0, duration: 1100, easing: glideIO }); }, true);
+    const btn = (dz) => (e) => { e.preventDefault(); e.stopPropagation(); push(dz, null); };
+    zi.addEventListener('click', btn(1), true); zo.addEventListener('click', btn(-1), true);
+    cp.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); Glide.stop(); map.easeTo({ bearing: 0, pitch: 0, duration: 1100, easing: glideIO }); }, true);
   };
   wire();
 }
@@ -4356,11 +4415,12 @@ function applyMapTheme(gradeOnly) {
     map.setPaintProperty('shade', 'hillshade-highlight-color', Ga(L ? ['#ffffff', '#ffffff', '#ffffff', '#ffffff'] : ['#b9c3cf', '#aeb8c4', '#b9c3cf', '#b3bdc9']));
     map.setPaintProperty('rivers-detail', 'line-color', G(L ? '#5a9ed2' : '#6ec3ff'));
     map.setSky(L
-      ? { 'sky-color': G('#e6edf4'), 'horizon-color': G('#f4ebe2'), 'fog-color': G('#f1f1ee'), 'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.8, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 10, 1, 13, 0] }
-      : { 'sky-color': G('#050a14'), 'horizon-color': G('#24456b'), 'fog-color': G('#1b2a3d'), 'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.8, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 10, 1, 13, 0] });
+      ? { 'sky-color': G('#e6edf4'), 'horizon-color': G('#f4ebe2'), 'fog-color': G('#f1f1ee'), 'sky-horizon-blend': 0.7, 'horizon-fog-blend': FOG_HORIZON, 'fog-ground-blend': FOG_GROUND, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 10, 1, 13, 0] }
+      : { 'sky-color': G('#050a14'), 'horizon-color': G('#24456b'), 'fog-color': G('#1b2a3d'), 'sky-horizon-blend': 0.7, 'horizon-fog-blend': FOG_HORIZON, 'fog-ground-blend': FOG_GROUND, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 10, 1, 13, 0] });
     for (const id of ['lp-topo', 'lp-topo-dots']) if (map.getLayer(id)) map.setPaintProperty(id, 'line-color', G(L ? '#544840' : '#c3ccd8'));
     if (map.getLayer('place-lbl')) map.setPaintProperty('place-lbl', 'icon-opacity', ['match', ['get', 'kind'], 'region', .6 * (1 - MAP_GRADE), 1 - MAP_GRADE]);
     if (!gradeOnly) recolorPlaceLabels();
+    if (map.terrain) { map.terrain.tileManager.freeRtt(); map.triggerRepaint(); }   // redraw the drape over the 3D terrain now, not at the next move
   } catch (e) { console.warn(e); }
 }
 
@@ -4725,10 +4785,15 @@ function parseTopo() {
 // Scrolling is virtual and eased (wheel, touch and keys feed a target; the view glides to it at the display's refresh rate).
 // Noise is a tileable texture built once, so the shader does a few texture reads instead of dozens of hash calls.
 // The canvas renders at up to 1.5x (phones) or 1.75x (desktops) and steps its resolution down if frames run long.
+// each window photo carries the map camera it was taken from, so the clouds part onto the same mountains, seen the same way
+// (cam: where the eye is, its height in metres, heading and tilt; 90° tilt = level)
 const WINDOW_VIEWS = [
-  { src: 'assets/landing/window-everest.jpg', hz: .6, cl: .6 },    // [mountain line, cloud line] from the top of the photo
-  { src: 'assets/landing/window-massif.jpg', hz: .38, cl: .8 },
+  { src: 'assets/landing/window-everest.jpg', hz: .6, cl: .6,      // [mountain line, cloud line] from the top of the photo
+    cam: { from: [86.92, 27.80], alt: 9400, bearing: 1, pitch: 86 } },     // from an aircraft south of Everest, looking north at Everest and Lhotse
+  { src: 'assets/landing/window-massif.jpg', hz: .38, cl: .8,
+    cam: { from: [88.22, 27.25], alt: 5200, bearing: -8, pitch: 87 } },    // the Kangchenjunga massif from the Darjeeling side, over the cloud bank
 ];
+const WINDOW_VIEW = WINDOW_VIEWS[Math.floor(Math.random() * WINDOW_VIEWS.length)];
 const Cabin = (() => {
   const FS = `#version 300 es
 precision highp float;
@@ -4852,7 +4917,7 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
       const n = noise(); tex(1, n.N, n.N, n.out, gl.RGBA, gl.REPEAT);
       tex(0, 1, 1, new Uint8Array([158, 184, 220, 255]), gl.RGBA, gl.CLAMP_TO_EDGE);
       gl.uniform1i(u('uImg'), 0); gl.uniform1i(u('uNoise'), 1);
-      const view = WINDOW_VIEWS[Math.floor(Math.random() * WINDOW_VIEWS.length)], s = { el, gl, u, cv, view, aspect: 1, hasImg: 0, scale: 1 };
+      const view = WINDOW_VIEW, s = { el, gl, u, cv, view, aspect: 1, hasImg: 0, scale: 1 };
       const img = new Image(); img.onload = () => { tex(0, 0, 0, img, gl.RGB, gl.CLAMP_TO_EDGE); s.aspect = img.width / img.height; s.hasImg = 1; }; img.src = view.src;
       return s;
     } catch (e) { console.warn('cabin', e); return { el, gl: null }; }
@@ -4952,15 +5017,43 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
 
 // the map waits underneath; the clouds part only once it has drawn
 const START_CAM = { center: [80.6, 29.6], zoom: 4.15, pitch: 0, bearing: 0 };
-function mapReady(t0) {
+// the camera of the window photo: the clouds part onto exactly this view of the map
+const DRIFT_M = 2500;   // how far the opening view glides forward before it rests
+function windowCam(ahead = 0) {
+  const c = WINDOW_VIEW.cam, r = c.bearing * Math.PI / 180, k = ahead / 111000;   // ahead: metres to glide forward along the heading
+  return map.calculateCameraOptionsFromCameraLngLatAltRotation([c.from[0] + Math.sin(r) * k / Math.cos(c.from[1] * Math.PI / 180), c.from[1] + Math.cos(r) * k], c.alt, c.bearing, c.pitch, 0);
+}
+function startCam() { try { return windowCam(); } catch (e) { return START_CAM; } }
+// Under the clouds, put the map on the window's camera and let every tile of that view draw before they part
+let warmed = false, warming = null;
+function warmOpen() {
+  if (warming) return warming;
+  return (warming = (async () => {
+    for (let i = 0; i < 150 && (typeof map === 'undefined' || !map); i++) await new Promise((r) => setTimeout(r, 100));   // MapLibre may still be loading
+    if (typeof map === 'undefined' || !map) { warmed = true; return; }
+    await new Promise((r) => ((map.loaded ? map.loaded() : map.isStyleLoaded()) ? r() : map.once('load', r)));
+    const tilesIn = () => !map.areTilesLoaded || map.areTilesLoaded(), still = () => !map.isMoving || !map.isMoving();
+    const settle = (ms) => new Promise((res) => { let d = false; const f = () => { if (!d) { d = true; res(); } }; map.once('idle', f); setTimeout(f, ms); });
+    // load the end of the drift first, then the start, so both stay in the tile cache; the far peaks sharpen in a second pass
+    // once the near ground's heights are known, so each view settles until nothing new arrives
+    for (const cam of [() => windowCam(DRIFT_M), startCam]) {
+      if (!Cabin.open) break;
+      try { map.jumpTo(cam()); } catch (e) { break; }
+      for (let i = 0; i < 3; i++) { await settle(6000); await new Promise((r) => setTimeout(r, 900)); if (tilesIn() && still()) { await settle(1500); if (tilesIn()) break; } }
+    }
+    warmed = true;
+  })());
+}
+function mapReady(t0, delay = 0) {
+  warming = null; warmed = false; setTimeout(warmOpen, delay);   // on the way back, start once the clouds have closed over the map
   return () => {
-    if (performance.now() - t0 > 15000) return true;
-    if (typeof map !== 'undefined' && map) { try { return map.isStyleLoaded() && map.areTilesLoaded(); } catch (e) { return true; } }
+    if (performance.now() - t0 > 30000) return true;   // a cap, so a slow network never keeps the clouds closed for good
+    if (typeof map !== 'undefined' && map) { try { return warmed && map.isStyleLoaded() && map.areTilesLoaded(); } catch (e) { return true; } }
     return !!document.querySelector('#map .card') || !window.maplibregl && performance.now() - t0 > 4000;
   };
 }
 function runCabin() {
-  try { if (typeof map !== 'undefined' && map) map.jumpTo(START_CAM); } catch (e) {}
+  try { if (typeof map !== 'undefined' && map) map.jumpTo(startCam()); } catch (e) {}
   // sound is on by default, but a browser only lets it start on a tap or a key, so the first one starts it
   const wake = () => { for (const ev of ['pointerdown', 'keydown', 'touchend']) removeEventListener(ev, wake, true); if (!Sound.wasOff()) Sound.setOn(true, { swell: true }); };
   for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, wake, true);
@@ -4972,13 +5065,22 @@ function backToCabin() {
   closeCard(); const c = $l('lp-coach'); if (c) c.remove();
   for (const p of document.querySelectorAll('.lp-pop, #lp-shelf')) p.hidden = true;
   Sound.tick();
-  Cabin.run(mapReady(performance.now()), () => reveal(), () => {}, { back: true });
-  setTimeout(() => { try { if (map) { map.stop(); map.jumpTo(START_CAM); } } catch (e) {} }, 1600);
+  Cabin.run(mapReady(performance.now(), 1700), () => reveal(), () => {}, { back: true });
+  try { if (map) map.stop(); } catch (e) {}   // the drift ends; warmOpen puts the map back on the window's view once the clouds have closed
 }
 
 // ---------- as the clouds part: a slow camera move, then two coach marks ----------
+function drift() {
+  const stop = () => { for (const ev of ['pointerdown', 'wheel', 'keydown', 'touchstart']) removeEventListener(ev, stop, true); document.removeEventListener('visibilitychange', hid);
+    if (map.isEasing() && !Glide.raf) map.stop(); };
+  const hid = () => { if (document.hidden) stop(); };
+  for (const ev of ['pointerdown', 'wheel', 'keydown', 'touchstart']) addEventListener(ev, stop, true);
+  document.addEventListener('visibilitychange', hid);
+  map.easeTo({ ...windowCam(DRIFT_M), duration: 75000, easing: (t) => t, essential: true });   // a slow glide forward, over ground already loaded under the clouds
+}
 function reveal() {
-  try { if (typeof map !== 'undefined' && map && !RM) map.flyTo({ center: [83.2, 30.4], zoom: 4.7, pitch: 38, bearing: -6, duration: 4600, curve: 1, easing: glideIO, essential: true }); } catch (e) {}
+  // one continuous shot: the window's view keeps gliding forward, very slowly, until the first touch, key or wheel
+  try { if (typeof map !== 'undefined' && map && !RM) drift(); } catch (e) {}
   let seen = false; try { seen = localStorage.getItem('himalaya-skyline-coached') === '1'; } catch (e) {}
   if (!seen) setTimeout(coach, RM ? 300 : 2600);
 }
@@ -5225,6 +5327,7 @@ window.__landing = { Sound, setFont, openCard, closeCard, earnedCount, SKIP };
 addHomeChrome();
 $l('home-brand').onclick = backToCabin;
 window.__landing.backToCabin = backToCabin;
+window.__landing.windowCam = () => WINDOW_VIEW.cam;
 if (SKIP) return;
 runCabin();
 })();
