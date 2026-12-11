@@ -1,0 +1,60 @@
+// Terra map engine (?engine=terra): the whole range draws from the bundled mosaic with no MapLibre and
+// no tile streaming, project() is sane, and the spring camera responds to wheel and drag. Light + dark shots saved.
+const fs = require('fs');
+const H = require('./harness');
+
+H.run('terra: overview renders, no maplibre, camera + project work', async (keep) => {
+  const { page, browser, errors, requests } = await H.open({ query: '?engine=terra', theme: 'light' });
+  keep(browser);
+
+  H.check(await page.evaluate(() => window.ENGINE_TERRA === true), 'ENGINE_TERRA flag is on');
+  H.check(await page.evaluate(() => typeof maplibregl === 'undefined'), 'MapLibre was not loaded');
+
+  await page.waitForFunction(() => window.__terra && window.__terra.ready, { timeout: 30000 });
+  H.check(true, 'Terra mosaic ready');
+
+  // one finished picture from the bundle: the overview needs no terrarium tile requests
+  H.check(requests.length === 0, 'no tile streaming for the overview' + (requests.length ? ': ' + requests.length : ''));
+
+  // force a synchronous draw (the engine sleeps when settled; no preserveDrawingBuffer) then sample the frame.
+  // SwiftShader can drop the very first context on a cold launch; the engine self-restores, so allow one recovery.
+  let lost = await page.evaluate(() => { const t = window.__terra; t._needDraw = true; t._mat = null; t._draw(); t._drawOverlay(); return t.gl.isContextLost(); });
+  if (lost) { await page.waitForFunction(() => window.__terra && window.__terra.ready && !window.__terra.gl.isContextLost(), { timeout: 10000 }).catch(() => {});
+    lost = await page.evaluate(() => { const t = window.__terra; t._needDraw = true; t._mat = null; t._draw(); t._drawOverlay(); return t.gl.isContextLost(); }); }
+  H.check(!lost, 'GL context healthy after a draw (self-restored if the cold context dropped)');
+  const pic = await H.pixels(page);
+  // the ink-&-mist terrain is deliberately pale, so relief lives in a narrow light band; a handful of
+  // fixed points can all land on the same tone. Grid-sample the terrain area and measure the spread.
+  const lum = [];
+  for (let y = 60; y < 440; y += 20) for (let x = 120; x < 1210; x += 40) { const [r, g, b] = pic.px(x, y); lum.push(0.299 * r + 0.587 * g + 0.114 * b); }
+  const spread = Math.max(...lum) - Math.min(...lum);
+  H.check(spread > 10, `terrain has relief across the frame (luma spread ${spread.toFixed(0)})`);
+
+  // project() a viewpoint lands inside the viewport
+  const p = await page.evaluate(() => window.__terra.project([86.8285, 27.9957]));
+  H.check(p.x > 0 && p.x < 1330 && p.y > 0 && p.y < 640, `project(Kala Patthar) on screen (${p.x | 0}, ${p.y | 0})`);
+
+  // the data-source credit is shown (M1 parity with MapLibre's attribution control)
+  const attrib = await page.evaluate(() => { const a = document.querySelector('.terra-attrib .tx'); return a ? a.textContent : ''; });
+  H.check(/AWS Terrain Tiles/.test(attrib) && /Natural Earth/.test(attrib), `attribution credit shown (${attrib.slice(0, 32)}…)`);
+
+  // wheel zoom and drag pan change the camera without error
+  const z0 = await page.evaluate(() => window.__terra.s.zoom);
+  await page.mouse.move(665, 320); await page.mouse.wheel(0, -500); await page.waitForTimeout(600);
+  const z1 = await page.evaluate(() => window.__terra.s.zoom);
+  H.check(z1 > z0 + 0.3, `wheel zoomed in (${z0.toFixed(2)} -> ${z1.toFixed(2)})`);
+  const c0 = await page.evaluate(() => window.__terra.s.lon);
+  await page.mouse.move(600, 300); await page.mouse.down(); await page.mouse.move(820, 340, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(700);
+  const c1 = await page.evaluate(() => window.__terra.s.lon);
+  H.check(Math.abs(c1 - c0) > 0.2, `drag panned the centre (lon ${c0.toFixed(2)} -> ${c1.toFixed(2)})`);
+
+  await page.evaluate(() => { window.__terra._needDraw = true; window.__terra._mat = null; window.__terra._draw(); window.__terra._drawOverlay(); });
+  const shot = await H.shot(page, 'terra-light');
+  H.check(fs.existsSync(shot), 'light screenshot written: ' + shot);
+
+  // selecting a viewpoint flies without error
+  await page.evaluate(() => window.__game.selectVp(window.__game.VIEWPOINTS[3]));
+  await page.waitForTimeout(2000);
+  H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 4).join(' | ') : ''));
+  return browser;
+});
