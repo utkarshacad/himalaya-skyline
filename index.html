@@ -1740,7 +1740,7 @@ uniform vec4 uMos;                         // mosU0, mosV0, mosUspan, mosVspan  
 uniform vec2 uOrigin;                      // target in mercator metres
 uniform mat4 uView, uProj;
 uniform float uExag;
-out float vH; out float vV; out vec3 vN; out float vDist;
+out float vH; out float vV; out vec3 vN; out float vDist; out vec2 vT;
 const float R = 6378137.0, PI = 3.141592653589793;
 float decode(vec2 t){ vec3 c = texture(uHeight, t).rgb * 255.0; return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0; }
 vec3 world(vec2 t, out float hO, out float vO){
@@ -1755,15 +1755,16 @@ void main(){
   vec3 nrm = normalize(cross(e1 - p, p - n1));     // east x north = up (v grows south)
   nrm = nrm.z < 0.0 ? -nrm : nrm;
   vN = normalize(vec3(nrm.xy * 0.3, nrm.z + 1e-4)); // gentle (low-exaggeration) hillshade, not the full relief slope
-  vH = h; vV = wv;
+  vH = h; vV = wv; vT = aTex;
   vec4 vp = uView * vec4(p, 1.0); vDist = length(vp.xyz);
   gl_Position = uProj * vp;
 }
 </script>
 <script id="glsl-terra-ground-fs" type="text/plain">#version 300 es
 precision highp float;
-in float vH; in float vV; in vec3 vN; in float vDist;
+in float vH; in float vV; in vec3 vN; in float vDist; in vec2 vT;
 uniform sampler2D uRamp;
+uniform vec2 uRes; uniform vec3 uTop, uHorizon;   // the sky behind, so the picture's border melts into it
 uniform vec2 uRampRange;
 uniform vec3 uSun, uLit, uShade, uFog, uContourCol;
 uniform vec2 uFogRange;
@@ -1782,6 +1783,11 @@ void main(){
   }
   float fog = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
   col = mix(col, uFog, fog * uFogAmt);
+  // soft edges: the bundled picture fades into the sky around its border instead of ending in a hard rectangle
+  vec2 e = min(vT, 1.0 - vT) / vec2(0.07, 0.12);
+  float edge = smoothstep(0.0, 1.0, clamp(min(e.x, e.y), 0.0, 1.0));
+  vec3 sky = mix(uHorizon, uTop, smoothstep(0.0, 1.0, gl_FragCoord.y / uRes.y));
+  col = mix(sky, col, edge);
   col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), uGrade);
   o = vec4(col, 1.0);
 }
@@ -1889,6 +1895,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       this.s = { lon: c[0], lat: c[1], zoom: opts.zoom || 5, pitch: opts.pitch || 0, bearing: opts.bearing || 0 };
       this.t = { ...this.s }; this.vel = { x: 0, y: 0, z: 0 };     // metres/s pan + zoom/s coast
       this.bounds = opts.maxBounds || [[66, 20], [102, 41]];
+      this.art = [[70, 25], [98, 38]];   // the bundled picture's extent (replaced by the mosaic's own on load); the camera never shows past it
       this.minZoom = 3.6; this.maxZoom = 16; this.exag = 1.0;
       this.grade = 0; this.anim = null; this.coasting = false; this.ready = false; this._needDraw = true;
       this.ev = {}; this._sources = {}; this._layers = []; this._images = {}; this._markers = [];
@@ -1981,7 +1988,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       this.ramp.tex = null;
       this.pGround = this._prog(this._src('glsl-terra-ground-vs'), this._src('glsl-terra-ground-fs'));
       this.pSky = this._prog(this._src('glsl-terra-sky-vs'), this._src('glsl-terra-sky-fs'));
-      this.uG = {}; for (const n of ['uHeight', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
+      this.uG = {}; for (const n of ['uHeight', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
       this.uS = {}; for (const n of ['uRes', 'uTop', 'uHorizon']) this.uS[n] = gl.getUniformLocation(this.pSky, n);
       // fullscreen triangle for the sky
       this.skyVAO = gl.createVertexArray(); gl.bindVertexArray(this.skyVAO);
@@ -2010,7 +2017,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     async _loadMosaic(){
       try {
         const meta = await (await fetch('assets/terrain/overview-z7.json')).json();
-        this.mos = meta;
+        this.mos = meta; if (meta.lon && meta.lat){ this.art = [[meta.lon[0], meta.lat[0]], [meta.lon[1], meta.lat[1]]]; this._fitLimits(); }
         this._mosBmp = await createImageBitmap(await (await fetch('assets/terrain/overview-z7.png')).blob());
         this._uploadMosaic();
         // CPU height sampler for project() and the camera target
@@ -2069,8 +2076,19 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       return [lonOf(wx), latOf(wy)]; }
 
     // ---------- camera control ----------
-    _clampCam(){ const b = this.bounds; this.t.lon = clamp(this.t.lon, b[0][0], b[1][0]); this.t.lat = clamp(this.t.lat, b[0][1], b[1][1]);
-      this.t.zoom = clamp(this.t.zoom, this.minZoom, this.maxZoom); this.t.pitch = clamp(this.t.pitch, 0, 85); }
+    _clampCam(){ this.t.zoom = clamp(this.t.zoom, this.minZoom, this.maxZoom); this._clampLL(this.t, this.t.zoom); this.t.pitch = clamp(this.t.pitch, 0, 85); }
+    // Keep the screen inside the bundled picture: the farthest zoom-out is the one where the whole range just fills the
+    // screen (so its hard edge never floats in view), and the centre stops where an edge would reach the screen's border.
+    _fitLimits(){ const W = this._W, H = this._H; if (!(W > 0 && H > 0)) return; const a = this.art;
+      const mw = mercX(a[1][0]) - mercX(a[0][0]), mh = mercY(a[1][1]) - mercY(a[0][1]);
+      const fitH = H * (1 + Terra.NORTH) / 2 / mh, need = (H > W ? W / mw * 1.6 : Math.max(W / mw, fitH)) * 2 * Math.PI * R / TILE;   // a tall phone fits the range's length (a little closer), not its height, and sees the whole route
+      this.minZoom = Math.min(this.maxZoom, Math.log2(need));
+      for (const o of [this.s, this.t]){ o.zoom = Math.max(o.zoom, this.minZoom); this._clampLL(o, o.zoom); } this._needDraw = true; }
+    _clampLL(o, zoom){ const a = this.art, W = this._W, H = this._H; if (!(W > 0 && H > 0)){ const b = this.bounds; o.lon = clamp(o.lon, b[0][0], b[1][0]); o.lat = clamp(o.lat, b[0][1], b[1][1]); return o; }
+      const mpp = 2 * Math.PI * R / (TILE * Math.pow(2, zoom)), hx = W / 2 * mpp, hy = H / 2 * mpp;
+      const x0 = mercX(a[0][0]) + hx, x1 = mercX(a[1][0]) - hx, y0 = mercY(a[0][1]) + hy, y1 = mercY(a[1][1]) - hy * Terra.NORTH;
+      const x = mercX(o.lon), y = mercY(o.lat);
+      o.lon = lonOf(x0 <= x1 ? clamp(x, x0, x1) : (x0 + x1) / 2); o.lat = latOf(y0 <= y1 ? clamp(y, y0, y1) : (y0 + y1) / 2); return o; }
     _norm(cam){ const o = {}; if (cam.center != null){ const c = cam.center; o.lon = Array.isArray(c) ? c[0] : c.lng; o.lat = Array.isArray(c) ? c[1] : c.lat; }
       if (cam.zoom != null) o.zoom = cam.zoom; if (cam.pitch != null) o.pitch = cam.pitch; if (cam.bearing != null) o.bearing = cam.bearing; return o; }
     _applyOffset(to, offset){ if (!offset) return to; const mmp = 2 * Math.PI * R / (TILE * Math.pow(2, to.zoom != null ? to.zoom : this.s.zoom));
@@ -2079,15 +2097,14 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       const lat = to.lat != null ? to.lat : this.s.lat, lon = to.lon != null ? to.lon : this.s.lon;
       to.lon = lonOf(mercX(lon) - ex); to.lat = latOf(mercY(lat) - ny); return to; }
     jumpTo(cam){ this.stop(); const to = this._applyOffset(this._norm(cam), cam.offset); Object.assign(this.s, to); Object.assign(this.t, this.s); this._clampCam(); Object.assign(this.s, { lon: this.t.lon, lat: this.t.lat, zoom: this.t.zoom, pitch: this.t.pitch });
-      this._needDraw = true; this._emit('move'); this._emit('moveend'); this._emit('idle'); return this; }
+      this._needDraw = true; this._wake(); this._emit('move'); this._emit('moveend'); this._emit('idle'); return this; }
     easeTo(cam){ return this._fly(cam, cam.duration != null ? cam.duration : 500, cam.easing || glideIO); }
     flyTo(cam){ return this._fly(cam, cam.duration != null ? cam.duration : 1200, cam.easing || glideIO); }
     _fly(cam, dur, easing){ this.coasting = false; const to = this._applyOffset(this._norm(cam), cam.offset);
       const from = { ...this.s }; const end = { ...this.s, ...to };
-      end.lon = clamp(end.lon, this.bounds[0][0], this.bounds[1][0]); end.lat = clamp(end.lat, this.bounds[0][1], this.bounds[1][1]);
-      end.zoom = clamp(end.zoom, this.minZoom, this.maxZoom); end.pitch = clamp(end.pitch, 0, 85);
+      end.zoom = clamp(end.zoom, this.minZoom, this.maxZoom); this._clampLL(end, end.zoom); end.pitch = clamp(end.pitch, 0, 85);
       let db = ((end.bearing - from.bearing + 540) % 360) - 180;
-      if (!dur){ Object.assign(this.s, end); Object.assign(this.t, end); this._needDraw = true; this._emit('move'); this._emit('moveend'); this._emit('idle'); return this; }
+      if (!dur){ Object.assign(this.s, end); Object.assign(this.t, end); this._needDraw = true; this._wake(); this._emit('move'); this._emit('moveend'); this._emit('idle'); return this; }
       this.anim = { from, end, db, t0: performance.now(), dur, easing }; this._wake(); return this; }
     stop(){ this.anim = null; this.coasting = false; Object.assign(this.t, this.s); return this; }
     isEasing(){ return !!this.anim || this.coasting; }
@@ -2155,7 +2172,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     _resize(){ const dpr = Math.min(2, window.devicePixelRatio || 1), W = this.container.clientWidth, H = this.container.clientHeight;
       this._W = W; this._H = H; this.canvas.width = Math.round(W * dpr); this.canvas.height = Math.round(H * dpr);
       this.overlay.width = Math.round(W * dpr); this.overlay.height = Math.round(H * dpr); this._dpr = dpr; this._needDraw = true;
-      if (W > 0 && H > 0) this._wake(); }   // a size change (e.g. the map revealed after the cabin) must redraw even if the loop had gone to sleep
+      if (W > 0 && H > 0){ this._fitLimits(); this._wake(); } }   // a size change (e.g. the map revealed after the cabin) must redraw even if the loop had gone to sleep
     _frame(now){ const dt = Math.min(0.05, (now - this._last) / 1000); this._last = now; let moving = false;
       if (this.anim){ const a = this.anim, u = a.dur ? clamp((now - a.t0) / a.dur, 0, 1) : 1, e = a.easing(u);
         this.s.lon = a.from.lon + (a.end.lon - a.from.lon) * e; this.s.lat = a.from.lat + (a.end.lat - a.from.lat) * e;
@@ -2193,6 +2210,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       gl.uniform2f(this.uG.uStep, 1 / this._gw, 1 / this._gh);
       gl.uniform4f(this.uG.uMos, this.mosU0, this.mosV0, this.mosUspan, this.mosVspan);
       gl.uniform2f(this.uG.uOrigin, mt.origin[0], mt.origin[1]);
+      gl.uniform2f(this.uG.uRes, this.canvas.width, this.canvas.height); gl.uniform3fv(this.uG.uTop, this.sky.top); gl.uniform3fv(this.uG.uHorizon, this.sky.horizon);
       gl.uniformMatrix4fv(this.uG.uView, false, mt.view); gl.uniformMatrix4fv(this.uG.uProj, false, mt.proj);
       gl.uniform1f(this.uG.uExag, this.exag);
       gl.uniform2fv(this.uG.uRampRange, this.ramp.range);
@@ -2248,7 +2266,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
 
     // ---------- input ----------
     _panMetres(ex, ny){ const o = [mercX(this.s.lon) - ex, mercY(this.s.lat) - ny];
-      this.s.lon = clamp(lonOf(o[0]), this.bounds[0][0], this.bounds[1][0]); this.s.lat = clamp(latOf(o[1]), this.bounds[0][1], this.bounds[1][1]); }
+      this.s.lon = lonOf(o[0]); this.s.lat = latOf(o[1]); this._clampLL(this.s, this.s.zoom); }
     _bindInput(){ const el = this.canvas; const pts = new Map(); let drag = null, pinch = null, lastT = 0;
       el.style.touchAction = 'none'; el.style.cursor = 'grab';
       const screenMetres = () => 2 * Math.PI * R / (TILE * Math.pow(2, this.s.zoom));   // merc metres per css px
@@ -2281,12 +2299,13 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       // keep the anchor under the cursor: shift centre by the ground offset change
       const o0 = [mercX(this.s.lon), mercY(this.s.lat)], an = [mercX(anchor[0]), mercY(anchor[1])], d = [an[0] - o0[0], an[1] - o0[1]];
       const nx = an[0] - d[0] * f, ny = an[1] - d[1] * f;
-      if (instant){ this.s.zoom = nz; this.s.lon = clamp(lonOf(nx), this.bounds[0][0], this.bounds[1][0]); this.s.lat = clamp(latOf(ny), this.bounds[0][1], this.bounds[1][1]); Object.assign(this.t, { zoom: nz, lon: this.s.lon, lat: this.s.lat }); }
-      else { this.t.zoom = nz; this.t.lon = clamp(lonOf(nx), this.bounds[0][0], this.bounds[1][0]); this.t.lat = clamp(latOf(ny), this.bounds[0][1], this.bounds[1][1]); }
+      if (instant){ this.s.zoom = nz; this.s.lon = lonOf(nx); this.s.lat = latOf(ny); this._clampLL(this.s, nz); Object.assign(this.t, { zoom: nz, lon: this.s.lon, lat: this.s.lat }); }
+      else { this.t.zoom = nz; this.t.lon = lonOf(nx); this.t.lat = latOf(ny); this._clampLL(this.t, nz); }
       this._needDraw = true; this._emit('move'); this._wake();
     }
   }
   Terra.Marker = TerraMarker;
+  Terra.NORTH = 1.35;   // the tilted view sees farther past the top edge than the bottom, so keep more picture to the north
   window.Terra = Terra;
 })();
 </script>
