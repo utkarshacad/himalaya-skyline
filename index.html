@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#232427">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Cinzel:wght@500;700&family=Cinzel+Decorative:wght@700&family=Rozha+One&family=Big+Shoulders+Display:wght@500;800&family=Bowlby+One&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Forum&family=Pinyon+Script&family=JetBrains+Mono:wght@400;500&family=Cinzel:wght@500;700&family=Cinzel+Decorative:wght@700&family=Rozha+One&family=Big+Shoulders+Display:wght@500;800&family=Bowlby+One&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&display=swap">
 <style>
 /* Layout: full-screen stage. Home = 2D/3D map with viewpoints; play = PeakFinder-style panorama with thin chrome. */
 :root {
@@ -420,6 +420,70 @@ html[data-font=roadside] { --f-display: "Bowlby One", "Arial Black", sans-serif;
 html[data-font=classic] { --f-display: "Fraunces", Georgia, serif; --lp-d-weight: 600; --lp-d-track: -.01em; --lp-d-case: none; --lp-w-size: min(15vw, 26vh); --lp-w-m: 16vw; }
 html[data-font=summit] { --lp-w-size: min(17vw, 29vh); --lp-w-m: 18vw; }
 
+/* ---------- landing: the night cabin. A tall aircraft window in a dark, grainy cabin; scroll pushes in, clouds close, then part onto the map ---------- */
+#lp-cabin { position: fixed; inset: 0; z-index: 210; color: #e8e2d8; --lc-glow: 159,184,216; transition: opacity .6s ease; }
+#lp-cabin.gone { opacity: 0; pointer-events: none; }
+#lp-cabin .lc-hero { position: absolute; inset: 0; overflow: hidden; background: #0c0b0a; }
+#lp-cabin .lc-hero.off { visibility: hidden; }
+#lp-cabin .lc-room { position: absolute; inset: 0; --wx: 70%; transform-origin: var(--lc-ox, 70%) var(--lc-oy, 50%);
+  transform: translate3d(calc(var(--lc-bx, 0px) + var(--lc-sx, 0px)), calc(var(--lc-by, 0px) + var(--lc-sy, 0px)), 0) rotate(var(--lc-br, 0deg)) scale(var(--lc-zoom, 1)); }
+#lp-cabin .lc-wall { position: absolute; inset: -6%; background:
+  radial-gradient(30% 44% at var(--wx) 52%, rgba(var(--lc-glow),.17), rgba(var(--lc-glow),0) 70%),
+  radial-gradient(60% 70% at var(--wx) 55%, rgba(var(--lc-glow),.05), rgba(var(--lc-glow),0) 70%),
+  linear-gradient(90deg, #0a0908, #100f0d 55%, #0b0a09); }
+#lp-cabin .lc-wall::after { content: ""; position: absolute; left: calc(var(--wx) - 30%); top: 30%; width: 22%; height: 56%;
+  background: linear-gradient(180deg, rgba(var(--lc-glow),0), rgba(var(--lc-glow),.06) 40%, rgba(var(--lc-glow),0)); filter: blur(30px); transform: skewY(-14deg); }
+#lp-cabin .lc-win { position: absolute; left: var(--wx); top: 50%; height: min(80vh, 118vw); aspect-ratio: .68; translate: -50% -50%; }
+#lp-cabin .lc-surround { position: absolute; inset: 0; border-radius: 46% / 33%; background: radial-gradient(70% 56% at 50% 54%, #2a2c31, #1a1a1d 55%, #121213 82%);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.025), 0 40px 80px -30px #000, inset 0 2px 1px rgba(255,255,255,.04); }
+#lp-cabin .lc-reveal { position: absolute; inset: 9% 12.5%; border-radius: 47% / 31%;
+  background: radial-gradient(farthest-side at 50% 58%, rgba(var(--lc-glow),.22) 62%, rgba(var(--lc-glow),0) 100%), linear-gradient(180deg, #121214 0%, #1a1c20 50%, #2a3039 100%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.035), inset 0 10px 24px rgba(0,0,0,.55), 0 0 0 2px #0d0d0e, 0 -1px 0 2px rgba(255,255,255,.03); }
+#lp-cabin .lc-pane { position: absolute; inset: 14.5% 19%; border-radius: 48% / 29%; overflow: hidden; background: #9fb3cc;
+  box-shadow: 0 0 30px 6px rgba(var(--lc-glow),.16), 0 0 120px 30px rgba(var(--lc-glow),.07); }
+#lp-cabin .lc-pane canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#lp-cabin .lc-shade { position: absolute; left: -2%; right: -2%; top: 0; height: calc(17% * (1 - var(--lc-lift, 0))); background: linear-gradient(180deg, #151517, #202125 85%, #2c2e33);
+  box-shadow: 0 2px 0 rgba(255,255,255,.07), 0 6px 14px rgba(0,0,0,.45); }
+#lp-cabin .lc-shade::after { content: ""; position: absolute; left: 44%; width: 12%; bottom: 5px; height: 5px; border-radius: 3px; background: #0d0d0e; box-shadow: 0 1px 0 rgba(255,255,255,.08); }
+#lp-cabin .lc-glass { position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(112deg, transparent 30%, rgba(255,255,255,.06) 34%, transparent 40%, transparent 66%, rgba(255,255,255,.04) 69%, transparent 73%),
+              radial-gradient(60% 18% at 50% 104%, rgba(220,230,245,.28), transparent 70%);
+  box-shadow: inset 0 0 26px 4px rgba(10,14,22,.55), inset 0 0 2px 1px rgba(0,0,0,.6); }
+#lp-cabin .lc-title { position: absolute; left: 7vw; top: 50%; translate: 0 -54%; width: 42vw; pointer-events: none; opacity: var(--lc-top, 1);
+  transform: translate3d(calc(var(--lc-bx, 0px) * .3), calc(var(--lc-ty, 0px) + var(--lc-by, 0px) * .3), 0); }
+#lp-cabin .lc-title h1 { margin: 0; font: 400 min(5.4vw, 10.5vh)/1 Forum, "Cinzel", serif; letter-spacing: .12em; text-transform: uppercase; color: #e8e2d8; white-space: nowrap; }
+#lp-cabin .lc-title p { margin: 2.2vh 0 0; font: 400 min(3vw, 5.6vh)/1.1 "Pinyon Script", cursive; color: #c9bfb1; }
+#lp-cabin .lc-title h1, #lp-cabin .lc-title p { opacity: 0; filter: blur(8px); transition: opacity 1.6s ease, filter 1.8s ease; }
+#lp-cabin.on .lc-title h1, #lp-cabin.on .lc-title p { opacity: 1; filter: none; }
+#lp-cabin.on .lc-title p { transition-delay: .5s; }
+#lp-cabin .lc-cap { position: absolute; left: max(26px, env(safe-area-inset-left, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); font: 400 11px/1.7 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .06em; color: #8d867c; opacity: var(--lc-top, 1); pointer-events: none; }
+#lp-cabin .lc-cap b { font-weight: 500; color: #b9b1a5; }
+#lp-cabin .lc-cue { position: absolute; right: max(28px, env(safe-area-inset-right, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: flex-end; gap: 12px; pointer-events: none;
+  font: 400 11px/1.4 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .06em; color: #8d867c; opacity: var(--lc-top, 1); text-align: right; }
+#lp-cabin .lc-cue i { position: relative; display: block; width: 1px; height: 46px; background: rgba(232,226,216,.18); overflow: hidden; }
+#lp-cabin .lc-cue i::after { content: ""; position: absolute; left: -1px; width: 3px; height: 10px; border-radius: 2px; background: #b8734a; animation: lc-fall 2.6s cubic-bezier(.5,0,.3,1) infinite; }
+@keyframes lc-fall { 0% { top: -12px; } 70%, 100% { top: 48px; } }
+#lp-cabin .lc-fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+/* the scroller sits on top, invisible: wheel, touch and keys all drive the descent */
+#lp-cabin .lc-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; outline: none; }
+#lp-cabin .lc-scroll::-webkit-scrollbar { display: none; }
+#lp-cabin .lc-track { height: 340vh; }
+#lp-cabin.done .lc-scroll { pointer-events: none; }
+@media (max-width: 900px) {
+  #lp-cabin .lc-room { --wx: 50%; }
+  #lp-cabin .lc-win { top: 6vh; translate: -50% 0; height: min(64vh, 112vw); }
+  #lp-cabin .lc-title { left: 0; right: 0; width: auto; top: auto; bottom: 14vh; translate: 0 0; text-align: center; }
+  #lp-cabin .lc-title h1 { font-size: min(11vw, 8vh); }
+  #lp-cabin .lc-title p { font-size: min(7.4vw, 5vh); margin-top: 1vh; }
+  #lp-cabin .lc-cap { left: 0; right: 0; text-align: center; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  #lp-cabin .lc-cue { right: 50%; translate: 50% 0; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); flex-direction: column-reverse; align-items: center; text-align: center; gap: 8px; }
+  #lp-cabin .lc-cue i { height: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #lp-cabin .lc-cue i::after { animation: none; top: 18px; }
+  #lp-cabin .lc-title h1, #lp-cabin .lc-title p { transition: none; }
+}
+
 .lp { position: fixed; inset: 0; z-index: 200; background: var(--lp-paper); color: var(--lp-ink); font-family: var(--f-serif); overflow: hidden;
   transition: opacity 1.1s ease, visibility 0s linear 1.1s; }
 .lp.gone { opacity: 0; visibility: hidden; pointer-events: none; }
@@ -437,39 +501,6 @@ html[data-font=summit] { --lp-w-size: min(17vw, 29vh); --lp-w-m: 18vw; }
 .lp-round:hover { transform: translateY(-2px); background: #fff9f0; }
 .lp-round svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
-/* title screen */
-#lp-title .lp-corner { position: absolute; z-index: 3; top: calc(18px + env(safe-area-inset-top, 0px)); display: flex; gap: 10px; align-items: center; }
-#lp-title .lp-corner.l { left: max(22px, env(safe-area-inset-left, 0px)); }
-#lp-title .lp-corner.r { right: max(22px, env(safe-area-inset-right, 0px)); }
-.lp-mark { font: var(--lp-d-weight) 15px/1 var(--f-display); letter-spacing: .14em; text-transform: uppercase; color: var(--lp-ink); }
-.lp-mark i { font: italic 400 14px/1 var(--f-serif); letter-spacing: 0; text-transform: none; color: var(--lp-ink2); margin-left: 8px; }
-/* the crown: one enormous carved word, and the real range rising in front of its feet */
-.lp-crown { position: absolute; z-index: 1; left: 0; right: 0; top: 12vh; display: grid; justify-items: center; text-align: center; padding: 0 2vw; }
-.lp-eyebrow { font: italic 400 clamp(15px, 1.5vw, 20px)/1.3 var(--f-serif); color: var(--lp-ink2); margin-bottom: 3.2vh; }
-.lp-word { font: var(--lp-d-weight) var(--lp-w-size, min(14vw, 24vh))/.9 var(--f-crown, var(--f-display)); letter-spacing: var(--lp-d-track); text-transform: var(--lp-d-case);
-  color: var(--lp-ink); margin: 0; display: flex; justify-content: center; white-space: nowrap; }
-.lp-word span { display: inline-block; }
-#lp-range-front { z-index: 2; pointer-events: none; }
-.lp-hero { position: absolute; z-index: 3; left: 0; right: 0; top: calc(var(--crown-b, 40vh) + 7vh); display: grid; justify-items: center; text-align: center; padding: 0 22px; }
-.lp-deva { font: 400 clamp(26px, 2.6vw, 38px)/1.1 "Rozha One", "Noto Serif Devanagari", serif; color: var(--lp-ink); }
-.lp-sub { font: italic 400 clamp(16px, 1.5vw, 20px)/1.2 var(--f-serif); color: var(--lp-ink2); margin-top: 4px; }
-.lp-num { position: absolute; z-index: 3; bottom: calc(4.5vh + env(safe-area-inset-bottom, 0px)); display: grid; gap: 6px; color: #fbf9f4; }
-.lp-num.l { left: max(4vw, 22px); justify-items: start; } .lp-num.r { right: max(4vw, 22px); justify-items: end; text-align: right; }
-.lp-num b { font: var(--lp-d-weight) clamp(26px, 2.8vw, 42px)/.9 var(--f-display); letter-spacing: var(--lp-d-track); font-variant-numeric: tabular-nums; }
-.lp-num small { font: italic 400 14px/1 var(--f-serif); color: rgba(251,249,244,.85); }
-/* the whole scene leans a little with the cursor (or the phone's tilt) */
-#lp-title .lp-crown { transform: translate3d(calc(var(--lp-px, 0) * -18px), calc(var(--lp-py, 0) * -9px), 0); }
-#lp-title .lp-hero, #lp-title .lp-num { translate: calc(var(--lp-px, 0) * -6px) calc(var(--lp-py, 0) * -3px); }
-#lp-load canvas { transform: translate3d(calc(var(--lp-px, 0) * -22px), calc(var(--lp-py, 0) * -14px), 0) scale(1.05); }
-#lp-load .lp-count, #lp-load .lp-foot { translate: calc(var(--lp-px, 0) * 8px) calc(var(--lp-py, 0) * 5px); }
-.lp-copy { max-width: 560px; margin: 2.4vh auto 0; font: 400 clamp(15px, 1.25vw, 17.5px)/1.62 var(--f-serif); color: var(--lp-ink2); text-wrap: pretty; }
-.lp-copy strong { color: var(--lp-ink); font-weight: 600; }
-.lp-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 3vh; }
-.lp-hint { margin-top: 14px; font: italic 400 13px/1.3 var(--f-serif); color: var(--lp-ink3); }
-[data-enter] { opacity: 0; transform: translateY(18px); }
-.lp.on [data-enter] { opacity: 1; transform: none; transition: opacity 1s ease, transform 1.2s cubic-bezier(.2,.7,.1,1); transition-delay: calc(var(--d, 0) * 1ms); }
-.lp-word span { opacity: 0; transform: translateY(.35em); }
-.lp.on .lp-word span { opacity: 1; transform: none; transition: opacity .9s ease, transform 1.1s cubic-bezier(.2,.7,.1,1); transition-delay: calc(var(--d, 0) * 1ms); }
 
 /* font picker (opens on demand) */
 .lp-pop { position: fixed; z-index: 260; min-width: 230px; background: rgba(246,243,236,.97); color: var(--lp-ink); border: 1px solid var(--lp-line); border-radius: 16px;
@@ -481,21 +512,6 @@ html[data-font=summit] { --lp-w-size: min(17vw, 29vh); --lp-w-m: 18vw; }
 .lp-pop button b { font-size: 22px; line-height: 1; }
 .lp-pop button small { font: 400 12px/1.2 var(--f-serif); color: var(--lp-ink2); }
 
-/* loader */
-#lp-load { background: var(--lp-paper); }
-#lp-load .lp-count { position: absolute; z-index: 2; padding: 0 40px 26px 0; background: radial-gradient(closest-side, rgba(246,243,236,.92), rgba(246,243,236,.6) 70%, rgba(246,243,236,0)); left: max(26px, env(safe-area-inset-left, 0px)); top: calc(22px + env(safe-area-inset-top, 0px)); }
-.lp-count b { display: block; font: var(--lp-d-weight) clamp(54px, 9vw, 128px)/.85 var(--f-display); letter-spacing: var(--lp-d-track); color: var(--lp-ink); font-variant-numeric: tabular-nums; }
-.lp-count b .lp-m { color: inherit; font-size: 1em; margin: 0; }
-.lp-count b span:not(.lp-m) { color: var(--lp-copper); font-size: .42em; margin-left: .12em; letter-spacing: 0; }
-.lp-count small { display: block; margin-top: 10px; font: italic 400 15px/1.3 var(--f-serif); color: var(--lp-ink2); }
-#lp-load .lp-foot { position: absolute; z-index: 2; left: max(26px, env(safe-area-inset-left, 0px)); right: max(26px, env(safe-area-inset-right, 0px));
-  bottom: calc(24px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
-.lp-stage { font: var(--lp-d-weight) 15px/1 var(--f-display); letter-spacing: .26em; text-transform: uppercase; color: var(--lp-ink); }
-.lp-stage::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--lp-copper); margin-right: 10px; vertical-align: 1px; animation: lpPulse 1.4s ease-in-out infinite; }
-@keyframes lpPulse { 50% { transform: scale(.55); opacity: .5; } }
-.lp-fact { max-width: 420px; text-align: right; font: 400 14.5px/1.5 var(--f-serif); color: var(--lp-ink2); transition: opacity .6s ease; }
-.lp-fact b { display: block; font: 500 11px/1 var(--f-serif); letter-spacing: .2em; text-transform: uppercase; color: var(--lp-copper); margin-bottom: 7px; }
-.lp-bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--lp-copper); width: 0; transition: width .3s linear; }
 
 /* home in dark mode (moon button): charcoal chrome over the night atlas */
 body[data-theme=dark] #home { color-scheme: dark; --text: #e8ebef; --muted: #aab2bd; --lp-ink: #e8ebef; --lp-ink2: #b9c1cc; --lp-ink3: #8f98a5; --lp-line: rgba(232,235,239,.16); }
@@ -688,26 +704,15 @@ body #home .vp-marker .nm { color: var(--lp-ink); text-shadow: 0 0 3px #f6f3ec, 
 body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
 
 @media (max-width: 640px) {
-  .lp-crown { top: 11vh; padding: 0 10px; }
-  .lp-hero { top: calc(var(--crown-b, 30vh) + 11vh); }
-  .lp-mark i { display: none; }
-  .lp-word { font-size: var(--lp-w-m, 14.4vw); }
-  .lp-num b { font-size: 24px; }
-  .lp-num small { font-size: 12px; }
-  .lp-copy { font-size: 15px; line-height: 1.55; }
   #home .lp-icons [aria-haspopup] { display: none; }
   #home .bar .chip small { display: none; }
-  #lp-load .lp-foot { flex-direction: column; align-items: flex-start; }
-  .lp-fact { text-align: left; }
   #lp-card { left: 14px; right: 14px; width: auto; top: auto; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: rotate(-.8deg); }
   @keyframes lpPop { from { opacity: 0; transform: translateY(40px) rotate(-5deg) scale(.9); } }
   #lp-card .lp-card-blurb { display: none; }
   #lp-card h2 { font-size: 32px; }
 }
-@media (max-height: 640px) and (min-width: 641px) { .lp-crown { top: 8vh; } .lp-hero { top: calc(var(--crown-b, 40vh) + 4vh); } .lp-copy { display: none; } .lp-num { display: none; } }
 @media (prefers-reduced-motion: reduce) {
-  [data-enter], .lp-word span { opacity: 1 !important; transform: none !important; transition: none !important; }
-    .lp-stage::before { animation: none; }
+  .lp-dive-cap i { transition: none; }
 }
 </style>
 </head>
@@ -857,39 +862,22 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
   </filter>
 </svg>
 
-<div id="lp-title" class="lp" role="dialog" aria-label="Himalaya Skyline" hidden>
-  <canvas id="lp-range" aria-hidden="true"></canvas>
-  <div class="lp-corner l"><span class="lp-mark">Himalaya Skyline<i>an atlas you can stand in</i></span></div>
-  <div class="lp-corner r">
-    <button class="lp-round" id="lp-font-btn" type="button" aria-label="Choose the lettering" title="Lettering" aria-haspopup="true">Aa</button>
-  </div>
-  <div class="lp-crown" id="lp-crown">
-    <div class="lp-eyebrow" data-enter style="--d:150">Fifty million years in the making</div>
-    <h1 class="lp-word" id="lp-word" aria-label="Himalayas"></h1>
-  </div>
-  <canvas id="lp-range-front" aria-hidden="true"></canvas>
-  <div class="lp-hero">
-    <div class="lp-deva" data-enter style="--d:1900" lang="hi">हिमालय</div>
-    <div class="lp-sub" data-enter style="--d:2050">the abode of snow</div>
-    <p class="lp-copy" data-enter style="--d:2250">When India drove into Asia, the earth folded into the highest wall on the planet. It holds <strong>ten of the world's fourteen 8,000&nbsp;m peaks</strong>, feeds the Indus, the Ganga and the Brahmaputra, and it is still rising. Stand where people stand, and learn its skyline by heart.</p>
-    <div class="lp-actions" data-enter style="--d:2450">
-      <button class="lp-btn primary" id="lp-go" type="button">Begin the climb</button>
-      <button class="lp-btn" id="lp-quiet" type="button">Enter without sound</button>
+<div id="lp-cabin" role="region" aria-label="Himalaya Skyline: scroll to descend to the map" hidden>
+  <div class="lc-hero" id="lc-hero">
+    <div class="lc-room" id="lc-room">
+      <div class="lc-wall"></div>
+      <div class="lc-win">
+        <div class="lc-surround"></div>
+        <div class="lc-reveal"></div>
+        <div class="lc-pane" id="lc-pane"><canvas id="lc-view" aria-hidden="true"></canvas><div class="lc-shade"></div><div class="lc-glass"></div></div>
+      </div>
     </div>
-    <div class="lp-hint" data-enter style="--d:2600">Best with headphones: wind, prayer bells and a flute from far away.</div>
+    <div class="lc-title"><h1 id="lc-word">Himalayas</h1><p>The eternal divine</p></div>
   </div>
-  <div class="lp-num l" data-enter style="--d:2700"><b id="lp-n1">2,400</b><small>kilometres long</small></div>
-  <div class="lp-num r" data-enter style="--d:2800"><b id="lp-n2">8,848</b><small>metres high, at Everest</small></div>
-</div>
-
-<div id="lp-load" class="lp" aria-live="polite" hidden>
-  <canvas id="lp-topo" aria-hidden="true"></canvas>
-  <div class="lp-count"><b><span class="lp-m" id="lp-metres">0</span><span>m</span></b><small id="lp-count-sub">Climbing to the roof of the world</small></div>
-  <div class="lp-foot">
-    <div class="lp-stage" id="lp-stage">Loading the range</div>
-    <div class="lp-fact" id="lp-fact"></div>
-  </div>
-  <div class="lp-bar" id="lp-bar"></div>
+  <canvas class="lc-fx" id="lc-fx" aria-hidden="true"></canvas>
+  <div class="lc-cap" id="lc-cap"></div>
+  <div class="lc-cue" aria-hidden="true"><span>scroll to<br>descend</span><i></i></div>
+  <div class="lc-scroll" id="lc-scroll" tabindex="-1"><div class="lc-track"></div></div>
 </div>
 
 <div class="lp-pop" id="lp-fonts" role="menu" aria-label="Lettering" hidden>
@@ -3855,7 +3843,7 @@ window.__game = { VIEWPOINTS, get CUR() { return CUR; }, view, selectVp, enterVi
 <!-- Contours of the Himalaya for the loader: traced offline from Terrarium z7 tiles (Mapzen / AWS Terrain Tiles), 400-5,700 m, Web Mercator 72-97.5°E, 25.8-37°N -->
 <script type="application/json" id="topo-data">{"w":1000,"h":516,"bbox":[72.0,25.8,97.5,37.0],"levels":{"400":["M0 354l7-1 6-6 3-5 8-4 2-3-11-7-10-15 7-3 15 9 9-1 9 2-2-11 3-4 0-8 7-13-5-7-7-1-13-14-1 0-4 4-3 0-2-2 4-5-1-2-12 1-6-6-3-1","M0 404l2-4-2-6 14-8 3-5 7-3 9-1 7 7 2-8 2-2 9 1 6-2 5-7 1-6 8-6 3-8-11 0-4 1-5 3-9 10-14 6-8-2 9-10-2-2-5-1-20 7-7 1","M1715 1031l9-8 1-9 5-11 6 1 2-1 1-10-2 0 1-3 4-5 8-4 9-12 9-10 3-1 2 1-3 10 1 2 4-5 2-5 3-3 2-6 3-1 2 2 5-5 7-4 11-2 9-11 9-5 5 0 8-7 6-10 31-7 8 0 3-2-1-7 6 4 4-6 2-9-9-7-1-5 4-1 9 2 4-12 0-9-13-12-22-7-12-17-3 0-13 8-16 5-3 8-11 11-8 2-3 6-6 1-7 6-12 3-4 5-4 1-10 0-1 4-4 3-11 0-2 4-13 11-30 25-9 6-4-1-8 2-1 4-4 1-11-2-18 0-15-9-12 6-6 5-25 5-7 0-8 4-13-2-7 3-5 0-5 2-18 1-7 4-8-3-10-1-30 5-7-2-7-9-3-1-20 4-14 9-6 1-5-2-20 6-12-5-12-10-7 6-9-2-9-8-13-6-32 8-5 4-25 8-23-4-15 4-11 1-10-2-14-7-7 1-18-2-8 3-14-2-12-4 3-5-5-4-21-4-10 1-18-7-3-3 2-8-7-3-13-2-6-4-3 0-2 1 7 11-3 1-16-5-1-2 6-4-1-3-5 2 0 4-3 1-18-3-8-6-5-2-19 0-7-7 1-2 29-1-19-19-8-4-36 9-14-1-2 1 0 6-21-9-26-6-27 1-31 4-17-11-10-9-1-2 4 0 5 4 23 14 18-4 2-2-5-3-26-6-28-13-20-18-6-4-7 0-5-3-3-4 5-2-1-1-10-6-3-6-7-5-6-2-11-8-12-5-23-6-21-12-12-3-5-7-13 3-17-3-41-19-9-8-20-6-5-4 0-5-7 3-7-4-6-5-2-8-13-8-8-10 2-11-1-5-5 1 0 6-3 4-5 0-14-14-18-11-7-8-6-1-12-8-9-2-5-7-21-13-15-19-1-4 2-4-8-18-34-33-1 4 4 6 8 21-12-7-7-15-25-39 0-6 5-2 6 1 1-2-15-19-2-10-5-9-38-15-3-2-1-5-5 1-5-2-8-9 0-4 4-4-3-1-2 4-3-1-6-14-15 3-12-5-9 5-14-5-13-11-15-18-4-7-7 3-2-1 3 4-2 2 1 5-1 3-6 4-6 0-4 6-7 3-4 5-3 7 3 13-2 2-8 1-14 8-17-1-6 4-13 3-12 5-15 10-13 0","M151 1031l2-4 10-10 12-21 4-3-2-11 11-4-1-16 2-8 8-7 3-14 14-17 7-3 1 1 5 11-4 19 9 5 4 6 0 6-4 6 0 9 1 4 5 3-2 3-5-4-3 0-5 5-2 6-6 8 5 5 1 5-3 6-9 4 1 5-2 5","M301 940l-22-4-4-6-5-3-7 2-5-1-1-2 2-11-8-5-7 9-11 4-4-8-5-4-2-9 1-9 5-10 18-22 6-4 21-11 12 2 1-10 9-6 3 1 4 9-2 9 10-1 4 3-2 7 6 3-2 8 5 9 9-3 10 3-1-8 8-3 5-6 4 2 2 11-5 3-1 8 4 14-2 6-2 1-6-3-4 9-5 3-7-1-5 1-6 17-4-1-5-8-2 0-2 3-1 8-4 4","M1535 1031l0-11 3-3 4 1 1 4 8 0 9-6 15-3 12 1 14-7 3 2 3 10 9 4 4 5 0 3","M1691 1013l-10-2-14-11-1-14-10-3-10 2 0-4 2-2 6-1 7-4 12-2 3-5 7 3 8-2 5 0 2 5 0 4 6 2 2 2-5 7 2 5-4 12-4 6-4 2","M1939 1031l0-8 8-9 5-16 4-1 5 2 3 3 2-1 0-14-9-12 1-6-4-8 1-11-7-2-23-2-15 1-12 5-2 4 4 9-1 7-4 2-13-2-14 15-16 13 0 12-12 19","M1877 1031l1-11-9-15-1-12 4-4 4 0 4 5 3 5 12 9 2 0 5-4 6-3 2-4 0-9-6-15 2-2 8 7 5 7-1 15 8 15-1 16","M1999 996l-4-2-2 1-1 17-10 3-3 16"],"800":["M0 421l17-3 5 7-6 6-16 2","M1751 1031l4-8 0-7 5-5 1-10 0-3-6-4-1-3 2-3 10-8 10-5 2 3-5 9 5 0 8-13-1-6 2-4 5 7 3 7 3 2 0-14 4-2 5 0 6-8 4-2 1-3-3-4 6-9 2-2 3 2 5 7 5-7 0-8 11-5 3-9 7-2 1 4 2 1 10-6 7 0 6-7 22-4 4-3-5-7 0-5 6-2 6 1 13-2-4-4-6-1-10-7 2-24-7-4-10-11-19-5-9-9-4-9-8 1-7 3-4 5-9 2-5 3-4-1-4-4-5 4-6 2-3-4-2-8 7-11-1-7-3 10-8 2-1 6-2 2-6-5-4 5-3 0-4-14-2-2-6 21 2 8 7 7 11-1 3-10 4-6 3 1 4 7 4 0 3 2 9-2 2 3-1 3-12 8-11-2-8 9-8 0 0 10-6 1-4-4-20 4-1-1 3-5-3-2 1-7-4-7-6 0-6-8-1 6 2 4 0 4 7 2 1 7 2 3-3 5 2 5-7 7-12 19-11 3-4 7-13 7-5 6-6 4-35 6-7-5-5 0-4 1-9-8-3-1-10 5-6 9-3 2-8 0-14 5-7-1-9 5-11-3-15 2-6 5-16-1-7 5-5-4-4-13-8 9-10 2-3-1-2-5-4-3 2 9-2 4-4 2-8 0-5-3-10-10-4 3-6-1-10 3-9 6-7 3-2-2 3-6-1-4-7 7-5 2-5 6-3 1-6-3-4 5-10-4-12-12-9-1 0 6-5 1-26-17-6 3-24 5 0-6-3-4 7-9-3-2-2 5-6 4 0 16-7 4-6 1-12 5-10-3-3-5-6 3-6-2-3 4-11 3-18-1-9-5 0-1 20-9 4-5-12 6-15 1 0-11 6-3 1-3-3-11 2-9-1-2-6 1-5-2-1 1 3 11 6 10-7 8 1 4-2 4-10 4-15 2-2-3 0-5-4-6-1-5-4-3-7 0-1 1 6 1 4 4 1 7 3 6-4 4-10-2-6-8-9-4-6 1-9-4-4-4-12-6-9-7-9-1-23-10-23 0-10-6-8-2-3-2-1-6-8 0-4-7-5-1-10-10 1-5 8-1-1-2-5-3 3-5 0-6-7-2-2-2-6-4-2 4-5 1-9-10-3 1-4 9-2-8-7-1-2 11 2 6-6 5-6-2-5 2-7-2-10 1 3 3 7 0 15 9 6-2 21 2 1 2-3 3-18 2-7-3-18 6-8-3-4-3-17-2-7-3-19 1-3-4 4-4-1-3-11-4-12 4-10-6-7-7-9-7-22-6-8-7-17-6-2-4 11 2 2-2 0-2-9-6-6-6-14-7-1-7-4-6-10-6-12-4-10-1-1-5-2 0-9 2 8 3 2 8 9 4 3 5-11-7-33-9-6-6-19-8 9-2 2-4-9-5-3-4-6 2 0 4-13 2-18-1-11-4-8-7-6 0-10-5-21-25-10-1-12-6-8-7-9-1-14-6-7-11 3-9 5-2-1-4-10-3-17-18-13-6-4-9-4-2-35-1-14-8-6-2-5-4-10-14-3-10-5-5-1-6-5-3-3-10 1-2 5 0 0-8 6-4 0-4-3-2-7-1 0-10-1-2-6 5-9 1-5-4 1-3 6-4-2-7 3-7 3-3 8-3 0-2-17-10-5 1-2 4-5 1 3-6-3-11-7-8-19-10-9-15-2-10-7 2-6 0-16-9-9 0-11-5-4-6 1-2 4-2-3-6-6-6-10 0-7-4-8-19-1 1-1 5-4 2-19-4-7-7-7 4-3-6-4 3-6-1-2 6-3 0-5-5-8-5-3-5 0-4 4 2 1-1-1-8 4 2-6-13-14-3-12-9-5 3-10-1-5-9-4-4-16 4-9 0 2-6-2-4 0-2 9-11-2-4 0-5-4-8 3-8-2-2-3 1-2 2-1 5-1 0-4-10 0-9-5-12 1 4-2 3 2 5 0 5-5 14-9-5-7-8-7 1-7-6-2-4-11 0-2-9-5-4-9 2","M1007 859l14-2 4-6-12 3-10-3-1-6 6-7-3-4-9 6 1 6 3 5-4 5 7 3 4 0","M1687 1007l-3 0-1-3 2-10 5-3 5 3-2 5 1 5-7 3","M1726 1031l10-12 7-15 4-3 4 2 2 3-4 14 2 8-3 3","M1759 850l5-7 10-2-5-11-5 2-7 10 2 8","M1954 1031l8-10 1-5 7-18 2-16-2-14 1-7-6-8 1-5-13-4-18-1-18-4-4-4 0-4-4-3-1-3 18-6 1-1-3-2-4 1-10-3-5 1-3-3-2 1 1 6-10 7 4 6 7 3 3 7-2 3-6 3-4 5 3 14-11-4-1-6-10 18-6 7-17 13-2-1 1-3 9-9 0-7 3-6-1-3-9 2-4-1-14 8 2 2 10-2 5 2-2 6-12 11 1 2 6 0 2 3-3 4-8 3-1 6 6 3 6-7 2 3-3 5-7 6-3 9","M1888 1031l-2-8-8-11 3-4 9 2 8 21","M1920 1027l-9-1-8-6-3-6 3-5 4 1 4 8 5-5 4 1 2 10-2 3","M1999 880l-8-11-4 1-5 19 5 16 6 4 4 7 2 9-2 7-4 6-2 31-3 4-1 12-10 27-3 11 1 8"],"1200":["M1961 1031l4-9 1-5 3-5 4-13 2-20-2-12 1-6-3-10 5-9-4-8-13 7-25-2-3-1 5-2 13 0 2-1-9-3-16-1-8-4 27-13 2-9-4-4-5 1-1 8-4 3-7-2-7 1-2-1 0-7 6-9-5-3 0-2 4-2 16 0-10-11-8-1-8-4-1-3 0-4 5-2-3-6 1-6 6-3-3-6 1-5 4-4 5-1 0-2-2-1-7 3-2 5-6 1 1 5-1 1-15-14-18-4-11-12 0-10 7-3-4-12-4 3 1 6-6 9-12 3-7-4 1 10-16 4-5-9 4-9-4-11-5-1-14-18-3-6-8-6 2-4 11-2-5-5-1-5-13 12-4 7 5 10 5-1 6 3 1 5 8 7 2 9-3 8-4-1-4-7-6-1-1 2-1 7-4 3-8-27-6 10 3 4 0 8-2 8-3 3-1 11-7 4-3 6-5-4-7 2-4-6 0-9-5-3-5-1 2 11-6 2 3 5-5 4 9 3 0 8 7 1-1 6-2 2-11 0-3-5-7-5-5-8-10-2-5-7-3 2-2 5-8 2 3 5 13-5 4 4 6 0 4 3 1 6-2 5-10 5-7-1-3-3-8-5 1 5 7 2 4 6 6-4 6-1 8 2 0 4 2 1 13-4 5 1 2 4-2 3-11 18-17 5-4-9-8-2-3 5 12 11-1 3-11 4-8 0 0 2 5 4-3 3-10 2-9-1-8 4-6-1-11-7 9-4 3-5-3-5 2-8-1-9-5 0-1-2 6-7 0-3-6-3-2 8-11 7 4 3 6 2-2 10-7 2-2-7-4-2-4 8-7 5 2 6-7 6-7 10-9 1-13 4-5-1-5 2-5-1-3 4-8-2-18 1-6 5-4 0-3-5-14 6-2-6 1-6 2-2 4 0 4-6-5-5-4 5-4 0-2-7-4-8-2 2 4 10-5 11-11 5-6-4 1-4-11 1-1 7 3 6-2 2-4 0-3-3-6-1-8-9-7 1-2 3-12 2-9 4-4-7 4-9-7-4-3 13-6 2 0 6-2 1-4-1-4 7-4-2-7 1-7-4-4 4-7-7-2-6-8 1-5-3-4-4-2 2 2 9-1 1-16-9-9-10-6 7-18 2-2-8 3-3 5-1 2-5-15-5-2-3-3 3 2 7-2 4-4-1-7-13-2 3 0 7-6 6 2 5 5-1 8 3-1 10-3 3-3 1-5-4-3 5-7 3-6-3-1-3-4-4-8 4-6-4-2 1-3 7-8 3-18-1-2-2 2-3 16-2 0-5 3-4 1-4 5-2 7-6-2-12-6-1 1 10-15 8-3 6-14 4-2-6 5-3 1-3-2-8 3-7-2-6 0-6-3-2-7 2-2-5-5 1-3 8 4 5 0 7 5 8-3 3-9-2 0 4 6 7-5 4-6 1-6-2 0-4-8-4 1-9-10-3 5-8-5-6-2 4-13 9-2 0-2-5-5 3-6-2-5-12-4 4 0 5-3 0-2-2 0-15-2-1-2 4-3 1-13 0-2-3-1-5-4-3-3-4 6-11-3-2-3 4-3-4-10-5-1 4 3 14 5 4 8 4 0 7 12 9 2 3-11-1-12-6-5 0-24-8-8 3-5-2-3-5-5-2-5-7-10-1-2-4 7-5 9 0 5 3 9-2 1-3-5-2-1-2 17-4 1-6-12-6-9 7-6 1-2-7 1-6-6-1-5-4-7 1-5-4-7 4-1-4-6-1-3-6-8-3-2 4-5-3-12 0-14-3-5 2 1 8-4 2-10 9-8-3 0-4 8-9 0-2-5 1-4 10-4 4 0 6-1 1-9-4-8-7-2-6-3-1-2 3-6 1 0 1 3 4 9-1 1 7-11 1-7 3-7-6-7-2 0-6-9 1-5-4-3-4-3-1-1 2 6 12-8 1 7 5-8-1-16-15-19-5 0-2 7-3 0-2-11 2-6-2-7-5 1-4 7-1 6-7 0-3-5-2 0-1 11 3 3-1 3-7-2-6-14 3-6-3-3 5-1 14-4 1-7-4-2-5-16-8 0-6 9-1 5-9-8-7-14-5-1-2 2-8-4 0-3 3-2 10-14-1 0-2 6-6-1-2-6 0 0-3 9-6-3-11-6 3-1 8-4 2-7-9-13-7-5-4-3 0-6 4 1 2 22 10 3 4 5 11-12 3-15-3 0 3 4 4-1 3-1 1-5-5-5-1-2-6-4-3-2-8-7-1-7-3-2-2 3-6 8-4-2-5-7 2-3-2 0-2 3-8 9-9 6-2 3-5-3-1-7 2-3-4 1-6-2-2-3-1-3 3 0 7 4 6 0 3-6 8-5 3-6-1-3-8 3-9-1-14-3 2-1 7 2 6-4 8-3-1-7-11-6-1 6 4 2 7-1 5-6 4 0 3 8 3 7-4 6 2 5 5 2 12-3 2-12-1-7 4-7-2-5 3-4 0-13-10-9-1-5-2-12-12-1-3 3-4-5-2 0-2 7-7 7-2-2-4-5-2-1-5-4-1-3-3-1 4 3 7 0 4-5 2-6-2-5 3-18-9-7-6-3-1-3-3-4 0-2 4-1-1-1-14 2-2 8 7 4 8 10-2-3-5 1-7-7 2-5-5 0-10 3-2 8 0 15-9 7-2-6-6-3 0-1 5-2 2-9 2-9-3-7 5-7-8 1-4-12-11 7 12 1 10 7 7-1 4-3 1-11-10-4 2-2-1-9-9-4-6-14-6-2-4 5-3-14-5-1-7-3-4-2 0 0 11-2 1-15-3-10-9-2 5-13-3-9-11-5-3-5-5 0-5 7-4-2-12-3-3-8-1-3-3 1-4 4-2 3-6-4-13 7-9 1-14-4-8-11-14-12-10-15-5-33-22-3-7-5-4-2-6 7-6 8 1-4-8-2 1-3 5-6-2-14 4-20-10-6 1-5-1-3-3 5-8-12-11-2-5-16 0-5-5-1-7 6-2 8 1 1-4 6-8-3 0-6 7-5 2-9-3-5-6-6 4-4 1 0 4-2 1-5-5-3-6-10-4-4-8-3-3-6 1-6 5-10-9-1-2 2-4-1-7 9 0-10-10 4-6-1-2-7 0-7 2 0 10-4 3-3 0-7-5-5-1 0-8-4-2 0-4 2-8 5-2-5-5-5 2-3-5-1-9 1-6-2-6 3-4-6-10-5 0-5-7-3 1-5-3-3 2-5-1-3 2-7 13-6 3-2-1 0-12-3-2-2-6-3-19 4-4 7 2 4-10-10-9-2 2 6 6-1 4-9 4-4 7-5 0 6 11-2 9-4-2-3-6-7 1-4-6-2-1-4 0-4 5-7 0-4 3-7-3 1-2 7-4 3-6 8-5 4-4 1-4-1-10-3 2 0 4-2 3-4 1-6-2-1 7-3 3-8-2-8 1","M120 317l-3-1-1-3-5-3-2-4-7-4-3-5-6-3 5-13-8-3-5-5 1-3 7-4 2-4 8-9 6 2 7 12 0 22 5 13-4 10 4 3-1 2","M378 514l-3-6 1-11 2-2 6 6-6 13","M899 855l-11 0-6-4-12-1-2-5 4-3 10 6 10 0 8 2-1 5","M1755 1031l9-19 1-9 4-7 11-6 10-13 3 4 1 6 7-5 3-4-3-11 8 1 4-6 8-4 4-6 7-1 4-4 4-15 7-3 7-6 2 2 0 4 2 0 8-10 5-2 1 3 3 0 5-3 4-8 2 0 1 2-4 10-1 9 6 2 2 7-2 4-8 4 0 11-8 17-6 5-3-2 6-22 9-22 0-2-4-2-17 14-3 8-7 5-7 12-4 1-4-4-3 9-8 6 0 3 12-4 7 1 2 3-5 3-3 9 3 5-5 4-2 7-6 5 11 1-3 13","M1793 1031l1-5 6-7-2-5 5-8 0-3-8 6-5 1 1 7-8 8-1 6","M1999 874l-3-3-2-8-12 2-3 3 3 5 0 3-3 3-7 3 3 6 3-1 3 8-1 2-2 0-3-8-3 6 8 15 8 3 6 6 1 6-1 5-4 2-2 3 2 6-2 19-5 7-1 8 1 10-3 6-2 13-4 7-3 20"],"1800":["M1999 856l-3 2-6 0-4 2-6-3-5 6 0 9-3 1-6-2-4 5 1 3 6 7-4 5 1 3 5 6 6 12 14 11 0 3-8 1 1 15-2 0-4-4-7-14-4 5-5 3-15-5-11 0 5-7 18-1 6-7-17-22-9-7-3-6-15-4-6-4 11-6-8-6 9-8-2-4-5-3 0-3 2-3 3 0 8 8 9 2 5 5 9-2 1-3-7 2-9-8-6-1-4-7 2-6-6-2-2-9-4 3-1 9-4 2-4 6-7-6-5 2-6-8-5 3-12-4-7-9 0-6 8 6 7 3 6-1 1-2-1-4-8-2-1-5-5-2-2-3-1-10 10-6-11-2-1-6 4-6-2-1-3 2-3 14-6 1 0 4-11 1 1 3 5 4 0 3-8 3-6-3-3 3-8 0 5 10-4 3-4 0-2-2 4-10-6-9 1-9-2-1-5 2-3-2-11-11-6-11 3-2 9 4 3 0-4-7-1-7-5-2 0-2 7-10 8-5 6 0 3-5 7-7 6-15-6-4-3 3 2 6-6 9-6 4-5 0-5 6-11 6-6 10-13 11-2 5-10-2 5 8 5 4 1 2-2 2-5-2-3 13-2 3-6 3-7-1-1 2 4 4 9-1 2 2-1 7-6 8 2 7-2 4-16 5-2-4 3-9-7-4-6 0-5-9-6 2-14-4-6 1-3 3 8 2 7 4 9 1 4 6-1 4-6-1-4 2 5 7 0 2-7 2-6-9-6 0-5-6-5 6-7 1 1 8-9-8-15 2 2 4 14 8 2 5-8 1-11-4-7 2-2 2 11 1 4 5 10 1 1 4-10 8 20 2 3 8-1 6-7-1-4 2 6 11-6 9-8 1-6 6-3 0 1-9-7-3 3-9 1-8-2-5 2-12-2-2-6 2-5-2-6 1 0 8-8 5-10-6-2 0-1 3 4 5 1 7-2 12-4 2-4-3-9-5-2 6-4 4 11 6 0 2-7 2 5 4-1 3-5 5-7 0-8 5-4-1-9-9-2 2 1 6-1 2-10-8-1 9-5-1-7 3-8-2-5 0-2-4 2-5-5-1-7-6 4-7 14-9-7-2 2-8-6 1-5 9-4 4-2 0-6-4-1 4 2 7-4 4-3-4-7-25-3 8 2 8-5 6 4 13-5 2-3 4-5-4-3-10-4 12-4 0-6-10-10-4-3-8-4-3 1 12-3 5 5 8 5 0 4 3 2 3-1 4-5 2-5-11-8 0-5-3-9 3 0 5-9 5 2-11-7-6 6-7-4-2-4-5-9-1-6-2 2 7 5 6-1 15-9-4 0 5-4 8-6-1-2 6-3 0-7-9-5 5-2-1-6-11-3 0-3 4-5-1-2-7-6-1-4-6-4 2 4 7-1 7-7-3-3-5-4-2-3-5-3-2-4 3-2 7-9 0-1-1 6-12-6-5-4-12-4-2 0-8-5-1-2 1 1 10-6 9-4 1-3-7-10 4-2 6 3 6-7 8 3 11-3 2-6-1-6-4-9 2-6-3 0-5 6-3 4-5-2-4 4-5-4-10-6 4-7 0-1-9-3 2-4-1-5 5 0 2 6 8-7 6-7 7-2 4-2 0-2-10 4-10-3-6 0-6-6-6 5-7-1-3-6 1-10 7-7 2-1 6-3 5 5 6 1 9-9-1-2 12-6 0-2-2 3-8-8-5 6-4 0-3-2-3-7-1 3-9-1-2-5 0-10 14-4 1-8-4-5 7-5-6 1-10-10 3 0-7-3-4 0-7 7-9-1-2-6 1-10 10 2 11-3 2-5 1-4-6 1-6-4-3 7-10-4-7-4 4-5-7-4 4-3 0-2-1-1-6-8-1-6 7-4-8-7-2-9-7-12 4-3-10-6 3-3-2-2-12-3 8-5 2-4-7-14 0-4-5-5-2-2-6-8 4-11 2-3 0-2-4-5 1-6-3-15 2-8 3-4-5-2-7-13 4 7 6-2 6 5 4-2 5-4 1-7-2 6-6-14-1-10-11-3 1 1 10-4 3-5-4-7-1-6 2-2-12-11 3-10-6-2-5-4 4 3 7-12 1-3-5 4-13 8-3 3-6 7 2 1-2-12-6-10 0 0-3 4-4 0-5-9 1-3 5-7 2-1-1 1-4-1-2-5 1-9-1-2 5-5 7-5-1-1-4 6-3-3-6-1-7-6-1-5-4-11-6 3-4 6-2-1-6 1-5-2 0-2 4-8 5-6-1-1-4-7-3 1-4 8-17-16 10-6 5-11-2-3-1-2-8 3-3 12-2 7-8-2-1-6 4-15 2-5-9-3-2 0 8-3 8-8 0-6 6-4-1 3-5 0-10 9-3 3-13-7-2-12 1 5-9 0-5-5 4-7 2-10-11-8 0-4-4-6 1-4 9-2-2-1-6-3-3-4 0-5 5-16-6-2-4-5 0-7-5-8-10 0-2 6-2-5-8 1-2 4-2 0-2-9 0-3 4-12 2 1-13-1-4-2-2-2 1-5 11-9 3-1 6-1 2-6-2-2-8-3-5-3-2-2-6-5 4-2 6-3 2-2-10-5 2-5-5 4-10 6-4-4-3-8 0-7 7-5 2 9 19 4 5-4 4-4 0-8-8 5-2 0-2-4-3-6-1-1-2 6-18 7-4 2-4-3-2-6 3-3-1 0-6-3-4 0-9-5 1-8 6-6-3-6 11-7-6-5 0 2 4 5 4 1 3-8 2-3 7 3 3-3 3-4 0-3-8-6-3-5-8 2-9 4-2 0-9-4 0-3 6-7 2-3-5-4-4 4-4 4 0 0-5 8-4 3-4 18-5 5-4-1-7-10 0-2 6-2 1-4 0-3-5-3 0-7 5-14 0-8 2 1-14 10-7 1-7 9-3 1-5-4-3 0-5-5-8-3-3-2 1 2 11 4 7-1 3-3 1-5-2-1-7-7-9-22-17-15-6-27-16-13-18 2-2 3 0 10 7 4 0-3-6 3-5-7-7 1-6 2-4-1-6-2 1-3 5-11 7-12-2 0 6-3 1-6-5-10-2-4-6-5-3-7-8-7-5 0-2 3-1 6 4-1-6-4-7 2-1 9 2 6-3 6 7 4 0 1-6 14-3-2-6-2-1-3 3-7-2-21 2-13-10-3-7-5 5-8 3-3 6-5 0-3-3 1-4-3-9-10-2-8 3-7 1-4-2-10-16-6-2 2-5-6-16-9-5-1-4-15 3-9-2 0-3 4-2 1-2-7-8-9-2-1-6 11-1 7 3 8 0 4 2 2-3-11-1-5-6-11-4-6-4-9-12 2-3 4 0 6 1 3 4 6 1 2-3-2-3-5 1-12-8-8 0-4 3-3-7 1-8-7 4-5-3-4 2-5-5-2-6-7-3 0-4 5-6-11-9 0-4 7-11 5-2 1-6-14 6-5 5-2 8-7 1-3 5-4 1 5 7-6 3-3 6-7 5-6-1 9-15 0-8-4-8 2-11-9 5-3 4-5-1-3 10-6 1-4 9-7 0 4-9-1-5 2-5-6-5 2-6-6-2","M72 241l-2-1-2-8 0-8 2-2 4 2 2 10-1 5-3 2","M95 173l2-1 1-4-2-9 1-10-5 1 1 10-3 12 5 1","M109 294l-3-3-3-8 3-8-4-9 3-4 4 2 4 8 0 12-4 10","M183 157l7-3 2-2-5 1-7-3-7 2-11-2-6-5-10-2-1-5-15 3-12-2-3 3 6 3 8-1 7 1 8 6 9 1 6 3 7 2 12-2 5 2","M251 327l6-11-2-4 1-6-11-3-2-2 1-6-7 0-2-2 0-7-9-3 0-10-5-4-3-4-5 0-3-2-1-14-7-1-6 5-5 1-6-5-7-12-2 0-5 3-2 3 2 8 12 14-1 6 6 2 6 4 8 10 9 3 19 23 4 9 12 6 5-1","M207 140l1-18-2-3-3-1 4 16-1 6 1 0","M462 596l-3 0-5-4-1-4 6-2 3-9 5-4 9 1 1 13-6 6-9 3","M591 677l-6-1 1-11-2-4-6-1-6-3-4 4-6 1-4 3-7-4-3 6-3-1-3-9 9-10-2-7 2-3 11 1 2 1-2 5 2 2 3 1 6-2 17 11 3 2-3 6 4 10-3 3","M596 0l-1 5-6 0 1 4 3 2 19-3 8 9 4-6 8-1 12 3 9 5 30 5 12 12 4 8 8 4 13 2 17-6 14 1 7-4 8 0 32-15 24-6 10-4 15 0 28-6 4-2 6-7","M604 717l-13-4-1-2 4-4 13-2 4 5-7 7","M700 745l-17-9-7-1-6-5-7 0-4-4 15-1 5 3 5 0 6 2 13 7 0 5-3 3","M1066 889l-16-6-3-3 1-3 3-3 4 0 12 12-1 3","M1404 888l3-6-3-4-1-8-1-1-6 1 8 18","M1720 887l-6 0 1-15 3-2 7 0 4-3 3 0 0 5-6 11-6 4","M1785 794l-3-6 2-6 6 4 10 0 3 2-2 2-12 0-4 4","M1798 1000l-4 0-2-3 0-2 12-9 5-2 1-10 4-1 1 9-5 3-4 8-5 2-3 5","M1798 1031l7-14 6-5-2-6 4-11 10-6 7 3-11 8 8 6 1 4-7 3-10 13 1 1 17-5 1 3-3 6"],"2400":["M1999 847l-4 8-9 0-5-3-3 1-5 4-3 9-5 1-7 10 0 4 4 3-3 3 1 3 8 11 5 14-1 4-4-10-21-24 3-3-1-2-25-11 2-2 6-1 0-6-7-2-1-1 6-4 3-5 8 0 2 11 9-6 5 0 4 3 4-1-4-8 1-14 6-8-3-7 0-11 3-7-2-7-11-8 7 14-2 12 1 10-6 21-4 3-6-6-2-3-6 0-1-5 2-12-3 0-5 3-2-1 5-13-2-2-3 0-9 8-2 10-6 6-2-8-6 3-8-6-1-2 4-13-2-1-6 3-4 0 0-5-8-4-1-8 1-2 7-2 4-3 7-1 1-4-1-1-7 0-12 1-1-4 6-8 1-5-3-3-3 4-3 0-7-14-5 3 0 7 4 7 1 6-2 9-19-11 0 2 6 6 3 7-5 2-10-4 0 4 8 9-7-1-9 2-3-4-1-10-6-3-5 1-10-9-1-4 16 3 3 0-12-15 2-9-2-5 17-9 2-5 8-8 0-6 5-9-3-8-4 0-3-9-6-4-2-8-5-1-3-4-6-3-1 5 11 4 2 7 5 6-1 6 1 5-3 5 4 4-2 5-6 5-3-2-4 1-6 9-13 6-4 10-7 3-2 5-6 6-3 0-9-7-2 4 5 10 2 11-3 6 0 4-2 2-6 1-3-7-7-10-1-5-5-2-1 3 9 21-5 1-10-6-7-1-2 1 1 2 12 8 10 2 5 5 9 1-6 13 1 4-8 4-1-9-5-3-3-4-7 2-3-9-3-2-6 4-14-5-4 1-5-2-1 5-2 2-9 3-5-1-1 2 4 3 8 1 5-2 6 1 8 5 9 1-11 5-7-1-3-5-3 0-8 6-8 2-5-2-5 3-11-4-4 6 6 10-16 7 1 5-1 4 2 2 13-3 0 6-9 3-5-3-14 2-1 2 3 2 2 3-3 3-5 0-8-5-4 1-2 7 6 8 0 7-8 1-2-5-4-2-6 5-3 7-3 1-3-6-9 2-4 3 1 2 5 5 7 2 4 4-10 3-2 8-9-4-17-1-2 4 2 6-7 4-10-3 5-7 0-2-8 0-6-6 2-4 8-2 9-7-1-3-9-2 11-9-6-1-4-5-2 2-3 5-4 1-3-3-2-8-3-1 2 18-2 5-4 2-5-5-6 4-4-5 0-6 4-17-12-7-1-7-3 4-1 4 8 13-2 4-4 0-1 2 2 6-2 4 4 6-5 8 1 9-4 3-1-1-2-7-3-5-2 0-4 10-7-7-9-1-2-8-9-6-4-5-3 4 3 8 4 4-3 6-6 4-4 5-9 1-2-3 4-6-1-6-6-1-6-4-9 0-3-4 1-6 8-4-2-3-6-4-1-4 3-7-6 0-6 2-7-5-2 8 4 12 4 4 2 10 9 18-3 3-8-5-6 6 4 5 0 3-5 2-4 5-2-1-6-10-3 0 1 5-3 2-5-9-6-3-4 2-3-4-7-1-4-6-6 2-4 0-3 5-6-6-9-2-8-8-3-10-4-3 5-6-1-4-5 2-14-2 3 12-1 3-2 1-3-2-4 0-9 4-5 4-4 5 3 7-4 6-1 9-8-4-6-1 6-6 2-13-4-2 1-5-3-5-9 3-3-1 0-3 5-6-1-2-10 5-6-3-1 1-3 6-4 3-1 7 3 3-3 1-1-4-4-4-1-6-3-6 3-17-2-5-5 1-2 8-4 1-9 7-8 2-6 14 0 3 5 4-5 2-5-9-7-4 6-7 0-3-11-2-4-4-2 2 0 5-3 5-5 2 0 4-1 2-6-2-9-2 0-4 5-10-8 1-6 4 5-5 1-3-1-2-8-1 6-10-3-8-2 0-4 4-6-2-2 8-3 2-4 1-1-1 2-6-3-5-1-8-7 2-5-4-6 5-5-9-13 4-3-2-7-1-7-6 8-8-2-4-2 1-4 6-5 2-4 4-4-1-2-5 2-5-1-3-4 1-5 5-3 0 0-13-2-6-8 11-5-2-13 1-2-4-5-2-1-4-5-6-4 4-13 5-2-1-4-5-5 2-5-3-4 1-8-2-12 6-2-3 3-13-3-3-5 6-6-1-4 4-7-8-4 0-2 11 7 7-1 5-2 1-8-5 1-8-1-1-19 2 4 8-2 1-8-3-3-4-6-5-6 4-3 0-4-4 1-4 4-1 2-3-3-6 7 0 2-6-5 0-5-4-6 3-13-6 0-3 4-3 3-7 0-4-14 6-4-8-5-2-2 6-5 0-6 3-8-3-5 0-22-12 10-2 5-5-1-2-7 1-4-3 2-4 12-10 0-3-6-3-1-5 3-3 8-2-5-6 1-3 16 1-6-5 7-9-4-1-3 5-9 2-3 2-8-3-3 1 0 4 4 7-8 3-1 3 4 5 3 11-3 3-6 0-2 4-6 3-8-6 4-9 7-9-4-6-5 1-7 8-5 0-3-3 10-12-1-9-5 5-10 2-3 5-11 1-2-1 0-5-9-5 2-5 0-7-10 3-7-5 0-6 5-5 0-4-4 1-6-2-4 10-5 2-7-5-1-3 1-7-9-9-2 2 0 7-2 1-10-3-4 2-3-3-5 1-7-3-10 4-2-2 0-4-8-1-7-2 0-6 4-6-5-4 5-3-5-6 5-8 4-3-1-3-16 11-8-1-5 2-2-2-1-11-13-4 0 10-13 6-1-9-5-1-4-4-13-5 8-9-1-5-6 4-4-1-3-4-9 1-1-8-6 0-9-6-1-5 6-4 0-2-6-1-4-4-3 5-6 2-2 4-2 1 0-6-6-2-3-4 8-7-2-3-9 1-7-3-5 7-1 4-5-3-4 0-4-2-1-2 1-1 9-1 9-2 3-5 5-4-1-6 3-2 3-6 11-3-11-2-11 4-5 4-5-3-6 4-13-1-6 5-13-1 4-6 7-1-1-11 3 0 4 6 3 0 9-5-8-7 5-6-7-4-1-3-6-5 1-3 7-6-6-1-4 1-2-1 2-15-9 7 0 9-5 2-2 4-12-10-6-2-7-6-18-6-22-15-3-4 1-2 18 1 5-1 4 1 2-3-3-4-6 1-9-4 0-7-7-8 1-3 5 1 1-2-4-5-2-10-2-2-4 0-7 6-1 5-8-1-2 5-7-5-5 6-6-1-10-8-8-13 3-2 3-6 16 13 3-1 0-10 2-2 5 2 4 7 3 0 3-7-2-4 0-4-9-11-2-6 2-2 10-1-14-5-2-6-2-1-7 1-5-3-2 3 1 3 3 7 9 7 2 6-11-1-6 1-6-3-4 3-4-4-3-7-5-7-2-8 7-1 4-5 2-5-3-6 1-10-6-14-7 0-7-6-2-6-10-7-3-7-5-3 7 0-3-7-6 0-8 1-2-3 3-7-4-8-15 3-2-10-12-6-18 6-7 9 6 5 5 9 7 6 0 4-4 2-8 0-5 4-5-1-3-4-13-6-4-4 5-2 5 3 5-1-1-4 0-15 8-10 0-9-3 2-4 7-9 3 2 7-4 5-13-8-11 0-1-3 3-3 6-2 3-5 1-3-1-1-4-1-16 8-5-6-6 2-7-7 5-8-13-11-1-2 5-4 11-2-4-6 3-8 7 2 5-2-5-17 2-8 8-2 6-3 12 3 5-2 7 3 3 9 9-4 6 4 7 2 2 4 7-6 5 0 4 3 3-3 7-2 5-6 8-2 6-8-1-23 1-2 4 0 0-6-8 4-4 0-7-9-5-1-7-7-4-11-3 4 1 10-9-8-12-4 13 8 5 11 7 1 14 6 7 20-1 8-14 8-7-3-8 1-4-6-6 4-3-7-8 1 1-9-1-2-12 7-6 0-4 2-3-2 1-6-7 5-7-3 0 5-2 3-6 2-5 0-5 4-6-1-6 3-11-1-1 1 2 2 5 0 5 3 5 0 1 8-5 13-14 4-7 14-5-4-6 6-8-1 0-7 3-5-2-5 2-6-1-4-7 6-3 8-14 3-3 3-2 5-3 2 0-5-4-5 3-7-8-2-2-6 15-17-3 0-7 5-6-2-3 5","M235 354l-5-2 1-6-2-2-8 0-7-3-6 4-12-2-6-12 0-7-6-5-2-6 2-7-3-5-3-2-4 3 1-6-3-2-17 1-7-6-1-3 7-2 9 6 5-11 4 3 6-6 6 2 13 12 13 16 8 15 5 5 9 5 8-1 8 4-1 7-3 4 1 7-10 2","M452 570l-14-7-4 1 0-2 5-4 1-5 4 5 9 6-1 6","M538 0l0 3 7-1 6 6 13 0 18 11 0 3-3 6 2 1 2 0 7-10 8 0 5 4 8-4 4 8-3 10 8 5 4-12 10-2 1-5 4 5 8 0 24 8 3 4-3 17 13 1 3 2 1 7 13 2 7 5 12-6 7 2 10-5 7 2 3-7 4-2 14 2 32-18 22-8 7-1 12 3 9-4 16-1 25-6 8-6 38-15 6-4","M1677 895l-4-1-6-5 0-11-3-6 2-2 6-2 8 1 3 3-6 3 0 7 5 7-5 6","M1810 1021l-3 0 0-2 8-7 1-6 3-1 3 1 1 2-13 13"],"3000":["M0 100l15-22 7-4 12-3-4-4 0-2 5-18-7 8-2 9-10 2-12 13-4 1","M1999 845l-3 1-2 5-3 2-4-1-5-4-10 3-8-2 0-15 8-10-5-7 0-6 3-9 0-11 2-2 13-5-7-2-11 2-2 4-3 0-8-11-8-4-11-15 7 18 7 6 11 17-3 11 2 12-7 18-2 1-3-3 0-6-7-2 2-11-8-5 3-7-1-4-5 0-4-4-2 5-9 9-2 6-4-1-3-5-3 1-1 5-4 0-1-2 3-10 0-9-4-1-6 5-4-5-6-2-1-4 1-2 6-1 4-3 12-3 2-2-4-5 5-8-5 1-8 5-10-1 4-14-4-4 0-9-4 2-3 9-4-5 0-6 3-6-2-7-5 9-14 4 0 2 2 5-2 7-7-2-6-9-6 2 3 12 0 6 12 13-15-4-1 3 4 8-1 2-3-1-2-9-6-5 4-3 0-3-11-12-2-5 2-10 14-9 5-10 4-2 0-8 2-3 12 2 9-5-3-2-8 2-5-3-5-16-5 0-3-5-4-2-4-10-13-7-5-5-1-5 6-3-15-10-4-6-9-5-3 2 1 4 21 13 0 2-4 6 5 6 3 13 6 4 5 0 1 5 4 3-1 6 3 5-6 4 5 9-3 1-3-2-9 4-2 2-2 6-8 4-7 0-2 12-1 1-5-1-4 6 0 4-5 3-6-2-6-10-4 0 2 8 0 6 7 20-4 11-4-1-1-8-6-8 0-6-6-5-7 2-4 4 4 8 3 10-15-4-7 2 1 4 11 8 0 2-6-1-4 4-7-1-7-4-6 1-6-4 0 10-2 2-8 1-4-7-4 6-5-1-4 1 15 10 6 1 0 4-9 3-7-3-6 1-10-1-6 8 5 9-7 4-10 2 4 7-4 6-11 4-3 6-6-2-8 3-2 13-4-1-10 8-5-2-16 7-1 6 5 3 3 4-5 8-19-2-6 4-6-4-6 2-2-1 0-2 6-3 13-9 0-3-7-5 4-3 7-1 5-6-8-1-10 1-3-12-4 6-4 2-3 5-3-10-6-2-2-5-2 0-3 6 2 7 1 11-6-2-4 6-1-5 4-17-3-6-5 0-4-2-1-9-2-3-9 11-1 5 4 9-3 5 0 13 4 6-4 6-3 0-6-7-3 8-13-1-3-7-9-6-2-14-4-3-8 5 1 7-6-2 0 1 3 6 6 5 2 9-1 4-10 8-1-1 2-7-2-6-7-2-3-3-11-4 1-2 11-9 2-8-7 4-8-3 3-15-2 0-5 3-10 3-5-6-2-7-2-2-3 10 0 11 8 21 0 6 4 7-7 8-5 2 3 9-4 4-7-10 0-5-2-5 5-12 7-6-4-10-5 9-4 2-2 5-3-3-3-8-9 0 2 6 10 12-1 3-6 2 2 7-13-4-9-6-6 2-3-4-5 5-12-3-8-10-2-10 2-4 0-7-8-4-2 7-9-3-8 1-1 2 4 6 0 4-16 4-10 9-6-4-2-9-7-2-1-6-4-2-9 5-4-3-3 0-4 4-2 5-5 2-4-7 5-23-5-8-2 6-7 3-2 7-14 8-7 2-6 11-2 0 2-6-1-5-7 0-6-3-3-5-13 9-3 5-5 3-1-3 3-7-1-6-7 2-5-8 1-7-6-9-2 0-4 5-5-2-6 3-2-3-2-11-8 4-7-7-5 5-6-6-12 2-9 0-3-5 5-7 0-12-3-3-10 15-9 5 1-11-4-2-7 3-3-1 1-6-3-10 1-5-6-3-2 16-3 3-10 0-6 0-6-5-2-5-9-8-3 6-10 4-7-5-6 2-4-3-5 2-7-3-8 2-2-4 0-7-7-11-1 7-3 5-4-2-6 1-5-4-9 0-2 1 0 7-3 2-24 3-5-4-1-4 3-3-1-5 7-1 1-3-6-6-9 2-6-5-6 4-6-10 4-8 14-6 6 4 7 2-3-6-7-4-3-1-5 2-6 0-3-5-7-1-1 2 3 2 0 4-4 4-7 4-5-10-9 0-3 5-7 4-7-4-7 0-7-5 1-4 9-9 5 0 5 2 3-6 15-3 1-4-7-2-13 3-2-7 2-4-4-2-3 2-1 7-7 11-10 3-2-1 15-13 0-6-7-2 1-3 9-2 6-6 3-1 10 7 10-10-1-2-6 1-12-5 0-2 5-7-2-5-6 0-8-3-3-11-4 1 2 4-2 9 6 6-6-1-4 2-4-3-2 1-6 6 2 9-7 5-7-6-5-1-2-11-7-3-3 6-12 3-4 5-4 0-1-5-7-2 0-7 2-5-2-4-12 2-5-4 4-5 3-9-9 0-3-5-6 2-2 8-5 5-6-3 3-6-2-5-10-10-3 0-5 9-5-4-5 2-7-4-13 1-3-3-6-1-3-2-3 3-3-1-1-4 6 1 2-4-4-5 1-4-4-6 0-3 2-2 5 1 6-1-6-3-5-12-3 0-3 7-13 7-9-3-1-4 2-4-2-2-5 0-9-3-5 0-2 7-3 1-3-6-5 2-10-7 3-6-2-4 2-5-1-6-11 10-4-4-7-2 1-7-9 1-8-6 6-4 1-4-4-4-6-1-5-8-5 3-3 8-3 0-5-2 8-11-9-4-4 0-4-1 4-7 0-10 11-1 17 6 7-6 2-6-7 7-11-3-4-4-8-2-14-1-9 6-9-3-2-8-5-4 3-7-14-12 13-7-8-4-10-3 1-13-4-9-3 1-1 10-8 6 0 6-7 2-6-6-6 0-8-5-16-5-16-11-4-5 1-1 14 2 3 4 15 8 3-3-6-3-5-8 6-6-8-2-3-6-5 1-8-2-3-10 4-3 0-5-5-4-1-12-8-3-15 10-10-6 1-1 10 2 6-10-1-9-12-12-3-5 6-1 9 1 12 7 4 5 3 1-5-9-2-7-5 1-5-4-14-5 1-10-4-2-2-4-4-3-1-5-4-4-5-2 4 10 5 7-1 3-6 1-7-5-5 7 3 13 5 3 0 3-6 2-1-8-3-1-7 3-4-3-3-6 5 0 2-2 2-5 0-6 2-5-4-18-5-10 1-14-6-2 1 7-3 3-8-4-14-16 14-7 2-2-3-1-10 3-3-2 0-7-16 1 2-6-3-5 0-5-4-2-6 0-7-3-4-5 1-6-4-5 2-3 9 1 6 3 0 6 2 2 3-2-1-4 5-3 0-2-15-5-10-2-5-4-10 3-6-6-7 13-8-1-8 5-3 8-3 1-5-2-3 5 0 6-2 1-5-2-4-4 5-15-7-3-1-7-3 2-4 8-6 3-8-5-6-1 3-7-5-5-5-3 0-5 11-3 5 3 2-2-4-4-10-4 0-5 3-2 5 1 14-4-6-5 0-4-5-4 0-8 1-3 6 1 7-5 7 3 4 4 7-4 3 2 1 8 2 3 3 0 4-4 4-1 2 6 6-2 5 7 6 0 1-1 0-7 4-1 6 10 6-11 6-1 5-7 7 0 7-7 10 10 1 9-1 5 2 2 2-13-4-3-2-8-8-11 0-6 2-3 12 1 4 6 12 4 9 1 7-1 5 4 0 6 4 0-4-4-2-8-4 1-6-3-6 1-7-6-5 2-7-7-6-3-3-16-2 0-5 5-5 2-5-5-1-7-6 2-9-8-1-4 1-13 15-1 10-5 9 4-1-7-10-2-13 6-14-6-2 6 1 5-5 13-8-1-7-5-7 0-11-8 1-4 5-7-1-12 5-5-6-1-4 18-5 6-2 1-6-2-12 6-7-5-2 2 2 2 11 2 5-3 4 0 6 8 7 3 4 5 7 0 15 7 5 12 8 1 13 5 5 8 0 7 3 6-2 4-10 7-14-2-5-7-5-1-4-3-4-1-2-7-2-2-16 8-4 0-3-3 1-8-1-2-8 10-5 2-9-12-3 4 5 12-2 4-3 1-5-2-5 6-6-2-7 4-11-2-3-4-2 1-2 7 6 4 2 5 5-4 9 5-2 10-10 5-8 1 1 5-2 4-3 2-6-1-5 5-2-2 2-6-2-5 2-14-3-7 2-13-7-1-5 4-6-1 1 4 6-1 4 3 2 5-1 9-4 4-7 3 0 6-4 0-10 3-2-8-9 0-2-4 16-15 0-6-5-5-2 4-7 5-6-5-3 2","M158 271l-2 0-2-6 0-5-4-4 3-5 7 2 2 6 8 7-12 5","M240 351l-5 0-2-8-3-2-9 1-8-4-7 5-9-4-4-8 2-8-8-10-1-8-3-8-8-8 3-7 3-1 7 7 8 4 14 29 13 9 17 6 1 13-1 2","M285 169l17-6-6-5-4-12-9-6-8-12-4-1 0 3 8 13 9 7 1 4-2 3-4 0-12-7-4-1 10 17 8 3","M292 402l-3 0-7-6-1-4-4-4 0-3 17 10-2 7","M504 0l4 9 5-2 12 0 4 9 4 0 3-4 5-1 6 7 10 2 6-2 1 3 0 3-6-2-1 1 2 9-2 0-6-5-3 1 5 7 0 5-3 4 2 3 4-1 3-5 15-6 5 6 4 1 3 3 4-1 7-4 0-6 7-3 1 2-3 7 5 5-1 4 1 5 7-4 5 2 0 13 2 3 5-2 5 0 11-6-1-2-16-10 1-6 3-4 11-3 10-1 16 6 3 2 0 5-12 18 1 7 2 1 8-3 7 2 1 6 12 2 10-2 1 10 2 2 5-6 5-1 5 1 5-4 3 4 2 0 6-7 4 3 4-5 2 2-1 6 10-2 7-6-6-1 2-5 20-1 6-7 9-7 28-13 10-1 17 3 5-3 20 0 24-6 7-4 10-1 11-6 10-3 11-10 21-10","M745 724l-2-1 0-7 6-5 5 1 3 3 1 5-7 0-6 4","M1633 0l13 13 12 6 19 5 8-3 2 0 4 7 8 6 3 9 10 12 22 7 7 5 13-4 15 3 17 6 10-3 30-3 10 2 7-4 18 4 7-2 29 3 8-1 24 6 12 0 16 4 32 14 10 2","M1757 809l-7-2-4-5-8 0-1-4 14-2 2 6 5 3-1 4","M1953 877l-9-2-9-5 2-8 5 3 8-9 3-1 3 0 4 5 8-2 0 4-5 2-10 13","M1999 19l-9-9-2-4-2 2 2 4-4 1-20-10-2-3"],"3600":["M0 111l6-8 0-6 4-8 10-11 16-4 1 6-4 10 4 3 2-13 3-6 10-9 0-6 13-15 7-4 0-3-8 4-12 9-9 12-6 5-3-1-1-3 9-14-1-5 4-9-5 3-6 0-3 10-11 9-5 2-8 13-4 5-3 1","M0 23l29-19 16-1 5-3","M1999 758l-3-3 1 9-2 12-2 2-9 3-6-4-3 4-5 0-8-12 1 13-2 2-6-9-5-1-5-5-9-14 1-4 9-2 0-8-5 4-6 2-8-3-6-8-5-3-12-12 0 2 15 20 10 10 11 24 7 6 10 15-1 8-6 4 5 3 2 9-4 6-8-1 2-7-4-7-2-9 4-7-5-2-9 4-4-10-3 3-2 9-5-2-1 8-11 0 0-4 2-3-4-8-6 0-5 4-2-4 1-3 8-3 6 3 3-5 5-2-2-4-6-4 2-3 8-2 0-5 0-1-5 1-4-5-2 4-5 1-5 5-6-1-1-3 7-14-2-2-6 2 0-2 10-13-1-4-2-1-6 6-6 3 3-8-5-2-1-7-5 3-5-2 0 9-2 4-12-4-5 4-2 7-6-4-5 5-5-3 0-4 9-10 5 0 3-2-2-10 1-3 10 1 8-4 9-2-4-5-8-3-4 4-3 0-5-5-2-8 0-2 5-1 0-3-14-4-5-4-5-8-13-7-3-5 3-1 9 4 11 10 10 4 11-2 13 9 9 0 0-1-22-14-2-10 5-5 0-2-9 1-5-2-9-6-3-7-3 0 3 7 12 12 5 9-1 3-3 1-8-2-17-14-11-6 0-2 3-4-8 2-5-2-8-8 3-6-3-1-14 5-8-4-9 3 4 3 25 11 9 6 0 7-9 5-12-4-3 2 8 4 3 7 11-6 6 0 4 14-4 5 6 3 8-1 4 7 0 6-6 6 2 4-1 1-10 2-9 13-6-1-4 6 0 5-9-5 0 10-5-1-2 1 1 10-8-13-8 0-4 3 0 2 6 7-1 7 5 11 0 5 3 5-3 0-5-9-1-6-6-8-5-1-3-8-2 3 2 5-13 14 7 4 0 5-3 1-11-2-7 3 2 7 4 5-2 4-3 0-6-4-3-5-4 5-4-5-6-1-1 2 2 12-2 3-4-1-2-5-8-9-1 2 2 5-1 5-15 1-7-2-3 7 15 2 14 7 2 3-4 1-7-4-9 1-7-1-3 6-6 3 3 7 0 5-16 5 4 7 0 2-6 4-5 1-5 5-13 3-1 8-9 9-3 1-6-2-4 5-15 5 0 9 3 4-3 4-9 2-7-2-3 5-3-2 1-3 13-9 1-3-2-4 11-17-5-2-6 3-12 2-2-12 1-9-5 3-3 10-3 3-3-1-1-4-6-1-1-4-5-4-6 7-3-6-7 2-2-3-1-15-3-2-10 14-4 3 0 8 3 7-2 4-2 0-4-6-8 3-6-5-10 7-1 5-8-14-3 1-2 6-7 4-6 0-3-8-7 5-4 0-1-7 3-5-3-8-3-1-4 8-11 2-3-3-2-12-2 0-8 6 1 14-5 9-2 9-4 1-5-5-6 2-8-7 0 11-6 4 3 7-3 7-8-3-5-4-2-6-7-7-2 6 6 11-1 3-2 1-9-3-7-8 0-17 3-6-1-3-7 2-8-7-1 11-7-3-11 2-2 4 5 5 0 2-7 4-8 0-4 5-5 1-3-2-1-6-6-4-2-7-8-4-5 7-3 0-3-3-4 1-7 5-2 4-3 0 4-25-3-9-6-6-3 6 0 5-6 3-5 9-12 7-7 1-4-2-6 2-6-4-4-9-5 8-10 3-3-7-6 0-4-3-1-8-9-15-3 1-1 7-2 2-9-1-1-8-3-4-9 3-8-8-5 3-5-2-20 3-1-3 4-8-1-9 5-7-2-2-8-5-6 0 3 7-5 11-4 3-8-7-8 0-3-13 2-3 4-2 0-2-9 0-7-6-5 1 4 5 0 5 2 3-1 5-3 3-9 1-4 0-6-5-2-6-5-1-3-6-1-7-12 1 6 9-2 4-4 2-4 0-5-4-7 0-3-2-5 2-6-2-9 1-2-3 1-5-5-8-1-5 2-3 10-8 3-10-1-2-5 4-3 6-12 13-1 9-10 1-5-5-12 1-3 1-2 6-14 0-2-4 6-4-11-12-11 2-5-6-7 2-3-4 3-6 10-3 6 4 16 2 2-3-8-6-2-7-13-2-7 1-3-7-10-1-4 2-1 3 4 8-6 4-2-2-3-9-13 3-8 7-7-6-1-3 2-2 4 5 4 0 3-12 6-3 4 0 8 5 3-1 2-4-1-11-14-7-1-4 6-8 6-1 10-3-2-4-9 2-16-4-2-3 2-6-2-4 3-4-4-2-7 2-7-4-1-2 2-4-1-2-8-3-4-4-13 0 7 2 8 10 0 3-1 3-9 1-1 5-6 7 0 9-2 2-11-6-2-10-6-1-6-4-3 6-9 6-3 0-4-2-4 0-2-4 6-3-1-3-6-7-9 1-3-1 0-6 4-13-10 2-6-7-2 0-1 3-7 5-1 7-3 2 1-7-6-9-8-7-4-1-6 7-3-1-5 1-5-3-10 2-12-6-1-5-3-3 0-6-3-4 11-3 6-16-12 10-6-14-7-2-2 2 1 5-1 3-16 5-2-3 1-5-5-4-13-3-10 1-3-1-6 1-4-2 1-6-2-11 0-7 5-4 6 0 0-2-8-2-5 1-6 11-4 3-7-2-4-7-8 1-2-1-1-3 6-8-10-7-5-2-1-6-8-2-2-3-7 0-3-3-3-5 1-4 6-2 12 2 9 6 5 0-2-5 5-8 4-1 7 1 0-7 13-12 1-7-5-8-1 4 3 7-7 4-6-2 0 6-13 7-6 8-9-2-6-7-20-1-4 0-6 5-6-4-1-5-4-3 5-6-8-4-6-7 1-4 9-3-1-3-2-2-5 0-11-7 0-13-4-8-7-1-2 15-7 4-3 5-3-1-3-5-7 2-6-4-1-2 1-5 4-3 5 0 1-4-2-2-6 3-11-1-1-6 10-4 0-2-8-4-7-1-1-9-8 4-5-3-1-3 3-5-1-8-4-5-1-10-10-5-6-1 2-6-2-5-7-4-7-10 8 0 11 6 5 7 6 3 2 4 5 2 0 7 2 6-1 10 3 5 3 1 7-3 9 8 5 0-5-8-16-1-4-3 1-2 3-4 1-9 5 0 2-3-1-1-7-1-6-11-9-6-5-7 1-6 8-8-15 7-6-4-11-3 1-11-10-8 5-9 0-5-2 0-3 6-4 0-3-5-10-5-6-17-2 1-2 8 6 16 0 5 6 3-9 5-3-13-9-18 1-7 3-9-8-2-6-7-3 5 1 9-4-3-7-9 4-4 9-6 13 1-12-8-17 5-1-3 2-5-2-3-3-2-5 5-5-1-2-7 1-5-9-7 1-2 7 1 13 9 11-1 4 2 7-4-1-3-13-4-5-9 1-4 5-4-1-3-3 0-13 6-6-4-9-1-7-4-10 0-3-2 2-10-7 2-2 5-7 3-2-3 2-8-3-1-4 2-4 7-1 5-3 4-10 2-9 7-4-2-2 1-8 15-2-4 4-16-2-3-4 0 0-1 8-8 6 0 7-3 1-2-14-3-12 7-7 6-3 6-5 0 0-4-2-4 3-7 6-9-7 0-13-7 14-4 5 1 7-5 6 3 3-1-8-8-9 0-1-6-6-2 0-5 13-5 8 5 8 0 4 10 6 1 5-2 4 3 5-1 3 7 5-1 4 3 6-7 3 5 3 0 8-13 5-2 4-5 4 1 4-2 3-5 3-1 5 7 2 10-2 3-5 2-1 4 4 4-1 9 5 3 3 8 2 2 2-3-2-7-2-5-1-7 3-2 9 3 0-2-7-12 1-4 5-5-7-3-3-7-9-12 1-4 8 0 6 6 12 5 18 1 1 9 11 7 3 8 7 6 2 5 5-7 10-3 4 8 0 7 6 3 2 6 6 0 11 9-3 7 2 8-3 3-2 9-7 3-6 0-4-3-7 1 2 2 9-1 4 9 5-4 4 2 0 5-8 10 0 2 6-3 7-6 10 2 0-3-3-3-1-4-5-5 2-7 3 0 8 6 12 2 1 4-4 5 5 5 2-1-2-7 4-1 2 7 16 12 2 5 11 0 20 8 7 5 15 5 20 16-3-10-10-11-14-2-9-6-16-3-6-5-12-3-9-8-10-12-4-1-8-7-6-1-7-5-4-6-2-6 3-11-17-15-1-3 17-4 7 5 9 3 4 6 1 7 4 3 18 2-2-2-10 0-6-5-4-6-1-7 0-4 5-3-6-2-7-9-2 1-3 8-13-9-3 7-9 1-8-5-3-7-6-4 0-5-3-5-10-7-5-6 0-3 7-7-4-2-3 3-10 0-3-15-7 1 6 4-2 7 1 5 13 19 9 7-1 3-4 0-15-10-3-10-5-4-4 2-9-1-5-5-1-6-6 7-7-6-6-2-1-9 4-5-7-6-3 1-5 8-3 0-4-4 0-7 4-4-2-2-3 0-6 5-9-3-1-4 2-11 14-1 8-5 4 1 4 5 6 0 4-1-4-6 3-6 1-7 5-10-9-6 3-7-4-11-2-1-2 3 4 10-6 9 5 6 1 13-4 1-16-3-4 5-6 1-9-4-2-11-3-1 0 7-4 5 2 13-4 4-1 5-6-1-6-6-7 2-9-7 2-4 5-6-1-12 5-1 7-8 2-3-1-2-3 5-5 1-8-1-4-4-4 1-1 2 3 7-1 12-3 5-2 2-6-3-11 7-4-2-4-8 1-4 5-3-2-14-8 7-11-2 0 1 7 6-3 5 7 8 0 4-15 8-14-2-7 5 7 2 5-3 8 3 8-2 8 7-3-8 2-4 17 4 5-4 3 0 5 6 7 5 2 9 6-5 10 3 7 5-1 4 4 4 1 4 10 0 9 4 0 3-6 2 6 6 7-4 1 3-2 7 3 4-7 7-5 0-14-9-11-5-3-8-5-4-3-1-2 5-13 7-1-2 2-6-3-8-5 1-1 5-6 7-6-3-5-11-3-1-5 6 0 4-2 5 7 3 0 7-6-2-5 6-6-2-6 4-9 0-2-2 5-13-9 1 1 6-6 6-2 10 7 4-1 6 1 2 5 0 4-6 5 7-1 2-4 1-4 4-10 1-3 4 4 5-3 2-6-3-2-4 1-16-4-6 6-18-4-8-1 1-2 10-8-2-4 6-6-10-5 12-2 0-9-8 0-6-2-1-3 8 2 8-4 1-2-4-7 0","M25 174l-10-7 0-2 13-12 6 0 7-2 3 5-2 7-6 4-8 1-3 6","M222 340l-7-5-9 4-7-3-2-5 3-7-10-12-4-19 7 1 3 10 8 12 1 3-3 6 8 2 17 10-5 3","M307 0l-1 6 6 6 2 6 4 4 1 7 7 8 0 3-5 0 4 2 2-2 7-3-12-10-7-18-1-9","M358 455l-8-2-10-8 0-2 4 0 3 4 6 2 5 4 0 2","M366 0l-1 3 2 2 9-2 1 12 8-10 2 1 5 12 4-8 7 2 2-1-3-5-1-6","M445 239l-10-20 1 9-2 3-11-6-11-3 4 4 10 4 4 5 15 4","M477 0l10 3 1 6-3 9 2 2 6-3 24-1 1 5 2 2 17 0 6 7-1 4-3 2-10-2-10 3 9 2 5 4 5 0 1 5 6-1 4 13 3-2 4-6 3 1 5 8 5-3-1-6 1-3 7 0 6 4 7-2 5 3 6 1 0 6-1 2-8 2-2 2 10 3 2 2 0 4 8 5 4 5 10 2 1-5 9-5 6-9 3-1 4 3-1 8 12 7 10 3 9-2 7 5 17 3 11-4 15 0 7-4 9 2 19-9 6 0 20-17 5-7 6 0 7-6 8 0 6-6 9 0 11 2 6 6 17-8 9 1 5-3 9 1 18-10 5 1 0 7 9-2 9-10 11-2 5-3 1-8 13-9 17-4-2 8 9 2 16-10 3-3","M654 60l-18-10-5-5 7-4 7-1 8 0 6 3 5 0 1 4-11 13","M1578 0l24 13 12 11 2 4-2 8-3 2-13-4-24-2-10 2 5 5 25 8 29 4 5 0 1-2-8-9 1-4 18-3 8 7 6-4 2 5 7 1 4 8 9 7 12 1 4 6 14 2 9 7 6-4 5 2 4 0 5 5 10 3 7-8 9-1 5 2 5 6 0 6 5 1 10 11 3 9 2-1 4-6 0-12 2-11 7-1 6 5 10-4 7 5 6-6 9 2 3-5 2-2 13 8 9 0 5 2 5-5 9-1 8 2 6 0 6 9 8 2 1 0 2-5 3-1 29 7 15 2 6 4 4 1 4 6 5 0 7 9 7-2","M1635 745l3-2-3-2-8-1-6-3-7 1 12 5 9 2","M1716 740l5-5 5-1 11 0 5 4 2-6 16-12 4-6 9-4 6 2 12-3 5-6 4-8-2-11-3 2-1 10-4 7-10 3-5-5-10 5-1-3 2-5-19-18-12 2-9-1 3 3 15-1 4 2 5 10 4 5-2 7 2 5-3 5-17 12-8-4-3 4-8 2-4 4-21-2 3 3 8 3 12 1","M1832 764l-4-1-6-11 2-11 3 1-1 9 6 4 0 9","M1999 842l-5 2-3 6-3 0-5-5-13 3-2-2-1-8 5-9 5-3-8-10 3-9 3-3-3-12 8-1 19-9","M1999 685l-4-9 0-6-9-10 1 8 7 10-2 6 1 5 6 6"],"4200":["M0 26l7-3 22-16 7 2 4-4 7 1 10-2 8 3 9 1 16-2 8-3 10 3-4 8-3 2-5 1-10-2-9 3-9 7 0 11-7 3-8 8-3 0-4-4 7-14 6-3 2-3-13-2-8 14-4-1-7-5-1 6-9 6 9 1 0 3-10 10-9-3 2 7-2 3-6 0-1 5 1 5-3 3","M84 138l-6-1 4-4 2-8 5-4-5-5-11 6-8-4-6 2 0 3 5 4 2 7-2 2-5-5-2-7-4-3-1-4-6-2-2 0 3 17-6-3-5 2 2-7-4-4-5 4-4 9-6-8-8-2-2 0-1 6-2-4 2-3 8-28 0-6 3-7 7-4 8-1 1 2-1 5-4 6 2 8-4 6 6-1 11-11 6 3 3-8 3-1 2 1-3 7 1 5 7-11 2-1 9 3 0 11 7-5 9 3-9-13 8 2 7-2 3 7 5 2 7 7 0 4-3 2-6-2-3 1-4 10 1 6-5 8-7 3-1 5","M1999 746l-3 2-4-11-2 3-2 1-8-5-5-8-5 3 8 10 12 10 5 12-3 11-4 3-4-1-1-3 3-8-7-5-1 2 1 9-8 3-2-1-5-13 4-11-2-2-6 1-7 10-2 12-6-5 0-8-5-3 10-2 10-9 0-2-9 1-5-6-9 8-2-1-3-5-6 3-2-5 6-8-3-5-6-3 0 9-3 2-20-25-3-1-1 5-3 3 2 3 21 23 5 12 7 3 0 4 5 5 5 15 7 6-2 2-6-1-6-6 0-6-4-7-2-8-13-10-5-7-2-1-3 3-2-1 0-2 5-1 1-6-6-6-6-5-7 2-1-4-3-3-9 3-10-1 4-7 12 3 3-3 3-8-4-2-5 2-2-3 0-5-6 1-3-4-4 0-1-11-8-3 3-4 3 0 8 6 1 2-1 5 1 1 4 0 2-4 2-1 8 5 6-3 4 1 5 9 9 0 6-1-2-4-4-1-10-7-3-12 1-10-6-5-4-7-3 3 7 12 0 9-3 6-2 0-3-4-9-4-4-4-7-2-1-9 8-2-2-4 2-6-1-10-4-1-7 12-7 1-7-4-1-6-6-4 2-7-3 0 0 4-3 2-6-1-1 5 5 4 5 10 5 2 1 5 3 1 4 6-5 0-4-2-16-15 2-3-4-5-7-3-4 1-3 2-3-2-5-7 7-3-2-7-4 2-7-3-6 7-8-1-8-4-3 4-2 1-8-4-3-4-10 2-8-2-2-4-10 0-3 1 1 3 17 5 1 3-4 2 1 3 5-2 4 1 4-3 13 7 2 4 5-2 22 11 6 5 0 3-12 1-6-5-4 2-9-4-6 1 9 10 8 5 6 2-4 8-1 9 3 13 3 1 1-2 3-19 3-6 10-5 5 11-8 3-4 3-4 8-1 8-7 3-3-4-6 0-5-3-5-1-6-10-4-2-5-5-4-1-8 4-3-3-5 1-6-4-12 0-8-3-1-5 3-2 11 0 6-2 9 0 0-8-3-3-4 5-11 3-13-2-5-6-3 3 6 6 0 3-3 4-14-1-13 2-10-4 3 6 10 4 1 11 2-2-1-5 3-4 10 0 7-1 3 2-1 7 4 3 3-4 3-1 7 3 3 4 8-2 5 5 17-2 1 5 3 2 5 7-5 4 4 8-11 10-5 2-3-1-1-7-7 0-5-1-3 3 6 7-11 4-3-1-5 2-7-2-11-11 3 11-10 3-4 9-6 5-6-2 0-7-5-4-10 8-9-2-4-3-8 1-5-4-14-1-8 13 9 1-1 6 4 3 4-1 1-7 7 3 5-2 5 7-3 5 2 1 4-1 1-9 3-2 8 2 0 10 1 2 4-10 2-2 18 3 3 3 0 4 2 0 1-9-2-5 8-8 4-1 24 7 0 3-2 3-8 3-1 3 1 2 8 2 1 3-2 4-4 1 4 1-5 7-4 2-9-2-3 2-1 4 2 9-6-8-10-8-3 1 1 5-2 4 3 6-2 2-10-1-3-8-5-2-2 5 1 8-3 3-4-2-5-9-10-3-7 3 14 6 2 2-1 5 4 3 0 2-7 3-5 1-3-1-3-5-1 5-8 7-12-1-7 4 7 3 11-3 8-5 13 0 6-3 10-2 1 3-9 6-2 4 0 2 5 2 0 3-5 3-8-1-2 15-5 1-8 8-5 0-4 2-2 7-7 8-9-1-13 9-4 0-1-4 6-3 5-7-10-1-2-3-5-2-3 6-8 0-4-7 4-13-3-7-12 14-1 4-6 0-5-7-6-3-5 2-2-6-6 8-2 1-2-15-4-5 3-7 4-3-3-7-7 8-11-9-6 4 7 7-1 6 4 6-3 2-1 9-5 1 0 8-1 2-8 2-5-5-3-1-3 7-7 1-7-10-2 1-1 5-6 3 0 5-4 1-6-6-6 0-3-12-6-5-2-6-3 1-2 13-10 1-2-4 0-9-6-9-3-2-1 2-1 11-4 2-8-1-2 2 5 1 3 2 2 13-8 14-6-3-6 3-4-10-3-1-5 4 1 11-9 7-5-4-8-13-8 9-1 13-3-2-3-6 0-9 3-6 1-10-6-1-1 5-3 1-9-11-6 4 2 9-5-1-12 4-2 6 3 7-4 2-7-2-6 5-2-1-9-10-1-7-6-1-2-4-6 1-3 7-4-2-11 3-1-5 3-9-4-14-10-13-2-10-2 4 0 5 2 4-2 8-2 2-5 0 3 7-5 8-6 4-5 1-3 5-4 1-3-2-7 2-6-4-2-14-1 0-5 2-2 11-7 2-5-6-6 0-3-2-3-12-5-6 4-8-8 2-4-1-4 10-4-1-6-16-7 8-10-7-18 0-10 3-1-1 5-10-3-2 0-4 6-5 0-3-6-8-12-2-5-4-3 6 7 8-5 11-8-5-6-1-4-7 1-4 6-2 1-7-11 1-9-7-13 1 2 4 7 3 0 2-3 5 5 3-1 3-9 3-8-6-3-5-5-2-2-8 3-5-2-2-4 0-4 4-3 0-7-4-4 1-6-4-5 0 2 3 5 3 13 9 0 4-3 2-15-3-4-4-5 4-5-3-9 1 0-6-6-8 0-4 13-9 2-8 7-8 4-7 2-11-3-5-3-2-3 2-9 21-8 8 0 5-14 19-6 3-5-6-7 3-16-2-15-13-11 0-7-4-6 1 0-3 8-4 6 5 15 3 8-4 11-1-2-3-14-3-4-3-3-10 2-5-1-3-7 1-1 7-2 1-10-2-3-9-5 3-6-2-3-7 0-7-6-3-6-7 1-5 9-2 7 2 6-2 5 3 6 0 6 6 5-1 1-2-2-3-5 1-9-9-3 1-8-2-1-6-2-3-9 6-6-3-7 2-3-2-1-2 4-6-1-5 4-6-19 0-2-1 0-12-8 1-5-5-21-3-6-4-4 4 2 1 7 6 3 4 7-1 6 8-3 2-6-2-3 1 1 10-4 6-2 7-7-4 0-11-10 0-3-7-7 1-1 7-8 4-9-10-3-8-9 3-2-3 3-10 8-5-5-9-6-2 1 7-4 5-4 0-3-2-1-6-5-3-3-7-4-1 0 8 3 8-6 4-11-12-3-7-11-14-1 1 0 3 3 13-2 6-7 0-5-2-6 0-4 3-3-1-8-5-4-8 1-5 9-4 1-8 6-11 9-5-1-1-5-1-8-5-3 10-8 9-5-13-7-1-3-6-3 2-2 7 2 6-10 3-9-9-11-4-8 1-3-4-10 3-4-15 1-7 3-2 8 3 4-1 0-6 2-6-2 0-5 3-15-3-4 3-4 11-5 0-11-8 4-3 0-7-8-2-8-7-1-6-6-1-6-5-9 0-4-4 0-3 2 0 12 2 11 7 6-1 12 3-11-10-1-2 3-6 3-1 11 5-2-10 5-3 1-5 6-3 3-7 1 0 12 6 15 18 3-2 1-9 9 0 7 5 3 4 4 2 6 9 22 5 3 4 12 7 9 2-2-9-5-7-4-10-12-14-11-3-6-11-4 2-1 9-3 3-3 0-5-14-4 7-6 5-7-2-12 2-2-5 1-4-5-5-8 1-11-3-1-12 5-10-10-1-8 4-7-3-6 4-4 0-3-3-1-5-6-2-5-8-7-6-1 0 3 7 11 11-1 5-6 3 1 2 7-4 8 4 9-4 3 1 10 6-2 16-3 0-8-3 3 12-7 2-4-2-6 13-7-2-9-12-4 5-10-2-15 5-2-2 0-6 4-4 0-3-10-4-7-7 12-5-6-9-7 1-3-6-6-2 1-10-1-6 7 1-5-4-3-7-7-2-7-7 4-7 6-3-2-6-2 0-5 9-5 1-15-8-3-3-6-1 0-7 7-6-7 0-7 7-14-1 3-11 8-2 2-10-2-2-5 3-3-1-3-10-6-7-7 1-5-8 6-6 6 0 4-5-13-6-2 5-8 4-11-5-2-7 5-4-8-3 0-4-6-1 5-12-1-5 5-4-11 3-3-2-1-5-8 1-9-9 1-2 7 2 2-1-8-12 0-4-2 0-5 4-2-1 1-4-3-4 1-3 2-2 5-1 4-8 17 0 6-2 0 3-6 3 6 7-3 9 0 7 4 4 5-3-1-10 2-3 13 0-3-4-10-5-1-2 3-4 6 0 1-5 3-2 4 2 0 7 7 3 6-1 5 5 3-3 11 2 6 0 3 7 6 2 6 8 2-1 1-6-3-7 0-1 24 8 1 3-5 3 1 5-3 10-7 2-5 3-5-1-5 2 0 6-5 3 6 8 7 7 1 7-11 2-10-7 9 13 7 5 11-15-1-6-12-10 4-9 11-5 5 3 6-1 1 5 2 1 3-11 4-1-5-9 1-5 2-2 14 5 9 9 6 3 1 8 5 3 1 8 4-3 11 5 1-1-8-13-3-13-18-20-12-1-11-6-34-11-13-12-5-10-6 1-6-7-6 0-5-2-7-12 5-10-6-7-10-7-2-3 13-3 13 7 3 4 2 9 6 5 15 1 4 7 8 2 4 3 9-1 6 6 4 1 6 6 10 2 3 7 14 3 3 4 1 5 6 2 2 7 5 5 6-3 10-1-1-2-7 0-8-4-14-21-13-32-13-15-7-4-2-6 1 5 16 21 5 14 1 9-22-8-5-9-13 2-11-6-4-8-12 1-5-3-5-9 1-4 7-2 8 3 7-4-7 1-6-3 0-4 5-3 2-4-6-4-2 4-4 2-1 4-7-1-5-8-3-12 2-5-1-2-5 1-1 2 1 17-1 6-8-5-8-10-4-2-1 1 5 14-2 3-4 0-16-15 3-5 0-3-4-1-3-4-11-4-3-5 1-3 4-2 9 4 13 0 7 4 10-8 1-3-6 4-6 1-4-8-4 2-6-4 0 5-7 0-13-10-3 6-7 1-2-2 0-18-7 3-4-5-1 6-3 2-11-7 0 3 8 9 2 2 5-1 4 1-2 11-10-2-1 5-2 1-5-5 0-5-2-3-5-1-2 8-11-6-1-7 6-4-2-4-4-1-2-5-8 0-2-4-8-6-5 4-9 1 2-11 6-2 7 2 3-4 3-1 4 2 2 6 5-2 5 4 5-5 6 3 11 1-2-3-19-10 4-13 5-6 13 0 5 3 7 1 5 5 4 2 2 4 2 0 1-3-5-6 0-6-10-1-5-4-9-2-7-4-8 4-4-3 1-3 4-3-4-6 0-7 2-2 8 1-2-7 5-3-5-2-4 6-10 3-9-5-6-1-4 2-14-1-8 2 4 5 8-3 13 2 4 6 7 5 2 4-4 5-5 0-6-3-4 0 7 7 7 3 4 4 3 9-1 2-6 0-5-1-3-3-8 0 0 7-4 1-9-6 0-4 3-5-7-3-3-3-4 4 2 10-2 1-5-1-2 5 5 3 2 10-5-3-3-6-3 8-5-2-5 3-3-1-2-3 5-3 2-6-1-8 5-1 0-6 7-5 4-9-6-4-3-4-1-6-5-4 2 8-1 5 4 5-3 6-9 0 1-6-4-3-5 4-5-2-2 5-5 2 3 5 7 1-3 8 1 5-1 3-4-4-3 0-5 6-6 3-2-2-2-5 9-3-1-3 2-3-5-6-1-4 5-9-11-6-5 6 5 6-2 4-4 3-4-4-4 0-3-6-3-1-5 13 1 2 9 2-7 5-1 3 12 3 3 4-1 2-5 1-6 4-11 0-4-2-3-4 3-6-1-2-6 5 3 9 0 3-14-2-6 1-2 2-1 7-2 2-4-1-1-6 4-8 10-5 0-9 7-3 6-10 4-1 6-6-4-6 5-8 10-5 15 1 6-5 9 3 4 0 1-3-9-4 0-4 9-5 12-3","M62 164l-3-1-1-5-4-4 2-7 3-4 2 2-2 8 7 3-4 8","M140 112l-7-4-1-5-2-3-17-7-7-13 12 4 5 4 3-8 2 0 10 12 1 14 6 3-5 3","M190 141l-3 0-23-20-2-5 1-3 1-1 2 7 9-3-3 10 5-1 1 4 4 1 2 3 6 0 3 5-3 3","M203 195l-9-6-8 2-15-3-2-3 4-3 3-5 2 4 5 1 3-9 12-13 5 1 4-4 4-1 2-3 3 4 0 8-11 11 4 6 3 0 0 2-9 11","M313 226l-4-1-4-5-5 2-4-6-20-12-2-9 4-4 0-6-9 0-6 2-11 9-12-18 5-3 0-2-4-3-8-1-3-4 1-3 5 0 4-2 0-3-5-4-8-3 0-5-8-7-1-6 6 1 3 5 11 7 5 1 4-2 10 0 0 8 3 4-1 9 5 0 2-1-1-5 4 1 2 6 7 8 3 9 6-5 2-7 7 0 1 4-4 7 1 3 11 3 1 6 2 3 7-2 7 6-2 4-1 18-6 3","M268 260l-7-5-2-9 4-3-3-12 2-9 8 4 3 4 6 2 10-2 7 4 8-1 3 1 1 5-6 5-12-1-8 2-11-4-4 2-1 2 1 1 8 1 3 3-3 8-7 2","M281 224l-7-3-12-8-3-5 23 1 8 12-1 1-5-1-3 3","M299 0l4 9 4 4 3 7 5 4 4 10-3 3-10-1 1 8 5 6 2 6 4-1-6-10 1-2 6 1 7 3 3-4 4-2 10 6 9 9 10 2 3 3 0 4 7-1-1-4 6 1 2-1-5-4-6 1-11-2-8-14-9-6-8-3-6-4-5-10-2-9 1-3-2-6","M395 458l-5 1-6-3 3-3-2-5 2-3-6-5-3-1-4 4-4-1-6 1 1-4 6 0 3-2 1-7-16-4 0-7-5-3-8 2 1-6 5 1 7-3 8 7 10 2 8 4 4 9 10 1 3 6-3 3 1 6-5 10","M355 0l6 9 10 1 0 8 6 4 3-1 3-8 2-1 4 16 4-1 5 4 3-3-3-8 1-4 6 2 6 8 3 0-4-12 1-4 7 3 5 10 10 7-4-11 3-5 2 0 1 5 7 2 2-2-1-5 5-5 3 3 1 6 10-5 1 5 2 1 5-2 4-6 8-3 1 5-4 6 2 5 5 4 4 0 2-6 10-3 10 1 4 7 7 3-8 2-6 5-2 6-8-4-7 1-4-3-9 4-10-1 4 9-9 10 7 6 11 3 7 4 20 2-27-8-9-6 0-10 10-4 13 1 1 7 3 1 4-4 9 3 8-1-2-9 7 0 10 9 7 1 1 4-1 7 1 1 12 0 8 2 6-2 6 4 2-3-3-6 1-4 7 1 4-1 0 5-5 3 4 7 7 1 1 5 11 5 4 7 8 0 14 13 6 0 4 1 3-3-9-1-5-4-2-6 3-7 7-1 10 3 15 10 5 0 8-4 6 6 8-1 6 2 8-1 7-4 14 1 9-4 10 5 4-6 13-4 2 4 7 2 3 5 11-4-1-2-9 1-2-3 1-6 9-12 3-2 5 1 4-6 6 4 4 1-2-7 2-7 5-1 8 4 3-4-1-4 1-2 8 0 8 4 0 11 4 1 5-5 14 0 0-6 5-5 5 1 3 6 4-6 6 1 17-8-2 11 17-7 7 2 3-5 3-3 8-1 8-5 7 1 4-1 5 2 0-5-8-4 1-4 11-4 8 1 4 3 3 0 5-6 18-10 5-6","M531 81l6-3-4-1-11 1-10-3 6 5 13 1","M1246 745l-1-2-10-2-1-2 7-11-1-5 5-3-1-2-7 2-7 7-2 7-9 4 10 5 17 2","M1270 732l4-2-1-4 1-4 6-3-4-10-3-2-10 10 1 10 6 5","M1385 763l2-2-2-4-5-3-7-9 1-3 4-3-6-2-4 3-9 1-8-11 3-4 6 1 12-6 16-1 0-2-5-4-8 0-6-3-5 1-21-2-5-16-2 1 3 12-4 5-10 2-5-1-14 2-7-1-17 6 2 5-4 6 8 9-1 9 8 0 3-2-1-2-5-6 1-1 12 0 4 6 12-8 3 1 2 4 6 0 10-5 5-1 5 3-4 6 1 9 1 0 8-8 3 0 12 6 1 3-2 5 2 3 11 1","M1301 730l-13 0-2-4 5-6 4-1 6 4 1 5-1 2","M1397 0l7 10 10 5 10 2 13-4 6-7 2-6","M1421 721l3-2 9 1-4-3-1-7-5-5-2 1-4 12 1 3 3 0","M1543 751l3-2 4-8 8 7 2-8-5-7 1-3 8-1 6 9 3 1 2-2-3-5 2-4 5-3 7 3 2-9-2-1-6 3-7-1-6 3-9-3 0-9-9 11-5-3-5 0-9-5-12 4-7-3-4 3-5-5-5 2-5-1-1-7 10-11 21-3 11-13 9 1 6-5 10 3-5-7 9-12-3-2-4 6-10 6-9-2-6 3-7-1-2-6-5-2-5-4-9 0-4 3-9 1 0 4 8 4 19 5 3 5 0 2-10 5-11-3-6 4-10-2-9-5 12 14-5 13-7 4-6 0-10 9-12 4-1 2 9 2 15-2 7 5 5-3 5 5 6-6 4 4 1 6 2 1 6-9 3 0 3 2 1 8 2 2 6-7 5 2 4-6 16-1 1 2-7 5 4 4-2 10 3 0","M1463 0l19 9 5 6 11 6 8 0 20 8 15 11 2 6 11 1 4 4 8-1 13 6 3 10 5 3 4 6 7 3 1 6 4-2 0-2-9-9 5-6-3-8 2-3 9 5 10-1 12 4 7-1 6-3 5 2 13-3 6 8 6-1 8 5 5-3 6 9 5 0 5-3 20 11 4-4 4-1 5 7 5-2 9 2 5-3 0-7 11 0 2 4-4 10 11 3 6 5 1 2-15 7-7-6-5 5-12-1-8 2-13-2-9 5 9 1 7 5 7 1 3 0 4 2 4-5 3-1 2 1 4 4 5-4 9 1 11-2 1 7-7 3 0 2 9 2 15-1 2-3-10-4 1-7 4 3 4-2 11 3 3 0-6-3-7-7 9-3-6-8-1-4 2-3 13-4 5 5 6-1 4 2 4-4 10 5 2 8 8-2 10 1 17 4 9-4-11-13 2-6 5-2 9 3 8 10 8 1-1 6 9 7 1 4-1 2-4 0-12 5 4 6 8 5 5-1 2-10 10 0-4-7 6-6-6-7-6-4 1-3 4-1 8 4 7 1 9 4 4 6 2-1 2-5 3 0 1 2-2 6 1 2 9-4 2 6 10 3 12 12 2 0-1-4 2-3","M1554 0l3 4 10 7 25 7 10 7-17-1-10-6-6 3-4 0-17-8-25-2-6-3-31-2-4-1-3-5","M1607 805l7-4-3-2-24 2 20 4","M1724 767l-5 0 0-5-3-5 4-17 5-3 7 3 4-2 0 4-7 9 1 8-6 8","M1785 724l-2 0-5-3-8 1-4-4 5-3 7 3 4-2 4 0 3-3 3 1 3-6 5-2 1 3-3 9-6-2-3 2-4 6","M1999 666l-7-3-7-15-7-1-8-8-4-1-6 1-8-5-11-1-2-4 1-7-2-8-3-2-5 4-3 0-9-10-1-9-4-17-3-4-7 1-21-4-9-5-8-9 0 11-9 3-3-1-8-5-4-9-9-7-6 0-5-3-8 0-6 3-8 0-14 10-5-1-6-8 1 5 10 8-5 5 1 3 4-2 2-7 7-6 10-2 6 3 6-4 13 2 10 7 0 6 2 6-3 4 0 3 2 1 4-3 4 2 1 9 4 0 4 2 3-3 5 1 4 9 4 0 1-2-2-9-10-9 4-6 20 2 11 6 6 0 3 5 2 7 6 5 3 9-1 3-5 2-5 6 1 6 3 2 9-6 7 4 3-6 5 0 2 17 13 1 5 5 9 2 8 6-1 1-4 1-8-4-11 3-5 4 12 0 14 5 4 7 9-5 3 8 4 5-1 6 2 9 10 7","M1802 705l-2 0 0-3 3-7-3-6 1-3 3-1 5 2 7-1 2 6-2 7-6 2-3 3-5 1","M1879 128l-1-6-3-2-21-4-16 1-10-5-5 3-2 6 2 3 16 2 40 2","M1885 551l1-3-1-2-19-6-6-4-4-8-4-1-4 1 1 3 8 4 6 7 2 8 9-2 11 3","M1999 471l-14-7 0-6-2-2-2 2-3 13-3 3-3 0-7-13-8-4 1-6 4-3 0-3-12-6-6-8-4 0-9-6-3-12-4 1-2 8 7 8 9 6 11 9-1 3-7-3-4 1 1 5 9 8 0 5-5-2-7 2-9-6-2-9-5-6 1-3 3-1-6-2-1-10-6-1 0 3-2 0-16-10 1-5 4-4-8 1-2 10-9 5 7 4 3 4 5 1 2-4 4 0 12 9 3 11-4 2 0 3 6 8 5 11 7-6 9 3 1 8-2 8 5 0 1-5 2-2 12 4-1 5 2 6-4 3 0 3 2 2 9 1 0 3-4 3 8 7 1 3-3 5 6 7-3 5 1 5-2 2-15-18 0-10-2-2-4-1-1-8-8 2-4-7-4-2-3 3-12-1-12-17-4-4-8 2-8-14-4 2 3 4 1 11 8 3 8 0 9 18 7-2 7 0 6 6 4 0 9 9 0 2-3 5 5 1 10 12 0 3-3 3 0 5 4 4 15 4 1 6 4 4 8 4 1 5-4 6 5 4 0 9 4 5 11 7","M1947 558l0-2-12-6-2-3 0-8-4-5-3 0 2 8-3 2-5 1 1 3 6 2 8 8 6-1 6 1","M1999 411l-5-7 0-15-8 0-2-2 2-4-2-8-4 2-2 0-12-13 0-4 5-2-4-3 0-3 5-2 0-2-3-3-9-1-5 6-5 0-10-7-2-6 1-5-2-2-3 0 0 10 8 12 6 3 9 0 4 13 5 1 6 8-2 3-11 0-6-3-1 2 11 8 5-3 9 2 2 5 9 5-1 8 1 4 11 9","M1979 402l0-3-8-3-3-6-3-2-5 6-9-2-6 1 9 5 25 4","M1999 139l-19-2-19-5-8 2 5 4 13 3 19 2 9-1","M1999 583l-2 4-2 2-2-6 2-9-4-18-3-4-4 5-2-1-1-3 2-5-3-4 5-8-4-3 0-3 8-6 5 5 1-13-1-2-3 5-8-1-7-4-4-11-4-5-3-14-4-5 1-2 4 0 6 4 7 2 2-2 0-7 3-2 5 0 6 5 4-2","M1999 817l-4 2 4 6-8 0-2 3 3 11-4-2-8 2-5-2 1-5 7-5 0-8-3-6 4 1 3-2-2-6-7-10 3 3 8 2-2-6 2-4 10-6"],"5000":["M1252 465l-5 0-2-6 16-11 3-4 5-14-6-9-9 15-9 8-3 8-17 0-1 6-7 3-11-3-7-8-3 1-6 6-6-1-4 3-5-1-9-9 5-10-5-5-1-4-3-1-6 1-1-2 2-4 8-6 8 0 8-6 8 1 5-5 12-1 7-9 19-9 9 0 7-8 34-5 10-13 1-12-3 0-9 9-7 4-5-1-3-8-3 1-3 5-3 1-8-4-18-3-4 6-7 4-7 0-4 7-7 5-3 4-8 2-8 5-5 6-5-2-6 0 3-4 15-10 14-23 2 0 6 3-2-9 1-5 21-18-5-2-9 3-5-1-10 15-16-3-3-12-6-10 5-3 13-3 10-21-21-12-6-1-3 4-1 5 4 8-3 5-8 3-3-1 0-4 6-8-7 0-9 3-11 11 1 8-15 4-6-2-7-9-10 1-15-3-12-1-6 1-15 6-10 0-8 4-6-1-9 4-9-5-8 3-6-4 0-2 5-2 6 1 3-7 10-7 2-16-5-8 1-2 11 5 2 6 8 6 3 6 0 10 7-3 4-6-6-9-7-3-1-5 1-1 7 3 8 1 6 7 4 7 2 0 2-2 0-4-3-7-5-5-11-7-7-13-8-1-6 9-12-9-3 3-3 12-6 3-9 3-4 3-5 14 5 5-4 4-3 0-6-4-6-1-14 1-7 8-13-4-11 0-8 15 3 9 10 1 3-4 7-1 3 3 0 5 8 2 3 5-8 3-13-1-10-3-9-6-3 3 1 7 8 5-8 5-7 1-7 5-1 1 3 4-1 4-3 6-6 3-5 0-10-8 2-11-11-2-7-6-5-13-9-9-1 1 3 6-1 3-11 11-8 3-7-1-7 3-6 10 2 6-1 1-8-4-3 5-5 0-5-1-7-8-3 0-5 2 0-2 5-4 5-9 0-2-4-1-7 0-4 6-13 8-13 0-10 3-9-2-4-5-8 1-8-3-2-6-16 3-10 1-5-4 0-3 12 1 3-6-6-8 0-3 5 0 16 4 8-1-16-14-5 0-4-3-7 0-6-6-1-7-6-5 0-7-4 2-5 0-11 4 7 7 7 1 1 5-11 3-6-2-1 5-6 5-3-2 1-5-4-4-4 6-7 0 2 4 0 3-12 5-3-1-8-8-3-7-2-2-12 3-5 5-10-3 0-3 4-5-2-5-9 1-1 7-7 5-6-5-6-13-3 2 6 11-1 7-13 0-8-7 0-10-9-7-5-7-3 1-6 8-9-6 7-16 17-3-7 0-9-3 2-11-9-8-5-19 1-4-3-4 0-5-12-15-4-1-2 4 13 13 2 6-3 6 5 6-1 5 5 11 4 6-2 5 2 7-3 9-13-15-13-2-1-2 1-4-6-2-9-14-2-10-9-16 1-10-6 1-7-6-3-6-6-4-2-8 4-3-6-3-3-8-11-11-4-1 11 18-5 7 5 6 4 9 7 7 9 12 4 12-1 3-15-6-1-11-5-5-10 0-5 5-2-4-5 1 1-5-8-9 3-1 4 2 3-5 7 0-8-9-2-9-5 5-2 1 0-11-3-3-4 0 2-8-3-9-8 3-1 17-4 1-3 4-2-2 0-4-3-7 7-2 1-2-4-6-4-2-2-5-9 4-4 3-4 0 0 3 4 8-2 4-1 0-7-10 1-11 10-8 6 2 6-3 11 0-2-6-18-2-12 0-2 7-5 1-3-13 4-9-2-5-8-3-1 5-6-1 4 9-3 4-6-6-9-4-2-6-4-4-4 4-2 0-7-9-5-3-3-5-5 3-7-2-1-3 0-6-2 0-5 4-4-1-5-5 1-9 4-2 5 2 4-5 5 4 7 0 1 2 0 7 6-1 12 14 2-2-2-7 0-3 6 1 5 6 2-2-2-7-11-9 4 0 4-4 3 0 4 9 2 9 5 3 3 6 5-9-3-7 1-2 10-3 20 18 6 7 0 3-2 2-14-1 3 5 10 2 1 2-1 6 8-9 5-1 5-5 5-1 7 16 0 9 12 8 2-1-6-8-5-20-4-8-4-4-9-2-4 2-5-4-7-9-1-3 2-2-5-7-3-10 2-1 1 4 6 1 3 6 7 4 9 1 0 2-5 3 0 7 2 2 3 1 6-5 6 0 2 8 9 9 1 13 4-3-1-11-1-6-4-3-1-3 3 0 5 4 4-2-5-12 3-2 6 4 12-1 1-7 4 0 6 3 4 0 8 15 10 6-3 4-2 8-6 6 1 7 11 7-3-6 1-6 3-4 6 1-3-7 2-3 3 0 13 6 4 3 0 4-3 8 4 9 5-4 8-1 7-3 2-5 1-10-17-5-11-6-7-2-5-6-10-6-6-8 1-7-9-5-20-4-2-3 0-3 4-2 1-6 7 5 6-4 15 1 13 4 6-2 4 2 4 8-8 5-7 1-10 3 3 5 4 2 14 1 2 9 4-3 3 0 17 6 13 0 4 4 5-1 6 4 10 3 9-2 9 3 5 6 9 5 2 4-6 5-6 2-14-4 1 4-3 5 9 1 7 9 1-6 7-6 11-4 9 3 3-2-3-5-18-15-1-2 4-3 0-1-21-12 8-2 7 5 9 2 7-1 5 4 7-3 5 2 3 6 10 1 3 12 10-3 7 3 0 3-4 2 9 3 2 10 4-3 8 5 3 1 5-10 16-1 6 5 5 0 2 5 9 1 1 7 3 0 5-4 5 7-2 7 4 1 5-3 15 5 3-1-1-3-7-6-9-3-4-10 3-3 9 2 1-2-2-2-5-2-12 0-15-2-5-4-6-1-2-4 5-3 6 6 9-1 16 2 5-6 12 4 5-2 10 0 2 2-1 8 6 2 4-2-1-8 3-8 3-1 10 3 1 3-8 6 4 5 3 1 5-5 5-1 5-3 1 1 1 4 7 5-20 3-10 3-12 0-8-5-6-1-5 2-1 3 8 9 20 10 10-6 7-6 12-4 7 8-4 12 2 2 6-3 7-7 5-8 2-7 20-9 2-10 12-2 8 2 7-4 3 3 9-1 3-5 24-14-5-3-21 10-13-1-7-4-1-13 1-2 3 0 5 8 8-11 5 4-2 6-10 3 0 4 2 2 32-15 14-2 5-3 7 5 12 3 3-1 1-6 6 1 1-7 4-2-1-4 4-3 3 2 2 3 1 10-1 6-4 1-8-3-10 9 6 3 11 1 10-1 19 4 3 1-1 3-8 2 0 2 10 4 14 2 7-3 2-4-3-2-8 0-1-2 21-10 10 1-1 5-7 5 6 3 7-8 1-2-2-4 3-5 13-1 6 2 6 0 6-4 9 0 6-4 12-4 0-4 2-1 9 6 11-1 13 5 17-7 8 2 9-3 2-6 3-5 13 2 0-8 10 1 5 2 2 2-2 5 2 0 10-13 3-1 2-3 16-2 6 1 3 2-2 10 9 5 3 6 13 0 5-2-3-5-6 0-3-4 0-3 6 0 3-4 6 3 3 7-3 6 3 1 9-3-2-6 3-3 16-1 6 4 12 0 5 6-1 6 5 4 7 0 5 3 7-1 6 7 5 0 5 4 1 4-5 1-13-1-16-6-4 6 3 7-1 3-14 7-28-4-2 5-2 1-10-5-2-3 8 2 5-1 2-8 4-4 7-1 9 2 4-2-8-11-6-1-7 2-9-3-5 2-11 7-8 10-4 2-9 0-30 4-23-1-7 7-12 0-12 4-26-6-10 0-8-1-19 4-7 4 1 6 4 3 3 1 10-3 11 3 20 11 3 5 7 2 5 6 12 6 21 1 7-4 6-1 15 1 23 7 13-3 1-3-25-8-15-3-11 2-23 0-5 2-1-6-2-2-20-2-6-4 8-3 2-5 3 2 0 5 3 2 14 2 64-3 8-2 7 2 5-3-4-1 1-3 10 0 7-2 4 1 2 5 10 6 7 0 8-3 24-2 14 4 4 7 6-3 7-1 16 9 13-8 13-1 1-3-1-2-6-2-27-17-9 0-4-1-4-3 0-2 9-3 19 2 2-4 3-1 3 3-3 5 4 5 13 6 6 1 3-3-10-7-1-3 23-5 6-4 9-2-4-3-21-3-10-5-3-2-3-9-16-12-8-3-4-7 1-1 25 7 10 8-3 5 4 3 3-1 2-4 4 0 6 4 0 4 4 6 5 0 1-4 4-2 25 12 2 2 0 3-6 7 2 3 6 4 3 0 3-7 7-1 2-3 18 0 1-1-2-7 7-7 26 9 3 5-3 6 3 3 7-2 1-6-1-5 3-2 4 0 1-4 7 3 25-1 11 6 0 2-11 3-21-5-3 1-1 7-5 6 3 5-6-2-20 3-13 0-15 7-26-2-15-9-3-3-8 0-3 4 3 6 11 3 7 6 13 0 10-4 5 2 5 4 1-3 2-1 15 2 2 1 3 6 6 6-3 1-10-2-9 9-14-4-11 1-11 6-7-1-4 2-11-2 2-3 6-2 7 3-1-9-6-6-19 2-20-2-4 4 0 4 10 1 17 7-15 10-2 9-10 2-19 9-8 0-1-1 4-4-3-4-16-4 0-2 6-5 0-4-18 6-2-2-1-7-4-1-7 3-11 0-6 3-15-3-18 1-25 7-9-3-12 3-2 2 1 1 4-1 7 2 14 7 6-1 5 6 1 4-2 2-19 3-18 0-2-4-13-3 1-3 9-3 5-3 0-4-3-1-35-2-25 4-2 2-2 7 3 9-2 4-30 10-11-1-2-5 4-7 11-3 7-6 3-4-3-2-14-2-19 5-13 2-11-1-5 1-6-2-8 4-2 3 3 1 4-2 5 1 21 13 10-4 3 1 3 8-12 7 3 8-8 1-4 3 2 8 15 9 11-6 9 0 9-3 0 3-2 4-13 6-4 5 5 1 14-1 7-7 6-1 0 12 16 11 1 5-2 3-10 0-5 3 3 2 6 1 12-1 3-4 5-4 11-1 5-5 7-4 2-3-5-5 2-7 0-6 5-1 4-5 6-4 9-4 9 0 3-1 3-6-4-9 2-4 6 1 3 8 4 4-5 6-15 7-1 2 2 3 14-5 6 2 2-5 3-1 6 2 4-3 4 2 6-1 8 2 6-2-1-2-13-2-3-6-13-7-5-8 15-4 4 4 6-1 2-3-2-12 19-5 14 14 13 2 10 12 9 3-5 11-3 1-5-3-12 5-20 4-9 9 1 1 9 1 0 2-2 1-7-3-4 2-11-3-17 1-1-6-5 1-1 3 3 3-1 3-13 10 19 2 3 2 1 4-4 3-10 1-9 9-2 4 5 6 11-9 11-2 6-5 3-9 2 5-6 13 18 1 15-3 21 5 7 9 5-3 5-6 14 0 9-12-4-10-6-3 4-3 1-4 3-4 1-5-1-5-6-7-1-3 8-11 1-7 8-3 3-6 5 1 4 2-4 7 2 7 5 3 9 0 13 7-4 9-6 5 0 4 3 4 13 6 17 1 17 9 6 1 7 9 2 11 4 7 3 1 9-4 6 4 0 4-9 4 5 23-6 9-4 12 2-1 5-7 7 0 8-5 7 1 3-3 2-9-2-3-5 0-7 6-4-6 3-14 6-4 3 6 0 6 2 2 7-4 1-4 6-5 3 2 3 12 11 2 3-4 3 1 4 7-2 5-11 6-11 9 6 5-2 7 4 2 9 2 19-8 3 2 0 5-3 4-1 6 1 5-5 10 0 17 5 1 4-17 3-3 6-3 3-4-1-2-8-4 1-4 4-1 5 8 8 0 5-10 5-1 6 5 0 6-3 5-7 2 0 2 12 3-1 11 8 1 3 6-3 11 2 0 7-6 4-1 4 3 3 6 18 0 2 5-1 9 5 5 11-5 7 0 1 2 0 4-6 15 8-4 5-8 4-2 2 3 0 7 2 2 11-3 15 3 3-2 1 8 5 3 6-7 6 3 3-8 14 18 10 4 6-4 9 3-13 10-12-2-18 6-9-1-4-3 7-5 3-6-8-1-4-3-5 2-5 1-2-2 1-5-4-4-15 12-10-1-5-4-4 1-11-3-6 2-14 2-10 9-14-5 1-7-2-3-9 7-8 1-3-4 2-8-5 7-9 3-14-9-8 4-12-3-6-7-5-2-1-3 3-1 7 3 11-3 1-2-1-4-2-3-11 0-6-2-7-8-1-7-2-1-4 1-1 5-5-1-6 1-11 7-14-4 4 11-9 7-2-1-1-5-2-5-8-4 1-7-2-2-7 1-11-5-9 2-5 4 0 9 9 8 2 7 6 5-14 4-4-3-10-3-4 3-8 0-11 5-5-1-15-12 10-3 3-4 9-6 4 0 4 4 2 0 1-2-7-6-2-9 7-12 11-4 2-2-2-4-4-2-16-2-1-5 2-5 5-4 3 0 14 5 6 5 8-4 5 4 6-3-7-12 1-5-3-5-6-14-6 3-8-4-2 1 5 7 6 2 4 5-1 7-6 4-4 0-6-5-7-1-1-6-3-2-9 5-3 4-8-3-2-3 3-5 3-2 7-2 2-3 0-4-6-4-14 10-11 0-3 9 5 10 12-3 6 8 3 7-1 3-10 2-7-1-8 2-6-5-9-4-13-2-10 2-6-3-2 9 6 0 4 2-7 3-4-3-7 12-14 14-3 2-8-3-21 2-13 11-14-4-13 14-10 3 0 4 8 1 5 3 8-2 4-4 17-8 2 3-2 6 4 4 5-3 4-9 6-3 3-7 4-1 2 2 2 15-3 15 10 12 0 5-10 10-10 2-6-2-7 3-4 7-8 2","M295 57l-7-3-7-10-4 4-8-2-10 1-13-6-7-1-2-2-1-4 3-3 2 0 4 2 1 7 6 0 5-4 10 4 4-3 1-3-7-2-3-7 3-2 1-5 3-2 6 4 13-12 8 2 14 17 1 4-3-1-18-14-2 1-2 14 12 3 4 8-1 5 6 3 2 3-2 1-12 3","M508 465l-12-3 2-5 5-6 1-6-1-3-5 0-2 3-4 2-1 8-3 1-5-6-2-5-4-2-2-4-8-7-7-1-6 2-3-5-5 1-7-3-4-2-6-9 2 9-2 5 4 4 4 11-4 2-7-4-4-3 0-6-4-6 2-7-5-6 3-5 2-6-6-4-2 0-4 5-7-8-2-4-3-1-1 3 0 7 4 4 0 9-1 0-10-5 1-5-4-4 3-7 1-8-17-17-1-6-4-2-13-22-7-6 6-9 3 0 7 5-1 4-5 3 1 2 2 1 7-4 4 1 2 4-3 6 2 1 5-3 3 1 1 4-2 6 5 1 3 8 6 0 10 5 1 3-3 2-3 6 9 1 5 6 2-12-1-5 6-5 2 6 10 7 2 4-2 4-7-4-3 2 1 5 5 1 3 4-2 7 6-2 5 0 4-4 3 3-2 5 8 1 8 7-11-21-5-3-5-16 6-4 2 1 9 19 1-10 6 0-5-10 0-5 6-2 9 5 6-6-4-7-1-9-4-1-5 2-9-3-5 6-7 0-5-6-4-13-7-8 2-5 9-7 5 3 0 11 3 6 4 4 7 1 2-1 0-3-3-8 2-3 4 2 7 8 0 6 7 0 0 8 6 5 16 9-1 3-8 3 5 7-3 4 0 6-4 6 3 8 1 10-3 1-9-9-3 6 7 2 4 6 7 0 2 4-1 5 6-2 4 1 7 11 0 6 2 4-1 4 6 7-1 3-8 6-1 6-2 2","M533 363l-12-4-12-7-5-1-4-5-5-1-8-7-1-7-4-9-8-5 2-6-7-3-5-7-2-15-20-21-13-2-10-6-22-5-4-4-7 0-2-7-6-1-7-6 1-7-3-6-9-4-2 1-2-3 4 0 4-5 3 2 4 0 1 7 8 1-2 7 4 4 5-2 4-7 5-2 3 2-1 10 3 2 1 0 5-6 1 0 2 10 2 1 5-5 4 0 0 11 5 2 6-4 7 1 1 11 3 3 5-1 3 9 5 6 3 0 7-7 7 0 4 6-8 4 8 8-2 5 1 7 9 1 3 4 6 4 7 8 3 2-2-8-6-5-6-11 2-1 9 5 12 13 6 12 0 3-3 4 3 8 5 2 8 10 4 9 0 5-3 3","M666 553l-19-10-6-8-2-9-15-17-21-48-4-3-4-7-7-4-7 2-6-1-1-13-4 1-6 6-3 6-4 3-1 7-12 24-10 6-9-2-2-5 1-7 15-11 4-12-2-1-4 3-2 0-1-4 3-6-12-12 0-9-4-4-1-5-1-14-6-3-8 2-3-2-5-16-1-11 6-7 6 0 3 2 1 11 6 2 3 8 12 4-4 10 7 9 1 11 5 3 3 6 3 1 3-3 0-8 5-4-2-12-6-18-7-12 2-3 4 2 9 13 6 25 5-9 3 1 12 15 6 3 6 10 10 9 13 16 6 14 9 12 3 8 7 5 0 9 4 7 8 10 3 8 7 4 2 7 6 7 0 3-6 5","M576 596l-14-6-11-2-5-5-7 3-3-3-2-8 2-2 7 2 7-1 7 7 2-6-9-11 7-4 10-2-2-4-4 0-2-2 0-6 4-7-6-10-3 3-1 10-7-1 2 4 1 6-3 0-6-6-2 5 0 5-4-3-7-2-1-10-9-1-3-2-1-4 12 1 5-5-1-3-5-2-3-3-6-1-2-4 1-2 8 2 11-3-1-2-6 0-5-3 6-9 7 4 8 16-1 2-5-1 1 6-2 5 1 2 7 0 2-3 9-5 4 2 4-1 4 7 4 2 3-5 3 0 7 12 7 4 5 6 8 2 6-2 9 11 0 7-4 7-6 1-1 5-6 5-6-1-9-11-3 0-2 3 2 4-7 5 0 8","M672 202l1-3-11-16-7 1-4-4-6 1-4-6-11-2-4-6-6-2-2-6-23 5 2-4 8-5 0-4-5-8-7-4-2-7-4 4-5-2-2-13-5 2-11 13-1 3 1 1 6 1 5 5 13 3-1 3-4 2-7 0-5-3-5 3 9 3 7 9 3 11 4 7 12 8 6 8 16 0 8-8 10 7 6-4 13 0 6 2 2 6 4-1","M635 637l-3 0-3-4-15 4-5-3-3-7 4-3 10 0 3-3 0-1-7-3-1-3 1-3 5-4 2-6 6 0 10 1-1-4 5-6-2-3-7-2-1-4 7-5 3 1 9 14 5 2 7 6 6 1 4-2 3 0 6 5 5 5 10 4 0 7 5 6-1 6-7 1-11-9-7-1-2 2-3-1-8-8-4-1-5 0 0 7-5 1-5-4 0-9-3-1-3 2-6-2-2 2 2 8-3 9 5 3 0 5","M720 434l-13-3-1-4 3-2-2-3-4 1-6 5-5-4-6 1-5-6-5-1 0-4 7-3 0-4-4-8-13 11-12 6-15-5-3-7-7-4-11-10-2-8 1-11 3-2 8 3 8 7 1 4 9-5 3 0 3 6 8 3 1 7 9-4 8 4 7-5 5 1 5-3 5 0 3-5 10 4 5 8 6 5 4 7-1 4 1 8-5 6 2 9-5 1","M1226 780l-9-2-9 2-6-3-2-4 1-9-2-1-6 1-6 5-6-6-3 0-3 5-3 1-4-1-4-4-12-1-13 13-4-7 1-9-3-10-5-7-12 6-4 8-7 6 0 12-1 1-5-1-2-7-10-9-10 2-4-1-1-7 6-6 6-1 5 3 8-1 3-10 12 0 9-4 1-2-6-9 2-5 0-8 5-6-1-14-3-11-3 10-1 9-3 3-6 2-8-1-11 4-7-3-6 4 15 6 4-7 14 2 2 4 2 18-3 1-5-2-4 1-2-2 4-5-1-6-7 2-6-2-9 2-14 0-2-1 1-6-2-2-6 6-5 0-5-4-3-6-6 0-6-4-10-1-3-5 2-3 13 1-7-6-6 3-6-1-2-2 0-5-6-1 5 12-1 3-14-4-10 0-4-5-2-9-23-15 1-3-2-3-8-7-16-7-5-5-17-11-4-6-5-2-11-3-13 1-5 6-3 1-17-10-12 1-7-3-6 3-15 0-5 6 0 3 7 3 8-3 1 8-8 10-3 6 1 2 3 0 3-7 3-2 8-1 7 4 10 8-5 3-13 2-2 3 13 0 15-3 2 6 6 3-1 5 4 6 23 14 18 16 4 0 2-10 6 2 7-1 0-9 7-4 3 0-2 6 2 28-4 15-8 17-3 2-6 0-3 3-1 1 4 5-9 14-4 3-2 0-2-5-11 5-13-5-6-6 2-4 12 0 5 2 10-2-3-20 1-2 6 1 2-1-4-6-7 0-5 7 1 12-11-5 0-3 6-4 0-11 6 0-2-7 6-5-3-8-10-11-5-3-7-1-6-5-8-1-6 4-3-8-12-4 1-6-6-12-23-10-11-1 0-9-5-10-7 1 0 7-3 5-10-1-5-6 2-6-1-5-8-7-3 3 2 6-11 3-7 5-4 0-4-3-8-18 1-5 8-6 15 2 9 9 11-6 2-11 6-3 15 0 19 9 3-2 0-3-21-11-13-4-8 1-17-8-7-7-28-12-16-13-9-3-15-12-3-6 6-5-1-5-11-7-11-25-6-4-4-8-6-5-6-14 0-8 6-4 10 0 9 10 4 11 6 2 2-2-5-7 1-7 3-3 6 1 5 11 4 3 0 7 5 7-2 7-4 4 0 1 4 3 9 0 4-2 6 0 4-6 3 0 1 5-8 4-6 4-1 3 8-1 6 3 6 6 6 11 1-9-5-7 4-5 0-10 3-3 7 2 2-6 6 12 4 3 5-9-3-5 2-10 2-2 3 1 5 5 0 9 3 5 0 8-5 6 9 3 5 6 5-2 3-6 10-5 15-16 2 0 4 4 4-3 2-7-10-8 1-5 16 1 4 3 5-5 1-3 8 0 5-8 9 2 4 3-5 10 0 9 3 6-3 12 5 5 4 1 0 2-2 1-12-2-20 5-7-4-7 3-3-11-2-4-2 4 0 6-5 2-3 5 3 6-5 12 1 10 4 3 6 2 2-7 5-5 4 0 4 3 7 13 9 9 4 3 9 1 3-2-1-5 1-3 11 0 14-7 4 7-5 7 1 14 3 2 2-2 2-16 14-6 2-6-7-9-12-9-4-10-5-2-1-2 1-3 5-2 7-8 0-13-7-7-10 3-8-3-2-3-1-15 3-13 5-4 4 0 2 4 5 4 0 9 11 4 4 8-1 7 15 5 6 4-1 4-7 18-1 18 4 9 18 10-5 3-5 11 5 2 1-5 5 0 6 12 10 15 5 2 10 10 9 22 1 1 2-16 12-12 9 9 2 0 3-5 4 0 9 10 15 4 3 8 6 4 0-12-5-4-1-3 3-2 3 4 7 0 3 4 0 9 6 7 11-1 3 4 2 1 12-6 4 6 3 10 3 1 5-6-3-4-1-5 5-4 0-7 6-5-3-4-7 3-9 0-1-2 5-3-2-5 7 0 13 4 6 6 14 8-1-15-10-15 5-8 3-2 6 14 11 7 0 12 6 7-3 7-14 3-3 5 2 23 4 5 6 3 2-2-2-19 0-5 13-12 13-4-7-10 3-7-4-3-5-21 2-4-2-12 3-2 8-1 1-2 0-7-3-10-7-10 2-5 7-8 0-8 17 9 0 4-7 4 0 2 5 3 10 1 2 3-1 10-9 2-6 7-3 10-14 11 2 4 9 3 10 11 0 8-8 4 14 4 10-6 3-1 11 3 6-5 3-6-4-4-6 7-9 3-10-1-3-3-2-4 1-3 8-1 9-6-1-6-7-3 1-2 12 3 5 4 6 2 19 1 8 3 9 0 1 3-5 8 4 4 12-4 5 4 11-3 5 3 2-3 1-4-11-9-1-4 2-3 9-4 1 2-1 4 2 1 16-2 5 6 0 6-4 10-9 7-1 3 3 7-7 9 4 16 3 2 3-1 1-2-1-13 15-17 5-1 7 5 2 4-2 4 10 2 10-3 0-6-6-4-7-9-4-4 18-4 1-4 2-1 21-3 14 4 17 3 7-2 5-9 7 2 2 3 0 2-14 5-7 10-5 0-7-3-3 1 3 6 12 0 4 3-3 4-15 6 6 3 10 0 6 6 9-5 6 0 25-13 39-15 16-3 4-5-3-9 5-9 3-2 4 2 4-3-5-7 1-3 8 0 8 6 2 5-3 13-6 11-2 9-19 0-11 3-10 11-8 1-5 3-9 11-15 12-5 7-13 7-2 7 3 6 1 8 3 8-1 3-6 4-4 8-3-3 0-6-3-3-3 0-4 3-2-1 4-14-1-2-14 7-15-1-13 3-7-5 3-14-2-1-6 2-2 7 1 5-3 0-3-5-8-8-3-7 2-6 7-2 3-4-12 3 0-3 4-5-3-1-5 2-2 20-7-9-6 1-5-3-3 2-4-5-6 6 2 7 9-1 7-3 5 1 2 4 0 3-10 3 1 3 10 6 9-1 6 2 0 4-7 0-8 6-6 2 7 14-1 4-8 0-6-4-5 6-7 2-3-2 5-16 9-12-5 0-7 4-4 0-2-3 0-3 7-6-6-2-6 5-3 5-6-2-8 10-14 5-1 15-19-6-9 2-2-7 2-10 4-4-7-8 0-5 14 0 4 5 2 7 8-11 11-5-6-7-3 4-6-3-8 4-6 1-12-9-4-4 0-2 12-2-1-4 5-6-4-1-4 1 0 8-11-7-1 7-14 4 2 1 9 0 4 4 0 4-7 4-1 2 1 4 5-2 2 2 2 12-8 8 8 4-1 7 2 4 0 2-10 4-5-2-15 1-6-3-6 1-6-3-4 1-9-3-8 0-6-5-15 2-10 5 1 2 5 0 7 7 6 1 5 3 7 0 10 5-3 2-3-4-7 2-4-2-5 1-5-3-4 7-7 4 4 4 8 1 5 6 7-4 14 2 0 7 4 3 7-8 14 2 6-2 9 2 6 4 9 0 0 9 15 6 2 2-4 12-8 4","M795 322l-1-10-7-8 0-4-10-7-2-7-9-3-2-8-7 3-5-7-7 0-7 5 5 7-2 5-5 1-8-4-8-2-4 4 3 7-4 3-15-13-7-2-3-6-3-3-13 0 1 17 9 2 4 4 1 7 7-2 18 5 3-2 2-6 6-6 10 5 3 10 9-1 1-5-3-5 2-4 4-2 3 6 5 3 3-2 1-6 1-1 10 8 9 15 6 4 4 5 2 0","M983 197l-1-6 2-1 9 0 7 3 7-2 11 1 12 2 4-1 5-7 4-1 8 0 9 3 7-2-11-13-6-1-19 1-11-8-1-4 1-3 7-3 19-2 0-17-2-9 9-19 6-6 10-4 2-2-14-1-11-5-4 1-6 4-2 3 4 3 8-5 5 1-1 4-10 2-3 4 0 2 6 4 1 2-4 8 0 5-5 3-18 2 9-11-6-5-7 3-13 1 0 7 6 9 6-3 5 0-1 2 2 5-4 4-15 0-1-2 6-5-8-1-3-6-2-2-11-1-3-10-7-1-4-6-9 0-16 3-18 11-17-10-13 0-6 2-2 5 9 3 6 8-1 2-6 5-2 10-2 3 4 5-1 5-7 1 0-7-10-8-2 9-9 5-6 0-9-6-11 1-1 10 5 6-2 10 3 1 22-3 9-3 8-1 20-13 5-6 6-2 9 1 11-5 11-2 3 3-3 4-12 4-9-2-5 2-10 12 1 5 9 2 19-1 26 13 9-3 4 6 7 1","M887 301l21-5 9-6 5-10 9-3 8-8 4-5-1-2-14-1-4-3 0-5 8-3-2-5-5-1-12 3-8-6-5 0 0 5 5 7 16 12 2 6-5 6-19 4-1 2 3 6-1 3-11-5-6 0-11 9 15 5","M994 806l-6-4-3-5-5-5 0-3 3-6-3-5-5-2-5 2-3 5-4-2 0-3 3-9-2-3-10 4-2 6-8-1-5-4-6 6 1 3 8 2 3 4 7 2 5 6 0 2-9-1-5-6-5 1-6-1-3 4-4 0-1-7 1-4-5-2 0-3 11-5 5-10 6-3 7-8-1-7 5-8-2-12 3-3 6 1 8 7 2 7-2 3 1 3 12 3 2-2-6-5 1-3 12 2 4 3 1 7 4 5 4-1-6-8 0-4 3-3 6-2 12 8 13 3 16-3 6 6 0 4-2 4-4-2-10 1-6 2-3 3 0 3 8 6 0 4-3 3 1 6-5-2-7 0 2-6-6-6-10 4-3-6-4 0-6 3-3-1-1-5-2 0-1 4 3 6-4 3-1 5 4 13 7 2-3 10","M1128 571l-3-1-4-6-10-6 3-9 5-4 1-2-14 1-8-3-7-4-9-10-7-3-17 3-4 3-1 6-13 4-1 6 8 6-1 3-8 0-7 3-6 0-5-5 6-3 4-5 2-5-2-8-9-8-3 2-6 10-2 0-6-5-6-2-1-7-7 0-1-2 0-2 4-4-2-6 4-6-7-1-5 2-10-1-8 7-8-1-10 5-4-5 6-9-5-1 0-3 2-2 3 0 2 2-1 3 1 1 5 3 7 0 4-1 2-6 5-2 9 3 11-1 12 5 6-4 10-2 10 5 6-3 1-7 2-1 13 6 10-5 30 6 7-4 4 4-4 5-1 4 3 11-2 6 2 2 6-2 5 0-2-6 3-4 15 2 4-5-2-5 3-2 4-1 11 3 1 2-4 3-3 8 2 19-3 14-3 4-5-6-1-7-4 0-3 2 1 15-1 7 3 4-2 3","M1054 454l-7 0-1-3 5-7 7 0 3-1 2-6-14-1-6 4-7-1-12 9-9 1-7-2-13-1-21-10 5-10 4 1 3-2 7-2 6 4 1 7 8 3 3-3 3-11-17-14-16 2-8-1-7-14-12-7 4-7 4 1 2 5 6 0 5 6 8 0 7 3 2-1 2-6-1-2-3-3 0-2 22 2 2 2-1 2-11 6 5 5 20 3 6-2 10 1 7 5 1 2-2 2-10 0-2 3 0 3 5 4 4 8 2-3-1-5 3-5 4 0 4 6 5-2 0-4-3-4-2-10 1-4 5 0 6 2 5 4 4 8 2 1 6-7 2-8-2-4-6-2-10 2-7-2 0-3 8-5 0-2-3-7-10-4-5-7-7 5-14-1-11 3 2 5 11 5 8 9-20-7-8-8 1-9-4-11 3-4-12-17-11-7-1-4 8-2 8 4 5 1 16-6 5 1 6-5 18 1 16 15 7 11 9-2 18 3 4 2 3-2 4-7 7 1 4-2 3-13 9-12 6 0 3 5 3 10 8 2 6 8-1 6-5 9 0 6 4 4-2 5-12 10-4 8-5 3-7 15-15 15-3-1-2-2 5-9-4-8 15-12 1-4-14-2-6-4-6 5-9 3 1 2 7 2 2 2 3 21-1 4-6 7-7 3 6 7-2 7-6 2-6-5-2 4 1 7-4 1-5-2 10-15-4-2-6 1-13 8 6 10-3 2-10-3-4 8","M1168 867l-8-7 0-3 5-9-3-3-4 1-4-3-4 3-4-3-1 8 3 7-3 5-2 0-6-6-6-1 1-7-8-7 4-1 5-7 3-8-1-4-4 0-6 5-7 2 0-4-10-2-3 7-3-8 2-9 10-14-4-6-5 2-5 5-4-2-3 2 0 4 4 5-1 4-3 4-7 1 5 9-1 2-5-3-14-1 3-5-1-3-16-1 1-2 6-2 1-2-2-6-4-4 1-6-5-6-9 5-3-1 1-7 5-7 2-18 5 3 1 9 3 6 11 5 5 1 6-3 6 4 7 1 5 4 8 0 2-2-2-4 5-7 5-2 10 11 5 12 7 3 6 8 5-2 9-14 2 4-1 4 3 5-3 4 1 3 9 3 8 0 2-2-2-6 4-1 15 6 0 5-8 1 5 8-3 4 1 4-5 1-2 2 4 10-1 6-5 5-8 5-4-1-4 4","M1262 879l-2 0-2-4-3-4 0-11-3 0-3 4-2-1-1-11-4 0-3 6-7-2-4 3-4-4 0-3 5-4 2-4 5-16 7-3 11 6 7-1 15 2 32-8 13 2 5-9 3 0 3 5-5 6 9 1 1 8-11 16-2 1-5-3-5 1-3-5-6 5-1-8-2-3-11 1-9 6 1 6-2 5 2 4-6 3-6 6-2 3-7 4","M1336 811l-8 1-8-5-9 1 0-1 3-6-5-5-3-9 1-5 4-5-2-2-4 1-10 10-15 3-5-2-6-7-7 1-7-3-7-1-1-6 3-4 15-4 3-4 11-4 3 1 3 7 8 1 3 4 5 0 4-4 1 1 8 9-1 4 2 2 3-1 2-6 2-1 4 8 7 5 4 0 2 2 0 3-5 3-1 8 4 8-1 2","M1336 586l-3 0-1-3-4-3 0-5-10-1-6-6-8-2-12-12-6-3-3-4-8-2-4-6-7-3-6 0 0-7 2-3-6-5 0-4 18-4 11 5 10 10 1 9 12 8 1 6-3 5 6 5 5-3 6 1 8 14 10 0 4 2 0 7-7 4","M1440 571l-4 0-4-6-8-4-8-1 2 4-3 1-1-2 2-3-4-2-1-5-3-3-18-2-10-3-16 5-8-5 0-6 3-6 2-1 19 12 4-10-3-5 18 10 2-2 1-7 6-1 5 10 6-5 5 5 8 2 3 13-2 2-5 1 13 7 1 4-2 3","M1438 853l-8-3-1-8-4-4 10-6 0-2-11-3-14 3-5-2-3 5 5 8-2 2-1 0-3-8-4-4 2-8-6 2-5-4 5-18-8 4-4-2 8-12 4-2 3 5 1 8 3 6 4 2 4-8 1-9-2-6 0-6 7-5 7-11-2-13-6 2-6-3-4 5-4-1 1-4 7-3 2-8 15 0 7-2 7 3 1 6-1 9 2 6-3 7 10 12 10-2 4-6 11 2 2 9 2-2 6-2 3-5 11-1 8 2 10-2 3 1 9 10 10 0 6 4 1 2-5 6 2 4-5 4 10 11 1 8-5 1-3 3-6 2 8 4 1 2-2 3-10 2-6-6-8-2-2-3 1-3 5 2 4-5 0-3-7-6 11-4 6-12 0-3-9-5-8-2-3 5-5 2-4 10-3 4-3 0-5-4 0-9-7-6-10 3-13 7-15 2-4 2 3 6 14-4 14-1 1 5-7 1-5 12 8 1 8 0 2 8-6 4-3 6-3-5-5-3-4 5-6 0-2 4-5-3-10 10","M1545 170l-3-1-2-6-8 5-4 0-3-2-1-9 3-3 8-1 0-4-2-1-10-1-7 6-9 1-4 4 2 5-1 2-15-1-9 2-4-3 2-7-9 2-8-1-3-3 0-4-6-5-7 9-2 0-4-8-1-5 2-2 6-1 6 2 15 0 6 3 4-4 3 0 12 5 7 5 11 2 13-8 1-11 7-2 8 12-1 6 11 9-1 7 6 5-9 1","M1648 733l-4-1 5-15-5-6 4-8-10-8-3 2 3 5-3 5 3 13-8 10-1-3 1-9-3-6-9 15-6-1-4-4-12-1 11-9-4-5 1-26-7-5-6 5-7-3-9 1-2-3 5-6-6-6 7-3 7-7 7 2 5-7-3-7-3 0-1 5-11-4-4 7-5-3-5 4-3-2-2-9-2-1-9 1-8 7-2-1-2-4-10 0-3-3 12-5 6 4 3 0 0-7 7-3 2-4 6 1 6-3 8 3 15-8 8 2 3 3 3-4 6-1-1-6 4-5 3-2 13-1 2-7 3-4-3-3-4 0-4 5-9 3-2 5-4-1-1-2 5-3 1-5 6-4-5-4 1-5 9-3 6 2 9-4 4-7 10-5 2-6-1-4-4-1-6 3-5 0-6 4 0 6-8 5-13 1-4 5 1 6-5 8-11 1-1 6-6 0-3 6 8 4 3 5 4-7 5 1 3 8-7 3-5-2-3 3-5-2-7 3-14 1-11-3 1-4 13-8-11-2-10 2-6-6-1-8 5-9 1-10 2-4 3-1 3 1 5 9 2-1 2-3-3-7 3-3 4 0 5 6 14 5 6-7 5-2 1-8 7-1 2 5 16-6 2-6 6-2 15-9 21-4 4-5 2 1 1 5 5 0 4 3 4-5 14 3 21-2 2 2-2 3-18 4 0 7-9 1-4 3 3 3 21-4 0 2-2 3-11 5-16-2-3 2 15 7 25-10 17 2-2 6-6 0-2 4-6 4 17 2 3-1 3-9 7-1 2-6 8 5 1 8 7 0 0 2-6 4 1 4 6 3 11-1 4 2-1 3-8 5-2 5 1 2 6-1 4-4 9-4 2 2 1 6 2 1 3 0 2-8 3-2 10 2 3 3 6-2 4 2 2 7 3 2-4 8-5-8-4-3-3 2-5 0-1 6-6-2-3 5-6-6-9-2-5 2-6-3-2 13-10-7-6 0-5 4-7-7-3 1-6 6-3-2 2-6 13-8 4 1 2 4 7 0-2-8 2-4-4-4 1-6-4-1-3 6-3 2-19-4 0 5 5 2-4 4-12-2-4-6-3 3-6-3 0 5 3 5 18 4-3 6-2 2-28-12-8 1-5-3-6 0 0-3 9-9-2-4 1-4-1-2-3-1-15 5-2-3-3 0-2 6-7 8 19 8 1 3-13-1-8-3-6 1 8 5 1 5 10-3 7 2 5 4 4-1 10 2 13-3 6 6-8 3-3 4-11 2 0 3 14 3 6-5 3 6 7-7 3 4 4-4 3 3-4 8-10-2-11 4-1 3 2 3-12-5-9 6-5 2-2-2 0-3 7-6-7-7-2-5-9-1 6 11-1 3-5 1-4-6-6 3-5-8-6 0-4-8-3 4 3 12 6 8 1 6-1 3-4-1-10-15-3 4 2 3 0 3-6 1 0 5 3 6-2 4-4 0-6-9-3 8 4 6-1 3-6 0-11-7-6 4-1 6 3 5 13-1 2 2-1 6 3 3 3-5 6-2 6-6 6 3 2 0 3-10 2-1 4 2 6-1 4 9 6 2 1 6-9 2 1 7 2 2 4-3 6 1 1 15-6 2-4 7-1 7-5 1-4 10","M1599 864l-9-7-3-4-4-2 1-6-11-1 3-11 4-5-5-5-5-1-2-3-1-4 3-6 17 1-1 4-4 5 1 6 7 3-3 8 10 0 2 7 9-2-4-8 6-8 7-2 6-5 13 0 2 1-2 5-10 3 3 7-2 7-8 8-11 5-4 8-5 2","M1839 508l-4 0-3-2 1-4 6-4-10-14-2 0-3 5-3 0-3 2-8-5-3 2-1-2 4-1 1-3-7-5-7-1-6-11-3-1-3 2-1 6-3 2-9-6-7-3-11 1 0-4 6-7 5 1 9-2 4 1 4 5 6 1 3-3-1-7 6-4 11 8-2 6 6 11 10 3 6 3 2-1 0-2-6-7 11-1 0-2-4-2 1-2 6-4 4 1 3 7-2 6 7 4-2 2-8 3 4 5 1 5 2 2 7-2 4 3 3-1 2 5-17 10-6 1","M1800 353l-3-1-3-4 3-5-1-3-11 2-4-2 0-4-3-3 1-11-6-4-1-8-7-2-1-4-3-4-1-4 5 1 8 7 6-3 2 7 4 4 6-6-2-8 4 1 7-2 0 5-3 4 2 8 11-3 7 9-7 4 0 2 5 2 8 1 4 3 1 2-4 1-1 2 4 6-1 2-6-1-7-7-9 4-4 12"],"5700":["M269 80l-8-4-7 3-3 0 1-7-7-5 1-5 9 2 2 8 8 2 5 4-1 2","M362 137l-6 0-1-3 3-2 5 0 3-4-5-4-6-11-8 1-3-2 0-7 2-4 6 3 5-2 3 1 2 11 16 17-1 5-6-3-9 4","M383 157l-4-1-5-12 0-4 3-2 4 3-1 8 4 6-1 2","M427 168l-5-1-4-7-5 0-7-9 2-5-19-9-2-5 15 3 6 5 5-2 12 2 3 4-4 8 6 5-4 4 1 7","M414 116l-4 0-8-7-2-6 4-1 4 1 5 8 4 3-3 2","M430 136l-4 0-8-11-10 1-4-2-3-3-1-5 2-1 6 2 4 5 4 2 11-9 2 0 5 9 4 4-8 8","M441 185l-6-2-5 2-1-17 7-2 7 3 0 2-3 3 3 7-2 4","M463 238l-10-13-2-10-7-12 1-5 7 4 13-1 4 6-9 4 4 4 5 0 1 2-14 4 6 6 6 0-1 8-4 3","M477 247l-3-1-4-10 7-11 2 2-3 12 2 5-1 3","M520 257l-8-2-5 2-5-1 0-2 5-4 0-3-5-4-2-5-5 1-1-3 12-4 4 0 1 3-2 6 4 7 3 3 12 3-8 3","M516 211l-5-4-7 0-2-5-5-2-1-3 10-1 7 7 7 2-4 6","M508 392l-3 0-2-5 0-16 2-2 2 1 4 13-3 9","M514 186l-4-1-5-7 0-7 3-3 17 2 1 3-1 4-5 2-5-1-2 4 1 4","M535 139l-3 0-3-3 0-2 4-3-9-6 1-3 7-1 5 5-1 6 1 5-2 2","M529 483l-1-8 15-7-4 9-10 6","M536 281l-4-4 7-8 10 2 4 2-1 4-11 0-5 4","M542 194l-2-1-3-14 3-5 2 3 1 7 5 4-6 6","M593 370l-12-1-11-6-9 1-4-5 13-1 7 3 5-1 4 4 9-5 0 7-2 4","M567 585l-4-3 4-3 0-3-9-8 1-3 5-1 10 6-4 11-3 4","M561 432l2-5 5-3 5-11 2 3-1 7-13 9","M586 99l-6-2-5 2-10-9 4-1 17 1 2 6-2 3","M598 582l-3-1-6-9-7-8 6-8 3 1 5 7 5-2 7 5-6 7-1 7-3 1","M603 130l-2 0-2-5-6-5-2-6-8-5-1-3 1-3 6 4 6 0 3 7 7 0-2 8 5 2-5 6","M593 272l-6-1 2-7-1-6 6-4 5-1 4 7 0 4-2 4-8 4","M621 300l-7-1 0-3-4-4 5-5-1-10 6-5 8 4-5 3-4 6 4 11-2 4","M626 485l-5-1-9-15-2-12 4 1 4 8 0 5 8 10 0 4","M620 271l-3-10-5-5 1-6 3 1 5 5 7-4 22 0 0 4-3 3-16 8-8-2-3 6","M627 141l-4-1-7-3 8-9 9 2 2 3-2 6-6 2","M702 182l-3 1-3-2 1-7-2-3-11 4-11-10-9-4-3-5-9-6-5-7 0-3 4-2 4 4 5-2 6 1 9-6 12 13 4-6 7-1 7 5 4-6 18 7 5-4 3 3 3 7 6 3 4-3 1-8 2-4 13 1 1 3-14 15-2 9-5 6-7 0 0-9-5-2-12 5-5 4-7-1-4 2 1 5-3 3","M661 128l-11-4 7-12 7 1 3 7-1 3-5 5","M698 270l-5-1-3-4-1-13 2-5 6 1 8 7 5-1 5-5 4 1 0 5-17 7-1 5-3 3","M706 412l-4 0-4-4-1-8 2-4 11 0 5 3 0 3-9 10","M774 173l-10-1-2-2 1-4 9-1 11-6 2-9 8-5 8-8 3-2 3-7 12-4 1 2-7 15-26 17-2 9-11 6","M848 594l-4-3-11 0 2-3-2-8-18-14-7-18 5 2 6 6 1 4 6 2 2 6 9 7 6 2 4-1-3 7 5 6-1 5","M866 586l-5-3-6-8 2-4 5-3 4 3-1 7 6 5-1 2-4 1","M885 777l-10-6 6-2 4 2 6-2 4 0-2 5-8 3","M889 609l-3-1-2-22 12-13-1-16 3-2 6-1 2 3 1 7-13 26 1 17-1 2-5 0","M903 525l-11-5-1-10 9-12 2-9 6-3 3 3-5 6-2 8-2 16 1 6","M939 628l-4 0-3-5-3-1-4-5 0-7 2-2 4 0 3 2 5 18","M955 626l-2 0-1-6-6-11 1-5 8 0 4 3 1 6-7 3 4 7-2 3","M969 775l0-2 3-5-2-4-9-4-6 3-5-1-2-2 1-4 3-2 16 3 7-3 3 6 4-1-1 9 1 6-13 1","M990 631l-5-3-2-5 5-13 5 2 2 3 0 3-4 0-2 2 1 11","M1029 667l-5-2-5 2-4-2-3 3-4-3-2-5 6-13 3 1 4 7 8 2 2 5 0 5","M1047 653l-26-6-8-7-1-6 3-3 4 1 5 9 10 4 4-2 1-5 1 4 6 5 1 6","M1063 680l-11-4-5-6 3-11-3-6 9 3 0 6 4 5 4 2 1 10-2 1","M1082 811l-3 0-6-4-5-8 1-3 4-1 3 2 8 1 2 8-4 5","M1090 263l-4 0-4-4 5-16 8 4-2 5 1 7-4 4","M1130 814l-5 1-12-4 7-7 15 0 1 5-6 5","M1176 858l-3-6 0-5-7-4-3-5-4 0-5-4-7 0-4-2 1-6 7-12 5 1 3 6 5 5 4-4 11 1 3 2 1 9-6 5 9 5 1 5-2 2-4 1-2 5-3 1","M1199 67l-6-1-2-3 7-4 5-8 6-2 1 14-11 4","M1265 874l-2 0-1-5-4-3 7-9-6-6-6-1-3-4 1-2 4-2 0-5 3-2 7 1 11 4-7 5 4 10-1 11-7 8","M1344 308l-1-1-1-5-5-10 1-3 5-1 6 4 5 0 2 2-1 4-11 10","M1414 667l-2-2 4-8 14-20 2-1 5 2 2 6-7 2-5 6-2 7-6 3-5 5","M1439 826l-11 0-6-6 3-3 5 1 4-5 3-1 5 9-3 5","M1443 637l-4-1-3-4 18-12 12-2-3 2-2 7-8 2-1 5-9 3","M1449 835l-4 0-3-3 5-7 2-7 4-3 10-2 0 5-8 5-1 8-5 4","M1506 364l-3 0-2-2 2-10-9-5 0-10 9-7 2 0 1 4 0 10-3 7 3 2 2 8-2 3"]}}</script>
 <script id="landing-js">
-// Landing: title screen → contour loader → the map, with postcard route points, summit badges, sound and lettering.
+// Landing: the night cabin (scroll down through the clouds) → the map, with postcard route points, summit badges, sound and lettering.
 // Runs after the main script and hooks into it by name: selectVp, solve and refreshHome are wrapped, map/selected are read.
 (() => {
 const $l = (id) => document.getElementById(id);
@@ -3876,15 +3864,6 @@ const CARDS = {
   kalapatthar:  { img: 'assets/postcards/kalapatthar.jpg', credit: 'Everest from Kala Patthar by Bijay Chaurasia', lic: 'CC BY-SA 4.0', file: 'Close_Up_View_of_Mount_Everest_from_Kala_Patthar_(5644_m)_in_2023-IMG-3485.jpg', tint: '#f4e2d4' },
   tigerhill:    { img: 'assets/postcards/tigerhill.jpg', credit: 'Kangchenjunga from Tiger Hill by AwanGaz', lic: 'CC BY-SA 4.0', file: 'Mount_Kangchenjunga_seen_from_Tiger_Hill.jpg', tint: '#d6e7e4' },
 };
-const FACTS = [
-  ['Did you know', '"Himalaya" is Sanskrit for the abode of snow: hima, snow, and ālaya, a dwelling.'],
-  ['Did you know', 'Ten of the fourteen mountains higher than 8,000 metres stand in the Himalaya.'],
-  ['Did you know', 'The summit of Everest is marine limestone. It was once the floor of an ocean.'],
-  ['Did you know', 'India is still pushing north, so the range is still rising by a few millimetres a year.'],
-  ['Did you know', 'Nanda Devi, 7,816 m, is the highest mountain that lies entirely inside India.'],
-  ['Did you know', 'The Indus, the Ganga and the Brahmaputra all rise in or just behind the Himalaya.'],
-  ['Did you know', 'With the ranges around it, the Himalaya holds more ice than anywhere outside the poles: the Third Pole.'],
-];
 const ORDER = VIEWPOINTS.slice().sort((a, b) => a.lon - b.lon);
 const mainPeak = (v) => v.peaks.find(p => p[0] === v.main) || v.peaks[0];
 const earned = (v) => !!(SAVE.solved[v.id] && SAVE.solved[v.id][v.main] !== undefined);
@@ -3897,7 +3876,6 @@ function setFont(f) {
   document.documentElement.dataset.font = f;
   try { localStorage.setItem(FONT_KEY, f); } catch (e) {}
   for (const b of document.querySelectorAll('#lp-fonts [data-font]')) b.setAttribute('aria-pressed', b.dataset.font === f);
-  if (!$l('lp-title').hidden) requestAnimationFrame(() => (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => Range.rebuild()));
 }
 setFont((() => { try { return localStorage.getItem(FONT_KEY); } catch (e) { return null; } })() || 'royal');
 function togglePop(pop, btn) {
@@ -4081,143 +4059,7 @@ function pinSVG(v, i) {
   <circle cx="32" cy="32" r="28.2" fill="none" stroke="#fbf4ea" stroke-width="1" stroke-dasharray="1.5 3"/></svg>`;
 }
 
-// ---------- painted pastel ranges for the title screen ----------
-function makeRidge(seed, n, rough, peaks) {
-  let s = seed; const rand = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const a = new Float32Array(n + 1); a[0] = rand(); a[n] = rand();
-  for (let step = n; step > 1; step >>= 1) {
-    const amp = Math.pow(step / n, rough);
-    for (let i = step >> 1; i < n; i += step) a[i] = (a[i - (step >> 1)] + a[i + (step >> 1)]) / 2 + (rand() - .5) * amp;
-  }
-  for (const [c, w, h] of peaks) for (let i = 0; i <= n; i++) { const d = Math.abs(i / n - c) / w; if (d < 1) a[i] += h * Math.pow(1 - d, 1.6); }
-  return a;
-}
-// ---------- parallax: the scene leans a little with the cursor, or with the phone's tilt ----------
-const Par = (() => {
-  let tx = 0, ty = 0, x = 0, y = 0, raf = 0, lx = 9, ly = 9;
-  const els = [$l('lp-title'), $l('lp-load')], clamp = (v) => Math.max(-.5, Math.min(.5, v));
-  addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; });
-  addEventListener('deviceorientation', (e) => { if (e.gamma == null) return; tx = clamp(e.gamma / 50); ty = clamp((e.beta - 40) / 50); });
-  function tick() {
-    x += (tx - x) * .055; y += (ty - y) * .055;
-    if (Math.abs(x - lx) > .0004 || Math.abs(y - ly) > .0004) {
-      lx = x; ly = y;
-      for (const el of els) { el.style.setProperty('--lp-px', x.toFixed(4)); el.style.setProperty('--lp-py', y.toFixed(4)); }
-    }
-    raf = els.every((el) => el.hidden) ? 0 : requestAnimationFrame(tick);
-  }
-  return {
-    get x() { return x; }, get y() { return y; },
-    start() { if (!RM && !raf) raf = requestAnimationFrame(tick); },
-  };
-})();
-
-// ---------- the range line through the title: the real summits, west to east ----------
-// [longitude, metres] of the great peaks from Nanga Parbat to Namcha Barwa; the ridge between them is the
-// highest of a cone round each peak, so the saddles fall where the range really dips.
-const RIDGE_PEAKS = [[74.59, 8126], [75.9, 6400], [76.08, 7135], [77.3, 6500], [78.6, 6900], [79.59, 7756], [79.97, 7816], [80.8, 7132],
-  [81.5, 6800], [82.4, 7400], [83.49, 8167], [83.82, 8091], [84.56, 8163], [85.52, 7227], [86.0, 7000], [86.66, 8188], [86.93, 8849],
-  [86.98, 8516], [87.09, 8485], [87.6, 7300], [88.15, 8586], [88.9, 6900], [89.27, 7326], [90.3, 7570], [90.6, 7538], [91.6, 6800],
-  [92.6, 6500], [93.8, 6900], [95.06, 7782]];
-
-// The title scene. Back canvas: sky, sun and a far snow range behind the word. Front canvas: the real
-// skyline (RIDGE_PEAKS, Nanga Parbat to Namcha Barwa) rising in front of the letters' feet, then three
-// washes of foothills that carry the copy and the buttons. Each layer leans with Par by its depth.
-const Range = (() => {
-  const cv = $l('lp-range'), cf = $l('lp-range-front'); let ctx, fx, W, H, dpr, layers = [], t0 = 0, raf = 0, ever = null;
-  const FLOOR = 5300;
-  function paint(L, w) {
-    const c = document.createElement('canvas'); c.width = w * dpr; c.height = H * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr);
-    const n = L.ys.length - 1, X = (i) => i / n * w;
-    g.beginPath(); g.moveTo(0, H); for (let i = 0; i <= n; i++) g.lineTo(X(i), L.ys[i]); g.lineTo(w, H); g.closePath();
-    const grd = g.createLinearGradient(0, L.top, 0, L.foot); L.col.forEach((cc, j) => grd.addColorStop(j / (L.col.length - 1), cc)); g.fillStyle = grd; g.fill();
-    if (L.snow) {
-      // fine flow lines run down from the crest on the side away from the sun
-      g.save(); g.clip(); g.strokeStyle = L.snow; g.lineWidth = .6;
-      for (let i = 4; i < n - 4; i += 3) {
-        // only the flanks facing away from the sun (it sits to the right), so the strokes never cross
-        const y = L.ys[i], sl = L.ys[i + 3] - L.ys[i - 3]; if (sl >= -.4 || y > L.top + (L.foot - L.top) * .5) continue;
-        const dir = -1, len = Math.min(H * .08, 12 + (L.foot - y) * .22 * (.55 + ((i * 7919) % 10) / 22));
-        g.beginPath(); g.moveTo(X(i), y + 1.5); g.quadraticCurveTo(X(i) + dir * len * .15, y + len * .55, X(i) + dir * len * .4, y + len); g.stroke();
-      }
-      g.restore();
-    }
-    if (L.ink) { g.beginPath(); for (let i = 0; i <= n; i++) g.lineTo(X(i), L.ys[i]); g.strokeStyle = L.ink; g.lineWidth = L.inkW || 1.1; g.stroke(); }
-    return c;
-  }
-  function wash(seed, n, rough, peaks, y, amp) {
-    const r = makeRidge(seed, n, rough, peaks); let mn = Infinity, mx = -Infinity; for (const v of r) { mn = Math.min(mn, v); mx = Math.max(mx, v); }
-    return Array.from(r, (v) => y - (v - mn) / (mx - mn) * amp);
-  }
-  function build() {
-    dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight;
-    for (const c of [cv, cf]) { c.width = W * dpr; c.height = H * dpr; }
-    ctx = cv.getContext('2d'); fx = cf.getContext('2d');
-    const crown = $l('lp-crown'), word = $l('lp-word'), fs = parseFloat(getComputedStyle(word).fontSize);
-    const top = crown.offsetTop + word.offsetTop, capH = fs * .7, base = top + (word.offsetHeight + capH) / 2;
-    $l('lp-title').style.setProperty('--crown-b', Math.round(base) + 'px');
-    const w = W + 80, n = W > 900 ? 1024 : 512; // makeRidge needs a power of two
-    // the real ridge: the highest of a cone round each great peak, with a little fractal rock on top
-    const rock = makeRidge(7, n, .64, []), yLo = base + H * .05, yHi = base - capH * .62, ys = [];
-    let iE = 0;
-    for (let i = 0; i <= n; i++) {
-      const lon = 73.6 + (96 - 73.6) * i / n; let h = FLOOR - 300;
-      RIDGE_PEAKS.forEach(([pl, ph], j) => { h = Math.max(h, ph - (1400 + (j * 37 % 7) * 160) * Math.pow(Math.abs(lon - pl), .78)); });
-      h += (rock[i] - .5) * 700;
-      ys.push(yLo - (Math.min(8849, h) - FLOOR) / (8849 - FLOOR) * (yLo - yHi));
-      if (ys[i] < ys[iE]) iE = i;
-    }
-    ever = { x: iE / n * w, y: ys[iE] };
-    const defs = [
-      { ys: wash(11, n, .78, [[.2, .16, .5], [.62, .2, .8], [.86, .1, .35]], base + H * .02, base - H * .08), col: ['#fbfaf7', '#e7e8f0', '#dde1eb'], ink: 'rgba(80,88,110,.28)', snow: 'rgba(96,104,130,.14)', back: true },
-      { ys, col: ['#fdfcf9', '#f3f2f2', '#e6e9f0', '#dfe4ec'], ink: 'rgba(47,53,64,.62)', inkW: 1.35, snow: 'rgba(96,104,130,.2)' },
-      { ys: wash(37, n, .9, [], H * .80, H * .10), col: ['#d6dfe7', '#c9d5df'] },
-      { ys: wash(51, n, .95, [[.12, .2, .2]], H * .89, H * .08), col: ['#b2c3cf', '#a4b6c2'] },
-      { ys: wash(73, n, 1, [[.9, .25, .3]], H * .96, H * .07), col: ['#93a7b4', '#879cab'] },
-    ];
-    layers = defs.map((L) => { L.top = Math.min(...L.ys); L.foot = Math.min(H, Math.max(...L.ys) + H * .35); return { L, img: paint(L, w) }; });
-  }
-  function frame(t) {
-    if (!t0) t0 = t; const e = (t - t0) / 1000;
-    const mx = Par.x, my = Par.y + .5;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.clearRect(0, 0, W, H);
-    const sky = ctx.createLinearGradient(0, 0, 0, H * .6); sky.addColorStop(0, '#e2eaf3'); sky.addColorStop(.6, '#eeece9'); sky.addColorStop(1, '#f6e8dd');
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-    const sx = W * .7 - mx * 6, sy = H * .2, sun = ctx.createRadialGradient(sx, sy, 0, sx, sy, H * .45);
-    sun.addColorStop(0, 'rgba(255,247,234,.95)'); sun.addColorStop(.14, 'rgba(252,233,214,.6)'); sun.addColorStop(1, 'rgba(246,231,220,0)');
-    ctx.fillStyle = sun; ctx.fillRect(0, 0, W, H);
-    layers.forEach(({ L, img }, i) => {
-      const g = L.back ? ctx : fx;
-      const k = RM ? 1 : easeOut(Math.min(1, Math.max(0, (e - (i ? .55 + i * .2 : .05)) / (i === 1 ? 2.2 : 1.7))));
-      const px = -40 - mx * (8 + i * 12), py = (1 - k) * (i === 1 ? H * .22 : 50 + i * 30) + my * (3 + i * 4);
-      g.globalAlpha = k; g.drawImage(img, px, py, W + 80, H); g.globalAlpha = 1;
-      if (i < 3) { // drifting mist at the foot of the layer: a soft ellipse, no hard edges
-        const mY = Math.max(...L.ys) + H * (i === 1 ? .03 : -.01) + py, dx = Math.sin(e * .07 + i) * W * .08, cx = W * (.28 + i * .22) + dx;
-        const mg = g.createRadialGradient(0, 0, 0, 0, 0, W * .55);
-        mg.addColorStop(0, `rgba(251,249,245,${.6 * k})`); mg.addColorStop(1, 'rgba(251,249,245,0)');
-        g.save(); g.translate(cx, mY); g.scale(1, .16); g.fillStyle = mg; g.fillRect(-W * .6, -W * .6, W * 1.2, W * 1.2); g.restore();
-      }
-      if (i === 1 && ever && k > .9) { // a copper mark on Everest
-        const a = RM ? 1 : Math.min(1, (k - .9) * 10), ex = ever.x + px, ey = ever.y + py;
-        g.globalAlpha = a; g.fillStyle = '#b8734a'; g.strokeStyle = '#fbfaf7'; g.lineWidth = 2;
-        g.beginPath(); g.arc(ex, ey, 4, 0, Math.PI * 2); g.fill(); g.stroke();
-        if (W > 700) { g.font = 'italic 400 13px Fraunces, Georgia, serif'; g.fillText('Everest', ex + 9, ey - 7); } g.globalAlpha = 1;
-      }
-      if (L.back) { // a soft paper glow behind the word keeps it easy to read
-        const cy = $l('lp-crown').offsetTop + $l('lp-crown').offsetHeight * .55, gl = ctx.createRadialGradient(W / 2, cy, 0, W / 2, cy, W * .5);
-        gl.addColorStop(0, 'rgba(246,243,236,.55)'); gl.addColorStop(1, 'rgba(246,243,236,0)'); ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H);
-      }
-    });
-    raf = requestAnimationFrame(frame);
-  }
-  return {
-    start() { build(); cancelAnimationFrame(raf); t0 = 0; raf = requestAnimationFrame(frame); addEventListener('resize', build); },
-    rebuild() { if (raf) build(); },
-    stop() { cancelAnimationFrame(raf); raf = 0; removeEventListener('resize', build); },
-  };
-})();
-
-// ---------- the contour loader ----------
+// ---------- contours (drawn on the map) ----------
 const TOPO = JSON.parse($l('topo-data').textContent);
 const mercY = (lat) => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
 const topoXY = (lon, lat) => { const [w0, s0, e0, n0] = TOPO.bbox;
@@ -4232,126 +4074,183 @@ function parseTopo() {
   }
   return out;
 }
-const Topo = (() => {
-  const cv = $l('lp-topo'); let ctx, W, H, dpr, art, s, ox, oy, lines = null;
-  const INDEX = new Set([1200, 3000, 5700]), DOTTED = new Set([800, 2400, 4200]);
-  function smooth(g, p, k, ox, oy) {
-    g.moveTo(p[0] * k + ox, p[1] * k + oy);
-    for (let i = 2; i < p.length - 2; i += 2) { const x = p[i] * k + ox, y = p[i + 1] * k + oy, nx = (p[i] + p[i + 2]) / 2 * k + ox, ny = (p[i + 1] + p[i + 3]) / 2 * k + oy; g.quadraticCurveTo(x, y, nx, ny); }
-    g.lineTo(p[p.length - 2] * k + ox, p[p.length - 1] * k + oy);
+// ---------- the night cabin: a window seat over the range; scrolling pushes in, clouds close and part onto the live map ----------
+// Two small WebGL2 canvases: the view in the pane (a photograph that drifts like a flight, with passing wisps and film grain)
+// and a full-screen layer (grain over the cabin, then the clouds). Both are released when the map takes over.
+const WINDOW_VIEWS = [
+  { src: 'assets/landing/window-everest.jpg', hz: .6, cl: .6 },    // [mountain line, cloud line] from the top of the photo
+  { src: 'assets/landing/window-massif.jpg', hz: .38, cl: .8 },
+];
+const Cabin = (() => {
+  const NOISE = `
+float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
+float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a * n(p); p = p * 2.03 + 17.; a *= .5; } return s; }
+float grain(vec2 fc, float seed){ vec2 g = floor(fc / 1.25); return h(g + fract(seed) * 913.) + h(g * 1.7 + fract(seed * 1.37) * 577.) - 1.; }`;
+  const VS = `#version 300 es
+in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
+  const VIEW_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uImg; uniform vec2 uRes; uniform vec3 uP; uniform float uT, uZoom, uPush, uSeed;
+out vec4 o;
+${NOISE}
+void main(){
+  vec2 uv = gl_FragCoord.xy / uRes; uv.y = 1. - uv.y;
+  float ca = uRes.x / uRes.y;
+  vec2 s = ca > uP.x ? vec2(1., uP.x / ca) : vec2(ca / uP.x, 1.);
+  vec2 q = (uv - .5) * s / uZoom + .5;
+  // the flight: the far sky barely moves, the range drifts, the cloud sea below slides most
+  float depth = smoothstep(uP.y - .08, 1., q.y);
+  float pan = sin(uT * .09) * .022 + sin(uT * .031 + 1.3) * .014;
+  q.x += pan * (.12 + depth * 1.1);
+  q.y += sin(uT * .07) * .004 * (1. - depth * .5);
+  vec2 px = 1.6 / vec2(textureSize(uImg, 0));
+  vec3 c = texture(uImg, q).rgb * .4 + (texture(uImg, q + vec2(px.x, 0)).rgb + texture(uImg, q - vec2(px.x, 0)).rgb
+         + texture(uImg, q + vec2(0, px.y)).rgb + texture(uImg, q - vec2(0, px.y)).rgb) * .15;
+  // wisps over the cloud sea, always sliding the same way: the plane is moving
+  float w = fbm(vec2(q.x * 2.2 + uT * .035, q.y * 7.));
+  w = smoothstep(.55, .85, w) * smoothstep(uP.z, uP.z + .2, q.y);
+  c = mix(c, vec3(.93, .95, .98) * mix(1., .9, depth), w * .55);
+  // now and then a near cloud streams past the glass
+  float pass = smoothstep(.55, 1., sin(uT * .19 - 1.));
+  c = mix(c, vec3(.9, .92, .95), smoothstep(.45, .8, fbm(vec2(uv.x * 1.3 + uT * .22, uv.y * 1.7 + 4.))) * pass * .5);
+  // grainify: calmer colour, a gentle S curve, cool shadows, a soft vignette, film grain
+  float l = dot(c, vec3(.299, .587, .114));
+  c = mix(vec3(l), c, .66) * .95;
+  c = c * c * (3. - 2. * c) * .35 + c * .65;
+  c = mix(c, c * vec3(.9, .96, 1.06), 1. - l);
+  c *= .86 + .14 * smoothstep(1.1, .25, length((uv - .5) * vec2(1., .8)) * 1.5);
+  c = mix(c, vec3(.94, .95, .97), uPush);
+  c += grain(gl_FragCoord.xy, uSeed) * (.07 + .05 * (1. - l));
+  o = vec4(c, 1);
+}`;
+  const FX_FS = `#version 300 es
+precision highp float;
+uniform vec2 uRes; uniform float uT, uCover, uOpen, uGrain, uSeed, uP;
+out vec4 o;
+${NOISE}
+void main(){
+  vec2 uv = gl_FragCoord.xy / uRes; float ar = uRes.x / uRes.y;
+  vec2 p = vec2(uv.x * ar, uv.y), drift = vec2(uT * .012, -uP * 1.7);
+  float d = fbm(p * 1.5 + drift) * .65 + fbm(p * 4.2 + drift * 1.5 + 3.) * .35;
+  float a = smoothstep(.15, .55, d + uCover * 2.5 - .6 - uv.y * .9 - .5);          // clouds rise from below, then fill the screen
+  vec2 c = (uv - .5) * vec2(ar * .72, 1.3);
+  a *= smoothstep(uOpen * 1.6 - .44, uOpen * 1.6 - .18, length(c) + (d - .5) * .5);  // then part from the middle, torn at the edges
+  vec3 col = mix(vec3(.64, .69, .77), vec3(.97, .97, .96), smoothstep(.3, .85, d + (uv.y - .5) * .15));
+  col = mix(col, vec3(.95, .955, .96), uCover * uCover * .45);
+  vec4 cl = vec4(col * a, a);
+  float g = grain(gl_FragCoord.xy, uSeed) * uGrain;
+  vec4 gr = g > 0. ? vec4(vec3(g), g) : vec4(0, 0, 0, -g);
+  o = gr + cl * (1. - gr.a);
+}`;
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  function glsetup(canvas, fs, alpha) {
+    const gl = canvas.getContext('webgl2', { alpha, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
+    if (!gl) return null;
+    try {
+      const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+      const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); gl.useProgram(pr);
+      const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      const U = {}; return { gl, u: (k) => U[k] || (U[k] = gl.getUniformLocation(pr, k)) };
+    } catch (e) { console.warn('cabin shader', e); return null; }
   }
-  function layout() {
-    dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx = cv.getContext('2d');
-    s = Math.max(W / TOPO.w * 1.04, H * (W < H ? .5 : .66) / TOPO.h); oy = (H - TOPO.h * s) * .55;
-    if (!lines) lines = parseTopo();
-    art = document.createElement('canvas'); art.width = Math.ceil(TOPO.w * s * dpr); art.height = Math.ceil(TOPO.h * s * dpr);
-    const g = art.getContext('2d'); g.scale(dpr, dpr); g.lineJoin = g.lineCap = 'round';
-    // pastel washes under the lines: sage foothills, mist and lilac heights
-    for (const ln of lines) {
-      g.beginPath(); smooth(g, ln.pts, s, 0, 0);
-      g.setLineDash(DOTTED.has(ln.L) ? [1.5, 3.2] : []);
-      g.strokeStyle = INDEX.has(ln.L) ? 'rgba(84,72,64,.78)' : 'rgba(84,72,64,.42)'; g.lineWidth = INDEX.has(ln.L) ? 1.5 : .8; g.stroke();
+
+  function run(ready, opened, done) {
+    const el = $l('lp-cabin'), sc = $l('lc-scroll'), st = el.style, hero = $l('lc-hero');
+    el.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+    const view = WINDOW_VIEWS[Math.floor(Math.random() * WINDOW_VIEWS.length)];
+    const V = glsetup($l('lc-view'), VIEW_FS, false), F = glsetup($l('lc-fx'), FX_FS, true);
+    let img = null;
+    if (V) { const i = new Image(); i.onload = () => { const { gl } = V, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, i);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      img = i; }; i.src = view.src; }
+    // scroll → progress. The scroll itself only goes as far as the full cloud (.62); the parting then plays on its own once the map is ready
+    let P = 0, PS = 0, auto = false, aut0 = 0, fin = false, told = false, box = null;
+    const readP = () => { if (!auto) P = .62 * clamp(sc.scrollTop / Math.max(1, sc.scrollHeight - sc.clientHeight), 0, 1); };
+    sc.addEventListener('scroll', readP, { passive: true });
+    const skip = (e) => { if (e.key === 'Escape') { P = .62; sc.scrollTop = sc.scrollHeight; } };
+    addEventListener('keydown', skip);
+    let mx = 0, my = 0, nx = 0, ny = 0, vx = 0, vy = 0;
+    const onMove = (e) => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; };
+    addEventListener('pointermove', onMove, { passive: true });
+    function measure() {
+      st.setProperty('--lc-zoom', 1); st.setProperty('--lc-sx', '0px'); st.setProperty('--lc-sy', '0px'); st.setProperty('--lc-bx', '0px'); st.setProperty('--lc-by', '0px');
+      box = $l('lc-pane').getBoundingClientRect();
+      st.setProperty('--lc-ox', `${box.left + box.width / 2}px`); st.setProperty('--lc-oy', `${box.top + box.height / 2}px`);
     }
-    g.setLineDash([]);
-  }
-  let route = null;
-  function routePts() { return ORDER.map(v => topoXY(v.lon, v.lat)); }
-  function draw(p) {
-    // p: 0..1, the drawing sweeps west to east; on a narrow screen the view pans with the pen
-    const k = ease3(p), full = TOPO.w * s, penX = k * full;
-    ox = full > W ? Math.min(0, Math.max(W - full, W * .5 - penX)) : (W - full) / 2;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#f6f3ec'; ctx.fillRect(0, 0, W, H);
-    const bg = ctx.createLinearGradient(0, H, W * .3, 0); bg.addColorStop(0, 'rgba(219,230,218,.7)'); bg.addColorStop(.5, 'rgba(223,231,238,.55)'); bg.addColorStop(1, 'rgba(226,219,234,.55)');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-    const feather = 90;
-    ctx.save(); ctx.beginPath(); ctx.rect(ox, oy, Math.max(0, penX - feather), TOPO.h * s); ctx.clip(); ctx.drawImage(art, ox, oy, full, TOPO.h * s); ctx.restore();
-    for (let i = 0; i < feather; i += 6) {   // the soft leading edge of the pen
-      const x0 = penX - feather + i; if (x0 < 0) continue; ctx.save(); ctx.globalAlpha = 1 - i / feather; ctx.beginPath(); ctx.rect(ox + x0, oy, 6.5, TOPO.h * s); ctx.clip();
-      ctx.drawImage(art, ox, oy, full, TOPO.h * s); ctx.restore();
+    measure(); addEventListener('resize', measure);
+    const cap = $l('lc-cap'), tick = () => { cap.innerHTML = `<b>✈ over the Himalaya · 10,600 m</b><br>${new Date().toLocaleTimeString('en-GB')} local`; };
+    tick(); const clock = setInterval(tick, 1000);
+    sc.focus({ preventScroll: true });
+
+    function frame(t, dt) {
+      if (!auto && P >= .615 && ready()) { auto = true; aut0 = t; }
+      const target = auto ? Math.min(1, .62 + .38 * sst(0, RM ? .3 : 2.2, t - aut0)) : P;
+      PS = auto ? target : PS + (target - PS) * (1 - Math.exp(-dt * 5));
+      const a = sst(0, .5, PS), lift = sst(0, .14, PS), top = 1 - sst(.02, .2, PS), cover = sst(.22, .52, PS), open = sst(.62, .98, PS);
+      const Z = 1 + (Math.max(innerWidth / box.width, innerHeight / box.height) * 1.5 - 1) * a * a, ease = a * (2 - a);
+      const k = 1 - Math.exp(-dt * 3); vx += (mx * 8 - nx) * k; vy += (my * 6 - ny) * k; vx *= .8; vy *= .8; nx += vx * k * 2; ny += vy * k * 2;
+      const still = RM ? 0 : 1, sx = (Math.sin(t * .37) * 1.6 + Math.sin(t * .91 + 1) * .7 + nx) * still, sy = (Math.sin(t * .29 + 2) * 1.3 + Math.sin(t * 1.13) * .5 + ny) * still;
+      st.setProperty('--lc-bx', `${sx}px`); st.setProperty('--lc-by', `${sy}px`); st.setProperty('--lc-br', `${Math.sin(t * .23) * .12 * still}deg`);
+      st.setProperty('--lc-sx', `${(innerWidth / 2 - (box.left + box.width / 2)) * ease}px`); st.setProperty('--lc-sy', `${(innerHeight / 2 - (box.top + box.height / 2)) * ease}px`);
+      st.setProperty('--lc-zoom', Z.toFixed(4)); st.setProperty('--lc-lift', lift.toFixed(3)); st.setProperty('--lc-top', top.toFixed(3)); st.setProperty('--lc-ty', `${-a * 8}vh`);
+      hero.classList.toggle('off', open > .02);
+      if (open > .02 && !told) { told = true; el.classList.add('done'); opened(); }
+      const seed = Math.floor(t * 24) / 24 * 1.618;
+      if (V && img && open <= .02) {
+        const c = $l('lc-view'), dpr = Math.min(devicePixelRatio || 1, 2);
+        const w = Math.max(32, Math.min(1800, Math.round(c.clientWidth * dpr * Math.min(Z, 3) / 32) * 32)), h = Math.round(w * c.clientHeight / Math.max(1, c.clientWidth));
+        if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+        const { gl, u } = V; gl.viewport(0, 0, w, h);
+        gl.uniform1i(u('uImg'), 0); gl.uniform3f(u('uP'), img.width / img.height, view.hz, view.cl); gl.uniform2f(u('uRes'), w, h);
+        gl.uniform1f(u('uT'), t); gl.uniform1f(u('uZoom'), 1.14 + a * .5); gl.uniform1f(u('uPush'), sst(.18, .45, PS) * .85); gl.uniform1f(u('uSeed'), seed);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+      if (F) {
+        const c = $l('lc-fx'), dpr = Math.min(devicePixelRatio || 1, 1.5), w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
+        if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+        const { gl, u } = F; gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.uniform2f(u('uRes'), w, h); gl.uniform1f(u('uT'), t); gl.uniform1f(u('uP'), PS); gl.uniform1f(u('uCover'), cover); gl.uniform1f(u('uOpen'), open);
+        gl.uniform1f(u('uSeed'), seed + .37); gl.uniform1f(u('uGrain'), .16 - .14 * open);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      } else if (cover > .5 && !auto) { P = .62; }     // no WebGL: nothing to draw the clouds with, so go straight to the map
+      if (PS >= .999 && !fin) {
+        fin = true; el.classList.add('gone'); clearInterval(clock);
+        removeEventListener('keydown', skip); removeEventListener('pointermove', onMove); removeEventListener('resize', measure);
+        setTimeout(() => { el.hidden = true; for (const g of [V, F]) { const x = g && g.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } }, 700);
+        done(); return;
+      }
+      requestAnimationFrame(loop);
     }
-    // the route through the five viewpoints, in copper, drawn up to the pen
-    route = route || routePts(); const P = route.map(([x, y]) => [x * s + ox, y * s + oy]);
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, ox + penX, H); ctx.clip();
-    ctx.setLineDash([7, 6]); ctx.strokeStyle = '#b8734a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]);
-    for (let i = 1; i < P.length; i++) { const [ax, ay] = P[i - 1], [bx, by] = P[i]; ctx.quadraticCurveTo((ax + bx) / 2, Math.min(ay, by) - 40 * s / 1.4, bx, by); }
-    ctx.stroke(); ctx.restore(); ctx.setLineDash([]);
-    let reached = 0;
-    ORDER.forEach((v, i) => {
-      const [x, y] = P[i]; if (x > ox + penX) return; reached++;
-      const a = Math.min(1, (ox + penX - x) / 60);
-      ctx.globalAlpha = a; ctx.fillStyle = '#fbf9f4'; ctx.strokeStyle = '#b8734a'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(x, y, 7 * (.6 + .4 * a), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#b8734a'; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.fill();
-      ctx.font = 'italic 500 15px Fraunces, Georgia, serif'; ctx.fillStyle = '#2f3540'; ctx.textAlign = 'left';
-      const up = { pangarchulla: -14, kausani: 24, tigerhill: 24 }[v.id] ?? -16; ctx.fillText(v.short, x + 12, y + up);
-      ctx.globalAlpha = 1;
-    });
-    return reached;
+    let last = performance.now();
+    const loop = (now) => { if (now - last < 1000 / 31) { requestAnimationFrame(loop); return; } const dt = Math.min(.1, (now - last) / 1000); last = now; frame(now / 1000, dt); };
+    requestAnimationFrame(loop);
   }
-  return { layout, draw };
+  return { run };
 })();
 
-function runLoader(done) {
-  const el = $l('lp-load'); el.hidden = false; requestAnimationFrame(() => el.classList.add('on')); Par.start();
-  Topo.layout(); addEventListener('resize', Topo.layout);
-  let fi = Math.floor(Math.random() * FACTS.length); const showFact = () => { const f = FACTS[fi++ % FACTS.length]; const n = $l('lp-fact'); n.style.opacity = 0;
-    setTimeout(() => { n.innerHTML = `<b>${f[0]}</b>`; n.append(f[1]); n.style.opacity = 1; }, 350); };
-  showFact(); const factT = setInterval(showFact, 3600);
-  const t0 = performance.now(), MIN = RM ? 1200 : 5200, MAXW = 14000; let shown = 0, reached = 0, finished = false, camSet = false;
-  function real() {
-    let p = 0;
-    try { if (document.fonts && document.fonts.status === 'loaded') p += .15; } catch (e) { p += .15; }
-    if (window.maplibregl) p += .2;
+// the map waits underneath; the clouds part only once it has drawn
+function runCabin() {
+  let camSet = false; const t0 = performance.now();
+  const ready = () => {
+    if (performance.now() - t0 > 15000) return true;
     if (typeof map !== 'undefined' && map) {
-      p += .15;
       if (!camSet) { camSet = true; try { map.jumpTo({ center: [80.6, 29.6], zoom: 4.15, pitch: 0, bearing: 0 }); } catch (e) {} }
-      try { if (map.isStyleLoaded()) p += .2; if (map.areTilesLoaded()) p += .3; } catch (e) {}
-    } else if (document.querySelector('#map .card')) p = 1;   // the map library didn't load: carry on without it
-    return Math.min(1, p);
-  }
-  function frame(t) {
-    const el2 = t - t0, tp = Math.min(1, el2 / MIN), rp = el2 > MAXW ? 1 : real();
-    const target = Math.min(tp, rp < 1 ? Math.min(.92, rp + .25) : 1);
-    shown += (target - shown) * (target >= 1 && tp >= 1 ? .2 : .08); if (target >= 1 && tp >= 1 && shown > .995) shown = 1;
-    const r = Topo.draw(shown);
-    if (r > reached) { reached = r; Sound.note(r + 1); }
-    $l('lp-metres').textContent = fmtM(8848 * ease3(shown));   // the counter climbs with the pen
-    $l('lp-bar').style.width = (shown * 100).toFixed(1) + '%';
-    if (shown >= 1 && !finished) {
-      finished = true; clearInterval(factT);
-      $l('lp-stage').textContent = 'Heading into the range'; $l('lp-count-sub').textContent = 'Everest, the summit of the world'; Sound.bowl();
-      setTimeout(() => { el.classList.add('gone'); removeEventListener('resize', Topo.layout); done(); setTimeout(() => { el.hidden = true; }, 1200); }, RM ? 200 : 1100);
-      return;
+      try { return map.isStyleLoaded() && map.areTilesLoaded(); } catch (e) { return true; }
     }
-    requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame);
-}
-
-// ---------- title screen ----------
-function countUp(el, to, dur, delay) {
-  const t0 = performance.now() + delay; const f = (t) => { const k = Math.max(0, Math.min(1, (t - t0) / dur)); el.textContent = fmtM(to * easeOut(k)); if (k < 1) requestAnimationFrame(f); };
-  if (RM) el.textContent = fmtM(to); else requestAnimationFrame(f);
-}
-function runTitle(next) {
-  const el = $l('lp-title'); el.hidden = false;
-  const word = $l('lp-word'); word.innerHTML = ''; [...'Himalayas'].forEach((ch, i) => { const sp = document.createElement('span'); sp.textContent = ch; sp.style.setProperty('--d', 250 + i * 75); word.append(sp); });
-  Range.start(); Par.start();
-  if (document.fonts) document.fonts.ready.then(() => Range.rebuild());
-  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
-  countUp($l('lp-n1'), 2400, 1700, 900); countUp($l('lp-n2'), 8848, 1900, 1050);
-  const go = (sound) => {
-    Sound.setOn(sound, { swell: true });
-    el.classList.add('gone'); setTimeout(() => { el.hidden = true; Range.stop(); }, 1150);
-    next();
+    return !!document.querySelector('#map .card') || !window.maplibregl && performance.now() - t0 > 4000;
   };
-  $l('lp-go').onclick = () => go(true);
-  $l('lp-quiet').onclick = () => go(false);
-  $l('lp-font-btn').onclick = (e) => togglePop($l('lp-fonts'), e.currentTarget);
-  setTimeout(() => $l('lp-go').focus({ preventScroll: true }), 50);
+  ready();
+  // sound is on by default, but a browser only lets it start on a tap or a key, so the first one starts it
+  const wake = () => { for (const ev of ['pointerdown', 'keydown', 'touchend']) removeEventListener(ev, wake, true); if (!Sound.wasOff()) Sound.setOn(true, { swell: true }); };
+  for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, wake, true);
+  Cabin.run(ready, () => reveal(), () => { Sound.bowl(); });
 }
 
-// ---------- after the loader: a slow camera move, then two coach marks ----------
+// ---------- as the clouds part: a slow camera move, then two coach marks ----------
 function reveal() {
   try { if (typeof map !== 'undefined' && map && !RM) map.flyTo({ center: [83.2, 30.4], zoom: 4.7, pitch: 38, bearing: -6, duration: 4600, curve: 1, essential: true }); } catch (e) {}
   let seen = false; try { seen = localStorage.getItem('himalaya-skyline-coached') === '1'; } catch (e) {}
@@ -4599,7 +4498,7 @@ buildRoute();
 window.__landing = { Sound, setFont, openCard, closeCard, earnedCount, SKIP };
 addHomeChrome();
 if (SKIP) return;
-runTitle(() => runLoader(reveal));
+runCabin();
 })();
 </script>
 </body>
