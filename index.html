@@ -1728,21 +1728,19 @@ void main() {
   float d = dist(p);
   vec3 fill = cam ? camAt(gl_FragCoord.xy) : d > 1e8 ? texelFetch(uCol, p, 0).rgb : mix(uPaper, uPaperFar, pow(clamp(d / uMaxD, 0.0, 1.0), 0.8));
   // the skyline: a fine copper core of radius uSkyR with a soft copper glow out to uGlowR beyond it
-  float sky = 0.0, glow = 0.0, a = 0.0, halo = 0.0, R = uThick + 0.75;
+  float sky = 0.0, glow = 0.0, a = 0.0, R = uThick + 0.75;
   int r = min(3, int(ceil(max(R, uSkyR + uGlowR))));
   for (int j = -3; j <= 3; j++) for (int i = -3; i <= 3; i++) {
     if (abs(i) > r || abs(j) > r) continue;
-    float l = length(vec2(i, j)), hw = clamp(R + 1.5 - l, 0.0, 1.0);
-    if (hw <= 0.0) continue;
+    float l = length(vec2(i, j));
     vec4 c = texelFetch(uCrest, clamp(p + ivec2(i, j), ivec2(0), sz), 0);
     float w = clamp(R - l, 0.0, 1.0), inner = c.g * (cam ? smoothstep(0.75, 1.0, c.b) : mix(uLow, 1.0, c.b));
     sky = max(sky, c.r * (1.0 - smoothstep(uSkyR - 0.6, uSkyR + 0.6, l)));
     glow = max(glow, c.r * (1.0 - smoothstep(uSkyR, uSkyR + uGlowR, l)));
-    a = max(a, inner * w); halo = max(halo, max(c.r, inner) * hw);
+    a = max(a, inner * w);
   }
   float sa = clamp(sky * uEdgeK, 0.0, 1.0);
   a = clamp(a * uRidgeA * uEdgeK * (cam ? 1.4 : 1.1), 0.0, 1.0);
-  if (cam) fill *= 1.0 - 0.5 * clamp(halo * uEdgeK, 0.0, 1.0);    // a dark halo keeps copper readable on snow
   float ga = clamp(glow * uEdgeK, 0.0, 1.0) * (cam ? 0.35 : 0.22);
   vec3 c = mix(mix(fill, cam ? uSkyLine : uLine, a), uSkyLine, max(sa, ga));
   float al = cam ? 1.0 : max(uFillA, max(a, max(sa, ga)));
