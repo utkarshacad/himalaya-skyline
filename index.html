@@ -2039,7 +2039,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     _wake(){ if (!this._running) { this._running = true; this._last = performance.now(); this._raf = requestAnimationFrame(this._frame.bind(this)); } }
     _resize(){ const dpr = Math.min(2, window.devicePixelRatio || 1), W = this.container.clientWidth, H = this.container.clientHeight;
       this._W = W; this._H = H; this.canvas.width = Math.round(W * dpr); this.canvas.height = Math.round(H * dpr);
-      this.overlay.width = Math.round(W * dpr); this.overlay.height = Math.round(H * dpr); this._dpr = dpr; this._needDraw = true; }
+      this.overlay.width = Math.round(W * dpr); this.overlay.height = Math.round(H * dpr); this._dpr = dpr; this._needDraw = true;
+      if (W > 0 && H > 0) this._wake(); }   // a size change (e.g. the map revealed after the cabin) must redraw even if the loop had gone to sleep
     _frame(now){ const dt = Math.min(0.05, (now - this._last) / 1000); this._last = now; let moving = false;
       if (this.anim){ const a = this.anim, u = a.dur ? clamp((now - a.t0) / a.dur, 0, 1) : 1, e = a.easing(u);
         this.s.lon = a.from.lon + (a.end.lon - a.from.lon) * e; this.s.lat = a.from.lat + (a.end.lat - a.from.lat) * e;

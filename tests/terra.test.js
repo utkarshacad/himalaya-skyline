@@ -52,6 +52,18 @@ H.run('terra: overview renders, no maplibre, camera + project work', async (keep
   const shot = await H.shot(page, 'terra-light');
   H.check(fs.existsSync(shot), 'light screenshot written: ' + shot);
 
+  // regression: the engine inits behind the cabin and is revealed later; a size change after the loop has
+  // settled must redraw (not leave a blank map with the markers frozen at the centre). No forced _draw here.
+  await page.evaluate(() => { document.getElementById('map').style.display = 'none'; });
+  await page.waitForTimeout(250);
+  await page.evaluate(() => { document.getElementById('map').style.display = ''; });
+  await page.waitForTimeout(800);
+  const pic2 = await H.pixels(page);
+  const lum2 = [];
+  for (let y = 60; y < 440; y += 20) for (let x = 120; x < 980; x += 40) { const [r, g, b] = pic2.px(x, y); lum2.push(0.299 * r + 0.587 * g + 0.114 * b); }
+  const spread2 = Math.max(...lum2) - Math.min(...lum2);
+  H.check(spread2 > 10, `terrain redraws after the map is revealed (reveal luma spread ${spread2.toFixed(0)})`);
+
   // selecting a viewpoint flies without error
   await page.evaluate(() => window.__game.selectVp(window.__game.VIEWPOINTS[3]));
   await page.waitForTimeout(2000);
