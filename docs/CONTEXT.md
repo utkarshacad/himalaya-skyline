@@ -177,3 +177,7 @@ See `roadmap.md`. The main open items:
 - Whether the map unlocks section by section.
 - Final theme tweaks.
 - Publishing on GitHub Pages.
+
+## Landing: the night cabin (11 December 2026)
+
+The painted title and the contour loader were replaced, at his request, by a dark, grainy aeroplane-window view: a big, tall aircraft window in a near-black cabin with only a small view of the range, drifting like a moving flight (his references: window photos and commuting.to). No "begin" button ("there is nothing to begin"); you scroll down, the window pushes in, clouds close and part onto the peak map. Title Forum, line "The eternal divine" in Pinyon Script, clock in JetBrains Mono. The window photos in `assets/landing/` come from his own uploads (small, about 480 px); swap in full-size originals or credited Commons photos when available.
