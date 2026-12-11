@@ -1603,7 +1603,516 @@ void main() {
 }
 </script>
 
+<!-- ============ Terra: original WebGL2 map engine (behind ?engine=terra) ============ -->
+<script id="glsl-terra-ground-vs" type="text/plain">#version 300 es
+precision highp float;
+layout(location=0) in vec2 aTex;          // mosaic texcoords [0,1], v grows south
+uniform sampler2D uHeight;
+uniform vec2 uTexel;                       // 1/mosaicW, 1/mosaicH
+uniform vec2 uStep;                        // one mesh cell in texcoords, for the surface normal
+uniform vec4 uMos;                         // mosU0, mosV0, mosUspan, mosVspan  (web-mercator normalised)
+uniform vec2 uOrigin;                      // target in mercator metres
+uniform mat4 uView, uProj;
+uniform float uExag;
+out float vH; out float vV; out vec3 vN; out float vDist;
+const float R = 6378137.0, PI = 3.141592653589793;
+float decode(vec2 t){ vec3 c = texture(uHeight, t).rgb * 255.0; return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0; }
+vec3 world(vec2 t, out float hO, out float vO){
+  float wu = uMos.x + t.x * uMos.z, wv = uMos.y + t.y * uMos.w;
+  float h = decode(t), my = PI * (1.0 - 2.0 * wv), sec = cosh(my);
+  hO = h; vO = wv;
+  return vec3(R * (wu * 2.0 - 1.0) * PI - uOrigin.x, R * my - uOrigin.y, h * sec * uExag);
+}
+void main(){
+  float h, wv; vec3 p = world(aTex, h, wv);
+  float a, b; vec3 e1 = world(aTex + vec2(uStep.x, 0.0), a, b), n1 = world(aTex + vec2(0.0, uStep.y), a, b);
+  vec3 nrm = normalize(cross(e1 - p, p - n1));     // east x north = up (v grows south)
+  nrm = nrm.z < 0.0 ? -nrm : nrm;
+  vN = normalize(vec3(nrm.xy * 0.3, nrm.z + 1e-4)); // gentle (low-exaggeration) hillshade, not the full relief slope
+  vH = h; vV = wv;
+  vec4 vp = uView * vec4(p, 1.0); vDist = length(vp.xyz);
+  gl_Position = uProj * vp;
+}
+</script>
+<script id="glsl-terra-ground-fs" type="text/plain">#version 300 es
+precision highp float;
+in float vH; in float vV; in vec3 vN; in float vDist;
+uniform sampler2D uRamp;
+uniform vec2 uRampRange;
+uniform vec3 uSun, uLit, uShade, uFog, uContourCol;
+uniform vec2 uFogRange;
+uniform float uShadeStr, uFogAmt, uGrade, uContourAmt, uContourInt;
+out vec4 o;
+void main(){
+  float t = clamp((vH - uRampRange.x) / (uRampRange.y - uRampRange.x), 0.0, 1.0);
+  vec3 base = texture(uRamp, vec2(t, 0.5)).rgb;
+  float lum = 0.5 + 0.5 * dot(normalize(vN), normalize(uSun));
+  vec3 col = base * (1.0 - uShadeStr * 0.5 + uShadeStr * lum);   // gentle relief that keeps the base hue
+  col = mix(col, uShade, (1.0 - lum) * 0.16);                    // a hint of shadow colour in the lee
+  col = mix(col, uLit, smoothstep(0.7, 1.0, lum) * 0.12);        // faint highlight on sunlit faces
+  if (uContourAmt > 0.0) {
+    float g = vH / uContourInt, w = fwidth(g), f = abs(fract(g + 0.5) - 0.5);
+    col = mix(col, uContourCol, (1.0 - smoothstep(0.0, max(w, 1e-4), f)) * uContourAmt);
+  }
+  float fog = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
+  col = mix(col, uFog, fog * uFogAmt);
+  col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), uGrade);
+  o = vec4(col, 1.0);
+}
+</script>
+<script id="glsl-terra-sky-vs" type="text/plain">#version 300 es
+in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }
+</script>
+<script id="glsl-terra-sky-fs" type="text/plain">#version 300 es
+precision highp float;
+uniform vec2 uRes; uniform vec3 uTop, uHorizon;
+out vec4 o;
+void main(){ float t = gl_FragCoord.y / uRes.y; o = vec4(mix(uHorizon, uTop, smoothstep(0.0, 1.0, t)), 1.0); }
+</script>
+<script>
+// Terra — a dependency-free WebGL2 terrain engine for the home map. Draws the whole Himalaya from one
+// bundled height mosaic as a finished picture, with a spring camera. Exposes the subset of the MapLibre
+// verbs the app uses (camera, project, events, theme, overlays) so index.html changes very little.
+// Behind ?engine=terra; MapLibre stays the default and the no-WebGL2 fallback. See docs + the engine brief.
+window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'terra';
+(() => {
+  const R = 6378137, TILE = 512, D2R = Math.PI / 180, FOVY = 36.87 * D2R;
+  const mercX = (lon) => R * lon * D2R;
+  const mercY = (lat) => R * Math.asinh(Math.tan(lat * D2R));
+  const lonOf = (x) => x / R / D2R;
+  const latOf = (y) => Math.atan(Math.sinh(y / R)) / D2R;
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const hex = (c) => { if (typeof c !== 'string' || c[0] !== '#') return [0.5, 0.5, 0.5]; const n = parseInt(c.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+  const glideIO = (t) => t < .5 ? 16 * t ** 5 : 1 - Math.pow(-2 * t + 2, 5) / 2;
 
+  // ---- small mat4 kit (column-major) ----
+  const M = {
+    mul(a, b){ const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++){ let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; },
+    persp(fovy, asp, n, f){ const t = 1 / Math.tan(fovy / 2), o = new Float32Array(16); o[0] = t / asp; o[5] = t; o[10] = (f + n) / (n - f); o[11] = -1; o[14] = 2 * f * n / (n - f); return o; },
+    look(e, c, u){ const z = norm(sub(e, c)), x = norm(cross(u, z)), y = cross(z, x), o = new Float32Array(16);
+      o[0] = x[0]; o[4] = x[1]; o[8] = x[2]; o[1] = y[0]; o[5] = y[1]; o[9] = y[2]; o[2] = z[0]; o[6] = z[1]; o[10] = z[2];
+      o[12] = -dot(x, e); o[13] = -dot(y, e); o[14] = -dot(z, e); o[15] = 1; return o; },
+    xform(m, p){ const x = p[0], y = p[1], z = p[2], w = m[3] * x + m[7] * y + m[11] * z + m[15];
+      return [(m[0] * x + m[4] * y + m[8] * z + m[12]), (m[1] * x + m[5] * y + m[9] * z + m[13]), (m[2] * x + m[6] * y + m[10] * z + m[14]), w]; },
+    inv(m){ const o = new Float32Array(16), a = m;
+      o[0] = a[5]*a[10]*a[15]-a[5]*a[11]*a[14]-a[9]*a[6]*a[15]+a[9]*a[7]*a[14]+a[13]*a[6]*a[11]-a[13]*a[7]*a[10];
+      o[4] = -a[4]*a[10]*a[15]+a[4]*a[11]*a[14]+a[8]*a[6]*a[15]-a[8]*a[7]*a[14]-a[12]*a[6]*a[11]+a[12]*a[7]*a[10];
+      o[8] = a[4]*a[9]*a[15]-a[4]*a[11]*a[13]-a[8]*a[5]*a[15]+a[8]*a[7]*a[13]+a[12]*a[5]*a[11]-a[12]*a[7]*a[9];
+      o[12] = -a[4]*a[9]*a[14]+a[4]*a[10]*a[13]+a[8]*a[5]*a[14]-a[8]*a[6]*a[13]-a[12]*a[5]*a[10]+a[12]*a[6]*a[9];
+      o[1] = -a[1]*a[10]*a[15]+a[1]*a[11]*a[14]+a[9]*a[2]*a[15]-a[9]*a[3]*a[14]-a[13]*a[2]*a[11]+a[13]*a[3]*a[10];
+      o[5] = a[0]*a[10]*a[15]-a[0]*a[11]*a[14]-a[8]*a[2]*a[15]+a[8]*a[3]*a[14]+a[12]*a[2]*a[11]-a[12]*a[3]*a[10];
+      o[9] = -a[0]*a[9]*a[15]+a[0]*a[11]*a[13]+a[8]*a[1]*a[15]-a[8]*a[3]*a[13]-a[12]*a[1]*a[11]+a[12]*a[3]*a[9];
+      o[13] = a[0]*a[9]*a[14]-a[0]*a[10]*a[13]-a[8]*a[1]*a[14]+a[8]*a[2]*a[13]+a[12]*a[1]*a[10]-a[12]*a[2]*a[9];
+      o[2] = a[1]*a[6]*a[15]-a[1]*a[7]*a[14]-a[5]*a[2]*a[15]+a[5]*a[3]*a[14]+a[13]*a[2]*a[7]-a[13]*a[3]*a[6];
+      o[6] = -a[0]*a[6]*a[15]+a[0]*a[7]*a[14]+a[4]*a[2]*a[15]-a[4]*a[3]*a[14]-a[12]*a[2]*a[7]+a[12]*a[3]*a[6];
+      o[10] = a[0]*a[5]*a[15]-a[0]*a[7]*a[13]-a[4]*a[1]*a[15]+a[4]*a[3]*a[13]+a[12]*a[1]*a[7]-a[12]*a[3]*a[5];
+      o[14] = -a[0]*a[5]*a[14]+a[0]*a[6]*a[13]+a[4]*a[1]*a[14]-a[4]*a[2]*a[13]-a[12]*a[1]*a[6]+a[12]*a[2]*a[5];
+      o[3] = -a[1]*a[6]*a[11]+a[1]*a[7]*a[10]+a[5]*a[2]*a[11]-a[5]*a[3]*a[10]-a[9]*a[2]*a[7]+a[9]*a[3]*a[6];
+      o[7] = a[0]*a[6]*a[11]-a[0]*a[7]*a[10]-a[4]*a[2]*a[11]+a[4]*a[3]*a[10]+a[8]*a[2]*a[7]-a[8]*a[3]*a[6];
+      o[11] = -a[0]*a[5]*a[11]+a[0]*a[7]*a[9]+a[4]*a[1]*a[11]-a[4]*a[3]*a[9]-a[8]*a[1]*a[7]+a[8]*a[3]*a[5];
+      o[15] = a[0]*a[5]*a[10]-a[0]*a[6]*a[9]-a[4]*a[1]*a[10]+a[4]*a[2]*a[9]+a[8]*a[1]*a[6]-a[8]*a[2]*a[5];
+      let d = a[0] * o[0] + a[1] * o[4] + a[2] * o[8] + a[3] * o[12]; if (!d) return o; d = 1 / d; for (let i = 0; i < 16; i++) o[i] *= d; return o; },
+  };
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+
+  class TerraMarker {
+    constructor(opts = {}){ this.el = opts.element || document.createElement('div'); this.anchor = opts.anchor || 'center'; this.ll = [0, 0]; }
+    setLngLat(ll){ this.ll = Array.isArray(ll) ? ll : [ll.lng, ll.lat]; if (this.map) this.map._place(this); return this; }
+    addTo(map){ this.map = map; this.wrap = document.createElement('div'); Object.assign(this.wrap.style, { position: 'absolute', top: '0', left: '0', willChange: 'transform' });
+      this.wrap.appendChild(this.el); map._markerLayer.appendChild(this.wrap); map._markers.push(this); map._place(this); return this; }
+    remove(){ if (this.wrap && this.wrap.parentNode) this.wrap.parentNode.removeChild(this.wrap); if (this.map) this.map._markers = this.map._markers.filter(m => m !== this); return this; }
+    getElement(){ return this.el; }
+  }
+
+  class Terra {
+    constructor(opts){
+      this.isTerra = true;
+      const c = opts.center || [83, 30];
+      this.s = { lon: c[0], lat: c[1], zoom: opts.zoom || 5, pitch: opts.pitch || 0, bearing: opts.bearing || 0 };
+      this.t = { ...this.s }; this.vel = { x: 0, y: 0, z: 0 };     // metres/s pan + zoom/s coast
+      this.bounds = opts.maxBounds || [[66, 20], [102, 41]];
+      this.minZoom = 3.6; this.maxZoom = 16; this.exag = 1.0;
+      this.grade = 0; this.anim = null; this.coasting = false; this.ready = false; this._needDraw = true;
+      this.ev = {}; this._sources = {}; this._layers = []; this._images = {}; this._markers = [];
+      this.sky = { top: [.9, .93, .96], horizon: [.96, .92, .89] };
+      this.hill = { sun: norm([-0.6, 0.35, 0.72]), lit: hex('#ffffff'), shade: hex('#a6a9bb'), str: 0.2 };
+      this.ramp = { range: [-400, 7000], tex: null, stops: [[-400, '#dce5e9'], [7000, '#faf9f6']] };
+      this.contour = { col: hex('#544840'), int: 500, amt: 0 };
+      const host = document.getElementById(typeof opts.container === 'string' ? opts.container : 'map');
+      this.container = host;
+      this.canvas = document.createElement('canvas');
+      Object.assign(this.canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block' });
+      host.appendChild(this.canvas);
+      this._markerLayer = document.createElement('div');
+      Object.assign(this._markerLayer.style, { position: 'absolute', inset: '0', pointerEvents: 'none', overflow: 'hidden' });
+      host.appendChild(this._markerLayer);
+      this.overlay = document.createElement('canvas');
+      Object.assign(this.overlay.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', pointerEvents: 'none' });
+      host.appendChild(this.overlay);
+      this.octx = this.overlay.getContext('2d');
+      this._readStyle(opts.style);
+      this._initGL();
+      this._bindContext();
+      this._bindInput();
+      this._ro = new ResizeObserver(() => this._resize()); this._ro.observe(host);
+      this._resize();
+      this._loadMosaic();
+      this._raf = requestAnimationFrame(this._frame.bind(this));
+      this._last = performance.now();
+      try { window.__terra = this; } catch (e) {}
+    }
+
+    // ---------- style ----------
+    _readStyle(style){
+      if (!style) return;
+      this._raster = new Set();
+      for (const L of style.layers || []){
+        if (L.type === 'background') { this._raster.add(L.id); this._bg = (L.paint || {})['background-color']; }
+        else if (L.type === 'color-relief') { this._raster.add(L.id); this._setRamp((L.paint || {})['color-relief-color']); }
+        else if (L.type === 'hillshade') { this._raster.add(L.id); this._setHill(L.paint || {}); }
+        else if (L.type === 'line' || L.type === 'symbol') this._layers.push({ id: L.id, type: L.type, source: L.source, filter: L.filter, layout: L.layout || {}, paint: L.paint || {}, minzoom: L.minzoom, before: null });
+      }
+      for (const id in (style.sources || {})) { const s = style.sources[id]; if (s.type === 'geojson') this._sources[id] = { data: s.data }; }
+      if (style.sky) this.setSky(style.sky);
+    }
+    _setRamp(expr){ if (!Array.isArray(expr)) return; const stops = []; for (let i = 3; i + 1 < expr.length; i += 2) stops.push([expr[i], expr[i + 1]]);
+      if (stops.length) { this.ramp.stops = stops; this.ramp.range = [stops[0][0], stops[stops.length - 1][0]]; this._buildRamp(); } }
+    _setHill(p){ const first = (v) => Array.isArray(v) ? v[0] : v;
+      if (p['hillshade-shadow-color']) this.hill.shade = hex(first(p['hillshade-shadow-color']));
+      if (p['hillshade-highlight-color']) this.hill.lit = hex(first(p['hillshade-highlight-color']));
+      if (p['hillshade-exaggeration'] != null) this.hill.str = p['hillshade-exaggeration']; this._needDraw = true; }
+    _buildRamp(){ const gl = this.gl; if (!gl) return; const N = 256, data = new Uint8Array(N * 4), [lo, hi] = this.ramp.range, st = this.ramp.stops;
+      for (let i = 0; i < N; i++){ const e = lo + (hi - lo) * i / (N - 1); let j = 0; while (j < st.length - 1 && e > st[j + 1][0]) j++;
+        const a = st[j], b = st[Math.min(j + 1, st.length - 1)], f = b[0] === a[0] ? 0 : clamp((e - a[0]) / (b[0] - a[0]), 0, 1), ca = hex(a[1]), cb = hex(b[1]);
+        data[i * 4] = (ca[0] + (cb[0] - ca[0]) * f) * 255; data[i * 4 + 1] = (ca[1] + (cb[1] - ca[1]) * f) * 255; data[i * 4 + 2] = (ca[2] + (cb[2] - ca[2]) * f) * 255; data[i * 4 + 3] = 255; }
+      if (!this.ramp.tex) this.ramp.tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, this.ramp.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); this._needDraw = true; }
+
+    // ---------- gl setup ----------
+    _prog(vs, fs){ const gl = this.gl, sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+      const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; }
+    _src(id){ return document.getElementById(id).textContent; }
+    _initGL(){
+      const gl = this.canvas.getContext('webgl2', { antialias: false, depth: true, powerPreference: 'high-performance' });
+      this.gl = gl; if (!gl) throw new Error('no webgl2');
+      // a restore hands us a brand-new context: every GL object below is created fresh, so drop the
+      // stale handles from the dead context (the ramp texture is kept across frames and must be rebuilt).
+      this.ramp.tex = null;
+      this.pGround = this._prog(this._src('glsl-terra-ground-vs'), this._src('glsl-terra-ground-fs'));
+      this.pSky = this._prog(this._src('glsl-terra-sky-vs'), this._src('glsl-terra-sky-fs'));
+      this.uG = {}; for (const n of ['uHeight', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
+      this.uS = {}; for (const n of ['uRes', 'uTop', 'uHorizon']) this.uS[n] = gl.getUniformLocation(this.pSky, n);
+      // fullscreen triangle for the sky
+      this.skyVAO = gl.createVertexArray(); gl.bindVertexArray(this.skyVAO);
+      const sb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, sb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      // ground grid mesh
+      const GW = this._gw = (window.TERRA_MESH && window.TERRA_MESH[0]) || 640, GH = this._gh = (window.TERRA_MESH && window.TERRA_MESH[1]) || 300; this.meshN = GW * GH * 6;
+      const verts = new Float32Array((GW + 1) * (GH + 1) * 2); let k = 0;
+      for (let j = 0; j <= GH; j++) for (let i = 0; i <= GW; i++){ verts[k++] = i / GW; verts[k++] = j / GH; }
+      const idx = new Uint32Array(GW * GH * 6); let m = 0;
+      for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++){ const a = j * (GW + 1) + i, b = a + 1, c = a + GW + 1, d = c + 1;
+        idx[m++] = a; idx[m++] = c; idx[m++] = b; idx[m++] = b; idx[m++] = c; idx[m++] = d; }
+      this.groundVAO = gl.createVertexArray(); gl.bindVertexArray(this.groundVAO);
+      const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+      gl.bindVertexArray(null);
+      gl.enable(gl.DEPTH_TEST);
+      this.heightTex = gl.createTexture();
+      this._buildRamp();
+    }
+    _bindContext(){
+      this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ready = false; });
+      this.canvas.addEventListener('webglcontextrestored', () => { try { this._initGL(); this._uploadMosaic(); this.ready = !!this.heights; this._needDraw = true; this._wake(); } catch (err) { console.error('Terra restore failed', err); } });
+    }
+    async _loadMosaic(){
+      try {
+        const meta = await (await fetch('assets/terrain/overview-z7.json')).json();
+        this.mos = meta;
+        this._mosBmp = await createImageBitmap(await (await fetch('assets/terrain/overview-z7.png')).blob());
+        this._uploadMosaic();
+        // CPU height sampler for project() and the camera target
+        const cv = document.createElement('canvas'); cv.width = meta.width; cv.height = meta.height;
+        const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(this._mosBmp, 0, 0);
+        const px = cx.getImageData(0, 0, meta.width, meta.height).data, hs = new Float32Array(meta.width * meta.height);
+        for (let i = 0; i < hs.length; i++) hs[i] = px[i * 4] * 256 + px[i * 4 + 1] + px[i * 4 + 2] / 256 - 32768;
+        this.heights = hs;
+        const z2 = 1 << meta.z;
+        this.mosU0 = meta.x0 / z2; this.mosV0 = meta.y0 / z2; this.mosUspan = (meta.x1 + 1 - meta.x0) / z2; this.mosVspan = (meta.y1 + 1 - meta.y0) / z2;
+        this.ready = true; this._needDraw = true; this._wake();
+        this._emit('style.load'); this._emit('load');
+      } catch (e) { console.error('Terra mosaic load failed', e); }
+    }
+    _uploadMosaic(){ if (!this._mosBmp) return; const gl = this.gl;
+      gl.bindTexture(gl.TEXTURE_2D, this.heightTex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, this._mosBmp);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      if (this.ready) this.ready = true;
+    }
+
+    // ---------- geometry helpers ----------
+    heightAt(lon, lat){ if (!this.heights) return 0; const m = this.mos, z2 = 1 << m.z;
+      const wu = (lon + 180) / 360, wv = (1 - Math.asinh(Math.tan(lat * D2R)) / Math.PI) / 2;
+      const u = (wu - m.x0 / z2) / ((m.x1 + 1 - m.x0) / z2), v = (wv - m.y0 / z2) / ((m.y1 + 1 - m.y0) / z2);
+      if (u < 0 || u > 1 || v < 0 || v > 1) return 0;
+      const fx = u * (m.width - 1), fy = v * (m.height - 1), x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+      const x1 = Math.min(x0 + 1, m.width - 1), y1 = Math.min(y0 + 1, m.height - 1), H = this.heights, w = m.width;
+      const a = H[y0 * w + x0], b = H[y0 * w + x1], c = H[y1 * w + x0], d = H[y1 * w + x1];
+      return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty; }
+    _secAt(lat){ return 1 / Math.cos(clamp(lat, -85, 85) * D2R); }
+    _camDist(zoom, lat){ const mmp = 2 * Math.PI * R / (TILE * Math.pow(2, zoom)); return 0.5 * this._H * mmp / Math.tan(FOVY / 2); }
+    _matrices(){
+      const s = this.s, lat = s.lat, origin = [mercX(s.lon), mercY(s.lat)];
+      const tgtZ = this.heightAt(s.lon, s.lat) * this._secAt(lat) * this.exag;
+      const d = this._camDist(s.zoom, lat), pr = s.pitch * D2R, br = s.bearing * D2R;
+      const cam = [-Math.sin(br) * d * Math.sin(pr), -Math.cos(br) * d * Math.sin(pr), tgtZ + d * Math.cos(pr)];
+      const view = M.look(cam, [0, 0, tgtZ], [0, 0, 1]);
+      const near = Math.max(50, d * 0.02), far = d * 3 + 3.0e6;
+      const proj = M.persp(FOVY, this._W / this._H, near, far);
+      return { view, proj, vp: M.mul(proj, view), origin, d, tgtZ };
+    }
+    project(ll){ const lon = Array.isArray(ll) ? ll[0] : ll.lng, lat = Array.isArray(ll) ? ll[1] : ll.lat;
+      const mt = this._mat || (this._mat = this._matrices());
+      const h = this.heightAt(lon, lat) * this._secAt(lat) * this.exag;
+      const p = [mercX(lon) - mt.origin[0], mercY(lat) - mt.origin[1], h];
+      const c = M.xform(mt.vp, p); if (c[3] <= 0) return { x: -1e5, y: -1e5 };
+      return { x: (c[0] / c[3] * 0.5 + 0.5) * this._W, y: (1 - (c[1] / c[3] * 0.5 + 0.5)) * this._H }; }
+    unproject(px, py){ const mt = this._matrices(), inv = M.inv(mt.vp);
+      const ndc = (z) => { const p = M.xform(inv, [px / this._W * 2 - 1, (1 - py / this._H) * 2 - 1, z]); return [p[0] / p[3], p[1] / p[3], p[2] / p[3]]; };
+      const a = ndc(-1), b = ndc(1), dir = sub(b, a); const tz = mt.tgtZ;
+      if (Math.abs(dir[2]) < 1e-6) return [this.s.lon, this.s.lat];
+      const tt = (tz - a[2]) / dir[2], wx = a[0] + dir[0] * tt + mt.origin[0], wy = a[1] + dir[1] * tt + mt.origin[1];
+      return [lonOf(wx), latOf(wy)]; }
+
+    // ---------- camera control ----------
+    _clampCam(){ const b = this.bounds; this.t.lon = clamp(this.t.lon, b[0][0], b[1][0]); this.t.lat = clamp(this.t.lat, b[0][1], b[1][1]);
+      this.t.zoom = clamp(this.t.zoom, this.minZoom, this.maxZoom); this.t.pitch = clamp(this.t.pitch, 0, 85); }
+    _norm(cam){ const o = {}; if (cam.center != null){ const c = cam.center; o.lon = Array.isArray(c) ? c[0] : c.lng; o.lat = Array.isArray(c) ? c[1] : c.lat; }
+      if (cam.zoom != null) o.zoom = cam.zoom; if (cam.pitch != null) o.pitch = cam.pitch; if (cam.bearing != null) o.bearing = cam.bearing; return o; }
+    _applyOffset(to, offset){ if (!offset) return to; const mmp = 2 * Math.PI * R / (TILE * Math.pow(2, to.zoom != null ? to.zoom : this.s.zoom));
+      const br = (to.bearing != null ? to.bearing : this.s.bearing) * D2R, dx = offset[0] * mmp, dy = offset[1] * mmp;
+      const ex = -(dx * Math.cos(br) + dy * Math.sin(br)), ny = (dx * Math.sin(br) - dy * Math.cos(br));
+      const lat = to.lat != null ? to.lat : this.s.lat, lon = to.lon != null ? to.lon : this.s.lon;
+      to.lon = lonOf(mercX(lon) - ex); to.lat = latOf(mercY(lat) - ny); return to; }
+    jumpTo(cam){ this.stop(); const to = this._applyOffset(this._norm(cam), cam.offset); Object.assign(this.s, to); Object.assign(this.t, this.s); this._clampCam(); Object.assign(this.s, { lon: this.t.lon, lat: this.t.lat, zoom: this.t.zoom, pitch: this.t.pitch });
+      this._needDraw = true; this._emit('move'); this._emit('moveend'); this._emit('idle'); return this; }
+    easeTo(cam){ return this._fly(cam, cam.duration != null ? cam.duration : 500, cam.easing || glideIO); }
+    flyTo(cam){ return this._fly(cam, cam.duration != null ? cam.duration : 1200, cam.easing || glideIO); }
+    _fly(cam, dur, easing){ this.coasting = false; const to = this._applyOffset(this._norm(cam), cam.offset);
+      const from = { ...this.s }; const end = { ...this.s, ...to };
+      end.lon = clamp(end.lon, this.bounds[0][0], this.bounds[1][0]); end.lat = clamp(end.lat, this.bounds[0][1], this.bounds[1][1]);
+      end.zoom = clamp(end.zoom, this.minZoom, this.maxZoom); end.pitch = clamp(end.pitch, 0, 85);
+      let db = ((end.bearing - from.bearing + 540) % 360) - 180;
+      if (!dur){ Object.assign(this.s, end); Object.assign(this.t, end); this._needDraw = true; this._emit('move'); this._emit('moveend'); this._emit('idle'); return this; }
+      this.anim = { from, end, db, t0: performance.now(), dur, easing }; this._wake(); return this; }
+    stop(){ this.anim = null; this.coasting = false; Object.assign(this.t, this.s); return this; }
+    isEasing(){ return !!this.anim || this.coasting; }
+    // place the camera at a given eye (lon,lat,alt) + orientation; returns camera options easeTo understands.
+    calculateCameraOptionsFromCameraLngLatAltRotation(lngLat, alt, bearingDeg, pitchDeg, roll){
+      const lon = Array.isArray(lngLat) ? lngLat[0] : lngLat.lng, lat = Array.isArray(lngLat) ? lngLat[1] : lngLat.lat;
+      const pitch = clamp(pitchDeg, 0, 85), br = bearingDeg;
+      // march the eye ray onto the terrain to find the ground point the camera looks at
+      const pr = pitch * D2R, brR = br * D2R, fwd = [Math.sin(brR), Math.cos(brR)];
+      let dist = 2000, hit = [lon, lat];
+      const groundAtCam = this.heightAt(lon, lat);
+      for (let step = 0; step < 400; step++){ const g = (step + 1) * 900; const dh = g * Math.cos(pr), down = g * Math.sin(pr);
+        const e = mercX(lon) + fwd[0] * dh, n = mercY(lat) + fwd[1] * dh, plon = lonOf(e), plat = latOf(n);
+        const camH = alt - down, terr = this.heightAt(plon, plat);
+        if (camH <= terr || g > 4.0e5){ hit = [plon, plat]; dist = g; break; }
+      }
+      const above = Math.max(30, alt - this.heightAt(hit[0], hit[1]));
+      const d = above / Math.max(0.05, Math.cos(pr));
+      const mmp = 2 * d * Math.tan(FOVY / 2) / this._H, zoom = Math.log2(2 * Math.PI * R / (TILE * mmp));
+      return { center: hit, zoom: clamp(zoom, this.minZoom, this.maxZoom), pitch, bearing: br };
+    }
+
+    // ---------- getters the app uses ----------
+    getCenter(){ return { lng: this.s.lon, lat: this.s.lat }; }
+    getZoom(){ return this.s.zoom; } getPitch(){ return this.s.pitch; } getBearing(){ return this.s.bearing; }
+    getMinZoom(){ return this.minZoom; } getMaxZoom(){ return this.maxZoom; }
+    getVerticalFieldOfView(){ return FOVY / D2R; }
+    isStyleLoaded(){ return true; } areTilesLoaded(){ return this.ready; }
+
+    // ---------- events ----------
+    on(type, cb){ (this.ev[type] || (this.ev[type] = [])).push(cb); return this; }
+    once(type, cb){ const w = (...a) => { this.off(type, w); cb(...a); }; return this.on(type, w); }
+    off(type, cb){ if (this.ev[type]) this.ev[type] = this.ev[type].filter(f => f !== cb); return this; }
+    _emit(type, e){ (this.ev[type] || []).slice().forEach(cb => { try { cb(e || { type, target: this }); } catch (err) { console.error(err); } }); }
+
+    // ---------- style verbs (theme, overlays) ----------
+    setPaintProperty(id, prop, val){
+      if (id === 'bg' && prop === 'background-color') { this._bg = val; this._needDraw = true; return this; }
+      if (id === 'relief' && prop === 'color-relief-color') { this._setRamp(val); return this; }
+      if (id === 'shade') { this._setHill({ [prop]: val }); return this; }
+      const L = this._layers.find(l => l.id === id); if (L) { L.paint = { ...L.paint, [prop]: val }; this._needDraw = true; } return this;
+    }
+    setLayoutProperty(id, prop, val){ const L = this._layers.find(l => l.id === id); if (L) { L.layout = { ...L.layout, [prop]: val }; this._needDraw = true; } return this; }
+    setSky(sky){ if (!sky) return this; if (sky['sky-color']) this.sky.top = hex(sky['sky-color']); if (sky['horizon-color']) this.sky.horizon = hex(sky['horizon-color']);
+      if (sky['fog-color']) this._fog = hex(sky['fog-color']); this._needDraw = true; return this; }
+    setGrade(k){ this.grade = k; this._needDraw = true; return this; }
+    setTerrain(){ return this; } setFog(){ return this; }
+    addSource(id, def){ this._sources[id] = { data: def.data, type: def.type }; this._needDraw = true; return this; }
+    getSource(id){ const self = this, s = this._sources[id]; return s ? { setData(d){ s.data = d; self._needDraw = true; } } : undefined; }
+    addLayer(def, before){ const L = { id: def.id, type: def.type, source: def.source, filter: def.filter, layout: def.layout || {}, paint: def.paint || {}, minzoom: def.minzoom };
+      const bi = before ? this._layers.findIndex(l => l.id === before) : -1; if (bi >= 0) this._layers.splice(bi, 0, L); else this._layers.push(L); this._needDraw = true; return this; }
+    getLayer(id){ return this._layers.find(l => l.id === id) || (this._raster && this._raster.has(id) ? { id } : undefined); }
+    removeLayer(id){ this._layers = this._layers.filter(l => l.id !== id); return this; }
+    addImage(id, img){ const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(img.data.buffer || img.data), img.width, img.height), 0, 0); this._images[id] = c; return this; }
+    updateImage(id, img){ return this.addImage(id, img); } hasImage(id){ return !!this._images[id]; }
+    addControl(){ return this; } removeControl(){ return this; }
+    setPixelRatio(){ return this; }
+    remove(){ cancelAnimationFrame(this._raf); this._ro.disconnect(); this.canvas.remove(); this.overlay.remove(); this._markerLayer.remove(); }
+    _place(mk){ const p = this.project(mk.ll); const off = mk.anchor === 'bottom' ? 'translate(-50%,-100%)' : 'translate(-50%,-50%)';
+      if (p.x < -1e4) { mk.wrap.style.visibility = 'hidden'; } else { mk.wrap.style.visibility = 'visible'; mk.wrap.style.transform = `translate(${p.x}px,${p.y}px) ${off}`; } }
+
+    // ---------- loop ----------
+    _wake(){ if (!this._running) { this._running = true; this._last = performance.now(); this._raf = requestAnimationFrame(this._frame.bind(this)); } }
+    _resize(){ const dpr = Math.min(2, window.devicePixelRatio || 1), W = this.container.clientWidth, H = this.container.clientHeight;
+      this._W = W; this._H = H; this.canvas.width = Math.round(W * dpr); this.canvas.height = Math.round(H * dpr);
+      this.overlay.width = Math.round(W * dpr); this.overlay.height = Math.round(H * dpr); this._dpr = dpr; this._needDraw = true; }
+    _frame(now){ const dt = Math.min(0.05, (now - this._last) / 1000); this._last = now; let moving = false;
+      if (this.anim){ const a = this.anim, u = a.dur ? clamp((now - a.t0) / a.dur, 0, 1) : 1, e = a.easing(u);
+        this.s.lon = a.from.lon + (a.end.lon - a.from.lon) * e; this.s.lat = a.from.lat + (a.end.lat - a.from.lat) * e;
+        this.s.zoom = a.from.zoom + (a.end.zoom - a.from.zoom) * e; this.s.pitch = a.from.pitch + (a.end.pitch - a.from.pitch) * e;
+        this.s.bearing = a.from.bearing + a.db * e; Object.assign(this.t, this.s); moving = true; this._needDraw = true;
+        this._emit('move'); if (u >= 1){ this.anim = null; this._emit('moveend'); this._emit('idle'); } }
+      else if (this.coasting){ const f = Math.exp(-dt / 0.22); this.vel.x *= f; this.vel.y *= f; this.vel.z *= f;
+        if (Math.hypot(this.vel.x, this.vel.y) < 2 && Math.abs(this.vel.z) < 0.01){ this.coasting = false; this._emit('moveend'); this._emit('idle'); }
+        else { this._panMetres(this.vel.x * dt, this.vel.y * dt); this.s.zoom = clamp(this.s.zoom + this.vel.z * dt, this.minZoom, this.maxZoom); Object.assign(this.t, this.s); moving = true; this._needDraw = true; this._emit('move'); } }
+      else { // ease state toward target (zoom/pitch/bearing springs for wheel/keys)
+        const k = 1 - Math.exp(-dt / 0.14);
+        for (const p of ['zoom', 'pitch', 'bearing']){ const d = this.t[p] - this.s[p]; if (Math.abs(d) > 1e-4){ this.s[p] += d * k; moving = true; this._needDraw = true; } else this.s[p] = this.t[p]; }
+        for (const p of ['lon', 'lat']){ const d = this.t[p] - this.s[p]; if (Math.abs(d) > 1e-9){ this.s[p] += d * k; moving = true; this._needDraw = true; } else this.s[p] = this.t[p]; }
+        if (moving) this._emit('move'); else if (this._wasMoving){ this._emit('moveend'); this._emit('idle'); } }
+      this._wasMoving = moving;
+      if (this._needDraw && this.ready){ this._mat = null; this._draw(); this._drawOverlay(); this._needDraw = false; }
+      for (const mk of this._markers) this._place(mk);
+      if (moving || this.anim || this.coasting || this._needDraw) this._raf = requestAnimationFrame(this._frame.bind(this));
+      else this._running = false;
+    }
+
+    _draw(){ const gl = this.gl, mt = this._mat = this._matrices();
+      gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+      const bg = hex(this._bg || '#f4f1e9'); gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      // sky
+      gl.disable(gl.DEPTH_TEST); gl.useProgram(this.pSky); gl.bindVertexArray(this.skyVAO);
+      gl.uniform2f(this.uS.uRes, this.canvas.width, this.canvas.height); gl.uniform3fv(this.uS.uTop, this.sky.top); gl.uniform3fv(this.uS.uHorizon, this.sky.horizon);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      // ground
+      gl.enable(gl.DEPTH_TEST); gl.useProgram(this.pGround); gl.bindVertexArray(this.groundVAO);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.heightTex); gl.uniform1i(this.uG.uHeight, 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.ramp.tex); gl.uniform1i(this.uG.uRamp, 1);
+      gl.uniform2f(this.uG.uTexel, 1 / this.mos.width, 1 / this.mos.height);
+      gl.uniform2f(this.uG.uStep, 1 / this._gw, 1 / this._gh);
+      gl.uniform4f(this.uG.uMos, this.mosU0, this.mosV0, this.mosUspan, this.mosVspan);
+      gl.uniform2f(this.uG.uOrigin, mt.origin[0], mt.origin[1]);
+      gl.uniformMatrix4fv(this.uG.uView, false, mt.view); gl.uniformMatrix4fv(this.uG.uProj, false, mt.proj);
+      gl.uniform1f(this.uG.uExag, this.exag);
+      gl.uniform2fv(this.uG.uRampRange, this.ramp.range);
+      gl.uniform3fv(this.uG.uSun, this.hill.sun); gl.uniform3fv(this.uG.uLit, this.hill.lit); gl.uniform3fv(this.uG.uShade, this.hill.shade);
+      gl.uniform3fv(this.uG.uFog, this._fog || this.sky.horizon); gl.uniform3fv(this.uG.uContourCol, this.contour.col);
+      gl.uniform2f(this.uG.uFogRange, mt.d * 0.55, mt.d * 2.6);
+      gl.uniform1f(this.uG.uShadeStr, 0.22 + this.hill.str * 0.6); gl.uniform1f(this.uG.uFogAmt, 0.62);
+      gl.uniform1f(this.uG.uGrade, this.grade);
+      const cz = this.s.zoom, cAmt = this.contour.amt * clamp((8.2 - cz) / 1.7, 0, 1);
+      gl.uniform1f(this.uG.uContourAmt, cAmt); gl.uniform1f(this.uG.uContourInt, this.contour.int);
+      gl.drawElements(gl.TRIANGLES, this.meshN, gl.UNSIGNED_INT, 0);
+      gl.bindVertexArray(null);
+    }
+
+    // ---------- overlay: route, contours, rivers, place labels (projected to terrain) ----------
+    _ev(expr, zoom, props){ if (!Array.isArray(expr)) return expr; const op = expr[0];
+      if (op === 'interpolate'){ const stops = expr.slice(3); let lo = 0; const inp = zoom;
+        for (let i = 0; i < stops.length - 2; i += 2){ if (inp >= stops[i] && inp <= stops[i + 2]){ const f = (inp - stops[i]) / (stops[i + 2] - stops[i]);
+          const a = this._ev(stops[i + 1], zoom, props), b = this._ev(stops[i + 3], zoom, props); return a + (b - a) * f; } }
+        return inp <= stops[0] ? this._ev(stops[1], zoom, props) : this._ev(stops[stops.length - 1], zoom, props); }
+      if (op === 'get') return props ? props[expr[1]] : undefined;
+      if (op === 'case'){ for (let i = 1; i < expr.length - 1; i += 2) if (this._ev(expr[i], zoom, props)) return this._ev(expr[i + 1], zoom, props); return this._ev(expr[expr.length - 1], zoom, props); }
+      if (op === 'match'){ const v = this._ev(expr[1], zoom, props); for (let i = 2; i < expr.length - 1; i += 2) if (expr[i] === v) return this._ev(expr[i + 1], zoom, props); return this._ev(expr[expr.length - 1], zoom, props); }
+      if (op === '==') return this._ev(expr[1], zoom, props) === this._ev(expr[2], zoom, props);
+      if (op === '*') return this._ev(expr[1], zoom, props) * this._ev(expr[2], zoom, props);
+      if (op === '+') return this._ev(expr[1], zoom, props) + this._ev(expr[2], zoom, props);
+      if (op === 'literal') return expr[1];
+      return expr; }
+    _drawOverlay(){ const g = this.octx, dpr = this._dpr, W = this.overlay.width, H = this.overlay.height; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.scale(dpr, dpr);
+      const zoom = this.s.zoom;
+      for (const L of this._layers){ if (L.minzoom != null && zoom < L.minzoom) continue; if ((L.layout || {}).visibility === 'none') continue;
+        const src = this._sources[L.source]; if (!src || !src.data) continue;
+        const feats = src.data.type === 'FeatureCollection' ? src.data.features : src.data.type === 'Feature' ? [src.data] : [];
+        if (L.type === 'line'){ const col = this._ev(L.paint['line-color'], zoom), opac = L.paint['line-opacity'] != null ? this._ev(L.paint['line-opacity'], zoom) : 1;
+          const dash = L.paint['line-dasharray'];
+          for (const ft of feats){ if (L.filter && !this._ev(L.filter, zoom, ft.properties)) continue;
+            const w = L.paint['line-width'] != null ? this._ev(L.paint['line-width'], zoom, ft.properties) : 1;
+            g.lineWidth = w; g.strokeStyle = typeof col === 'string' ? col : '#888'; g.globalAlpha = opac; g.lineJoin = 'round'; g.lineCap = 'round';
+            g.setLineDash(dash ? dash.map(d => d * Math.max(1, w)) : []);
+            const geom = ft.geometry; const lines = geom.type === 'MultiLineString' ? geom.coordinates : [geom.coordinates];
+            for (const line of lines){ g.beginPath(); let on = false;
+              for (const c of line){ const p = this.project(c); if (p.x < -1e4){ on = false; continue; } if (!on){ g.moveTo(p.x, p.y); on = true; } else g.lineTo(p.x, p.y); }
+              g.stroke(); } }
+          g.setLineDash([]); g.globalAlpha = 1;
+        } else if (L.type === 'symbol'){ const imgExpr = (L.layout || {})['icon-image'];
+          for (const ft of feats){ const imgId = this._ev(imgExpr, zoom, ft.properties), im = this._images[imgId]; if (!im) continue;
+            const p = this.project(ft.geometry.coordinates); if (p.x < -1e4) continue;
+            const pr = 2, w = im.width / pr, h = im.height / pr, anchor = this._ev((L.layout || {})['icon-anchor'], zoom, ft.properties) || 'center';
+            const op = L.paint && L.paint['icon-opacity'] != null ? this._ev(L.paint['icon-opacity'], zoom, ft.properties) : 1;
+            g.globalAlpha = clamp(op, 0, 1); g.drawImage(im, anchor === 'left' ? p.x : p.x - w / 2, p.y - h / 2, w, h); g.globalAlpha = 1; } }
+      }
+    }
+
+    // ---------- input ----------
+    _panMetres(ex, ny){ const o = [mercX(this.s.lon) - ex, mercY(this.s.lat) - ny];
+      this.s.lon = clamp(lonOf(o[0]), this.bounds[0][0], this.bounds[1][0]); this.s.lat = clamp(latOf(o[1]), this.bounds[0][1], this.bounds[1][1]); }
+    _bindInput(){ const el = this.canvas; const pts = new Map(); let drag = null, pinch = null, lastT = 0;
+      el.style.touchAction = 'none'; el.style.cursor = 'grab';
+      const screenMetres = () => 2 * Math.PI * R / (TILE * Math.pow(2, this.s.zoom));   // merc metres per css px
+      el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        this.stop(); if (pts.size === 1){ drag = { x: e.clientX, y: e.clientY, moved: false, t: performance.now() }; this.vel = { x: 0, y: 0, z: 0 }; }
+        if (pts.size === 2){ const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom: this.s.zoom }; }
+        el.style.cursor = 'grabbing'; });
+      el.addEventListener('pointermove', (e) => { if (!pts.has(e.pointerId)) return; const prev = pts.get(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pts.size === 2 && pinch){ const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+          const nz = clamp(pinch.zoom + Math.log2(d / Math.max(20, pinch.d)), this.minZoom, this.maxZoom); this._zoomTo((a.x + b.x) / 2, (a.y + b.y) / 2, nz, true); return; }
+        if (!drag) return; const mmp = screenMetres(), br = this.s.bearing * D2R;
+        const dx = e.clientX - prev.x, dy = e.clientY - prev.y; if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 4) drag.moved = true;
+        // screen drag -> mercator pan (account for pitch foreshortening and bearing)
+        const sc = mmp / Math.cos(this.s.pitch * D2R * 0.6);
+        const ex = (dx * Math.cos(br) - dy * Math.sin(br)) * mmp, ny = (dx * Math.sin(br) + dy * Math.cos(br)) * sc;
+        this._panMetres(ex, ny); Object.assign(this.t, { lon: this.s.lon, lat: this.s.lat });
+        const now = performance.now(), dt = Math.max(8, now - (drag.t || now)); drag.t = now; this.vel.x = ex / dt * 1000 * 0.5 + this.vel.x * 0.5; this.vel.y = ny / dt * 1000 * 0.5 + this.vel.y * 0.5;
+        this._needDraw = true; this._emit('move'); this._wake(); });
+      const up = (e) => { if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId);
+        if (pts.size < 2) pinch = null;
+        if (pts.size === 0){ el.style.cursor = 'grab'; if (drag && !drag.moved){ this._emit('click', { lngLat: { lng: this.unproject(e.clientX, e.clientY)[0], lat: this.unproject(e.clientX, e.clientY)[1] }, point: { x: e.clientX, y: e.clientY }, target: this }); }
+          else if (drag && (Math.abs(this.vel.x) > 20 || Math.abs(this.vel.y) > 20)){ this.coasting = true; this._wake(); }
+          else { this._emit('moveend'); this._emit('idle'); } drag = null; } };
+      el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+      el.addEventListener('wheel', (e) => { e.preventDefault(); this.anim = null; this.coasting = false;
+        const nz = clamp(this.t.zoom - e.deltaY * (e.deltaMode === 1 ? 0.08 : 0.0022), this.minZoom, this.maxZoom); this._zoomTo(e.clientX, e.clientY, nz, false); }, { passive: false });
+    }
+    _zoomTo(px, py, nz, instant){ const anchor = this.unproject(px, py); const cz = instant ? this.s.zoom : this.t.zoom;
+      const f = Math.pow(2, cz - nz);
+      // keep the anchor under the cursor: shift centre by the ground offset change
+      const o0 = [mercX(this.s.lon), mercY(this.s.lat)], an = [mercX(anchor[0]), mercY(anchor[1])], d = [an[0] - o0[0], an[1] - o0[1]];
+      const nx = an[0] - d[0] * f, ny = an[1] - d[1] * f;
+      if (instant){ this.s.zoom = nz; this.s.lon = clamp(lonOf(nx), this.bounds[0][0], this.bounds[1][0]); this.s.lat = clamp(latOf(ny), this.bounds[0][1], this.bounds[1][1]); Object.assign(this.t, { zoom: nz, lon: this.s.lon, lat: this.s.lat }); }
+      else { this.t.zoom = nz; this.t.lon = clamp(lonOf(nx), this.bounds[0][0], this.bounds[1][0]); this.t.lat = clamp(latOf(ny), this.bounds[0][1], this.bounds[1][1]); }
+      this._needDraw = true; this._emit('move'); this._wake();
+    }
+  }
+  Terra.Marker = TerraMarker;
+  window.Terra = Terra;
+})();
+</script>
 
 <script>
 // =====================================================================================
@@ -3640,7 +4149,7 @@ const PLACE_LABELS = [
 function initMap() {
   const DEM = { type: 'raster-dem', tiles: TILE_URLS.slice(0, 1), encoding: 'terrarium', tileSize: 256, maxzoom: 12,
     attribution: 'Terrain: Mapzen / AWS Terrain Tiles (SRTM, GMTED, ETOPO1) · Rivers: Natural Earth and traced from terrain' };
-  map = new maplibregl.Map({
+  const mapOpts = {
     container: 'map',
     style: {
       version: 8,
@@ -3668,8 +4177,10 @@ function initMap() {
     center: [83.2, 30.4], zoom: 4.7, pitch: 20, bearing: 0, maxPitch: 95,
     maxBounds: [[66, 20], [102, 41]], attributionControl: { compact: true },
     pixelRatio: Math.min(devicePixelRatio || 1, 2), fadeDuration: 180, maxTileCacheSize: 400, refreshExpiredTiles: false,
-  });
-  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+  };
+  map = window.ENGINE_TERRA ? new Terra(mapOpts) : new maplibregl.Map(mapOpts);
+  if (!window.ENGINE_TERRA) map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+  const Mk = window.ENGINE_TERRA ? Terra.Marker : maplibregl.Marker;
   smoothMap();
   map.once('style.load', applyMapTheme); map.on('load', applyMapTheme);
   for (const v of VIEWPOINTS) {
@@ -3678,7 +4189,7 @@ function initMap() {
     el.setAttribute('role', 'button'); el.tabIndex = 0; el.setAttribute('aria-label', v.name);
     el.addEventListener('click', (e) => { e.stopPropagation(); selectVp(v); });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter') selectVp(v); });
-    new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([v.lon, v.lat]).addTo(map);
+    new Mk({ element: el, anchor: 'bottom' }).setLngLat([v.lon, v.lat]).addTo(map);
     vpMarkerEls[v.id] = el;
   }
   // a light hand of geography so the plains read as India from above: a few cities and the great physical regions (no borders)
@@ -3686,7 +4197,7 @@ function initMap() {
   map.once('load', () => { (document.fonts ? document.fonts.ready : Promise.resolve()).then(addPlaceLabels); });
   for (const [name, lat, lon] of RIVERS_ON ? MAJOR_RIVERS : []) {
     const el = document.createElement('div'); el.className = 'river-lbl'; el.textContent = name;
-    new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(map);
+    new Mk({ element: el }).setLngLat([lon, lat]).addTo(map);
   }
   refreshHome();
 }
@@ -3722,6 +4233,7 @@ function recolorPlaceLabels() {
 const glide = (t) => 1 - Math.pow(1 - t, 4);                          // fast start, long soft landing
 const glideIO = (t) => t < .5 ? 16 * t ** 5 : 1 - Math.pow(-2 * t + 2, 5) / 2;   // for long flights: gentle off, gentle on
 function smoothMap() {
+  if (window.ENGINE_TERRA) return;   // Terra drives its own spring camera and has no MapLibre controls to wire
   try {
     map.dragPan.enable({ linearity: .22, easing: glide, deceleration: 1800, maxSpeed: 1600 });
     map.scrollZoom.setWheelZoomRate(1 / 520); map.scrollZoom.setZoomRate(1 / 120);
@@ -3759,7 +4271,7 @@ function mapGradeTo(target, ms) {
   const from = MAP_GRADE, t0 = performance.now(); let last = -1e9;
   const step = (now) => {
     const k = ms > 0 ? Math.min(1, (now - t0) / ms) : 1;
-    if (k >= 1 || now - last >= 32) { last = now; MAP_GRADE = from + (target - from) * glideIO(k); applyMapTheme(true); }   // ~30 steps a second is plenty for a colour fade
+    if (k >= 1 || now - last >= 32) { last = now; MAP_GRADE = from + (target - from) * glideIO(k); if (map && map.isTerra) map.setGrade(MAP_GRADE); else applyMapTheme(true); }   // ~30 steps a second is plenty for a colour fade
     if (k < 1) gradeAnim = requestAnimationFrame(step); else if (!MAP_GRADE) $('home').classList.remove('native');
   };
   step(t0);
@@ -3767,7 +4279,8 @@ function mapGradeTo(target, ms) {
 function applyMapTheme(gradeOnly) {
   if (!map || !map.getLayer || !map.getLayer('relief')) return;
   const L = PREFS.theme !== 'dark';   // pastel atlas by default; the moon button switches map and panorama together
-  const G = gradeHex, Ga = (a) => a.map(G);
+  if (map.isTerra) map.setGrade(MAP_GRADE);
+  const G = map.isTerra ? (c => c) : gradeHex, Ga = (a) => a.map(G);
   try {
     map.setPaintProperty('bg', 'background-color', G(L ? '#f4f1e9' : '#1b2430'));
     map.setPaintProperty('relief', 'color-relief-color', ['interpolate', ['linear'], ['elevation'], ...(L
@@ -3815,7 +4328,10 @@ function setGrid(open) {
 $('gp-tab').onclick = () => setGrid($('grid-panel').classList.contains('tucked'));
 setTimeout(() => setGrid(true), reduced ? 0 : 900);
 buildGrid();
-loadMapLibre().then((ok) => {
+if (window.ENGINE_TERRA) {
+  try { initMap(); } catch (e) { console.error(e); }
+  refreshHome();
+} else loadMapLibre().then((ok) => {
   if (ok) { try { initMap(); } catch (e) { console.error(e); } }
   else { $('map').innerHTML = '<div class="card" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);right:auto;bottom:auto"><span class="tag">Map unavailable</span><p>The map library didn\'t load, so there\'s no fly-in. Pick a viewpoint from the grid to play.</p></div>'; }
   refreshHome();
