@@ -1706,7 +1706,7 @@ void main() {
 precision highp float;
 // #include depth-lib
 uniform sampler2D uCrest, uCol, uCam;
-uniform float uMaxD, uThick, uFillA, uSweepR, uSkyAlpha, uEdgeK, uRidgeA, uLow;
+uniform float uMaxD, uThick, uFillA, uSweepR, uSkyAlpha, uEdgeK, uRidgeA, uLow, uSkyR, uGlowR;
 uniform float uCamOn, uCamF, uRoll, uPitch, uPpr, uS, uVW, uVH, uCW, uCH;
 uniform vec3 uLine, uSkyLine, uPaper, uPaperFar;
 out vec4 o;
@@ -1727,21 +1727,25 @@ void main() {
   bool cam = uCamOn > 0.5;
   float d = dist(p);
   vec3 fill = cam ? camAt(gl_FragCoord.xy) : d > 1e8 ? texelFetch(uCol, p, 0).rgb : mix(uPaper, uPaperFar, pow(clamp(d / uMaxD, 0.0, 1.0), 0.8));
-  float sky = 0.0, a = 0.0, halo = 0.0, R = uThick + 0.75;
-  int r = int(uThick) + 1;
+  // the skyline: a fine copper core of radius uSkyR with a soft copper glow out to uGlowR beyond it
+  float sky = 0.0, glow = 0.0, a = 0.0, halo = 0.0, R = uThick + 0.75;
+  int r = min(3, int(ceil(max(R, uSkyR + uGlowR))));
   for (int j = -3; j <= 3; j++) for (int i = -3; i <= 3; i++) {
     if (abs(i) > r || abs(j) > r) continue;
     float l = length(vec2(i, j)), hw = clamp(R + 1.5 - l, 0.0, 1.0);
     if (hw <= 0.0) continue;
     vec4 c = texelFetch(uCrest, clamp(p + ivec2(i, j), ivec2(0), sz), 0);
     float w = clamp(R - l, 0.0, 1.0), inner = c.g * (cam ? smoothstep(0.75, 1.0, c.b) : mix(uLow, 1.0, c.b));
-    sky = max(sky, c.r * w); a = max(a, inner * w); halo = max(halo, max(c.r, inner) * hw);
+    sky = max(sky, c.r * (1.0 - smoothstep(uSkyR - 0.6, uSkyR + 0.6, l)));
+    glow = max(glow, c.r * (1.0 - smoothstep(uSkyR, uSkyR + uGlowR, l)));
+    a = max(a, inner * w); halo = max(halo, max(c.r, inner) * hw);
   }
   float sa = clamp(sky * uEdgeK, 0.0, 1.0);
   a = clamp(a * uRidgeA * uEdgeK * (cam ? 1.4 : 1.1), 0.0, 1.0);
   if (cam) fill *= 1.0 - 0.5 * clamp(halo * uEdgeK, 0.0, 1.0);    // a dark halo keeps copper readable on snow
-  vec3 c = mix(mix(fill, cam ? uSkyLine : uLine, a), uSkyLine, sa);
-  float al = cam ? 1.0 : max(uFillA, max(a, sa));
+  float ga = clamp(glow * uEdgeK, 0.0, 1.0) * (cam ? 0.35 : 0.22);
+  vec3 c = mix(mix(fill, cam ? uSkyLine : uLine, a), uSkyLine, max(sa, ga));
+  float al = cam ? 1.0 : max(uFillA, max(a, max(sa, ga)));
   if (uSweepR >= 0.0) al *= d > 1e8 ? uSkyAlpha : 1.0 - smoothstep(0.75 * uSweepR, uSweepR + 1.0, d);
   o = vec4(c * al, al);
 }
@@ -2502,7 +2506,7 @@ const GLPano = (() => {
     gl.uniform1i(u.uCam, 3); gl.activeTexture(gl.TEXTURE0);
     gl.uniform1f(u.uCamOn, cam ? 1 : 0); gl.uniform1f(u.uPitch, v.pitch); gl.uniform1f(u.uPpr, ppr); gl.uniform1f(u.uS, s);
     gl.uniform1f(u.uCW, v.W); gl.uniform1f(u.uCH, v.H);
-    gl.uniform1f(u.uFar, GL_FAR); gl.uniform1f(u.uMaxD, v.maxD); gl.uniform1f(u.uThick, thick); gl.uniform1f(u.uFillA, P.fillA);
+    gl.uniform1f(u.uFar, GL_FAR); gl.uniform1f(u.uMaxD, v.maxD); gl.uniform1f(u.uThick, thick); gl.uniform1f(u.uSkyR, Math.max(0.6, 0.8 * s)); gl.uniform1f(u.uGlowR, Math.min(2.2, 1.4 * s)); gl.uniform1f(u.uFillA, P.fillA);
     gl.uniform1f(u.uEdgeK, P.art.edges ? 1 : 0); gl.uniform1f(u.uRidgeA, T.ridgeA); gl.uniform1f(u.uLow, cam ? 0 : OUTLINE_LOW);
     gl.uniform3fv(u.uLine, T.inkLine); gl.uniform3fv(u.uSkyLine, T.skyLine); gl.uniform3fv(u.uPaper, T.paper); gl.uniform3fv(u.uPaperFar, T.paperFar);
     gl.uniform1f(u.uSweepR, P.sweep == null ? -1 : P.sweep * v.maxD); gl.uniform1f(u.uSkyAlpha, P.sweep == null ? 1 : P.skyAlpha || 0);
