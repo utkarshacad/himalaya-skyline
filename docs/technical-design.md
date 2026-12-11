@@ -212,6 +212,15 @@ A window seat over the range, then a scroll down through the clouds onto the map
 - Fonts come from Google Fonts; the system fonts take over offline.
 - **Tests:** automated browsers skip the intro unless the URL has `?intro` (`?nointro` skips it anywhere). `tests/landing.test.js` walks the whole flow.
 
+## Outline look and camera stencil (December 2026)
+
+- **Outline look** (`PREFS.style`, settings card "Look: Shaded / Outline", both themes). Two full-screen passes after the terrain pass. `glsl-crest-fs` classifies each pixel once from the distance target: R = skyline (terrain with sky above or beside it), G = inner crest strength (vertical and side depth jumps; ridges within a few px under the skyline dropped), B = range focus, `smoothstep(OUTLINE_FOCUS)` of the crest point's height. `glsl-outline-fs` widens that map to a soft ~1.5 css px line with at most 7×7 reads of one texture (the first version re-derived every crest per neighbour, about 4× slower: 659 → 157 ms a frame in software GL). Paper: copper skyline, ink ranges, foothills faded to `OUTLINE_LOW`. Camera: copper skyline and only the highest crests (focus > 0.75), foothills hidden. Flow lines and snow are off in this look.
+- **Camera stencil** (`Cam`, the camera button in the bottom-left corner). The camera stream is a texture the same compose pass samples: each buffer pixel's (azimuth, altitude) is turned into the rectilinear lens' tangent coordinates (pitched and rolled), so the outline matches the photo across the whole frame and not only in the middle. The view's width is set so the camera image covers the screen; the lens' long-side field of view (default 67°) is what a pinch calibrates.
+- Pose: W3C `deviceorientation` (camera looks along −z of R = Rz(α)Rx(β)Ry(γ)); `deviceorientationabsolute` on Android, `webkitCompassHeading` learns the iOS offset. A one-finger drag adds a heading/pitch correction; the correction and lens width are kept in `localStorage['himalaya-skyline-cam']`. Lock stops drags from changing it.
+- GPS: inside the Himalaya and more than ~1 km from the current spot, the outline is rebuilt at the GPS position (`def.here`), labelled with every listed peak within 230 km. Flow tracing is skipped for these spots. Outside the Himalaya or without a fix, the current viewpoint stays.
+- Redraws: a pose change (beyond ~0.02° of sensor noise) moves the view; a new camera frame alone (`requestVideoFrameCallback`) only re-runs the outline compose, since the terrain, distance and crest targets still hold.
+- The shutter draws the GL frame plus the peak names into a JPEG (share sheet where supported, else a download).
+
 ## Persistence
 
 Progress (solved peaks with points, total score, and marks) is kept in `localStorage` under the key `himalaya-skyline`. Display preferences (theme, visibility, label mode, contours) are under `himalaya-skyline-prefs`; the lettering choice is `himalaya-skyline-font` and the coach marks flag `himalaya-skyline-coached`. The sound choice lasts for the browser session (`sessionStorage`). Reads and writes are wrapped in try/catch.
