@@ -66,8 +66,9 @@ body[data-theme=light] #map { background: #f4f1e9; }
 #map { transition: filter 2.4s ease; }
 #home.gone { visibility: hidden; }
 #home.gone #map { transition: none; }
-#home.grade #map { filter: grayscale(1) brightness(.9) contrast(1.08); }
-body[data-theme=light] #home.grade #map { filter: grayscale(1) brightness(1.12) contrast(.9); }
+#home.grade:not(.native) #map { filter: grayscale(1) brightness(.9) contrast(1.08); }
+body[data-theme=light] #home.grade:not(.native) #map { filter: grayscale(1) brightness(1.12) contrast(.9); }
+#home.native #map { filter: none !important; transition: none; }   /* the map greys itself (mapGradeTo): no CSS filter over a moving WebGL canvas */
 #home .bar, #home .grid-panel, #home .maplibregl-marker, #home .maplibregl-ctrl { transition: opacity .6s ease; }
 #home.grade .bar, #home.grade .grid-panel, #home.grade .card, #home.grade .maplibregl-marker, #home.grade .maplibregl-ctrl { opacity: 0; pointer-events: none; }
 #home.instant, #home.instant #map, #home.instant .bar, #home.instant .grid-panel, #home.instant .maplibregl-marker { transition: none !important; }
@@ -109,11 +110,12 @@ body[data-theme=light] .brand span { color: #5b6370; }
 /* ---------- Map home ---------- */
 .vp-marker { display: grid; justify-items: center; gap: 4px; cursor: pointer; }
 .vp-marker .nm { font-size: 11.5px; font-weight: 600; color: #f4f5f7; background: rgba(16,18,22,.8); padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
-.place-lbl { pointer-events: none; white-space: nowrap; color: var(--lp-ink3, #8a8178); transition: opacity .4s ease; }
-.place-lbl.city { font: italic 400 11.5px/1 var(--f-serif); padding-left: 9px; position: relative; }
-.place-lbl.city::before { content: ""; position: absolute; left: 0; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; background: currentColor; opacity: .75; }
-.place-lbl.region { font: 500 10.5px/1 var(--f-serif); letter-spacing: .32em; text-transform: uppercase; opacity: .6; }
-#home.grade .place-lbl { opacity: 0; }
+/* Panels over the moving map use solid, slightly translucent fills instead of a live backdrop blur:
+   a blur re-samples the map behind it on every frame of a pan or flight, which is the main cost on phones. */
+#home .bar *, #home .maplibregl-ctrl-group, #home .grid-panel, #home .card, #lp-route, #lp-card, #lp-shelf, #lp-coach, #lp-toast, .lp-chip, .lp-pop,
+#home .lp-icons .lp-round, #home .bar .chip { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+body:not([data-theme=dark]) #lp-route, body:not([data-theme=dark]) #home .maplibregl-ctrl-group, body:not([data-theme=dark]) .lp-chip,
+body:not([data-theme=dark]) #home .bar .chip, body:not([data-theme=dark]) #home .lp-icons .lp-round { background-color: rgba(247,244,238,.95); }
 .river-lbl { font: italic 600 11.5px/1 var(--f-ui); color: var(--river-tag); background: var(--river-tag-bg); padding: 3px 7px 4px; border-radius: 999px; white-space: nowrap; pointer-events: none; letter-spacing: .02em; }
 
 .card {
@@ -505,7 +507,7 @@ body[data-theme=dark] #home .vp-marker .nm { text-shadow: 0 0 3px #141a22, 0 0 8
 #home { color-scheme: light; --text: #2f3540; --muted: #5f6774; --chrome: rgba(246,243,236,.88); --chrome-line: rgba(47,53,64,.14);
   --panel-bg: rgba(246,243,236,.9); --panel-fg: #2f3540; --panel-mute: #7a818c; --panel-line: rgba(47,53,64,.12); --chip-on: rgba(184,115,74,.1);
   --river-tag: #4f7fa8; --river-tag-bg: rgba(246,243,236,.9); }
-body #home.grade #map { filter: grayscale(1) brightness(1.12) contrast(.9); }
+body #home.grade:not(.native) #map { filter: grayscale(1) brightness(1.12) contrast(.9); }
 body #home .grid-panel { box-shadow: 0 18px 50px rgba(47,53,64,.14); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 #home, #lp-card, #lp-shelf { --accent: #b8734a; --accent-soft: rgba(184,115,74,.3); }   /* copper on the landing pages only; the panorama keeps its own theme */
 body #home #map { background: #eef1ef; }
@@ -3499,7 +3501,7 @@ function goHome(selectNext) {
   const home = $('home'), play = $('play'), back = map && CUR && !reduced;
   if (back) {
     // put the map exactly where the panorama is looking, grey, then let the panorama dissolve into it
-    home.classList.remove('gone'); home.classList.add('instant', 'grade'); home.classList.remove('fade');
+    home.classList.remove('gone'); home.classList.add('instant', 'grade', 'native'); home.classList.remove('fade'); mapGradeTo(1, 0);
     map.jumpTo(eyeCamera(view.heading, view.pitch));
     void home.offsetWidth; home.classList.remove('instant');
   } else { home.classList.remove('gone'); home.classList.remove('fade'); }
@@ -3509,8 +3511,8 @@ function goHome(selectNext) {
   setTimeout(() => {
     stopWorkers();
     if (GLPano.ok) { GLPano.clearMesh(); GLPano.clearLines(); }
-    home.classList.remove('grade');
-    if (map && v) map.flyTo({ center: [v.lon, v.lat], zoom: 6.4, pitch: 30, bearing: 0, duration: reduced ? 0 : 3400, curve: 1.4, easing: easeIO });
+    home.classList.remove('grade'); if (back) mapGradeTo(0, reduced ? 0 : 2400);   // colour returns with the flight, drawn by the map itself
+    if (map && v) map.flyTo({ center: [v.lon, v.lat], zoom: 6.4, pitch: 30, bearing: 0, duration: reduced ? 0 : 3600, curve: 1.3, easing: glideIO });
     if (selectNext) setTimeout(() => selectVp(selectNext), reduced ? 0 : 1800);
   }, back ? 750 : 0);
 }
@@ -3603,7 +3605,7 @@ function selectVp(v) {
   $('vp-blurb').textContent = v.blurb;
   const s = SAVE.solved[v.id]; $('vp-progress').textContent = s ? `${Object.keys(s).length} named` : '';
   refreshHome();
-  if (map) map.flyTo({ center: [v.lon, v.lat], zoom: 7.2, pitch: 45, bearing: 0, duration: reduced ? 0 : 1800 });
+  if (map) map.flyTo({ center: [v.lon, v.lat], zoom: 7.2, pitch: 45, bearing: 0, duration: reduced ? 0 : 2400, curve: 1.25, minZoom: 5.2, easing: glideIO });
 }
 $('vp-close').onclick = () => { $('vp-card').hidden = true; document.body.classList.remove('has-card'); selected = null; refreshHome(); };
 $('vp-go').onclick = async () => {
@@ -3665,8 +3667,10 @@ function initMap() {
     },
     center: [83.2, 30.4], zoom: 4.7, pitch: 20, bearing: 0, maxPitch: 95,
     maxBounds: [[66, 20], [102, 41]], attributionControl: { compact: true },
+    pixelRatio: Math.min(devicePixelRatio || 1, 2), fadeDuration: 180, maxTileCacheSize: 400, refreshExpiredTiles: false,
   });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+  smoothMap();
   map.once('style.load', applyMapTheme); map.on('load', applyMapTheme);
   for (const v of VIEWPOINTS) {
     const el = document.createElement('div'); el.className = 'vp-marker';
@@ -3678,10 +3682,8 @@ function initMap() {
     vpMarkerEls[v.id] = el;
   }
   // a light hand of geography so the plains read as India from above: a few cities and the great physical regions (no borders)
-  for (const [name, lat, lon, kind] of PLACE_LABELS) {
-    const el = document.createElement('div'); el.className = 'place-lbl ' + kind; el.textContent = name; el.setAttribute('aria-hidden', 'true');
-    new maplibregl.Marker({ element: el, anchor: kind === 'city' ? 'left' : 'center' }).setLngLat([lon, lat]).addTo(map);
-  }
+  // drawn by the map itself (a symbol layer of small pre-rendered images), so they move with the map on the GPU instead of as page elements
+  map.once('load', () => { (document.fonts ? document.fonts.ready : Promise.resolve()).then(addPlaceLabels); });
   for (const [name, lat, lon] of RIVERS_ON ? MAJOR_RIVERS : []) {
     const el = document.createElement('div'); el.className = 'river-lbl'; el.textContent = name;
     new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(map);
@@ -3689,26 +3691,101 @@ function initMap() {
   refreshHome();
 }
 
+// Place labels as map images: no glyph server needed, and no page elements to reposition every frame
+function placeLabelImage(name, kind, color) {
+  const R = 2, city = kind === 'city', c = document.createElement('canvas'), g = c.getContext('2d');
+  const font = city ? `italic 400 ${11.5 * R}px Fraunces, Georgia, serif` : `500 ${10.5 * R}px Fraunces, Georgia, serif`;
+  const text = city ? name : name.toUpperCase().split('').join(String.fromCharCode(8202, 8202));   // hair spaces for the tracked caps
+  g.font = font; const w = Math.ceil(g.measureText(text).width) + (city ? 9 * R : 0) + 4 * R, h = 16 * R;
+  c.width = w; c.height = h; g.font = font; g.fillStyle = color; g.textBaseline = 'middle';
+  if (city) { g.globalAlpha = .75; g.beginPath(); g.arc(2 * R + 2 * R, h / 2, 2 * R, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
+  g.fillText(text, city ? 11 * R : 2 * R, h / 2 + R * .5);
+  return { width: w, height: h, data: new Uint8Array(g.getImageData(0, 0, w, h).data.buffer), pixelRatio: R };
+}
+function addPlaceLabels() {
+  if (!map || map.getLayer('place-lbl')) return;
+  const color = PREFS.theme !== 'dark' ? '#8d94a0' : '#8f98a5';
+  for (const [name, , , kind] of PLACE_LABELS) { const im = placeLabelImage(name, kind, color); map.addImage('pl-' + name, { width: im.width, height: im.height, data: im.data }, { pixelRatio: im.pixelRatio }); }
+  map.addSource('place-lbl', { type: 'geojson', data: { type: 'FeatureCollection', features: PLACE_LABELS.map(([name, lat, lon, kind]) => ({ type: 'Feature', properties: { img: 'pl-' + name, kind }, geometry: { type: 'Point', coordinates: [lon, lat] } })) } });
+  map.addLayer({ id: 'place-lbl', type: 'symbol', source: 'place-lbl', layout: { 'icon-image': ['get', 'img'], 'icon-anchor': ['match', ['get', 'kind'], 'city', 'left', 'center'],
+    'icon-offset': ['match', ['get', 'kind'], 'city', ['literal', [-4, 0]], ['literal', [0, 0]]], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'viewport' },
+    paint: { 'icon-opacity': ['match', ['get', 'kind'], 'region', .6, 1] } });
+}
+function recolorPlaceLabels() {
+  if (!map || !map.getLayer || !map.getLayer('place-lbl')) return;
+  const color = PREFS.theme !== 'dark' ? '#8d94a0' : '#8f98a5';
+  for (const [name, , , kind] of PLACE_LABELS) { const im = placeLabelImage(name, kind, color); try { map.updateImage('pl-' + name, { width: im.width, height: im.height, data: im.data }); } catch (e) {} }
+}
+
+// Smooth map movement, in the spirit of Lenis: every move eases to a target, repeated presses add to the target instead of restarting,
+// a released drag glides to rest, and the wheel zooms in small eased steps.
+const glide = (t) => 1 - Math.pow(1 - t, 4);                          // fast start, long soft landing
+const glideIO = (t) => t < .5 ? 16 * t ** 5 : 1 - Math.pow(-2 * t + 2, 5) / 2;   // for long flights: gentle off, gentle on
+function smoothMap() {
+  try {
+    map.dragPan.enable({ linearity: .22, easing: glide, deceleration: 1800, maxSpeed: 1600 });
+    map.scrollZoom.setWheelZoomRate(1 / 520); map.scrollZoom.setZoomRate(1 / 120);
+    map.touchZoomRotate.enableRotation();
+  } catch (e) {}
+  // the zoom and compass buttons: one eased move toward a target that repeated taps keep extending
+  let zt = null;
+  const zoomBy = (d, e) => { e.preventDefault(); e.stopPropagation();
+    const base = map.isEasing() && zt != null ? zt : map.getZoom(); zt = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), base + d));
+    map.easeTo({ zoom: zt, duration: 700, easing: glide }); map.once('moveend', () => { if (!map.isEasing()) zt = null; }); };
+  const wire = () => {
+    const zi = document.querySelector('#home .maplibregl-ctrl-zoom-in'), zo = document.querySelector('#home .maplibregl-ctrl-zoom-out'), cp = document.querySelector('#home .maplibregl-ctrl-compass');
+    if (!zi) return setTimeout(wire, 200);
+    zi.addEventListener('click', (e) => zoomBy(1, e), true); zo.addEventListener('click', (e) => zoomBy(-1, e), true);
+    cp.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); map.easeTo({ bearing: 0, pitch: 0, duration: 1100, easing: glideIO }); }, true);
+  };
+  wire();
+}
+
 // Light / dark home map, matching the panorama theme
-function applyMapTheme() {
+// The grey "film" grade of the dive and the way back, done in the map's own paint (0 = colour, 1 = grey) instead of a CSS
+// filter: a filter over a moving WebGL canvas is re-composited every frame and stutters on phones.
+let MAP_GRADE = 0, gradeAnim = 0;
+function gradeHex(c) {
+  if (!MAP_GRADE || typeof c !== 'string' || c[0] !== '#') return c;
+  const n = parseInt(c.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, L = PREFS.theme !== 'dark';
+  let y = (.299 * r + .587 * g + .114 * b) / 255;
+  y = L ? (y * 1.12 - .5) * .9 + .5 : (y * .9 - .5) * 1.08 + .5;   // the old filter's brightness and contrast
+  const t = Math.max(0, Math.min(255, y * 255)), k = MAP_GRADE;
+  const h = (v) => Math.round(v).toString(16).padStart(2, '0');
+  return '#' + h(r + (t - r) * k) + h(g + (t - g) * k) + h(b + (t - b) * k);
+}
+function mapGradeTo(target, ms) {
+  cancelAnimationFrame(gradeAnim);
+  const from = MAP_GRADE, t0 = performance.now(); let last = -1e9;
+  const step = (now) => {
+    const k = ms > 0 ? Math.min(1, (now - t0) / ms) : 1;
+    if (k >= 1 || now - last >= 32) { last = now; MAP_GRADE = from + (target - from) * glideIO(k); applyMapTheme(true); }   // ~30 steps a second is plenty for a colour fade
+    if (k < 1) gradeAnim = requestAnimationFrame(step); else if (!MAP_GRADE) $('home').classList.remove('native');
+  };
+  step(t0);
+}
+function applyMapTheme(gradeOnly) {
   if (!map || !map.getLayer || !map.getLayer('relief')) return;
   const L = PREFS.theme !== 'dark';   // pastel atlas by default; the moon button switches map and panorama together
+  const G = gradeHex, Ga = (a) => a.map(G);
   try {
-    map.setPaintProperty('bg', 'background-color', L ? '#f4f1e9' : '#1b2430');
+    map.setPaintProperty('bg', 'background-color', G(L ? '#f4f1e9' : '#1b2430'));
     map.setPaintProperty('relief', 'color-relief-color', ['interpolate', ['linear'], ['elevation'], ...(L
       ? [-400, '#dce5e9', -1, '#e2e9eb', 0, '#ece6d5', 250, '#eeeadb', 500, '#eeede1', 800, '#ebeee4', 2000, '#e4ebe5', 3500, '#e2e7ee', 4800, '#e6e2ee', 5600, '#f0eef4', 7000, '#faf9f6']   // pastel atlas: a pale sea, wheat plains, sage, mist, lilac, snow
-      : [0, '#1b2129', 800, '#212932', 2000, '#2a333e', 3500, '#36404c', 4800, '#45505c', 5600, '#55606c', 7000, '#68727d'])]);
-    map.setPaintProperty('shade', 'hillshade-shadow-color', L ? ['#a6a9bb', '#b0b2c2', '#a6a9bb', '#b4b6c6'] : ['#06090f', '#0a0f18', '#06090f', '#0b1019']);
+      : [0, '#1b2129', 800, '#212932', 2000, '#2a333e', 3500, '#36404c', 4800, '#45505c', 5600, '#55606c', 7000, '#68727d']).map(G)]);
+    map.setPaintProperty('shade', 'hillshade-shadow-color', Ga(L ? ['#a6a9bb', '#b0b2c2', '#a6a9bb', '#b4b6c6'] : ['#06090f', '#0a0f18', '#06090f', '#0b1019']));
     map.setPaintProperty('shade', 'hillshade-exaggeration', L ? 0.2 : 0.6);
-    map.setPaintProperty('rivers', 'line-color', L ? '#4f93c8' : '#7cc8ff');
-    map.setPaintProperty('rivers-casing', 'line-color', L ? '#ffffff' : '#0b0e13');
+    map.setPaintProperty('rivers', 'line-color', G(L ? '#4f93c8' : '#7cc8ff'));
+    map.setPaintProperty('rivers-casing', 'line-color', G(L ? '#ffffff' : '#0b0e13'));
     map.setPaintProperty('rivers-casing', 'line-opacity', L ? 0.8 : 0.55);
-    map.setPaintProperty('shade', 'hillshade-highlight-color', L ? ['#ffffff', '#ffffff', '#ffffff', '#ffffff'] : ['#b9c3cf', '#aeb8c4', '#b9c3cf', '#b3bdc9']);
-    map.setPaintProperty('rivers-detail', 'line-color', L ? '#5a9ed2' : '#6ec3ff');
+    map.setPaintProperty('shade', 'hillshade-highlight-color', Ga(L ? ['#ffffff', '#ffffff', '#ffffff', '#ffffff'] : ['#b9c3cf', '#aeb8c4', '#b9c3cf', '#b3bdc9']));
+    map.setPaintProperty('rivers-detail', 'line-color', G(L ? '#5a9ed2' : '#6ec3ff'));
     map.setSky(L
-      ? { 'sky-color': '#e6edf4', 'horizon-color': '#f4ebe2', 'fog-color': '#f1f1ee', 'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.8, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 10, 1, 13, 0] }
-      : { 'sky-color': '#050a14', 'horizon-color': '#24456b', 'fog-color': '#1b2a3d', 'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.8, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 10, 1, 13, 0] });
-    for (const id of ['lp-topo', 'lp-topo-dots']) if (map.getLayer(id)) map.setPaintProperty(id, 'line-color', L ? '#544840' : '#c3ccd8');
+      ? { 'sky-color': G('#e6edf4'), 'horizon-color': G('#f4ebe2'), 'fog-color': G('#f1f1ee'), 'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.8, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 10, 1, 13, 0] }
+      : { 'sky-color': G('#050a14'), 'horizon-color': G('#24456b'), 'fog-color': G('#1b2a3d'), 'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.8, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 10, 1, 13, 0] });
+    for (const id of ['lp-topo', 'lp-topo-dots']) if (map.getLayer(id)) map.setPaintProperty(id, 'line-color', G(L ? '#544840' : '#c3ccd8'));
+    if (map.getLayer('place-lbl')) map.setPaintProperty('place-lbl', 'icon-opacity', ['match', ['get', 'kind'], 'region', .6 * (1 - MAP_GRADE), 1 - MAP_GRADE]);
+    if (!gradeOnly) recolorPlaceLabels();
   } catch (e) { console.warn(e); }
 }
 
@@ -4323,7 +4400,7 @@ function backToCabin() {
 
 // ---------- as the clouds part: a slow camera move, then two coach marks ----------
 function reveal() {
-  try { if (typeof map !== 'undefined' && map && !RM) map.flyTo({ center: [83.2, 30.4], zoom: 4.7, pitch: 38, bearing: -6, duration: 4600, curve: 1, essential: true }); } catch (e) {}
+  try { if (typeof map !== 'undefined' && map && !RM) map.flyTo({ center: [83.2, 30.4], zoom: 4.7, pitch: 38, bearing: -6, duration: 4600, curve: 1, easing: glideIO, essential: true }); } catch (e) {}
   let seen = false; try { seen = localStorage.getItem('himalaya-skyline-coached') === '1'; } catch (e) {}
   if (!seen) setTimeout(coach, RM ? 300 : 2600);
 }
@@ -4447,7 +4524,7 @@ async function diveInto(v) {
   if (!intro) { diving = false; return; }
   // one continuous pull: the photograph dissolves as the camera starts, and the panorama sweeps in before it lands
   const DUR = RMd ? 0 : 8200;
-  home.classList.add('grade');
+  home.classList.add('grade', 'native'); mapGradeTo(1, 0);   // greyed in the map's own paint while the photograph still covers it
   d.style.transition = 'opacity 1.6s ease'; d.style.opacity = 0;
   map.easeTo({ ...end, duration: DUR, easing: smoother });
   setTimeout(() => { d.hidden = true; d.style.transition = ''; img.style.transition = 'none'; img.style.transform = ''; document.body.classList.remove('lp-diving'); }, 1700);
@@ -4459,7 +4536,7 @@ async function diveInto(v) {
   if (!intro) return;
   home.classList.add('fade');
   GLPano.sweep = null; intro = null; play.classList.remove('intro'); needDraw = true; viewMoved();
-  setTimeout(() => { home.classList.remove('grade'); home.classList.add('gone'); }, 800);
+  setTimeout(() => { home.classList.remove('grade', 'native'); home.classList.add('gone'); mapGradeTo(0, 0); }, 800);
   animateTo(view.heading, CUR.startPitch, 1800);
 }
 $l('lp-dive-btn').onclick = () => { if (cardVp) diveInto(cardVp); };
@@ -4476,7 +4553,7 @@ selectVp = function (v) {
   selected = v;
   if (innerWidth < 640) setGrid(false);
   refreshHome();
-  if (map) map.flyTo({ center: [v.lon, v.lat], zoom: 7.2, pitch: 45, bearing: 0, duration: reduced ? 0 : 1800,
+  if (map) map.flyTo({ center: [v.lon, v.lat], zoom: 7.2, pitch: 45, bearing: 0, duration: reduced ? 0 : 2400, curve: 1.25, minZoom: 5.2, easing: glideIO, essential: true,
     offset: innerWidth > 640 ? [-Math.min(220, innerWidth * .16), 0] : [0, -Math.round(innerHeight * .22)] });
   openCard(v); Sound.chime();
 };
