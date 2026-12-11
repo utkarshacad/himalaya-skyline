@@ -171,6 +171,21 @@ On Kausani this gave **10,739 segments in about 445 ms**. They sit exactly in th
 - Terrain exaggeration 1.25. Sky and fog in PeakFinder night-blue.
 - Fly-in: `flyTo` at zoom 12.6 and pitch 76, facing the main peak, run while the tiles stream.
 
+## Terra map engine (`?engine=terra`, WebGL2, December 2026)
+
+An original, dependency-free WebGL2 terrain engine for the home map, inline in `index.html` (one IIFE: the `Terra` class, `TerraMarker`, a small `mat4` kit `M`, and the `glsl-terra-*` shader blocks). It is opt-in behind `?engine=terra`; **MapLibre stays the default and the no-WebGL2 fallback**, so the two never load together. Terra exposes the subset of MapLibre verbs the app uses (`getCenter/Zoom/Pitch/Bearing`, `project`, `jumpTo/easeTo/flyTo`, `on/once/off`, `setPaintProperty`, `setSky`, `addSource/addLayer/getLayer`, `addImage`, markers), so `initMap`, `smoothMap`, `mapGradeTo` and `applyMapTheme` change very little — each new branch is guarded by `window.ENGINE_TERRA` or `map.isTerra`.
+
+- **Bundled overview mosaic.** `tools/make-mosaic.js` (pure Node, its own PNG decode/encode on `zlib`) stitches the z7 Terrarium tiles for lon 70-98°E, lat 25-38N into one lossless PNG, `assets/terrain/overview-z7.png` (2816×1536, ~5.5 MB) with an `overview-z7.json` of bounds and tile extents. RGB is byte-exact, so the Terrarium encoding (`R*256 + G + B/256 - 32768`) survives and heights are read back on the CPU for `project`/`heightAt`. The whole range draws as a finished picture on the first frame — **no tile streaming** for the overview.
+- **World.** Web Mercator in metres (`mercX = R·lon`, `mercY = R·asinh(tan lat)`); height is scaled by `sec(lat) = cosh(π(1−2v))` so relief matches the horizontal mercator scale. A per-frame origin keeps coordinates near zero for float precision.
+- **Ground.** A uniform grid mesh (640×300 quads, override with `window.TERRA_MESH`), built once. The vertex shader samples the height texture (centre + east + north forward differences) for a gentle low-exaggeration normal; every view change is a uniform, nothing re-meshes. The fragment shader reads an elevation→colour ramp texture, adds soft hillshade, shadow/highlight tints, optional contours, distance fog, and a `grade` grey-film uniform.
+- **Sky.** A full-screen triangle with a two-colour vertical gradient (`uTop`/`uHorizon`), drawn first with depth off.
+- **Overlay.** Route, contours, rivers and place labels are drawn on a 2D canvas on top, projecting coordinates to the terrain each frame; a small expression evaluator handles the style's `interpolate`/`get`/`case`/`match`.
+- **Themes** are the same two as the panorama — light **Ink & Mist** (warm paper, pale ink-wash ranges, fine ink lines) and dark **Summit Noir** (charcoal ground, white ridge lines) — carried entirely as ramp/hillshade/sky/grade uniforms, so a theme or grade change never re-renders on a worker.
+- **Camera.** A spring camera (half-life exponential smoothing) follows wheel/drag and `easeTo/flyTo` targets; panning, zoom and fly height never touch a worker.
+- **Context loss.** `_initGL` creates every GL object fresh (programs, VAOs, buffers, height texture **and the ramp texture**), so on `webglcontextrestored` it rebuilds the lot; readiness is tied to the CPU height array. (The ramp texture is kept across frames, so `_initGL` nulls its stale handle first — otherwise it would be reused from the dead context and sample black.)
+- **Scope.** This is M0 (overview picture + camera + MapLibre-verb adapter) and M1 (themes, overlays, markers). M2 — streamed z8-z12 detail, a free camera to ground, and the blend into the panorama — is not built yet. Tests: `tests/terra.test.js`.
+
+
 ## Landing: night cabin, clouds, postcards (December 2026)
 
 A window seat over the range, then a scroll down through the clouds onto the map with pop-up stops. Original art and copy. All of it lives in three blocks of `index.html`: `<style id="landing-css">`, the `#lp-*` markup before the shared sources, and `<script id="landing-js">` after the main script.
