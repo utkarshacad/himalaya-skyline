@@ -169,6 +169,7 @@ He loved Expedia's Route 66 page and asked for the same opening, pacing, loader 
 
 - He asked for a PeakFinder-style 2D outline of the ranges, and for overlaying it on the phone camera like gridlines, so a climber can line it up with the real peaks and identify them.
 - Outline look: he liked the **copper skyline** ("looks great, keep it") and wanted it **clean** (no hatching on close slopes). He flagged the skyline not tracing the mountains in places (fixed: far fade, doubled grey lines, hard edges) and misplaced name tags (fixed by PR 5).
+- Camera stencil tested on his phone (11 Dec): "it works". He asked for the range in focus: foothill lines much lighter, and over the camera no white lines, only the copper main ridgelines. Also faster code.
 - Camera stencil, first version: GPS anywhere in the Himalaya with the peaks already listed (a full OSM peak list later), compass + tilt sensor, drag to line up, pinch for the lens, lock, shutter with names burned in.
 
 ## Corrections made along the way

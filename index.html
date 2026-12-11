@@ -1612,11 +1612,8 @@ precision highp float;
 in vec2 vUv;
 uniform sampler2D uCol, uDep, uAcc;
 uniform float uFar, uMaxD, uEdgeK, uSkyA, uRidgeA, uSweepR, uSkyAlpha, uAccK, uFlowGain, uFlowMax, uMaxC, uFlowBlur, uFlowSoft, uFlowGlow;
-uniform float uOutline, uFillA, uThick, uRho;
-// camera stencil: the live camera image behind the lines, resampled from its rectilinear lens into this view
-uniform sampler2D uCam;
-uniform float uCamOn, uCamF, uRoll, uPitch, uPpr, uS, uVW, uVH, uCW, uCH;           // outline look: 1 = flat line drawing; uFillA 0 = lines only (camera stencil)
-uniform vec3 uLine, uFlowCol, uGlowCol, uPaper, uPaperFar, uSkyLine;
+uniform float uRho;
+uniform vec3 uLine, uFlowCol, uGlowCol;
 out vec4 o;
 float dist(ivec2 p) {
   ivec2 sz = textureSize(uDep, 0);
@@ -1635,62 +1632,7 @@ float crest(ivec2 p) {
   float w = 0.15 + 0.85 * smoothstep(uRho, 1.0, rho);
   return uRidgeA * w * (1.0 - 0.45 * sqrt(dn / uMaxD)) * (1.0 - smoothstep(0.55 * uMaxD, uMaxD, dn));
 }
-// side crest for the outline look: steep flanks, where the depth jumps across x rather than y
-float crestX(ivec2 p, int dx) {
-  float dn = dist(p); if (dn > 1e8) return 0.0;
-  float df = dist(p + ivec2(dx, 0));
-  if (df > 1e8) return uSkyA * (1.0 - 0.7 * smoothstep(0.7 * uMaxD, uMaxD, dn));
-  float rho = df / dn - 1.0;
-  if (rho < 0.12 || df - dn < 0.04 * dn) return 0.0;
-  return uRidgeA * (0.15 + 0.85 * smoothstep(0.12, 1.0, rho)) * (1.0 - 0.45 * sqrt(dn / uMaxD)) * (1.0 - smoothstep(0.55 * uMaxD, uMaxD, dn));
-}
-float lineAt(ivec2 p) { return max(crest(p), max(crestX(p, 1), crestX(p, -1))); }
-// rows of terrain between pixel p and the sky above it, up to n (n + 1 = no sky that close)
-// the camera pixel seen in the direction of buffer pixel f: this view maps azimuth and altitude linearly to x, y,
-// the lens is rectilinear (tangents), pitched by uPitch and rolled by uRoll
-vec3 camAt(vec2 f) {
-  vec2 c = vec2(f.x / uS, uCH - f.y / uS);                // css px, y down
-  float dx = (c.x - uCW * 0.5) / uPpr, alt = uPitch + (uCH * 0.5 - c.y) / uPpr;
-  float ca = cos(alt), sa = sin(alt), cp = cos(uPitch), sp = sin(uPitch);
-  float fw = ca * cos(dx) * cp + sa * sp, up = sa * cp - ca * cos(dx) * sp, rt = ca * sin(dx);
-  if (fw < 0.05) return vec3(0.0);
-  vec2 t = vec2(rt, up) / fw, r = vec2(cos(uRoll) * t.x - sin(uRoll) * t.y, sin(uRoll) * t.x + cos(uRoll) * t.y);
-  vec2 uv = vec2(0.5 + r.x * uCamF / uVW, 0.5 - r.y * uCamF / uVH);
-  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec3(0.0);
-  return texture(uCam, uv).rgb;
-}
-int skyGap(ivec2 p, int n) { for (int k = 1; k <= 12; k++) { if (k > n) break; if (dist(p + ivec2(0, k)) > 1e8) return k; } return n + 1; }
-void outline() {
-  ivec2 p = ivec2(gl_FragCoord.xy);
-  float d = dist(p), fd = clamp(d / uMaxD, 0.0, 1.0);
-  vec3 fill = d > 1e8 ? texelFetch(uCol, p, 0).rgb : mix(uPaper, uPaperFar, pow(fd, 0.8));
-  if (uCamOn > 0.5) fill = camAt(gl_FragCoord.xy);
-  // dilate the 1 px crest map to a uThick-px line with a soft (antialiased) edge. The skyline is its own pass
-  // at full strength to the visibility limit; inner ridges that run within a few px under it are dropped, so the
-  // copper line never doubles with a grey one along a shoulder.
-  float a = 0.0, sky = 0.0, halo = 0.0, R = uThick + 0.75; int r = int(uThick) + 1, gap = int(uThick) * 5 + 2;
-  for (int j = -3; j <= 3; j++) for (int i = -3; i <= 3; i++) {
-    if (abs(i) > r || abs(j) > r) continue;
-    ivec2 q = p + ivec2(i, j);
-    float hw = clamp(R + 1.5 - length(vec2(i, j)), 0.0, 1.0);
-    float w = clamp(R - length(vec2(i, j)), 0.0, 1.0);
-    if (hw <= 0.0) continue;
-    float dq = dist(q); if (dq > 1e8) continue;
-    if (dist(q + ivec2(0, 1)) > 1e8) { sky = max(sky, w); halo = max(halo, hw); continue; }
-    if (skyGap(q, gap) <= gap) continue;
-    float l = lineAt(q);
-    a = max(a, l * w); halo = max(halo, l * hw * 0.8);
-  }
-  a = clamp(a * uEdgeK * (uCamOn > 0.5 ? 2.0 : 1.1), 0.0, 1.0);
-  float sa = clamp(sky * uEdgeK, 0.0, 1.0);
-  if (uCamOn > 0.5) fill *= 1.0 - 0.55 * clamp(halo * uEdgeK, 0.0, 1.0);   // a dark halo keeps copper readable on snow
-  vec3 c = mix(mix(fill, uLine, a), uSkyLine, sa);
-  float al = uCamOn > 0.5 ? 1.0 : max(uFillA, max(a, sa));
-  if (uSweepR >= 0.0) al *= d > 1e8 ? uSkyAlpha : 1.0 - smoothstep(0.75 * uSweepR, uSweepR + 1.0, d);
-  o = vec4(c * al, al);
-}
 void main() {
-  if (uOutline > 0.5) { outline(); return; }
   ivec2 p = ivec2(gl_FragCoord.xy);
   vec4 base = texelFetch(uCol, p, 0);
   vec3 c = base.rgb;
@@ -1715,6 +1657,92 @@ void main() {
   c = min(c, vec3(uMaxC));                               // never pure white (dark: lines + outlines stay soft)
   // fly-in sweep: ranges appear nearest first out to uSweepR, the sky last (uSweepR < 0: no sweep)
   float d = dist(p), al = d > 1e8 ? uSkyAlpha : (uSweepR < 0.0 ? 1.0 : 1.0 - smoothstep(0.75 * uSweepR, uSweepR + 1.0, d));
+  o = vec4(c * al, al);
+}
+</script>
+<!-- Outline look (Dec 2026), two passes. Distances come from the terrain pass's distance target. -->
+<script id="glsl-depth-lib" type="text/plain">
+uniform sampler2D uDep;
+uniform float uFar;
+float dist(ivec2 p) {
+  ivec2 sz = textureSize(uDep, 0);
+  if (p.y >= sz.y) return 1e9;                         // above the top edge: sky
+  vec4 e = texelFetch(uDep, clamp(p, ivec2(0), sz - 1), 0) * 255.0;
+  float v = round(e.r) * 65536.0 + round(e.g) * 256.0 + round(e.b);
+  return v >= 16777215.0 ? 1e9 : v / 16777214.0 * uFar;
+}
+</script>
+<!-- Pass 1, one texel per pixel: R = skyline (terrain with sky above or beside it), G = inner crest strength,
+     B = range focus (how high the crest stands: the big ranges are 1, low foothills 0). Ridges that run within a
+     few px under the skyline are dropped here, so the copper line never doubles with a grey one. -->
+<script id="glsl-crest-fs" type="text/plain">#version 300 es
+precision highp float;
+// #include depth-lib
+uniform float uMaxD, uRho, uGap, uEye, uCurv, uPitch, uPpr, uS, uCH, uFocusLo, uFocusHi;
+out vec4 o;
+float ridge(float dn, float df, float rhoMin, float jump) {
+  float rho = df / dn - 1.0;
+  if (rho < rhoMin || df - dn < jump * dn) return 0.0;
+  return (0.15 + 0.85 * smoothstep(rhoMin, 1.0, rho)) * (1.0 - 0.45 * sqrt(dn / uMaxD)) * (1.0 - smoothstep(0.55 * uMaxD, uMaxD, dn));
+}
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  o = vec4(0.0);
+  float dn = dist(p); if (dn > 1e8) return;
+  float up = dist(p + ivec2(0, 1)), lx = dist(p + ivec2(1, 0)), rx = dist(p - ivec2(1, 0));
+  if (up > 1e8 || lx > 1e8 || rx > 1e8) { o.r = 1.0; return; }
+  float l = max(ridge(dn, up, uRho, 0.025), max(ridge(dn, lx, 0.12, 0.04), ridge(dn, rx, 0.12, 0.04)));
+  if (l <= 0.0) return;
+  for (int k = 2; k <= 12; k++) { if (float(k) > uGap) break; if (dist(p + ivec2(0, k)) > 1e8) return; }
+  float alt = uPitch + (gl_FragCoord.y / uS - uCH * 0.5) / uPpr;
+  float h = uEye + dn * tan(alt) + dn * dn * uCurv;
+  o = vec4(0.0, l, smoothstep(uFocusLo, uFocusHi, h), 0.0);
+}
+</script>
+<!-- Pass 2: widen pass 1 to a soft uThick-px line (at most 7×7 reads of one texture). Shaded look aside, two modes:
+     the paper outline (copper skyline, ink ranges, foothills faded to uLow) and the camera stencil (the live camera
+     resampled from its rectilinear lens, copper skyline, the big ranges as fine copper lines, foothills hidden). -->
+<script id="glsl-outline-fs" type="text/plain">#version 300 es
+precision highp float;
+// #include depth-lib
+uniform sampler2D uCrest, uCol, uCam;
+uniform float uMaxD, uThick, uFillA, uSweepR, uSkyAlpha, uEdgeK, uRidgeA, uLow;
+uniform float uCamOn, uCamF, uRoll, uPitch, uPpr, uS, uVW, uVH, uCW, uCH;
+uniform vec3 uLine, uSkyLine, uPaper, uPaperFar;
+out vec4 o;
+// the camera pixel in the direction of buffer pixel f: this view maps azimuth and altitude linearly to x and y;
+// the lens is rectilinear (tangents), pitched by uPitch and rolled by uRoll
+vec3 camAt(vec2 f) {
+  float dx = (f.x / uS - uCW * 0.5) / uPpr, alt = uPitch + (f.y / uS - uCH * 0.5) / uPpr;
+  float ca = cos(alt), sa = sin(alt), cp = cos(uPitch), sp = sin(uPitch), cd = cos(dx);
+  float fw = ca * cd * cp + sa * sp;
+  if (fw < 0.05) return vec3(0.0);
+  vec2 t = vec2(ca * sin(dx), sa * cp - ca * cd * sp) / fw;
+  vec2 r = mat2(cos(uRoll), sin(uRoll), -sin(uRoll), cos(uRoll)) * t;
+  vec2 uv = vec2(0.5 + r.x * uCamF / uVW, 0.5 - r.y * uCamF / uVH);
+  return any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0))) ? vec3(0.0) : texture(uCam, uv).rgb;
+}
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uCrest, 0) - 1;
+  bool cam = uCamOn > 0.5;
+  float d = dist(p);
+  vec3 fill = cam ? camAt(gl_FragCoord.xy) : d > 1e8 ? texelFetch(uCol, p, 0).rgb : mix(uPaper, uPaperFar, pow(clamp(d / uMaxD, 0.0, 1.0), 0.8));
+  float sky = 0.0, a = 0.0, halo = 0.0, R = uThick + 0.75;
+  int r = int(uThick) + 1;
+  for (int j = -3; j <= 3; j++) for (int i = -3; i <= 3; i++) {
+    if (abs(i) > r || abs(j) > r) continue;
+    float l = length(vec2(i, j)), hw = clamp(R + 1.5 - l, 0.0, 1.0);
+    if (hw <= 0.0) continue;
+    vec4 c = texelFetch(uCrest, clamp(p + ivec2(i, j), ivec2(0), sz), 0);
+    float w = clamp(R - l, 0.0, 1.0), inner = c.g * (cam ? smoothstep(0.75, 1.0, c.b) : mix(uLow, 1.0, c.b));
+    sky = max(sky, c.r * w); a = max(a, inner * w); halo = max(halo, max(c.r, inner) * hw);
+  }
+  float sa = clamp(sky * uEdgeK, 0.0, 1.0);
+  a = clamp(a * uRidgeA * uEdgeK * (cam ? 1.4 : 1.1), 0.0, 1.0);
+  if (cam) fill *= 1.0 - 0.5 * clamp(halo * uEdgeK, 0.0, 1.0);    // a dark halo keeps copper readable on snow
+  vec3 c = mix(mix(fill, cam ? uSkyLine : uLine, a), uSkyLine, sa);
+  float al = cam ? 1.0 : max(uFillA, max(a, sa));
+  if (uSweepR >= 0.0) al *= d > 1e8 ? uSkyAlpha : 1.0 - smoothstep(0.75 * uSweepR, uSweepR + 1.0, d);
   o = vec4(c * al, al);
 }
 </script>
@@ -2291,6 +2319,9 @@ function depthAtAng(g, az, alt) {
 //  target (colour + encoded distance); a full-screen pass composes it to the canvas.
 // =====================================================================================
 const GL_FAR = 300000;                                  // distance encoding range (m)
+// Outline look: crests below OUTLINE_FOCUS[0] m are foothills, above [1] m the main range; foothill lines are drawn at
+// OUTLINE_LOW strength on paper and not at all over the camera, so the range stays in focus
+const OUTLINE_FOCUS = [3000, 5200], OUTLINE_LOW = 0.22;
 const GL_THEMES = {
   dark: { skyTop: '#0b0d11', skyHor: '#2b313a', near: '#0f1114', far: '#2a2f37', glow: '#8d939c', deep: '#07080a', mist: '#3a414b',
           glowK: .18, deepK: .3, sun: 1, curvK: .55, haze: .0, mistK: 1, mistLo: 120, mistHi: 1100, line: '#ffffff', skyA: .58, ridgeA: .55,
@@ -2309,11 +2340,11 @@ const GL_THEMES = {
 };
 const GLPano = (() => {
   const P = { ok: false, ready: false, canvas: null, gl: null, style: 'shaded', fillA: 1, flowOn: true, flowMode: 'off', sectors: [], fading: false, art: { edges: true, snow: true, flow: true, fine: true, rivers: true } };
-  let gl, progT, progSky, progEdge, progLine, accFbo = null, texAcc = null, vao = null, nIdx = 0, fbo = null, texCol = null, texDep = null, rbDepth = null, fw = 0, fh = 0;
-  let theme = null, last = null, depthCache = null;
+  let gl, progT, progSky, progEdge, progLine, progCrest, progOutl, crestFbo = null, texCrest = null, accFbo = null, texAcc = null, vao = null, nIdx = 0, fbo = null, texCol = null, texDep = null, rbDepth = null, fw = 0, fh = 0;
+  let theme = null, last = null, depthCache = null, lastKey = '';
   const U = {};
   const rgb = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
-  const src = (id) => document.getElementById(id).textContent;
+  const src = (id) => document.getElementById(id).textContent.replace('// #include depth-lib', document.getElementById('glsl-depth-lib').textContent);
   function program(vsId, fsId) {
     const sh = (type, s) => { const o = gl.createShader(type); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const p = gl.createProgram();
@@ -2330,8 +2361,9 @@ const GLPano = (() => {
     progT = program('glsl-terrain-vs', 'glsl-terrain-fs');
     progSky = program('glsl-screen-vs', 'glsl-sky-fs');
     progEdge = program('glsl-screen-vs', 'glsl-edge-fs');
+    progCrest = program('glsl-screen-vs', 'glsl-crest-fs'); progOutl = program('glsl-screen-vs', 'glsl-outline-fs');
     progLine = program('glsl-line-vs', 'glsl-line-fs');
-    vao = null; nIdx = 0; fbo = null; accFbo = null; texAcc = null; fw = fh = 0; P.halved = false; P.flowMode = 'off'; P.sectors = [];
+    vao = null; nIdx = 0; fbo = null; crestFbo = null; texCrest = null; P.texCam = null; accFbo = null; texAcc = null; lastKey = ''; fw = fh = 0; P.halved = false; P.flowMode = 'off'; P.sectors = [];
   }
   P.init = (canvas) => {
     P.canvas = canvas;
@@ -2349,7 +2381,7 @@ const GLPano = (() => {
       };
       document.addEventListener('visibilitychange', arm);
       canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); P.ready = false; P.lost = true; arm(); });
-      canvas.addEventListener('webglcontextrestored', () => { P.texCam = null;
+      canvas.addEventListener('webglcontextrestored', () => {
         clearTimeout(P._giveUp);
         if (!P.ok) return;                                    // already handed over to v2.4
         try { setup(); P._bufs = []; P.lost = false; const had = !!P.mesh; P.mesh = null; P.onRestore && P.onRestore(had); }
@@ -2391,6 +2423,9 @@ const GLPano = (() => {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
     texCol = tex(); texDep = tex();
+    if (crestFbo) { gl.deleteFramebuffer(crestFbo); gl.deleteTexture(texCrest); }
+    texCrest = tex(); crestFbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, crestFbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texCrest, 0);
     rbDepth = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rbDepth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
     fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texCol, 0);
@@ -2435,6 +2470,44 @@ const GLPano = (() => {
   P.clearFlowSector = (k) => { const S = P.sectors[k]; if (S && gl) { gl.deleteVertexArray(S.va); gl.deleteBuffer(S.b); } P.sectors[k] = null; };
   P.clearLines = () => { for (let k = 0; k < P.sectors.length; k++) P.clearFlowSector(k); P.sectors = []; };
   // render({ heading, pitch, hfov, eye, maxD, W, H, dpr }) — W/H in css pixels
+  // Outline look: pass 1 classifies every pixel (skyline / inner crest / range focus), pass 2 widens and colours it
+  function composeOutline(v, s, ppr, T, bw, bh, crest) {
+    const cam = P.cam && P.cam.video && P.cam.video.readyState >= 2 ? P.cam : null, thick = Math.max(1, Math.min(2, Math.round(s * 0.75)));
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texDep);
+    if (crest) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, crestFbo); gl.viewport(0, 0, bw, bh);
+      gl.useProgram(progCrest.p); const u = progCrest.u;
+      gl.uniform1i(u.uDep, 1); gl.uniform1f(u.uFar, GL_FAR); gl.uniform1f(u.uMaxD, v.maxD); gl.uniform1f(u.uRho, 0.035);
+      gl.uniform1f(u.uGap, thick * 5 + 2); gl.uniform1f(u.uEye, v.eye); gl.uniform1f(u.uCurv, CURV);
+      gl.uniform1f(u.uPitch, v.pitch); gl.uniform1f(u.uPpr, ppr); gl.uniform1f(u.uS, s); gl.uniform1f(u.uCH, v.H);
+      gl.uniform1f(u.uFocusLo, OUTLINE_FOCUS[0]); gl.uniform1f(u.uFocusHi, OUTLINE_FOCUS[1]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, bw, bh);
+    gl.useProgram(progOutl.p); const u = progOutl.u;
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texCol); gl.uniform1i(u.uCol, 0);
+    gl.uniform1i(u.uDep, 1);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, texCrest); gl.uniform1i(u.uCrest, 2);
+    gl.activeTexture(gl.TEXTURE3);
+    if (cam) {
+      if (!P.texCam) {
+        P.texCam = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, P.texCam);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      }
+      gl.bindTexture(gl.TEXTURE_2D, P.texCam);
+      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cam.video); } catch (e) {}
+      gl.uniform1f(u.uCamF, cam.focal); gl.uniform1f(u.uRoll, cam.roll || 0); gl.uniform1f(u.uVW, cam.video.videoWidth); gl.uniform1f(u.uVH, cam.video.videoHeight);
+    } else gl.bindTexture(gl.TEXTURE_2D, texCol);
+    gl.uniform1i(u.uCam, 3); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1f(u.uCamOn, cam ? 1 : 0); gl.uniform1f(u.uPitch, v.pitch); gl.uniform1f(u.uPpr, ppr); gl.uniform1f(u.uS, s);
+    gl.uniform1f(u.uCW, v.W); gl.uniform1f(u.uCH, v.H);
+    gl.uniform1f(u.uFar, GL_FAR); gl.uniform1f(u.uMaxD, v.maxD); gl.uniform1f(u.uThick, thick); gl.uniform1f(u.uFillA, P.fillA);
+    gl.uniform1f(u.uEdgeK, P.art.edges ? 1 : 0); gl.uniform1f(u.uRidgeA, T.ridgeA); gl.uniform1f(u.uLow, cam ? 0 : OUTLINE_LOW);
+    gl.uniform3fv(u.uLine, T.inkLine); gl.uniform3fv(u.uSkyLine, T.skyLine); gl.uniform3fv(u.uPaper, T.paper); gl.uniform3fv(u.uPaperFar, T.paperFar);
+    gl.uniform1f(u.uSweepR, P.sweep == null ? -1 : P.sweep * v.maxD); gl.uniform1f(u.uSkyAlpha, P.sweep == null ? 1 : P.skyAlpha || 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
   P.render = (v) => {
     if (!P.ok || !gl || gl.isContextLost()) return;
     const s = P.bufferScale(v.W, v.H, v.dpr), bw = Math.max(1, Math.round(v.W * s)), bh = Math.max(1, Math.round(v.H * s));
@@ -2445,7 +2518,12 @@ const GLPano = (() => {
       P.ok = false; P.onGiveUp && P.onGiveUp(); return;
     }
     if (!theme) P.setTheme('dark');
-    const ppr = v.W / v.hfov, T = theme;
+    const ppr = v.W / v.hfov, T = theme, outl = P.style === 'outline';
+    // camera stencil: when only the camera frame changed, the terrain, distance and crest targets still hold,
+    // so a new frame costs one full-screen pass
+    const key = outl && [v.heading, v.pitch, v.hfov, v.eye, v.maxD, v.W, v.H, bw, bh, theme.name, P.sweep, nIdx, P.art.edges].join();
+    if (P.cam && key && key === lastKey) { composeOutline(v, s, ppr, T, bw, bh, false); return; }
+    lastKey = key || '';
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, bw, bh);
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(true);
     gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -2480,7 +2558,6 @@ const GLPano = (() => {
       gl.disable(gl.DEPTH_TEST);
     }
     // flow lines: additive into the accumulation target, depth-tested against the terrain, no depth writes
-    const outl = P.style === 'outline';
     const flowK = !outl && accFbo && P.flowOn && P.art.flow && T.flowCol && vao ? (P.flowMode === 'half' ? 1 : 0.25) : 0;
     stats.lineDraws = 0; P.fading = false;
     if (accFbo) {
@@ -2511,36 +2588,24 @@ const GLPano = (() => {
       gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(true);
     }
     // compose to the canvas
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, bw, bh);
-    gl.useProgram(progEdge.p); const ue = progEdge.u;
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texCol); gl.uniform1i(ue.uCol, 0);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texDep); gl.uniform1i(ue.uDep, 1);
-    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, texAcc || texCol); gl.uniform1i(ue.uAcc, 2); gl.activeTexture(gl.TEXTURE0);
-    gl.uniform1f(ue.uAccK, flowK ? 1 / flowK : 0); gl.uniform1f(ue.uFlowGain, T.flowGain || 0); gl.uniform1f(ue.uFlowMax, T.flowMax || 0);
-    if (T.flowCol) gl.uniform3fv(ue.uFlowCol, T.flowCol);
-    gl.uniform1f(ue.uFlowBlur, P.art.icy === false ? 0 : (T.flowBlur || 0) * s); gl.uniform1f(ue.uFlowSoft, T.flowSoft || 0); gl.uniform1f(ue.uFlowGlow, T.flowGlow || 0);
-    gl.uniform3fv(ue.uGlowCol, T.glowCol || T.flowCol || T.line);
-    gl.uniform1f(ue.uMaxC, T.maxC || 1);
-    gl.uniform1f(ue.uFar, GL_FAR); gl.uniform1f(ue.uMaxD, v.maxD); gl.uniform1f(ue.uEdgeK, P.art.edges ? 1 : 0);
-    gl.uniform1f(ue.uSkyA, T.skyA); gl.uniform1f(ue.uRidgeA, T.ridgeA); gl.uniform3fv(ue.uLine, T.line);
-    const cam = P.cam && P.cam.video && P.cam.video.readyState >= 2 ? P.cam : null;
-    gl.uniform1f(ue.uCamOn, cam && outl ? 1 : 0);
-    if (cam && outl) {
-      if (!P.texCam) { P.texCam = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, P.texCam);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
-      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, P.texCam);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cam.video); } catch (e) {}
-      gl.uniform1i(ue.uCam, 3); gl.activeTexture(gl.TEXTURE0);
-      gl.uniform1f(ue.uCamF, cam.focal); gl.uniform1f(ue.uRoll, cam.roll || 0); gl.uniform1f(ue.uPitch, v.pitch); gl.uniform1f(ue.uPpr, ppr);
-      gl.uniform1f(ue.uS, s); gl.uniform1f(ue.uVW, cam.video.videoWidth); gl.uniform1f(ue.uVH, cam.video.videoHeight); gl.uniform1f(ue.uCW, v.W); gl.uniform1f(ue.uCH, v.H);
-    } else { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, texCol); gl.uniform1i(ue.uCam, 3); gl.activeTexture(gl.TEXTURE0); }
-    gl.uniform1f(ue.uRho, outl ? 0.035 : 0.06); gl.uniform1f(ue.uOutline, outl ? 1 : 0); gl.uniform1f(ue.uFillA, outl ? P.fillA : 1);
-    gl.uniform1f(ue.uThick, Math.max(1, Math.min(2, Math.round(s * 0.75))));
-    if (outl) { gl.uniform3fv(ue.uPaper, T.paper); gl.uniform3fv(ue.uPaperFar, T.paperFar); gl.uniform3fv(ue.uSkyLine, T.skyLine); gl.uniform3fv(ue.uLine, T.inkLine); }
-    gl.uniform1f(ue.uSweepR, P.sweep == null ? -1 : P.sweep * v.maxD); gl.uniform1f(ue.uSkyAlpha, P.sweep == null ? 1 : P.skyAlpha || 0);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (outl) composeOutline(v, s, ppr, T, bw, bh, true);
+    else {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, bw, bh);
+      gl.useProgram(progEdge.p); const ue = progEdge.u;
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texCol); gl.uniform1i(ue.uCol, 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texDep); gl.uniform1i(ue.uDep, 1);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, texAcc || texCol); gl.uniform1i(ue.uAcc, 2); gl.activeTexture(gl.TEXTURE0);
+      gl.uniform1f(ue.uAccK, flowK ? 1 / flowK : 0); gl.uniform1f(ue.uFlowGain, T.flowGain || 0); gl.uniform1f(ue.uFlowMax, T.flowMax || 0);
+      if (T.flowCol) gl.uniform3fv(ue.uFlowCol, T.flowCol);
+      gl.uniform1f(ue.uFlowBlur, P.art.icy === false ? 0 : (T.flowBlur || 0) * s); gl.uniform1f(ue.uFlowSoft, T.flowSoft || 0); gl.uniform1f(ue.uFlowGlow, T.flowGlow || 0);
+      gl.uniform3fv(ue.uGlowCol, T.glowCol || T.flowCol || T.line);
+      gl.uniform1f(ue.uMaxC, T.maxC || 1);
+      gl.uniform1f(ue.uFar, GL_FAR); gl.uniform1f(ue.uMaxD, v.maxD); gl.uniform1f(ue.uEdgeK, P.art.edges ? 1 : 0);
+      gl.uniform1f(ue.uSkyA, T.skyA); gl.uniform1f(ue.uRidgeA, T.ridgeA); gl.uniform3fv(ue.uLine, T.line);
+      gl.uniform1f(ue.uRho, 0.06);
+      gl.uniform1f(ue.uSweepR, P.sweep == null ? -1 : P.sweep * v.maxD); gl.uniform1f(ue.uSkyAlpha, P.sweep == null ? 1 : P.skyAlpha || 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
     if (!last) last = {};
     last.heading = v.heading; last.pitch = v.pitch; last.hfov = v.hfov; last.eye = v.eye; last.ground = v.ground; last.maxD = v.maxD;
     last.W = v.W; last.H = v.H; last.dpr = v.dpr; last.bw = bw; last.bh = bh; last.s = s; last.ppr = ppr; depthCache = null;
@@ -3712,12 +3777,19 @@ const Cam = (() => {
     view.hfov = fovTarget = h;
     return focal;
   }
+  // every animation frame: a pose change moves the view (a full redraw); a new camera frame alone only re-composes
+  let vidNew = true;
+  const onVid = () => { vidNew = true; if (C.on) video.requestVideoFrameCallback(onVid); };
   C.frame = () => {
     const focal = fit(); if (!focal) return;
     const base = sensor || { heading: prevHeading, pitch: 0, roll: 0 };
-    view.heading = wrap(base.heading + cal.dh); view.pitch = clampPitch(base.pitch + cal.dp);
-    GLPano.cam = { video, focal, roll: sensor ? sensor.roll : 0 };
-    needDraw = true;
+    const h = wrap(base.heading + cal.dh), pt = clampPitch(base.pitch + cal.dp), EPS = 4e-4;   // ~0.02°: sensor noise
+    const roll = sensor ? sensor.roll : 0, cam = GLPano.cam;
+    const moved = !cam || Math.abs(angD(h, view.heading)) > EPS || Math.abs(pt - view.pitch) > EPS || Math.abs(roll - cam.roll) > EPS || cam.focal !== focal;
+    GLPano.cam = { video, focal, roll: moved || !cam ? roll : cam.roll };
+    if (moved) { view.heading = h; view.pitch = pt; viewMoved(); }
+    else if (vidNew && !needDraw) drawGL();
+    vidNew = !video.requestVideoFrameCallback;          // without the callback, assume every frame is new
   };
   const inHimalaya = (la, lo) => la > 26 && la < 37.5 && lo > 72 && lo < 97.5;
   function hereDef(lat, lon) {
@@ -3753,6 +3825,7 @@ const Cam = (() => {
       stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
     } catch (e) { alertCard('The camera is blocked. Allow camera access for this page in your browser settings, then try again.'); return; }
     video.srcObject = stream; try { await video.play(); } catch (e) {}
+    if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(onVid);
     C.on = true; sensor = null; iosOff = null; locked = false; paintLock();
     prevStyle = GLPano.style; prevFov = view.hfov; prevHeading = view.heading; prevPitch = view.pitch;
     GLPano.style = 'outline';
