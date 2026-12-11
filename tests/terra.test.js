@@ -34,6 +34,10 @@ H.run('terra: overview renders, no maplibre, camera + project work', async (keep
   const p = await page.evaluate(() => window.__terra.project([86.8285, 27.9957]));
   H.check(p.x > 0 && p.x < 1330 && p.y > 0 && p.y < 640, `project(Kala Patthar) on screen (${p.x | 0}, ${p.y | 0})`);
 
+  // the data-source credit is shown (M1 parity with MapLibre's attribution control)
+  const attrib = await page.evaluate(() => { const a = document.querySelector('.terra-attrib .tx'); return a ? a.textContent : ''; });
+  H.check(/AWS Terrain Tiles/.test(attrib) && /Natural Earth/.test(attrib), `attribution credit shown (${attrib.slice(0, 32)}…)`);
+
   // wheel zoom and drag pan change the camera without error
   const z0 = await page.evaluate(() => window.__terra.s.zoom);
   await page.mouse.move(665, 320); await page.mouse.wheel(0, -500); await page.waitForTimeout(600);

@@ -613,6 +613,17 @@ body #home .vp-marker .nm { color: var(--lp-ink); text-shadow: 0 0 3px #f6f3ec, 
   background: rgba(246,243,236,.88); color: var(--lp-ink); border: 1px solid var(--lp-line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: transform .18s ease; }
 .lp-chip:hover { transform: translateY(-2px); }
 .lp-chip svg { width: 20px; height: 20px; }
+/* Terra engine: compact data-source credit, bottom-right, above the route strip (mirrors MapLibre's compact attribution) */
+.terra-attrib { position: absolute; right: 6px; bottom: calc(var(--route-h, 84px) + 14px + env(safe-area-inset-bottom, 0px)); z-index: 3; pointer-events: none;
+  display: flex; align-items: center; gap: 5px; max-width: calc(100vw - 20px); font: 500 10.5px/1.35 var(--f-serif, serif); color: var(--lp-ink2, #5b6370); }
+.terra-attrib .tx { pointer-events: auto; max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; padding: 0;
+  background: rgba(246,243,236,.86); border-radius: 999px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  transition: max-width .3s ease, opacity .2s ease, padding .3s ease; }
+.terra-attrib.open .tx { max-width: 80vw; opacity: .9; padding: 4px 11px; }
+.terra-attrib .i { all: unset; pointer-events: auto; cursor: pointer; width: 19px; height: 19px; border-radius: 999px; display: grid; place-items: center;
+  background: rgba(246,243,236,.86); border: 1px solid var(--lp-line, rgba(47,53,64,.14)); color: var(--lp-ink2, #5b6370); font: italic 600 12px/1 var(--f-serif, serif);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+body[data-theme=dark] .terra-attrib .tx, body[data-theme=dark] .terra-attrib .i { background: rgba(28,35,45,.86); }
 .lp-icons { display: flex; gap: 8px; }
 .lp-icons .lp-round { width: 36px; height: 36px; }
 
@@ -1754,6 +1765,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       host.appendChild(this.overlay);
       this.octx = this.overlay.getContext('2d');
       this._readStyle(opts.style);
+      this._buildAttrib(opts.attribution);
       this._initGL();
       this._bindContext();
       this._bindInput();
@@ -1775,7 +1787,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         else if (L.type === 'hillshade') { this._raster.add(L.id); this._setHill(L.paint || {}); }
         else if (L.type === 'line' || L.type === 'symbol') this._layers.push({ id: L.id, type: L.type, source: L.source, filter: L.filter, layout: L.layout || {}, paint: L.paint || {}, minzoom: L.minzoom, before: null });
       }
-      for (const id in (style.sources || {})) { const s = style.sources[id]; if (s.type === 'geojson') this._sources[id] = { data: s.data }; }
+      for (const id in (style.sources || {})) { const s = style.sources[id]; if (s.type === 'geojson') this._sources[id] = { data: s.data }; if (s.attribution && !this._attribText) this._attribText = s.attribution; }
       if (style.sky) this.setSky(style.sky);
     }
     _setRamp(expr){ if (!Array.isArray(expr)) return; const stops = []; for (let i = 3; i + 1 < expr.length; i += 2) stops.push([expr[i], expr[i + 1]]);
@@ -1784,6 +1796,15 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       if (p['hillshade-shadow-color']) this.hill.shade = hex(first(p['hillshade-shadow-color']));
       if (p['hillshade-highlight-color']) this.hill.lit = hex(first(p['hillshade-highlight-color']));
       if (p['hillshade-exaggeration'] != null) this.hill.str = p['hillshade-exaggeration']; this._needDraw = true; }
+    _buildAttrib(attribution){
+      const txt = attribution || this._attribText || 'Terrain: Mapzen / AWS Terrain Tiles · Natural Earth';
+      const el = this._attrib = document.createElement('div'); el.className = 'terra-attrib';
+      const tx = document.createElement('span'); tx.className = 'tx'; tx.textContent = txt;
+      const btn = document.createElement('button'); btn.className = 'i'; btn.type = 'button'; btn.textContent = 'i';
+      btn.title = 'Data sources'; btn.setAttribute('aria-label', 'Data sources');
+      btn.addEventListener('click', () => el.classList.toggle('open'));
+      el.appendChild(tx); el.appendChild(btn); this.container.appendChild(el);
+    }
     _buildRamp(){ const gl = this.gl; if (!gl) return; const N = 256, data = new Uint8Array(N * 4), [lo, hi] = this.ramp.range, st = this.ramp.stops;
       for (let i = 0; i < N; i++){ const e = lo + (hi - lo) * i / (N - 1); let j = 0; while (j < st.length - 1 && e > st[j + 1][0]) j++;
         const a = st[j], b = st[Math.min(j + 1, st.length - 1)], f = b[0] === a[0] ? 0 : clamp((e - a[0]) / (b[0] - a[0]), 0, 1), ca = hex(a[1]), cb = hex(b[1]);
