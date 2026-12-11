@@ -420,59 +420,30 @@ html[data-font=roadside] { --f-display: "Bowlby One", "Arial Black", sans-serif;
 html[data-font=classic] { --f-display: "Fraunces", Georgia, serif; --lp-d-weight: 600; --lp-d-track: -.01em; --lp-d-case: none; --lp-w-size: min(15vw, 26vh); --lp-w-m: 16vw; }
 html[data-font=summit] { --lp-w-size: min(17vw, 29vh); --lp-w-m: 18vw; }
 
-/* ---------- landing: the night cabin. A tall aircraft window in a dark, grainy cabin; scroll pushes in, clouds close, then part onto the map ---------- */
-#lp-cabin { position: fixed; inset: 0; z-index: 210; color: #e8e2d8; --lc-glow: 159,184,216; transition: opacity .6s ease; }
-#lp-cabin.gone { opacity: 0; pointer-events: none; }
-#lp-cabin .lc-hero { position: absolute; inset: 0; overflow: hidden; background: #0c0b0a; }
-#lp-cabin .lc-hero.off { visibility: hidden; }
-#lp-cabin .lc-room { position: absolute; inset: 0; --wx: 70%; transform-origin: var(--lc-ox, 70%) var(--lc-oy, 50%);
-  transform: translate3d(calc(var(--lc-bx, 0px) + var(--lc-sx, 0px)), calc(var(--lc-by, 0px) + var(--lc-sy, 0px)), 0) rotate(var(--lc-br, 0deg)) scale(var(--lc-zoom, 1)); }
-#lp-cabin .lc-wall { position: absolute; inset: -6%; background:
-  radial-gradient(30% 44% at var(--wx) 52%, rgba(var(--lc-glow),.17), rgba(var(--lc-glow),0) 70%),
-  radial-gradient(60% 70% at var(--wx) 55%, rgba(var(--lc-glow),.05), rgba(var(--lc-glow),0) 70%),
-  linear-gradient(90deg, #0a0908, #100f0d 55%, #0b0a09); }
-#lp-cabin .lc-wall::after { content: ""; position: absolute; left: calc(var(--wx) - 30%); top: 30%; width: 22%; height: 56%;
-  background: linear-gradient(180deg, rgba(var(--lc-glow),0), rgba(var(--lc-glow),.06) 40%, rgba(var(--lc-glow),0)); filter: blur(30px); transform: skewY(-14deg); }
-#lp-cabin .lc-win { position: absolute; left: var(--wx); top: 50%; height: min(80vh, 118vw); aspect-ratio: .68; translate: -50% -50%; }
-#lp-cabin .lc-surround { position: absolute; inset: 0; border-radius: 46% / 33%; background: radial-gradient(70% 56% at 50% 54%, #2a2c31, #1a1a1d 55%, #121213 82%);
-  box-shadow: 0 0 0 1px rgba(255,255,255,.025), 0 40px 80px -30px #000, inset 0 2px 1px rgba(255,255,255,.04); }
-#lp-cabin .lc-reveal { position: absolute; inset: 9% 12.5%; border-radius: 47% / 31%;
-  background: radial-gradient(farthest-side at 50% 58%, rgba(var(--lc-glow),.22) 62%, rgba(var(--lc-glow),0) 100%), linear-gradient(180deg, #121214 0%, #1a1c20 50%, #2a3039 100%);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.035), inset 0 10px 24px rgba(0,0,0,.55), 0 0 0 2px #0d0d0e, 0 -1px 0 2px rgba(255,255,255,.03); }
-#lp-cabin .lc-pane { position: absolute; inset: 14.5% 19%; border-radius: 48% / 29%; overflow: hidden; background: #9fb3cc;
-  box-shadow: 0 0 30px 6px rgba(var(--lc-glow),.16), 0 0 120px 30px rgba(var(--lc-glow),.07); }
-#lp-cabin .lc-pane canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-#lp-cabin .lc-shade { position: absolute; left: -2%; right: -2%; top: 0; height: calc(17% * (1 - var(--lc-lift, 0))); background: linear-gradient(180deg, #151517, #202125 85%, #2c2e33);
-  box-shadow: 0 2px 0 rgba(255,255,255,.07), 0 6px 14px rgba(0,0,0,.45); }
-#lp-cabin .lc-shade::after { content: ""; position: absolute; left: 44%; width: 12%; bottom: 5px; height: 5px; border-radius: 3px; background: #0d0d0e; box-shadow: 0 1px 0 rgba(255,255,255,.08); }
-#lp-cabin .lc-glass { position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
-  background: linear-gradient(112deg, transparent 30%, rgba(255,255,255,.06) 34%, transparent 40%, transparent 66%, rgba(255,255,255,.04) 69%, transparent 73%),
-              radial-gradient(60% 18% at 50% 104%, rgba(220,230,245,.28), transparent 70%);
-  box-shadow: inset 0 0 26px 4px rgba(10,14,22,.55), inset 0 0 2px 1px rgba(0,0,0,.6); }
-#lp-cabin .lc-title { position: absolute; left: 7vw; top: 50%; translate: 0 -54%; width: 42vw; pointer-events: none; opacity: var(--lc-top, 1);
-  transform: translate3d(calc(var(--lc-bx, 0px) * .3), calc(var(--lc-ty, 0px) + var(--lc-by, 0px) * .3), 0); }
+/* ---------- landing: the night cabin. One WebGL canvas draws the cabin, the window, the view and the clouds; only the type is HTML ---------- */
+#lp-cabin { position: fixed; inset: 0; z-index: 210; color: #e8e2d8; touch-action: none; overscroll-behavior: none; outline: none; }
+#lp-cabin.done { pointer-events: none; }
+#lp-cabin .lc-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#lp-cabin .lc-ui { position: absolute; inset: 0; pointer-events: none; opacity: var(--lc-top, 1); will-change: opacity; }
+#lp-cabin .lc-title { position: absolute; left: 7vw; top: 50%; width: 42vw; will-change: transform; transform: translate3d(0, calc(-54% + var(--lc-ty, 0px)), 0); }
 #lp-cabin .lc-title h1 { margin: 0; font: 400 min(5.4vw, 10.5vh)/1 Forum, "Cinzel", serif; letter-spacing: .12em; text-transform: uppercase; color: #e8e2d8; white-space: nowrap; }
 #lp-cabin .lc-title p { margin: 2.2vh 0 0; font: 400 min(3vw, 5.6vh)/1.1 "Pinyon Script", cursive; color: #c9bfb1; }
 #lp-cabin .lc-title h1, #lp-cabin .lc-title p { opacity: 0; filter: blur(8px); transition: opacity 1.6s ease, filter 1.8s ease; }
 #lp-cabin.on .lc-title h1, #lp-cabin.on .lc-title p { opacity: 1; filter: none; }
 #lp-cabin.on .lc-title p { transition-delay: .5s; }
-#lp-cabin .lc-cap { position: absolute; left: max(26px, env(safe-area-inset-left, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); font: 400 11px/1.7 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .06em; color: #8d867c; opacity: var(--lc-top, 1); pointer-events: none; }
+#lp-cabin .lc-cap { position: absolute; left: max(26px, env(safe-area-inset-left, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); font: 400 11px/1.7 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .06em; color: #8d867c; }
 #lp-cabin .lc-cap b { font-weight: 500; color: #b9b1a5; }
-#lp-cabin .lc-cue { position: absolute; right: max(28px, env(safe-area-inset-right, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: flex-end; gap: 12px; pointer-events: none;
-  font: 400 11px/1.4 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .06em; color: #8d867c; opacity: var(--lc-top, 1); text-align: right; }
+#lp-cabin .lc-cue { position: absolute; right: max(28px, env(safe-area-inset-right, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: flex-end; gap: 12px;
+  font: 400 11px/1.4 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .06em; color: #8d867c; text-align: right; }
 #lp-cabin .lc-cue i { position: relative; display: block; width: 1px; height: 46px; background: rgba(232,226,216,.18); overflow: hidden; }
-#lp-cabin .lc-cue i::after { content: ""; position: absolute; left: -1px; width: 3px; height: 10px; border-radius: 2px; background: #b8734a; animation: lc-fall 2.6s cubic-bezier(.5,0,.3,1) infinite; }
-@keyframes lc-fall { 0% { top: -12px; } 70%, 100% { top: 48px; } }
-#lp-cabin .lc-fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
-/* the scroller sits on top, invisible: wheel, touch and keys all drive the descent */
-#lp-cabin .lc-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; outline: none; }
-#lp-cabin .lc-scroll::-webkit-scrollbar { display: none; }
-#lp-cabin .lc-track { height: 340vh; }
-#lp-cabin.done .lc-scroll { pointer-events: none; }
+#lp-cabin .lc-cue i::after { content: ""; position: absolute; left: -1px; top: 0; width: 3px; height: 10px; border-radius: 2px; background: #b8734a; animation: lc-fall 2.6s cubic-bezier(.5,0,.3,1) infinite; }
+@keyframes lc-fall { 0% { transform: translateY(-12px); } 70%, 100% { transform: translateY(48px); } }
+#home .brand.lc-back { all: unset; pointer-events: auto; cursor: pointer; font: var(--lp-d-weight) 17px/1 var(--f-display); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; border-radius: 6px; }
+#home .brand.lc-back span { font: italic 400 14px/1 var(--f-serif); letter-spacing: 0; text-transform: none; }
+#home .brand.lc-back:hover { color: var(--lp-copper); }
+#home .brand.lc-back:focus-visible { outline: 2px solid var(--lp-copper); outline-offset: 4px; }
 @media (max-width: 900px) {
-  #lp-cabin .lc-room { --wx: 50%; }
-  #lp-cabin .lc-win { top: 6vh; translate: -50% 0; height: min(64vh, 112vw); }
-  #lp-cabin .lc-title { left: 0; right: 0; width: auto; top: auto; bottom: 14vh; translate: 0 0; text-align: center; }
+  #lp-cabin .lc-title { left: 0; right: 0; width: auto; top: auto; bottom: 14vh; text-align: center; transform: translate3d(0, var(--lc-ty, 0px), 0); }
   #lp-cabin .lc-title h1 { font-size: min(11vw, 8vh); }
   #lp-cabin .lc-title p { font-size: min(7.4vw, 5vh); margin-top: 1vh; }
   #lp-cabin .lc-cap { left: 0; right: 0; text-align: center; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
@@ -480,7 +451,7 @@ html[data-font=summit] { --lp-w-size: min(17vw, 29vh); --lp-w-m: 18vw; }
   #lp-cabin .lc-cue i { height: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #lp-cabin .lc-cue i::after { animation: none; top: 18px; }
+  #lp-cabin .lc-cue i::after { animation: none; transform: translateY(18px); }
   #lp-cabin .lc-title h1, #lp-cabin .lc-title p { transition: none; }
 }
 
@@ -722,7 +693,7 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
 <section id="home" class="view">
   <div id="map" aria-label="Map of the Himalaya with viewpoints"></div>
   <div class="bar">
-    <div class="brand">Himalaya Skyline <span>· name the peaks from the places people stand</span></div>
+    <button class="brand lc-back" id="home-brand" type="button" title="Back to the window seat" aria-label="Himalaya Skyline: back to the window seat">Himalaya Skyline <span>· name the peaks from the places people stand</span></button>
     <div class="spacer"></div>
     <div class="chip"><small>Score</small> <b id="home-score">0</b></div>
   </div>
@@ -862,22 +833,13 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
   </filter>
 </svg>
 
-<div id="lp-cabin" role="region" aria-label="Himalaya Skyline: scroll to descend to the map" hidden>
-  <div class="lc-hero" id="lc-hero">
-    <div class="lc-room" id="lc-room">
-      <div class="lc-wall"></div>
-      <div class="lc-win">
-        <div class="lc-surround"></div>
-        <div class="lc-reveal"></div>
-        <div class="lc-pane" id="lc-pane"><canvas id="lc-view" aria-hidden="true"></canvas><div class="lc-shade"></div><div class="lc-glass"></div></div>
-      </div>
-    </div>
-    <div class="lc-title"><h1 id="lc-word">Himalayas</h1><p>The eternal divine</p></div>
+<div id="lp-cabin" role="region" aria-label="Himalaya Skyline: scroll to descend to the map" tabindex="-1" hidden>
+  <canvas class="lc-gl" id="lc-gl" aria-hidden="true"></canvas>
+  <div class="lc-ui">
+    <div class="lc-title"><h1 id="lc-word">Himalayas</h1><p id="lc-line">The eternal divine</p></div>
+    <div class="lc-cap" id="lc-cap"></div>
+    <div class="lc-cue" aria-hidden="true"><span>scroll to<br>descend</span><i></i></div>
   </div>
-  <canvas class="lc-fx" id="lc-fx" aria-hidden="true"></canvas>
-  <div class="lc-cap" id="lc-cap"></div>
-  <div class="lc-cue" aria-hidden="true"><span>scroll to<br>descend</span><i></i></div>
-  <div class="lc-scroll" id="lc-scroll" tabindex="-1"><div class="lc-track"></div></div>
 </div>
 
 <div class="lp-pop" id="lp-fonts" role="menu" aria-label="Lettering" hidden>
@@ -4075,179 +4037,260 @@ function parseTopo() {
   return out;
 }
 // ---------- the night cabin: a window seat over the range; scrolling pushes in, clouds close and part onto the live map ----------
-// Two small WebGL2 canvases: the view in the pane (a photograph that drifts like a flight, with passing wisps and film grain)
-// and a full-screen layer (grain over the cabin, then the clouds). Both are released when the map takes over.
+// Built for smoothness: ONE WebGL2 canvas draws the cabin, the window, the drifting view, the clouds and the grain, so every
+// change (scroll, sway, zoom) is a handful of uniforms; nothing on the page is laid out, resized or repainted while it moves.
+// Scrolling is virtual and eased (wheel, touch and keys feed a target; the view glides to it at the display's refresh rate).
+// Noise is a tileable texture built once, so the shader does a few texture reads instead of dozens of hash calls.
+// The canvas renders at up to 1.5x (phones) or 1.75x (desktops) and steps its resolution down if frames run long.
 const WINDOW_VIEWS = [
   { src: 'assets/landing/window-everest.jpg', hz: .6, cl: .6 },    // [mountain line, cloud line] from the top of the photo
   { src: 'assets/landing/window-massif.jpg', hz: .38, cl: .8 },
 ];
 const Cabin = (() => {
-  const NOISE = `
-float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
-  return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
-float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a * n(p); p = p * 2.03 + 17.; a *= .5; } return s; }
-float grain(vec2 fc, float seed){ vec2 g = floor(fc / 1.25); return h(g + fract(seed) * 913.) + h(g * 1.7 + fract(seed * 1.37) * 577.) - 1.; }`;
-  const VS = `#version 300 es
-in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
-  const VIEW_FS = `#version 300 es
+  const FS = `#version 300 es
 precision highp float;
-uniform sampler2D uImg; uniform vec2 uRes; uniform vec3 uP; uniform float uT, uZoom, uPush, uSeed;
+uniform sampler2D uImg, uNoise;
+uniform vec2 uRes, uCs;
+uniform vec4 uWin;
+uniform vec3 uView;
+uniform float uZ, uT, uLift, uCover, uOpen, uPush, uIZ, uSeed, uP, uGrain, uHasImg;
 out vec4 o;
-${NOISE}
-void main(){
-  vec2 uv = gl_FragCoord.xy / uRes; uv.y = 1. - uv.y;
-  float ca = uRes.x / uRes.y;
-  vec2 s = ca > uP.x ? vec2(1., uP.x / ca) : vec2(ca / uP.x, 1.);
-  vec2 q = (uv - .5) * s / uZoom + .5;
-  // the flight: the far sky barely moves, the range drifts, the cloud sea below slides most
-  float depth = smoothstep(uP.y - .08, 1., q.y);
-  float pan = sin(uT * .09) * .022 + sin(uT * .031 + 1.3) * .014;
-  q.x += pan * (.12 + depth * 1.1);
+float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float R(vec2 p){ return texture(uNoise, p * .25).r; }        // billows, one cell per unit
+float G(vec2 p){ return texture(uNoise, p * .0625).g; }      // fine detail, one cell per unit
+float se(vec2 l, vec2 hs, float n){ vec2 a = abs(l) / hs; return pow(pow(a.x, n) + pow(a.y, n), 1. / n) - 1.; }   // aircraft-window superellipse, 0 on the edge
+vec3 view(vec2 uv, float ca){
+  vec2 s = ca > uView.x ? vec2(1., uView.x / ca) : vec2(ca / uView.x, 1.);
+  vec2 q = (uv - .5) * s / uIZ + .5;
+  float depth = smoothstep(uView.y - .08, 1., q.y);                       // the sky barely moves, the cloud sea slides most
+  q.x += (sin(uT * .09) * .022 + sin(uT * .031 + 1.3) * .014) * (.12 + depth * 1.1);
   q.y += sin(uT * .07) * .004 * (1. - depth * .5);
   vec2 px = 1.6 / vec2(textureSize(uImg, 0));
   vec3 c = texture(uImg, q).rgb * .4 + (texture(uImg, q + vec2(px.x, 0)).rgb + texture(uImg, q - vec2(px.x, 0)).rgb
          + texture(uImg, q + vec2(0, px.y)).rgb + texture(uImg, q - vec2(0, px.y)).rgb) * .15;
-  // wisps over the cloud sea, always sliding the same way: the plane is moving
-  float w = fbm(vec2(q.x * 2.2 + uT * .035, q.y * 7.));
-  w = smoothstep(.55, .85, w) * smoothstep(uP.z, uP.z + .2, q.y);
+  c = mix(vec3(.62, .72, .86), c, uHasImg);
+  float w = smoothstep(.55, .85, R(vec2(q.x * 2.2 + uT * .035, q.y * 7.))) * smoothstep(uView.z, uView.z + .2, q.y);   // wisps, always one way
   c = mix(c, vec3(.93, .95, .98) * mix(1., .9, depth), w * .55);
-  // now and then a near cloud streams past the glass
-  float pass = smoothstep(.55, 1., sin(uT * .19 - 1.));
-  c = mix(c, vec3(.9, .92, .95), smoothstep(.45, .8, fbm(vec2(uv.x * 1.3 + uT * .22, uv.y * 1.7 + 4.))) * pass * .5);
-  // grainify: calmer colour, a gentle S curve, cool shadows, a soft vignette, film grain
-  float l = dot(c, vec3(.299, .587, .114));
+  float pass = smoothstep(.55, 1., sin(uT * .19 - 1.));                                                     // a near cloud now and then
+  c = mix(c, vec3(.9, .92, .95), smoothstep(.45, .8, R(vec2(uv.x * 1.3 + uT * .22, uv.y * 1.7 + 4.))) * pass * .5);
+  float l = dot(c, vec3(.299, .587, .114));                                                                   // grainify
   c = mix(vec3(l), c, .66) * .95;
   c = c * c * (3. - 2. * c) * .35 + c * .65;
   c = mix(c, c * vec3(.9, .96, 1.06), 1. - l);
   c *= .86 + .14 * smoothstep(1.1, .25, length((uv - .5) * vec2(1., .8)) * 1.5);
-  c = mix(c, vec3(.94, .95, .97), uPush);
-  c += grain(gl_FragCoord.xy, uSeed) * (.07 + .05 * (1. - l));
+  return c;
+}
+void main(){
+  vec2 suv = gl_FragCoord.xy / uRes; float ar = uRes.x / uRes.y;
+  vec2 cp = vec2(suv.x * ar, suv.y), drift = vec2(uT * .012, -uP * 1.7);
+  float d = R(cp * 1.5 + drift) * .65 + G(cp * 4.2 + drift * 1.5 + 3.) * .35;
+  float ca = smoothstep(.15, .55, d + uCover * 2.5 - 1.1 - suv.y * .9);                       // clouds rise from below, then fill
+  ca *= smoothstep(uOpen * 1.6 - .44, uOpen * 1.6 - .18, length((suv - .5) * vec2(ar * .72, 1.3)) + (d - .5) * .5);   // then part
+  vec3 cc = mix(vec3(.64, .69, .77), vec3(.97, .97, .96), smoothstep(.3, .85, d + (suv.y - .5) * .15));
+  cc = mix(cc, vec3(.95, .955, .96), uCover * uCover * .45);
+  vec2 gq = floor(gl_FragCoord.xy / 1.25);
+  float g = (h(gq + fract(uSeed) * 913.) + h(gq * 1.7 + fract(uSeed * 1.37) * 577.) - 1.) * uGrain;
+  if (uOpen > .02) {                                   // behind full cloud now: only the clouds, the map shows through the hole
+    vec4 cl = vec4(cc * ca, ca), gr = g > 0. ? vec4(vec3(g), g) : vec4(0, 0, 0, -g);
+    o = gr * ca + cl * (1. - gr.a * ca); return;
+  }
+  vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 l = (px - uCs) / uZ, W = uWin.zw * .5;
+  // the wall, lit only by the window
+  vec3 c = mix(vec3(.039, .035, .031), vec3(.063, .059, .051), smoothstep(0., .55, suv.x)) * (1. - .3 * smoothstep(.55, 1., suv.x));
+  vec2 gl = l / (W * vec2(2.2, 1.5)); float r2 = dot(gl, gl);
+  c += vec3(.62, .72, .85) * (.15 * exp(-r2 * 1.6) + .045 * exp(-r2 * .35));
+  float fs = se(l, W, 2.5), fr = se(l, W * vec2(.75, .82), 2.6), fp = se(l, W * vec2(.62, .71), 2.75);
+  float es = fwidth(fs) * 1.2, er = fwidth(fr) * 1.2, ep = fwidth(fp) * 1.2;
+  c *= 1. - .55 * smoothstep(.3, 0., fs) * step(0., fs) * smoothstep(-.4, .9, l.y / W.y);          // the surround's shadow on the wall
+  vec2 ln = l / W;
+  vec3 sur = mix(vec3(.165, .173, .192), vec3(.071, .071, .075), smoothstep(.1, 1.05, length(ln * vec2(1., 1.15))));
+  sur += .03 * smoothstep(es * 2., 0., abs(fs));
+  vec3 rev = mix(vec3(.071, .071, .078), vec3(.165, .188, .224), smoothstep(-1., 1., ln.y / .82));
+  rev += vec3(.62, .72, .85) * .22 * smoothstep(.45, 0., fp);
+  rev *= mix(.55, 1., smoothstep(0., .2, -fr)) * mix(.6, 1., smoothstep(0., er * 3., abs(fr)));
+  vec2 pu = l / (W * vec2(.62, .71)) * .5 + .5;
+  vec3 pane = view(pu, (W.x * .62) / (W.y * .71));
+  pane = mix(pane, vec3(.94, .95, .97), uPush);
+  float sh = .17 * (1. - uLift);                                                                    // the pulled-down shade
+  vec3 shade = mix(vec3(.082, .082, .09), vec3(.125, .13, .145), pu.y / max(sh, 1e-3));
+  shade = mix(shade, vec3(.2), smoothstep(sh - .012, sh - .004, pu.y) * .6);
+  shade *= 1. - .8 * step(abs(pu.x - .5), .06) * smoothstep(sh - .035, sh - .02, pu.y) * step(pu.y, sh - .012);
+  pane = mix(pane, shade, step(pu.y, sh));
+  pane *= 1. - .35 * smoothstep(.025, 0., pu.y - sh) * step(sh, pu.y) * step(.001, sh);              // its shadow on the glass
+  float k = dot((pu - .5) * vec2(W.x * .62 / (W.y * .71), 1.), vec2(.55, .84));                    // two soft diagonal reflections on the glass
+  pane += .035 * smoothstep(.09, 0., abs(k + .12)) + .022 * smoothstep(.06, 0., abs(k - .22));
+  pane += vec3(.86, .9, .96) * .25 * smoothstep(.75, 1.08, pu.y) * smoothstep(.45, 0., abs(pu.x - .5));
+  pane *= 1. - .5 * smoothstep(.09, 0., -fp);
+  pane += (h(gq * 1.3 + fract(uSeed * 2.1) * 311.) - .5) * .12;                                     // the view's own film grain
+  c = mix(c, sur, smoothstep(es, -es, fs));
+  c = mix(c, rev, smoothstep(er, -er, fr));
+  c = mix(c, pane, smoothstep(ep, -ep, fp));
+  c = mix(c, cc, ca);
+  c = g > 0. ? c * (1. - g) + g : c * (1. + g);
   o = vec4(c, 1);
 }`;
-  const FX_FS = `#version 300 es
-precision highp float;
-uniform vec2 uRes; uniform float uT, uCover, uOpen, uGrain, uSeed, uP;
-out vec4 o;
-${NOISE}
-void main(){
-  vec2 uv = gl_FragCoord.xy / uRes; float ar = uRes.x / uRes.y;
-  vec2 p = vec2(uv.x * ar, uv.y), drift = vec2(uT * .012, -uP * 1.7);
-  float d = fbm(p * 1.5 + drift) * .65 + fbm(p * 4.2 + drift * 1.5 + 3.) * .35;
-  float a = smoothstep(.15, .55, d + uCover * 2.5 - .6 - uv.y * .9 - .5);          // clouds rise from below, then fill the screen
-  vec2 c = (uv - .5) * vec2(ar * .72, 1.3);
-  a *= smoothstep(uOpen * 1.6 - .44, uOpen * 1.6 - .18, length(c) + (d - .5) * .5);  // then part from the middle, torn at the edges
-  vec3 col = mix(vec3(.64, .69, .77), vec3(.97, .97, .96), smoothstep(.3, .85, d + (uv.y - .5) * .15));
-  col = mix(col, vec3(.95, .955, .96), uCover * uCover * .45);
-  vec4 cl = vec4(col * a, a);
-  float g = grain(gl_FragCoord.xy, uSeed) * uGrain;
-  vec4 gr = g > 0. ? vec4(vec3(g), g) : vec4(0, 0, 0, -g);
-  o = gr + cl * (1. - gr.a);
-}`;
+  const VS = `#version 300 es
+in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  function glsetup(canvas, fs, alpha) {
-    const gl = canvas.getContext('webgl2', { alpha, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
-    if (!gl) return null;
+  const easeIO = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  // tileable value-noise fbm: R starts at 4 cells across the texture, G at 16 (so the shader's R/G read one cell per unit)
+  function noise(N = 256) {
+    const lat = (P, seed) => { const a = new Float32Array(P * P); let s = seed; for (let i = 0; i < a.length; i++) { s = (s * 16807) % 2147483647; a[i] = s / 2147483647; } return a; };
+    const O = [4, 8, 16, 32, 64, 128].map((P, i) => ({ P, g: lat(P, 9 + i * 7919) }));
+    const vn = (o, u, v) => { const fx = u * o.P, fy = v * o.P, ix = Math.floor(fx), iy = Math.floor(fy); let tx = fx - ix, ty = fy - iy; tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+      const x0 = ix % o.P, y0 = iy % o.P, x1 = (x0 + 1) % o.P, y1 = (y0 + 1) % o.P, g = o.g, a = g[y0 * o.P + x0], b = g[y0 * o.P + x1], c = g[y1 * o.P + x0], e = g[y1 * o.P + x1];
+      return a + (b - a) * tx + (c - a) * ty + (a - b - c + e) * tx * ty; };
+    const out = new Uint8Array(N * N * 4);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const u = x / N, v = y / N; let r = 0, g = 0, amp = .5;
+      for (let i = 0; i < 5; i++, amp *= .5) r += amp * vn(O[i], u, v);
+      amp = .5; for (let i = 2; i < 6; i++, amp *= .5) g += amp * vn(O[i], u, v);
+      const j = (y * N + x) * 4; out[j] = r * 255; out[j + 1] = g * 255 / .9375 * .97; out[j + 2] = 0; out[j + 3] = 255;
+    }
+    return { N, out };
+  }
+  let S = null;    // the one live scene: { gl, u, el, ... }
+  function setup() {
+    const el = $l('lp-cabin'), cv = $l('lc-gl');
+    const gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+    if (!gl) return { el, gl: null };
     try {
       const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
-      const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); gl.useProgram(pr);
+      const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+      gl.useProgram(pr);
       const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      const U = {}; return { gl, u: (k) => U[k] || (U[k] = gl.getUniformLocation(pr, k)) };
-    } catch (e) { console.warn('cabin shader', e); return null; }
+      const U = {}, u = (k) => U[k] || (U[k] = gl.getUniformLocation(pr, k));
+      const tex = (unit, w, h, data, fmt, wrap) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+        if (data instanceof Uint8Array) gl.texImage2D(gl.TEXTURE_2D, 0, fmt, w, h, 0, fmt, gl.UNSIGNED_BYTE, data); else gl.texImage2D(gl.TEXTURE_2D, 0, fmt, fmt, gl.UNSIGNED_BYTE, data);
+        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, wrap], [gl.TEXTURE_WRAP_T, wrap]]) gl.texParameteri(gl.TEXTURE_2D, k, v); };
+      const n = noise(); tex(1, n.N, n.N, n.out, gl.RGBA, gl.REPEAT);
+      tex(0, 1, 1, new Uint8Array([158, 184, 220, 255]), gl.RGBA, gl.CLAMP_TO_EDGE);
+      gl.uniform1i(u('uImg'), 0); gl.uniform1i(u('uNoise'), 1);
+      const view = WINDOW_VIEWS[Math.floor(Math.random() * WINDOW_VIEWS.length)], s = { el, gl, u, cv, view, aspect: 1, hasImg: 0, scale: 1 };
+      const img = new Image(); img.onload = () => { tex(0, 0, 0, img, gl.RGB, gl.CLAMP_TO_EDGE); s.aspect = img.width / img.height; s.hasImg = 1; }; img.src = view.src;
+      return s;
+    } catch (e) { console.warn('cabin', e); return { el, gl: null }; }
+  }
+  // where the window sits (CSS px), the same rules as the type around it
+  function layout() {
+    const w = innerWidth, h = innerHeight, phone = w <= 900, wh = phone ? Math.min(.64 * h, 1.12 * w) : Math.min(.8 * h, 1.18 * w), ww = wh * .68;
+    return { w, h, ww, wh, cx: phone ? w / 2 : w * .7, cy: phone ? .06 * h + wh / 2 : h / 2, phone };
   }
 
-  function run(ready, opened, done) {
-    const el = $l('lp-cabin'), sc = $l('lc-scroll'), st = el.style, hero = $l('lc-hero');
-    el.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
-    const view = WINDOW_VIEWS[Math.floor(Math.random() * WINDOW_VIEWS.length)];
-    const V = glsetup($l('lc-view'), VIEW_FS, false), F = glsetup($l('lc-fx'), FX_FS, true);
-    let img = null;
-    if (V) { const i = new Image(); i.onload = () => { const { gl } = V, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, i);
-      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-      img = i; }; i.src = view.src; }
-    // scroll → progress. The scroll itself only goes as far as the full cloud (.62); the parting then plays on its own once the map is ready
-    let P = 0, PS = 0, auto = false, aut0 = 0, fin = false, told = false, box = null;
-    const readP = () => { if (!auto) P = .62 * clamp(sc.scrollTop / Math.max(1, sc.scrollHeight - sc.clientHeight), 0, 1); };
-    sc.addEventListener('scroll', readP, { passive: true });
-    const skip = (e) => { if (e.key === 'Escape') { P = .62; sc.scrollTop = sc.scrollHeight; } };
-    addEventListener('keydown', skip);
-    let mx = 0, my = 0, nx = 0, ny = 0, vx = 0, vy = 0;
-    const onMove = (e) => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; };
-    addEventListener('pointermove', onMove, { passive: true });
-    function measure() {
-      st.setProperty('--lc-zoom', 1); st.setProperty('--lc-sx', '0px'); st.setProperty('--lc-sy', '0px'); st.setProperty('--lc-bx', '0px'); st.setProperty('--lc-by', '0px');
-      box = $l('lc-pane').getBoundingClientRect();
-      st.setProperty('--lc-ox', `${box.left + box.width / 2}px`); st.setProperty('--lc-oy', `${box.top + box.height / 2}px`);
-    }
-    measure(); addEventListener('resize', measure);
+  function run(ready, opened, done, opts = {}) {
+    if (!S) S = setup();
+    const s = S, el = s.el, st = el.style, gl = s.gl;
+    el.hidden = false; el.classList.remove('done'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+    let L = layout(), tgt = 0, cur = 0, PS = 0, auto = 0, back = opts.back ? performance.now() / 1000 : 0, fin = false, told = !!opts.back, glide = false, mx = 0, my = 0, nx = 0, ny = 0, vx = 0, vy = 0;
+    const SPAN = () => innerHeight * 2.4;
+    if (back) { tgt = cur = SPAN(); PS = 1; }
+    // virtual scroll: wheel, touch and keys move a target; the view eases to it every frame
+    const wheel = (e) => { e.preventDefault(); if (auto || back) return; const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1; glide = false; tgt = clamp(tgt + e.deltaY * k, 0, SPAN()); };
+    let ty = null, tt = 0, tv = 0;
+    const tstart = (e) => { ty = e.touches[0].clientY; tt = performance.now(); tv = 0; };
+    const tmove = (e) => { if (ty == null || auto || back) return; e.preventDefault(); const y = e.touches[0].clientY, now = performance.now(), dy = (ty - y) * 1.5;
+      glide = false; tgt = clamp(tgt + dy, 0, SPAN()); tv = .8 * tv + .2 * dy / Math.max(1, now - tt); ty = y; tt = now; };
+    const tend = () => { if (ty != null && !auto && !back) tgt = clamp(tgt + tv * 220, 0, SPAN()); ty = null; };
+    const key = (e) => { if (auto || back || e.target.closest('input, textarea')) return;
+      const k = { ArrowDown: .35, ArrowUp: -.35, PageDown: .9, PageUp: -.9, ' ': e.shiftKey ? -.9 : .9, End: 9, Escape: 9, Home: -9 }[e.key];
+      if (k == null) return; e.preventDefault(); glide = false; tgt = clamp(tgt + k * innerHeight, 0, SPAN()); };
+    const move = (e) => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; };
+    const resize = () => { L = layout(); sizeCanvas(); };
+    el.addEventListener('wheel', wheel, { passive: false }); el.addEventListener('touchstart', tstart, { passive: true });
+    el.addEventListener('touchmove', tmove, { passive: false }); el.addEventListener('touchend', tend); addEventListener('keydown', key);
+    addEventListener('pointermove', move, { passive: true }); addEventListener('resize', resize);
+    const off = () => { el.removeEventListener('wheel', wheel); el.removeEventListener('touchstart', tstart); el.removeEventListener('touchmove', tmove); el.removeEventListener('touchend', tend);
+      removeEventListener('keydown', key); removeEventListener('pointermove', move); removeEventListener('resize', resize); };
     const cap = $l('lc-cap'), tick = () => { cap.innerHTML = `<b>✈ over the Himalaya · 10,600 m</b><br>${new Date().toLocaleTimeString('en-GB')} local`; };
     tick(); const clock = setInterval(tick, 1000);
-    sc.focus({ preventScroll: true });
-
+    el.focus({ preventScroll: true });
+    // resolution: device pixels up to a cap, stepped down if frames run long
+    const MAXD = L.phone ? 1.5 : 1.75;
+    function sizeCanvas() {
+      if (!gl) return; const d = Math.min(devicePixelRatio || 1, MAXD) * s.scale, w = Math.round(innerWidth * d), h = Math.round(innerHeight * d);
+      if (s.cv.width !== w || s.cv.height !== h) { s.cv.width = w; s.cv.height = h; gl.viewport(0, 0, w, h); }
+    }
+    sizeCanvas();
+    let ema = 1 / 60, slow = 0, fast = 0, frames = 0, lastTop = '', lastTy = '';
     function frame(t, dt) {
-      if (!auto && P >= .615 && ready()) { auto = true; aut0 = t; }
-      const target = auto ? Math.min(1, .62 + .38 * sst(0, RM ? .3 : 2.2, t - aut0)) : P;
-      PS = auto ? target : PS + (target - PS) * (1 - Math.exp(-dt * 5));
-      const a = sst(0, .5, PS), lift = sst(0, .14, PS), top = 1 - sst(.02, .2, PS), cover = sst(.22, .52, PS), open = sst(.62, .98, PS);
-      const Z = 1 + (Math.max(innerWidth / box.width, innerHeight / box.height) * 1.5 - 1) * a * a, ease = a * (2 - a);
-      const k = 1 - Math.exp(-dt * 3); vx += (mx * 8 - nx) * k; vy += (my * 6 - ny) * k; vx *= .8; vy *= .8; nx += vx * k * 2; ny += vy * k * 2;
-      const still = RM ? 0 : 1, sx = (Math.sin(t * .37) * 1.6 + Math.sin(t * .91 + 1) * .7 + nx) * still, sy = (Math.sin(t * .29 + 2) * 1.3 + Math.sin(t * 1.13) * .5 + ny) * still;
-      st.setProperty('--lc-bx', `${sx}px`); st.setProperty('--lc-by', `${sy}px`); st.setProperty('--lc-br', `${Math.sin(t * .23) * .12 * still}deg`);
-      st.setProperty('--lc-sx', `${(innerWidth / 2 - (box.left + box.width / 2)) * ease}px`); st.setProperty('--lc-sy', `${(innerHeight / 2 - (box.top + box.height / 2)) * ease}px`);
-      st.setProperty('--lc-zoom', Z.toFixed(4)); st.setProperty('--lc-lift', lift.toFixed(3)); st.setProperty('--lc-top', top.toFixed(3)); st.setProperty('--lc-ty', `${-a * 8}vh`);
-      hero.classList.toggle('off', open > .02);
-      if (open > .02 && !told) { told = true; el.classList.add('done'); opened(); }
-      const seed = Math.floor(t * 24) / 24 * 1.618;
-      if (V && img && open <= .02) {
-        const c = $l('lc-view'), dpr = Math.min(devicePixelRatio || 1, 2);
-        const w = Math.max(32, Math.min(1800, Math.round(c.clientWidth * dpr * Math.min(Z, 3) / 32) * 32)), h = Math.round(w * c.clientHeight / Math.max(1, c.clientWidth));
-        if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-        const { gl, u } = V; gl.viewport(0, 0, w, h);
-        gl.uniform1i(u('uImg'), 0); gl.uniform3f(u('uP'), img.width / img.height, view.hz, view.cl); gl.uniform2f(u('uRes'), w, h);
-        gl.uniform1f(u('uT'), t); gl.uniform1f(u('uZoom'), 1.14 + a * .5); gl.uniform1f(u('uPush'), sst(.18, .45, PS) * .85); gl.uniform1f(u('uSeed'), seed);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (!back && !auto && !glide && tgt >= SPAN() * .99 && .62 * cur / SPAN() >= .615 && ready()) auto = t;
+      cur += (tgt - cur) * (1 - Math.exp(-dt * (glide ? 2.4 : 6.5))); if (glide && cur < 2) glide = false;
+      if (Math.abs(tgt - cur) < .05) cur = tgt;
+      if (back) {   // the way back: clouds close over the map, then the window pulls back out
+        const k = t - back;
+        if (k < 1.5) { PS = 1 - .38 * easeIO(k / 1.5); cur = tgt = SPAN(); }
+        else { back = 0; glide = true; tgt = 0; told = false; PS = .62; }
+      } else if (auto) PS = .62 + .38 * easeIO(clamp((t - auto) / (RM ? .3 : 2.4), 0, 1));
+      else PS = .62 * cur / SPAN();
+      if (window.__cabinForce != null) PS = window.__cabinForce;   // tests and renders only
+      const a = sst(0, .5, PS), lift = sst(0, .14, PS), top = 1 - sst(.02, .2, PS), cover = sst(.3, .58, PS), open = sst(.62, .98, PS);
+      const pw = L.ww * .62, ph = L.wh * .71, Z = 1 + (Math.max(L.w / pw, L.h / ph) * 1.5 - 1) * a * a, ease = a * (2 - a);
+      const kk = 1 - Math.exp(-dt * 3); vx += (mx * 8 - nx) * kk; vy += (my * 6 - ny) * kk; vx *= .8; vy *= .8; nx += vx * kk * 2; ny += vy * kk * 2;
+      const still = RM ? 0 : 1 - a, bx = (Math.sin(t * .37) * 1.6 + Math.sin(t * .91 + 1) * .7 + nx) * still, by = (Math.sin(t * .29 + 2) * 1.3 + Math.sin(t * 1.13) * .5 + ny) * still;
+      const ts = top.toFixed(3), tys = `${(-a * 8 * L.h / 100 + by * .3).toFixed(1)}px`;
+      if (ts !== lastTop) { st.setProperty('--lc-top', ts); lastTop = ts; }
+      if (tys !== lastTy) { st.setProperty('--lc-ty', tys); lastTy = tys; }
+      if (open > .5 && !told) { told = true; opened(); }
+      el.classList.toggle('done', open > .02);
+      if (gl) {
+        const d = s.cv.width / innerWidth, u = s.u;
+        gl.uniform2f(u('uRes'), s.cv.width, s.cv.height);
+        gl.uniform4f(u('uWin'), L.cx * d, L.cy * d, L.ww * d, L.wh * d);
+        gl.uniform2f(u('uCs'), (L.cx + (L.w / 2 - L.cx) * ease + bx) * d, (L.cy + (L.h / 2 - L.cy) * ease + by) * d);
+        gl.uniform3f(u('uView'), s.aspect, s.view.hz, s.view.cl); gl.uniform1f(u('uHasImg'), s.hasImg);
+        gl.uniform1f(u('uZ'), Z); gl.uniform1f(u('uT'), t); gl.uniform1f(u('uLift'), lift); gl.uniform1f(u('uCover'), cover); gl.uniform1f(u('uOpen'), open);
+        gl.uniform1f(u('uPush'), sst(.26, .52, PS) * .85); gl.uniform1f(u('uIZ'), 1.14 + a * .5); gl.uniform1f(u('uP'), PS);
+        gl.uniform1f(u('uSeed'), Math.floor(t * 24) / 24 * 1.618); gl.uniform1f(u('uGrain'), .16 - .14 * open);
+        gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
+        // keep it fluid: if frames keep running long, draw fewer pixels
+        ema += (dt - ema) * .05; frames++;
+        if (frames > 60) {                       // skip the first second: page-load hiccups are not the GPU
+          if (ema > 1 / 48 && s.scale > .55) { if (++slow > 45) { s.scale = Math.max(.55, s.scale * .85); slow = 0; fast = 0; sizeCanvas(); } } else slow = 0;
+          if (ema < 1 / 57 && s.scale < 1) { if (++fast > 150) { s.scale = Math.min(1, s.scale / .85); fast = 0; sizeCanvas(); } } else fast = 0;
+        }
+      } else if (cover > .3 && !auto) { tgt = cur = SPAN(); }     // no WebGL2: nothing to draw the clouds with, go straight to the map
+      if (PS >= .999 && !back && (auto || !gl) && !fin) {
+        fin = true; clearInterval(clock); off(); el.classList.add('done');
+        setTimeout(() => { el.hidden = true; el.classList.remove('on'); }, 60);
+        if (!told) opened(); done(); return false;
       }
-      if (F) {
-        const c = $l('lc-fx'), dpr = Math.min(devicePixelRatio || 1, 1.5), w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
-        if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-        const { gl, u } = F; gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-        gl.uniform2f(u('uRes'), w, h); gl.uniform1f(u('uT'), t); gl.uniform1f(u('uP'), PS); gl.uniform1f(u('uCover'), cover); gl.uniform1f(u('uOpen'), open);
-        gl.uniform1f(u('uSeed'), seed + .37); gl.uniform1f(u('uGrain'), .16 - .14 * open);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-      } else if (cover > .5 && !auto) { P = .62; }     // no WebGL: nothing to draw the clouds with, so go straight to the map
-      if (PS >= .999 && !fin) {
-        fin = true; el.classList.add('gone'); clearInterval(clock);
-        removeEventListener('keydown', skip); removeEventListener('pointermove', onMove); removeEventListener('resize', measure);
-        setTimeout(() => { el.hidden = true; for (const g of [V, F]) { const x = g && g.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } }, 700);
-        done(); return;
-      }
-      requestAnimationFrame(loop);
+      return true;
     }
     let last = performance.now();
-    const loop = (now) => { if (now - last < 1000 / 31) { requestAnimationFrame(loop); return; } const dt = Math.min(.1, (now - last) / 1000); last = now; frame(now / 1000, dt); };
+    const loop = (now) => { const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now; if (frame(now / 1000, dt)) requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
+    window.__cabin = { get p() { return PS; }, get scale() { return s.scale; } };
   }
-  return { run };
+  return { run, get open() { return !$l('lp-cabin').hidden; } };
 })();
 
 // the map waits underneath; the clouds part only once it has drawn
-function runCabin() {
-  let camSet = false; const t0 = performance.now();
-  const ready = () => {
+const START_CAM = { center: [80.6, 29.6], zoom: 4.15, pitch: 0, bearing: 0 };
+function mapReady(t0) {
+  return () => {
     if (performance.now() - t0 > 15000) return true;
-    if (typeof map !== 'undefined' && map) {
-      if (!camSet) { camSet = true; try { map.jumpTo({ center: [80.6, 29.6], zoom: 4.15, pitch: 0, bearing: 0 }); } catch (e) {} }
-      try { return map.isStyleLoaded() && map.areTilesLoaded(); } catch (e) { return true; }
-    }
+    if (typeof map !== 'undefined' && map) { try { return map.isStyleLoaded() && map.areTilesLoaded(); } catch (e) { return true; } }
     return !!document.querySelector('#map .card') || !window.maplibregl && performance.now() - t0 > 4000;
   };
-  ready();
+}
+function runCabin() {
+  try { if (typeof map !== 'undefined' && map) map.jumpTo(START_CAM); } catch (e) {}
   // sound is on by default, but a browser only lets it start on a tap or a key, so the first one starts it
   const wake = () => { for (const ev of ['pointerdown', 'keydown', 'touchend']) removeEventListener(ev, wake, true); if (!Sound.wasOff()) Sound.setOn(true, { swell: true }); };
   for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, wake, true);
-  Cabin.run(ready, () => reveal(), () => { Sound.bowl(); });
+  Cabin.run(mapReady(performance.now()), () => reveal(), () => Sound.bowl());
+}
+// the way back: the wordmark on the map. Clouds close over the map, then the window pulls back out of them.
+function backToCabin() {
+  if (Cabin.open || diving || !$l('home') || $l('home').classList.contains('gone')) return;
+  closeCard(); const c = $l('lp-coach'); if (c) c.remove();
+  for (const p of document.querySelectorAll('.lp-pop, #lp-shelf')) p.hidden = true;
+  Sound.tick();
+  Cabin.run(mapReady(performance.now()), () => reveal(), () => {}, { back: true });
+  setTimeout(() => { try { if (map) { map.stop(); map.jumpTo(START_CAM); } } catch (e) {} }, 1600);
 }
 
 // ---------- as the clouds part: a slow camera move, then two coach marks ----------
@@ -4497,6 +4540,8 @@ document.addEventListener('keydown', (e) => {
 buildRoute();
 window.__landing = { Sound, setFont, openCard, closeCard, earnedCount, SKIP };
 addHomeChrome();
+$l('home-brand').onclick = backToCabin;
+window.__landing.backToCabin = backToCabin;
 if (SKIP) return;
 runCabin();
 })();
