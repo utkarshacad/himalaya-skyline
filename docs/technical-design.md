@@ -173,9 +173,12 @@ On Kausani this gave **10,739 segments in about 445 ms**. They sit exactly in th
 - Loading without square patches (Dec 2026, research in project files `reports/Seamless smooth Himalaya map.md`):
   - `assets/dem/{z}/{x}/{y}.webp` holds the Terrarium tiles for zoom 0-7 over lon 66-102, lat 20-41, as lossless WebP (same values). The `hdem://` protocol (`demProtocol`) serves them from the site and streams closer zooms from AWS.
   - Terrain keeps source `dem`; relief and hillshade share `demArt`.
-  - Under the clouds, `warmOpen` walks the map along the opening move (`OPEN_VIEWS`, one per visit in turn) and the clouds part only after that. `reveal` then follows the same straight path with `easeTo`.
+  - The map opens on the cabin window's own view (owner's choice): each `WINDOW_VIEWS` entry carries `cam` (eye position, height, heading, tilt). `warmOpen` loads the drift's end and start under the clouds, and they part once it has settled (cap 30 s). `drift` then glides the camera forward 2.5 km over 75 s until the first input or until the tab is hidden.
+  - `DEM_WINDOW` lists the z8-12 tiles those two views need (recorded at 1440 and 1920 px), bundled in `assets/dem` too. A new window photo needs its tiles added.
+  - Known cost: these eye-level views make MapLibre draw 36-43 terrain tiles, more than its render-to-texture pool of 30, so the drape is redrawn every moving frame.
+  - `FOG_GROUND` / `FOG_HORIZON` pull the fog back at high zoom so far peaks stand clear.
   - Style `transition` is 0: a paint fade left the terrain's render-to-texture drape stuck on the old theme. `applyMapTheme` also frees the drape.
-- Camera: wheel, trackpad and the zoom buttons move a target zoom that a critically damped spring follows (`Glide` in `smoothMap`); past zoom 7 the pitch lifts toward 68°. MapLibre's own scroll zoom is off. Any other camera move stops the spring.
+- Camera: wheel, trackpad and the zoom buttons move a target zoom that a critically damped spring follows (`Glide` in `smoothMap`); past zoom 7 the pitch lifts toward 68°. Spring omega 16 (light and quick); drag inertia deceleration 2600. MapLibre's own scroll zoom is off. Any other camera move stops the spring.
 
 ## Landing: night cabin, clouds, postcards (December 2026)
 
