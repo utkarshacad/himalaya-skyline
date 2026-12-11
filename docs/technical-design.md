@@ -170,6 +170,12 @@ On Kausani this gave **10,739 segments in about 445 ms**. They sit exactly in th
 - MapLibre style: dark background, a `color-relief` ramp, multidirectional hillshade, Natural Earth rivers, and detailed traced rivers for visited viewpoints (zoom ≥ 7).
 - Terrain exaggeration 1.25. Sky and fog in PeakFinder night-blue.
 - Fly-in: `flyTo` at zoom 12.6 and pitch 76, facing the main peak, run while the tiles stream.
+- Loading without square patches (Dec 2026, research in project files `reports/Seamless smooth Himalaya map.md`):
+  - `assets/dem/{z}/{x}/{y}.webp` holds the Terrarium tiles for zoom 0-7 over lon 66-102, lat 20-41, as lossless WebP (same values). The `hdem://` protocol (`demProtocol`) serves them from the site and streams closer zooms from AWS.
+  - Terrain keeps source `dem`; relief and hillshade share `demArt`.
+  - Under the clouds, `warmOpen` walks the map along the opening move (`OPEN_VIEWS`, one per visit in turn) and the clouds part only after that. `reveal` then follows the same straight path with `easeTo`.
+  - Style `transition` is 0: a paint fade left the terrain's render-to-texture drape stuck on the old theme. `applyMapTheme` also frees the drape.
+- Camera: wheel, trackpad and the zoom buttons move a target zoom that a critically damped spring follows (`Glide` in `smoothMap`); past zoom 7 the pitch lifts toward 68°. MapLibre's own scroll zoom is off. Any other camera move stops the spring.
 
 ## Landing: night cabin, clouds, postcards (December 2026)
 
