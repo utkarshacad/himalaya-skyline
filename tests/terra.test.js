@@ -64,6 +64,18 @@ H.run('terra: overview renders, no maplibre, camera + project work', async (keep
   const spread2 = Math.max(...lum2) - Math.min(...lum2);
   H.check(spread2 > 10, `terrain redraws after the map is revealed (reveal luma spread ${spread2.toFixed(0)})`);
 
+  // regression: zooming all the way out (the cabin scroll used to do this, with the cursor in a corner) must keep the
+  // range filling the screen, never shrink it to a small rectangle slid into a corner.
+  await page.mouse.move(4, 4); for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 800); await page.waitForTimeout(60); }
+  await page.waitForTimeout(1200);
+  const fit = await page.evaluate(() => { const t = window.__terra, a = t.art, tl = t.unproject(0, t._H * 0.5), br = t.unproject(t._W, t._H);
+    return { tl, br, a, zoom: t.s.zoom, min: t.minZoom }; });
+  H.check(fit.zoom >= fit.min - 1e-6 && fit.tl[0] >= fit.a[0][0] - 0.05 && fit.br[0] <= fit.a[1][0] + 0.05 && fit.br[1] >= fit.a[0][1] - 0.05,
+    `zoomed fully out, the screen stays inside the range picture (zoom ${fit.zoom.toFixed(2)}, lon ${fit.tl[0].toFixed(1)}..${fit.br[0].toFixed(1)}, bottom lat ${fit.br[1].toFixed(1)})`);
+  await page.evaluate(() => window.__terra.jumpTo({ center: [60, 45], zoom: 2 }));
+  const cl = await page.evaluate(() => { const s = window.__terra.s, a = window.__terra.art; return s.lon > a[0][0] && s.lon < a[1][0] && s.lat > a[0][1] && s.lat < a[1][1]; });
+  H.check(cl, 'a jump far outside the range is pulled back inside it');
+
   // selecting a viewpoint flies without error
   await page.evaluate(() => window.__game.selectVp(window.__game.VIEWPOINTS[3]));
   await page.waitForTimeout(2000);
