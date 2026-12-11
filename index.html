@@ -109,6 +109,11 @@ body[data-theme=light] .brand span { color: #5b6370; }
 /* ---------- Map home ---------- */
 .vp-marker { display: grid; justify-items: center; gap: 4px; cursor: pointer; }
 .vp-marker .nm { font-size: 11.5px; font-weight: 600; color: #f4f5f7; background: rgba(16,18,22,.8); padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.place-lbl { pointer-events: none; white-space: nowrap; color: var(--lp-ink3, #8a8178); transition: opacity .4s ease; }
+.place-lbl.city { font: italic 400 11.5px/1 var(--f-serif); padding-left: 9px; position: relative; }
+.place-lbl.city::before { content: ""; position: absolute; left: 0; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; background: currentColor; opacity: .75; }
+.place-lbl.region { font: 500 10.5px/1 var(--f-serif); letter-spacing: .32em; text-transform: uppercase; opacity: .6; }
+#home.grade .place-lbl { opacity: 0; }
 .river-lbl { font: italic 600 11.5px/1 var(--f-ui); color: var(--river-tag); background: var(--river-tag-bg); padding: 3px 7px 4px; border-radius: 999px; white-space: nowrap; pointer-events: none; letter-spacing: .02em; }
 
 .card {
@@ -439,7 +444,8 @@ html[data-font=summit] { --lp-w-size: min(17vw, 29vh); --lp-w-m: 18vw; }
 #lp-cabin .lc-cue i::after { content: ""; position: absolute; left: -1px; top: 0; width: 3px; height: 10px; border-radius: 2px; background: #b8734a; animation: lc-fall 2.6s cubic-bezier(.5,0,.3,1) infinite; }
 @keyframes lc-fall { 0% { transform: translateY(-12px); } 70%, 100% { transform: translateY(48px); } }
 #home .brand.lc-back { all: unset; pointer-events: auto; cursor: pointer; font: var(--lp-d-weight) 17px/1 var(--f-display); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; border-radius: 6px; }
-#home .brand.lc-back span { font: italic 400 14px/1 var(--f-serif); letter-spacing: 0; text-transform: none; }
+#home .brand.lc-back span { font: italic 400 14px/1 var(--f-serif); letter-spacing: 0; text-transform: none; margin-left: 6px; color: var(--lp-ink2); }
+#home .brand.lc-back span::before { content: "· "; }
 #home .brand.lc-back:hover { color: var(--lp-copper); }
 #home .brand.lc-back:focus-visible { outline: 2px solid var(--lp-copper); outline-offset: 4px; }
 @media (max-width: 900px) {
@@ -587,7 +593,18 @@ body #home .vp-marker .nm { color: var(--lp-ink); text-shadow: 0 0 3px #f6f3ec, 
   #home .maplibregl-ctrl-group button { width: 34px; height: 34px; }
   #home .bar { gap: 7px; }
   #home-score::after { content: " pts"; font-weight: 400; opacity: .7; }
-  #home .maplibregl-ctrl-bottom-right { max-width: calc(100vw - 280px); }
+  /* phone header: the title and its line on the left, two rows of controls on the right, nothing squeezed */
+  #home .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "brand icons icons" "brand badge score"; column-gap: 7px; row-gap: 8px; align-items: center; padding-bottom: 18px; }
+  #home .bar .spacer { display: none; }
+  #home .brand.lc-back { grid-area: brand; align-self: start; padding-top: 6px; font-size: 14px; letter-spacing: .09em; line-height: 1.15; white-space: normal; }
+  #home .brand.lc-back span::before { content: none; }
+  #home .brand.lc-back span { display: block; margin-top: 7px; font-size: 13px; line-height: 1.25; opacity: .85; }
+  #home .bar .lp-chip { grid-area: badge; }
+  #home .bar .chip { grid-area: score; flex-shrink: 0; justify-content: center; min-width: 52px; padding: 0 12px; }
+  #home .bar .lp-icons { grid-area: icons; justify-self: end; }
+  #home .maplibregl-ctrl-top-right { top: calc(102px + env(safe-area-inset-top, 0px)); }
+  /* the attribution "i" sits clear above the route strip */
+  #home .maplibregl-ctrl-bottom-right { max-width: calc(100vw - 28px); bottom: calc(var(--route-h, 84px) + 30px + env(safe-area-inset-bottom, 0px)); right: 4px; }
 }
 
 .lp-chip { all: unset; pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px 7px 9px; border-radius: 999px; font: 600 13px/1 var(--f-serif);
@@ -693,7 +710,7 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
 <section id="home" class="view">
   <div id="map" aria-label="Map of the Himalaya with viewpoints"></div>
   <div class="bar">
-    <button class="brand lc-back" id="home-brand" type="button" title="Back to the window seat" aria-label="Himalaya Skyline: back to the window seat">Himalaya Skyline <span>· name the peaks from the places people stand</span></button>
+    <button class="brand lc-back" id="home-brand" type="button" title="Back to the window seat" aria-label="The Himalayan Range: back to the window seat">The Himalayan Range <span>choose the range you’d like to climb</span></button>
     <div class="spacer"></div>
     <div class="chip"><small>Score</small> <b id="home-score">0</b></div>
   </div>
@@ -3612,6 +3629,12 @@ function addDetailedRiversToMap(id, rv) {
 }
 const detailFeatures = {};
 
+const PLACE_LABELS = [
+  ['New Delhi', 28.61, 77.21, 'city'], ['Lahore', 31.55, 74.34, 'city'], ['Jaipur', 26.91, 75.79, 'city'], ['Lucknow', 26.85, 80.95, 'city'],
+  ['Patna', 25.59, 85.14, 'city'], ['Kolkata', 22.57, 88.36, 'city'], ['Kathmandu', 27.72, 85.32, 'city'], ['Thimphu', 27.47, 89.64, 'city'],
+  ['Dhaka', 23.81, 90.41, 'city'], ['Lhasa', 29.65, 91.17, 'city'],
+  ['Indo-Gangetic Plain', 26.6, 82.6, 'region'], ['Thar Desert', 27.1, 71.4, 'region'], ['Tibetan Plateau', 33.4, 88.5, 'region'],
+];
 function initMap() {
   const DEM = { type: 'raster-dem', tiles: TILE_URLS.slice(0, 1), encoding: 'terrarium', tileSize: 256, maxzoom: 12,
     attribution: 'Terrain: Mapzen / AWS Terrain Tiles (SRTM, GMTED, ETOPO1) · Rivers: Natural Earth and traced from terrain' };
@@ -3625,7 +3648,7 @@ function initMap() {
       layers: [
         { id: 'bg', type: 'background', paint: { 'background-color': '#f4f1e9' } },   // paper from the first frame: no dark flash before the theme applies
         { id: 'relief', type: 'color-relief', source: 'demRelief', paint: { 'color-relief-color': ['interpolate', ['linear'], ['elevation'],
-          0, '#f4f1e9', 800, '#ebeee4', 2000, '#e4ebe5', 3500, '#e2e7ee', 4800, '#e6e2ee', 5600, '#f0eef4', 7000, '#faf9f6'] } },
+          -400, '#dce5e9', -1, '#e2e9eb', 0, '#ece6d5', 250, '#eeeadb', 500, '#eeede1', 800, '#ebeee4', 2000, '#e4ebe5', 3500, '#e2e7ee', 4800, '#e6e2ee', 5600, '#f0eef4', 7000, '#faf9f6'] } },
         { id: 'shade', type: 'hillshade', source: 'demShade', paint: {
           'hillshade-method': 'multidirectional',
           'hillshade-illumination-direction': [270, 315, 0, 45], 'hillshade-illumination-altitude': [30, 30, 30, 30],
@@ -3654,6 +3677,11 @@ function initMap() {
     new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([v.lon, v.lat]).addTo(map);
     vpMarkerEls[v.id] = el;
   }
+  // a light hand of geography so the plains read as India from above: a few cities and the great physical regions (no borders)
+  for (const [name, lat, lon, kind] of PLACE_LABELS) {
+    const el = document.createElement('div'); el.className = 'place-lbl ' + kind; el.textContent = name; el.setAttribute('aria-hidden', 'true');
+    new maplibregl.Marker({ element: el, anchor: kind === 'city' ? 'left' : 'center' }).setLngLat([lon, lat]).addTo(map);
+  }
   for (const [name, lat, lon] of RIVERS_ON ? MAJOR_RIVERS : []) {
     const el = document.createElement('div'); el.className = 'river-lbl'; el.textContent = name;
     new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(map);
@@ -3668,7 +3696,7 @@ function applyMapTheme() {
   try {
     map.setPaintProperty('bg', 'background-color', L ? '#f4f1e9' : '#1b2430');
     map.setPaintProperty('relief', 'color-relief-color', ['interpolate', ['linear'], ['elevation'], ...(L
-      ? [0, '#f4f1e9', 800, '#ebeee4', 2000, '#e4ebe5', 3500, '#e2e7ee', 4800, '#e6e2ee', 5600, '#f0eef4', 7000, '#faf9f6']   // pastel atlas: sage, mist, lilac, snow
+      ? [-400, '#dce5e9', -1, '#e2e9eb', 0, '#ece6d5', 250, '#eeeadb', 500, '#eeede1', 800, '#ebeee4', 2000, '#e4ebe5', 3500, '#e2e7ee', 4800, '#e6e2ee', 5600, '#f0eef4', 7000, '#faf9f6']   // pastel atlas: a pale sea, wheat plains, sage, mist, lilac, snow
       : [0, '#1b2129', 800, '#212932', 2000, '#2a333e', 3500, '#36404c', 4800, '#45505c', 5600, '#55606c', 7000, '#68727d'])]);
     map.setPaintProperty('shade', 'hillshade-shadow-color', L ? ['#a6a9bb', '#b0b2c2', '#a6a9bb', '#b4b6c6'] : ['#06090f', '#0a0f18', '#06090f', '#0b1019']);
     map.setPaintProperty('shade', 'hillshade-exaggeration', L ? 0.2 : 0.6);
