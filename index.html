@@ -1738,6 +1738,35 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     getElement(){ return this.el; }
   }
 
+  // ---- streamed detail tiles (M2): fetch Terrarium z8-z12 around the camera, decode off the main
+  // thread with createImageBitmap, keep an LRU in memory and a persistent IndexedDB cache (hs-tiles-v1).
+  // The renderer samples these on top of the always-present overview, so a missing tile is never a hole. ----
+  const TKEY = (z, x, y) => z + '/' + x + '/' + y;
+  class TileStore {
+    constructor(urls, maxMem){ this.urls = urls || []; this.maxMem = maxMem || 160; this.mem = new Map(); this.inflight = new Map(); this.db = null; this.onready = null;
+      this.dbReady = this._openDB(); }
+    _openDB(){ return new Promise((res) => { let done = false; const fin = () => { if (!done){ done = true; res(); } };
+      try { const r = indexedDB.open('hs-tiles-v1', 1); r.onupgradeneeded = () => { try { r.result.createObjectStore('tiles'); } catch (e) {} };
+        r.onsuccess = () => { this.db = r.result; fin(); }; r.onerror = fin; r.onblocked = fin; setTimeout(fin, 1500); } catch (e) { fin(); } }); }
+    _cacheGet(key){ return new Promise((res) => { if (!this.db) return res(null); try { const q = this.db.transaction('tiles', 'readonly').objectStore('tiles').get(key);
+      q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { res(null); } }); }
+    _cachePut(key, buf){ if (!this.db) return; try { this.db.transaction('tiles', 'readwrite').objectStore('tiles').put(buf, key); } catch (e) {} }
+    get(z, x, y){ const t = this.mem.get(TKEY(z, x, y)); if (t) t.t = performance.now(); return t; }
+    has(z, x, y){ const k = TKEY(z, x, y); return this.mem.has(k) || this.inflight.has(k); }
+    request(z, x, y){ const key = TKEY(z, x, y); if (this.mem.has(key) || this.inflight.has(key)) return;
+      const p = (async () => { await this.dbReady;
+        let buf = await this._cacheGet(key);
+        if (!buf){ for (const u of this.urls){ try { const res = await fetch(u.replace('{z}', z).replace('{x}', x).replace('{y}', y));
+          if (res.ok){ buf = await res.arrayBuffer(); this._cachePut(key, buf); break; } } catch (e) {} } }
+        if (buf){ try { const bmp = await createImageBitmap(new Blob([buf], { type: 'image/png' })); this.mem.set(key, { z, x, y, bmp, tex: null, t: performance.now() }); this._evict(); if (this.onready) this.onready(z, x, y); } catch (e) {} }
+        this.inflight.delete(key); })();
+      this.inflight.set(key, p); }
+    want(list){ for (const t of list) this.request(t.z, t.x, t.y); }
+    _evict(){ if (this.mem.size <= this.maxMem) return; const arr = [...this.mem.entries()].sort((a, b) => a[1].t - b[1].t);
+      while (arr.length && this.mem.size > this.maxMem){ const e = arr.shift(); const v = e[1]; if (v.tex && this._gl) this._gl.deleteTexture(v.tex); if (v.bmp && v.bmp.close) v.bmp.close(); this.mem.delete(e[0]); } }
+    clearMem(){ for (const v of this.mem.values()){ if (v.tex && this._gl) this._gl.deleteTexture(v.tex); if (v.bmp && v.bmp.close) v.bmp.close(); } this.mem.clear(); }
+  }
+
   class Terra {
     constructor(opts){
       this.isTerra = true;
@@ -1765,6 +1794,9 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       host.appendChild(this.overlay);
       this.octx = this.overlay.getContext('2d');
       this._readStyle(opts.style);
+      this.tiles = new TileStore(this._demTiles, 160);
+      this.tiles.onready = () => { this._needDraw = true; this._wake(); };
+      this._streamDetail = this._demTiles && this._demTiles.length > 0;
       this._buildAttrib(opts.attribution);
       this._initGL();
       this._bindContext();
@@ -1787,7 +1819,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         else if (L.type === 'hillshade') { this._raster.add(L.id); this._setHill(L.paint || {}); }
         else if (L.type === 'line' || L.type === 'symbol') this._layers.push({ id: L.id, type: L.type, source: L.source, filter: L.filter, layout: L.layout || {}, paint: L.paint || {}, minzoom: L.minzoom, before: null });
       }
-      for (const id in (style.sources || {})) { const s = style.sources[id]; if (s.type === 'geojson') this._sources[id] = { data: s.data }; if (s.attribution && !this._attribText) this._attribText = s.attribution; }
+      for (const id in (style.sources || {})) { const s = style.sources[id]; if (s.type === 'geojson') this._sources[id] = { data: s.data }; if (s.attribution && !this._attribText) this._attribText = s.attribution; if (s.type === 'raster-dem' && !this._demTiles) { this._demTiles = s.tiles; this._demMaxzoom = s.maxzoom || 12; } }
       if (style.sky) this.setSky(style.sky);
     }
     _setRamp(expr){ if (!Array.isArray(expr)) return; const stops = []; for (let i = 3; i + 1 < expr.length; i += 2) stops.push([expr[i], expr[i + 1]]);
@@ -1805,6 +1837,13 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       btn.addEventListener('click', () => el.classList.toggle('open'));
       el.appendChild(tx); el.appendChild(btn); this.container.appendChild(el);
     }
+    // the detail tiles that cover the view around the camera, at the z-level matched to the current zoom
+    _detailTiles(){ const z = clamp(Math.round(this.s.zoom), 8, this._demMaxzoom || 12), n = 1 << z;
+      const cx = (this.s.lon + 180) / 360 * n, cy = (1 - Math.asinh(Math.tan(this.s.lat * D2R)) / Math.PI) / 2 * n;
+      const list = [], rad = 2;   // a 5x5 block around the centre (refined once the LOD renderer drives the set)
+      for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++){ const x = Math.floor(cx) + dx, y = Math.floor(cy) + dy;
+        if (x < 0 || y < 0 || x >= n || y >= n) continue; list.push({ z, x, y }); }
+      return list; }
     _buildRamp(){ const gl = this.gl; if (!gl) return; const N = 256, data = new Uint8Array(N * 4), [lo, hi] = this.ramp.range, st = this.ramp.stops;
       for (let i = 0; i < N; i++){ const e = lo + (hi - lo) * i / (N - 1); let j = 0; while (j < st.length - 1 && e > st[j + 1][0]) j++;
         const a = st[j], b = st[Math.min(j + 1, st.length - 1)], f = b[0] === a[0] ? 0 : clamp((e - a[0]) / (b[0] - a[0]), 0, 1), ca = hex(a[1]), cb = hex(b[1]);
@@ -2016,6 +2055,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         for (const p of ['lon', 'lat']){ const d = this.t[p] - this.s[p]; if (Math.abs(d) > 1e-9){ this.s[p] += d * k; moving = true; this._needDraw = true; } else this.s[p] = this.t[p]; }
         if (moving) this._emit('move'); else if (this._wasMoving){ this._emit('moveend'); this._emit('idle'); } }
       this._wasMoving = moving;
+      if (this._streamDetail && this.ready && this.s.zoom >= 7.5 && now - (this._lastWant || 0) > 160){ this._lastWant = now; this.tiles.want(this._detailTiles()); }
       if (this._needDraw && this.ready){ this._mat = null; this._draw(); this._drawOverlay(); this._needDraw = false; }
       for (const mk of this._markers) this._place(mk);
       if (moving || this.anim || this.coasting || this._needDraw) this._raf = requestAnimationFrame(this._frame.bind(this));
