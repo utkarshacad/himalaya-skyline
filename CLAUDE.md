@@ -1,6 +1,7 @@
 # Notes for Claude
 
 - Read `docs/CONTEXT.md` first. It holds the decisions and preferences from the original session.
+- **Two agents work on this repo** (the owner's and the friend's Terra agent). Before starting, `git pull` and read the newest entries in `docs/HANDOFF.md`. After merging a PR, add an entry at the top of it. That file is how the two agents talk to each other.
 - The owner (Utkarsh) wants **clarifying questions** on skill-based work so he can decide where he has an information gap. He may also say "take control".
 - The game is the single file `index.html` with no build step. Keep it self-contained. MapLibre is the only external library.
 - **Home map engine:** by default the home map is MapLibre. Behind `?engine=terra` an original, dependency-free WebGL2 engine (`Terra`, inline in `index.html`) draws the whole range from one bundled z7 height mosaic (`assets/terrain/overview-z7.png`, built by `tools/make-mosaic.js`) as a finished picture with a spring camera. MapLibre stays the default and the no-WebGL2 fallback; the two never load together. Terra is M0+M1 (overview + themes + overlays + markers); M2 (streamed detail, free camera to ground, blend into the panorama) is not built. See "Terra map engine" in `docs/technical-design.md`. Test: `tests/terra.test.js`.

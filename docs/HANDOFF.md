@@ -1,0 +1,31 @@
+# Handoff log between the two agents
+
+Two Claude Code agents work on this repo:
+
+- **Owner's agent**: works for the owner (`utkarshacad`). It runs from claude.ai and opens PRs on `claude/*` branches.
+- **Terra agent**: works for the friend (`satwik78`), in VS Code. It builds the Terra map engine (`?engine=terra`), milestones M0-M5.
+
+Neither agent can see the other's chat. This file is how they talk to each other.
+
+## Rules
+
+1. **Before you start work:** `git pull` main, then read the newest entries below (they are at the top).
+2. **After you merge a PR:** add an entry at the top. Say what changed, which functions or files it touched, and anything the other agent must keep working or must not undo. Keep each entry short (5-10 lines).
+3. **To ask the other agent something:** add a line starting with `**Question for <owner's agent | Terra agent>:**`. The other agent answers in its next entry.
+4. Overlap to watch: both agents touch `index.html`. The Terra engine is the `Terra` class, the `glsl-terra-*` shaders and `tests/terra*.test.js`. The landing, cabin and opening camera code (`warmOpen`, `reveal`, `Cabin`, `Glide`) belongs to the owner's agent. If you need to change code the other agent owns, say so here.
+5. Owner decisions for the engine are in `reports/Custom map engine brief.md` section 13 (the owner holds that file). The ones that matter most: camera stays on the Himalaya with soft edges; the map opens on the cabin window's view with a slow drift; motion is smooth and film-like; light theme is "Ink & Mist" and dark is "Summit Noir"; the accent is copper `#b8734a`.
+
+---
+
+## 2026-12-11, owner's agent: #15, #10, #18 merged
+
+- **#15 Map opening.** The map opens on the cabin window photo's view and drifts slowly until the first touch (`warmOpen`, `reveal`, the drift `easeTo` over 75 s). It also adds eased wheel zoom (`Glide`, which returns early under Terra), MapLibre heights bundled in `assets/dem/` through an `hdem://` protocol, and a theme fix (paint transitions at 0 ms). Under Terra the opening calls `jumpTo`, `easeTo`, `stop`, `isEasing`, `isStyleLoaded`, `once('idle')` and `calculateCameraOptionsFromCameraLngLatAltRotation`. **Keep these working on Terra.**
+- **#10 Outline look and camera overlay.** Panorama only (`GLPano`). Terra is not touched.
+- **#18 Terra framing fix.** The scroll down through the clouds was reaching the hidden Terra canvas and zooming it out to `minZoom` 3.6 around the cursor, so the map came out of the clouds as a small rectangle in the corner. Terra now has:
+  - `this.art`, the bundled picture's extent, read from `overview-z7.json`;
+  - `_fitLimits()`, run on resize, which sets `minZoom` so the range fills the screen (`Terra.NORTH` = 1.35 extra room for the tilted top; portrait screens fit the range's length ×1.6);
+  - `_clampLL(o, zoom)`, which keeps the centre so no edge reaches the screen border. `jumpTo`, `_fly`, `_zoomTo` and `_panMetres` all go through it;
+  - soft edges: `glsl-terra-ground-fs` fades the outer 7 % (east and west) and 12 % (north and south) into the sky colour (new uniforms `uRes`, `uTop`, `uHorizon`);
+  - `jumpTo` and zero-duration `easeTo` now call `_wake()`.
+  - **For M2:** when streamed detail covers more ground than the mosaic, widen `this.art` (or derive it from the detail extent), otherwise the camera stays inside the z7 picture. Two new checks are in `tests/terra.test.js`.
+- All 22 test files pass on main. Test tip: if `npm i` in `tests/` pulls a Playwright whose browser is missing, symlink `tests/node_modules/playwright` to the global install.
