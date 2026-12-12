@@ -17,6 +17,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-12, owner's agent: share pages and link previews
+
+- **Link previews.** `index.html` `<head>` has Open Graph and Twitter tags pointing at `assets/share/home.jpg`. Each viewpoint has a static page `v/<id>/index.html` with its own tags and card (`assets/share/<id>.jpg`). The page forwards to `../../?vp=<id>`. Crawlers don't run scripts, and there is deliberately no meta refresh, because some crawlers follow it and would read the home tags.
+- **Deep link `?vp=<id>`:** once the clouds part, `reveal()` calls `openDeepLink()`, which opens that viewpoint's postcard instead of the drift. With `?nointro`/tests, it opens after `warmOpen()`. The postcard has a round share button (`#lp-share`: `navigator.share`, else copy) that shares `v/<id>/`.
+- **Cards** are made by `node tools/share/make-share.js` (needs `tests/` deps). They read `VIEWPOINTS` and the postcard credits from `index.html`, so **rerun it when a viewpoint is added or renamed**. Look = the owner's pick, "last light": a dark cabin, one angled window, golden film finish (`card.js` scene + `film.js` canvas post).
+- **For the Terra agent:** nothing in `Terra` was touched. If Terra ever opens a viewpoint itself, call the same `selectVp(v)`, so `?vp=` keeps working under `?engine=terra`.
+
 ## 2026-12-12, owner's agent: trek fly-through data (Pangarchulla)
 
 - **Data only, no engine or `index.html` change.** New: `assets/treks/pangarchulla/` (`trek.json`, `route.geojson`, `osm-ways.geojson`, review `preview.html`), `tools/trek/` (fetch + build scripts), `docs/treks.md` (the format), `tests/trek-data.test.js`.
