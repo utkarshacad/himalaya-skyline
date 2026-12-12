@@ -4985,7 +4985,7 @@ var Skyscape = (() => {
     let moodName = opts.mood || 'raga', cabinOn = opts.cabin !== false, lastApply = 0, dirty = true;
     const state = { altitude: 36000, ground: 3000, exposure: 0.4, speed: 0 };
     const L = {};   // layer gains, driven by mix()
-    let windF, whistleF, gustG, flagG, flagLfo = [], chimeBus, muffleF, scoreF, tanpuraG, skyG, fluteBus, epicBus, mtnEcho;
+    let windF, whistleF, gustG, flagG, flagLfo = [], chimeBus, muffleF, bed, scoreF, tanpuraG, skyG, fluteBus, epicBus, mtnEcho;
     let gust = 0.6, cur = mix(state, moodName, cabinOn);
 
     function impulse(sec, decay) {
@@ -5009,9 +5009,13 @@ var Skyscape = (() => {
       return n;
     }
     // sounds outside the plane: through the cabin's low-pass, then dry and a little reverb
-    function outside(node, pan) {
+    function outside(node, pan, toBed) {
       let n = node; if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; n.connect(p); n = p; }
-      n.connect(muffleF); return n;
+      n.connect(toBed ? bed : muffleF); return n;
+    }
+    // the steady beds (wind, flags, stream) step back while something worth hearing plays
+    function duck(t, len, depth = 0.45) {
+      bed.gain.setTargetAtTime(depth, t, 0.8); bed.gain.setTargetAtTime(1, t + len, 2.5);
     }
 
     function build() {
@@ -5040,14 +5044,14 @@ var Skyscape = (() => {
         out(L.cabin, 0.9, 0.08); }
 
       // everything outside the plane goes through one low-pass, closed while the cabin is around you
-      muffleF = filt('lowpass', 12000, 0.5); const od = gain(0.9), ow = gain(0.3); muffleF.connect(od); od.connect(dry); muffleF.connect(ow); ow.connect(wet);
+      muffleF = filt('lowpass', 12000, 0.5); bed = gain(1); bed.connect(muffleF); const od = gain(0.9), ow = gain(0.3); muffleF.connect(od); od.connect(dry); muffleF.connect(ow); ow.connect(wet);
 
       // wind: a soft, breathy roar with a faint low moan, moved by slow gusts. No sharp whistle: the owner found it piercing.
       { gustG = gain(0.6); L.wind.connect(gustG); const soft = filt('lowpass', 950, 0.5); gustG.connect(soft);
         const s = loopSrc(brown); windF = filt('bandpass', 380, 0.5); s.connect(windF); const g1 = gain(0.9); windF.connect(g1); g1.connect(L.wind);
         const s2 = loopSrc(brown, 1.3); whistleF = filt('bandpass', 620, 2.2); s2.connect(whistleF); const g2 = gain(0.08); whistleF.connect(g2); g2.connect(L.wind);
         const sp = loopSrc(white, 0.9), bp = filt('bandpass', 3200, 0.6), g3 = gain(0.012); sp.connect(bp); bp.connect(g3); g3.connect(gustG);   // a whisper of spindrift
-        outside(soft); }
+        outside(soft, 0, true); }
 
       // prayer flags: cloth snapping in the wind, two strings of flags either side
       { for (const [pan, rate] of [[-0.45, 9.5], [0.5, 12.5]]) {
@@ -5057,11 +5061,11 @@ var Skyscape = (() => {
           s.connect(bp); bp.connect(am); const g = gain(0.5); am.connect(g); g.connect(L.flags); flagLfo.push(lfo);
           if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.disconnect(); g.connect(p); p.connect(L.flags); }
         }
-        flagG = gain(0.6); L.flags.connect(flagG); outside(flagG); }
+        flagG = gain(0.6); L.flags.connect(flagG); outside(flagG, 0, true); }
 
       // the stream: a wash of water and many small bubbles (scheduled in bubbles())
-      { const s = loopSrc(white, 0.7), lp = filt('lowpass', 1500, 0.4), hp = filt('highpass', 260, 0.5), g = gain(0.42);
-        s.connect(lp); lp.connect(hp); hp.connect(g); g.connect(L.stream); outside(L.stream, 0.15); }
+      { const s = loopSrc(white, 0.7), lp = filt('lowpass', 850, 0.4), hp = filt('highpass', 240, 0.5), g = gain(0.12);
+        s.connect(lp); lp.connect(hp); hp.connect(g); g.connect(L.stream); outside(L.stream, 0.15, true); }
 
       chimeBus = gain(1); outside(chimeBus); const cw = gain(0.8); chimeBus.connect(cw); cw.connect(wet);
       outside(L.bells); const bw = gain(0.6); L.bells.connect(bw); bw.connect(wet);   // far away: extra reverb
@@ -5122,7 +5126,7 @@ var Skyscape = (() => {
       for (let i = 0; i < 10; i++) {
         const t = t0 + Math.random() * 0.25, f = rnd(480, 1500), d = rnd(0.025, 0.07);
         const o = ctx.createOscillator(), g = gain(0); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * rnd(1.4, 2.4), t + d);
-        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(rnd(0.006, 0.02), t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(rnd(0.003, 0.009), t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
         let n = g; if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = rnd(-0.6, 0.6); g.connect(p); n = p; }
         o.connect(g); n.connect(L.stream); o.start(t); o.stop(t + d + 0.02);
       }
@@ -5159,7 +5163,7 @@ var Skyscape = (() => {
       env.gain.setValueAtTime(0, t0); let t = t0;
       ph.forEach(([k, d], i) => { const f = SA * SW[k]; if (i === 0) o.frequency.setValueAtTime(f, t); else o.frequency.setTargetAtTime(f, t, 0.05);
         vg.gain.setValueAtTime(0, t); if (d > 0.9) vg.gain.linearRampToValueAtTime(f * 0.007, t + d * beat); env.gain.setTargetAtTime(0.07, t + 0.02, 0.1); t += d * beat; });
-      env.gain.setTargetAtTime(0, t - 0.15, 0.25); for (const x of [o, vib]) { x.start(t0); x.stop(t + 1.5); }
+      env.gain.setTargetAtTime(0, t - 0.15, 0.25); for (const x of [o, vib]) { x.start(t0); x.stop(t + 1.5); } duck(t0, t - t0, 0.6);
     }
     // the landing's horn call, rare, over the open-sky pads
     function horn() {
@@ -5205,7 +5209,7 @@ var Skyscape = (() => {
         t += d * beat;
       });
       henv.gain.setTargetAtTime(0, t, 1.2); for (const x of [h1, h2, vib]) { x.start(t0); x.stop(t + 6); }
-      boom(t0, 0.09); boom(t0 + cl * 2, 0.07);
+      boom(t0, 0.09); boom(t0 + cl * 2, 0.07); duck(t0 - 1, total + 2, 0.35);
     }
 
     // ---- valley life: small sounds from far away. Voices are a buzzing source through three vowel formants.
@@ -5229,7 +5233,7 @@ var Skyscape = (() => {
         vg.gain.setValueAtTime(0, t); if (d > 0.6) vg.gain.linearRampToValueAtTime(f * r * 0.02, t + d);
         t += d; v.env.gain.setTargetAtTime(a * 0.35 * cur.life, t - 0.06, 0.03);
       }
-      v.env.gain.setTargetAtTime(0, t, 0.12);
+      v.env.gain.setTargetAtTime(0, t, 0.12); duck(t0, t - t0 + 2, 0.5);
     }
     function laugh(t0, pan) {   // a few falling "ha"s
       const f = rnd(210, 300), n = Math.round(rnd(4, 7)), v = voiceRig(t0, t0 + n * 0.19 + 0.4, 1400, pan);
@@ -5253,6 +5257,7 @@ var Skyscape = (() => {
         }
         v.env.gain.setTargetAtTime(0, t, 0.1);
       }
+      duck(t0, len + 1, 0.55);
       if (Math.random() < 0.55) laugh(t0 + len * rnd(0.5, 0.95), pan + rnd(-0.1, 0.1));
     }
     function drops() {   // water dripping off rock: small plinks, a few at a time, into the valley echo
@@ -5273,7 +5278,7 @@ var Skyscape = (() => {
     function apply(now) {
       if (!ctx) return; cur = mix(state, moodName, cabinOn);
       const t = ctx.currentTime, k = 0.5;
-      const lv = { space: 0.5, cabin: 0.75, wind: 0.5, flags: 0.3, bells: 1, stream: 0.65, life: 1, rush: 0.4, scoreLow: 1, scoreHigh: 1 };
+      const lv = { space: 0.5, cabin: 0.75, wind: 0.5, flags: 0.3, bells: 1, stream: 0.28, life: 1.3, rush: 0.4, scoreLow: 1, scoreHigh: 1 };
       for (const key in lv) L[key].gain.setTargetAtTime(cur[key] * lv[key], t, k);
       muffleF.frequency.setTargetAtTime(12000 * Math.pow(500 / 12000, cur.muffle), t, k);
       scoreF.frequency.setTargetAtTime(900 + 3600 * smooth(3000, 12000, state.altitude), t, 1.2);
