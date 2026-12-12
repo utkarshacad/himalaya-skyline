@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Himalaya Skyline · phone test</title>
+<meta name="theme-color" content="#f6f3ec">
+<style>
+  :root { --paper: #f6f3ec; --ink: #2b2a28; --copper: #b8734a; --line: rgba(43,42,40,.14); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 15px/1.5 system-ui, -apple-system, sans-serif; padding: calc(22px + env(safe-area-inset-top, 0px)) 18px 40px; }
+  main { max-width: 560px; margin: 0 auto; }
+  h1 { font: 600 22px/1.25 system-ui, sans-serif; margin: 0 0 4px; }
+  .sub { opacity: .65; margin: 0 0 22px; }
+  h2 { font: 600 13px/1.4 system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; opacity: .6; margin: 26px 0 8px; }
+  a.btn, button { display: flex; align-items: center; justify-content: space-between; width: 100%; text-decoration: none; color: inherit; background: #fffdf8; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin: 8px 0; font: inherit; cursor: pointer; text-align: left; }
+  a.btn.go { background: var(--copper); border-color: var(--copper); color: #fff; }
+  a.btn small, button small { opacity: .7; font-size: 12.5px; }
+  .mono { font: 400 12.5px/1.5 "JetBrains Mono", ui-monospace, monospace; }
+  .run { border-bottom: 1px solid var(--line); padding: 8px 0; }
+  .v { display: inline-block; border-radius: 9px; padding: 0 8px; color: #fff; font: 600 12px/1.7 system-ui, sans-serif; margin-right: 6px; }
+  .v-great { background: #4f7a5a; } .v-pass { background: var(--copper); } .v-fail { background: #9b3f3a; }
+  ol { padding-left: 20px; } li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Phone test</h1>
+  <p class="sub">Judge a map build on this phone in about five minutes. Targets and details: <span class="mono">docs/phone-perf-checklist.md</span>.</p>
+
+  <ol>
+    <li>Tap a build below. A small bar shows at the top of the map.</li>
+    <li>Tap <b>Run test</b> and keep your fingers off for about 50 s.</li>
+    <li>Tick what you saw, then tap <b>Share results</b>.</li>
+    <li>Then try <b>Free play</b> with your fingers for 30 s.</li>
+  </ol>
+
+  <h2>Builds</h2>
+  <a class="btn go" id="terra" href="../?engine=terra&perf&nointro">Terra engine <small>scripted run + free play</small></a>
+  <a class="btn" id="ml" href="../?perf&nointro">MapLibre (today's map) <small>to compare</small></a>
+  <a class="btn" id="auto" href="../?engine=terra&perf&perfrun&nointro">Terra, start the run at once <small>hands off from the start</small></a>
+  <p class="sub" style="margin-top:6px">Testing a preview link? Add <span class="mono">?perf&amp;nointro</span> to its address.</p>
+
+  <h2>Cache</h2>
+  <button id="clear">Clear cached map tiles <small id="clear-msg">for a cold-start run</small></button>
+
+  <h2>This phone</h2>
+  <div id="dev" class="mono"></div>
+
+  <h2>Past runs on this phone</h2>
+  <div id="hist" class="mono">None yet.</div>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  // keep the bar choice (perfbar=…) if this page was opened with one
+  const bar = new URLSearchParams(location.search).get('perfbar');
+  if (bar) for (const id of ['terra', 'ml', 'auto']) $(id).href += '&perfbar=' + encodeURIComponent(bar);
+
+  $('clear').onclick = async () => {
+    const msg = $('clear-msg'); msg.textContent = 'clearing…';
+    try { await new Promise((res) => { const r = indexedDB.deleteDatabase('hs-tiles-v1'); r.onsuccess = r.onerror = r.onblocked = res; }); } catch (e) {}
+    try { for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
+    msg.textContent = 'done: the next run loads every tile from the network';
+  };
+
+  let gpu = 'unknown';
+  try { const c = document.createElement('canvas'), gl = c.getContext('webgl'), x = gl && gl.getExtension('WEBGL_debug_renderer_info');
+    gpu = gl ? (x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) : 'no WebGL'; } catch (e) {}
+  const gl2 = !!document.createElement('canvas').getContext('webgl2');
+  $('dev').innerHTML = [
+    `Screen ${screen.width}×${screen.height} at ${devicePixelRatio}x`,
+    `${navigator.hardwareConcurrency || '?'} cores · RAM ${navigator.deviceMemory ? navigator.deviceMemory + ' GB+' : 'not reported'}`,
+    `GPU ${gpu}`,
+    `WebGL2 ${gl2 ? 'yes (Terra can run)' : 'no (the app falls back to MapLibre)'}`,
+  ].map(s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')).join('<br>');
+
+  let h = []; try { h = JSON.parse(localStorage.getItem('hs-perf-history')) || []; } catch (e) {}
+  if (h.length) $('hist').innerHTML = h.map(r => {
+    const pick = (re) => { const x = (r.rows || []).find(row => re.test(row[0])); return x && x[1] != null ? (+x[1]).toFixed(x[2] === 'ms' ? 0 : 1) + (x[2] ? ' ' + x[2] : '') : 'n/a'; };
+    return `<div class="run"><span class="v v-${r.verdict}">${r.verdict}</span>${r.engine} · ${r.kind} · ${new Date(r.when).toLocaleString()}<br>` +
+      `median ${pick(/median/)} · p95 ${pick(/95th/)} · GPU ${pick(/GPU/)} · tiles ${pick(/Tile/)}</div>`;
+  }).join('');
+})();
+</script>
+</body>
+</html>
