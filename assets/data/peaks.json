@@ -1,0 +1,2073 @@
+{
+ "about": "Big Himalayan peaks and the app's five viewpoints, for map tags, the quiz and stories. Tier 1 = the 18 peaks the map tags; tier 2 = peaks seen from the viewpoints and other famous peaks.",
+ "version": 1,
+ "updated": "2026-12-12",
+ "credits": "Heights, coordinates and ascent facts from Wikipedia (CC BY-SA 4.0) and the pages listed under each peak. The one-line stories are original wording based on those sources.",
+ "fields": {
+  "height": "metres, as given by the cited source",
+  "lat/lon": "summit, decimal degrees (WGS84)",
+  "local": "names in their own script; lang is an ISO 639 code; meaning is given only where a source gives one",
+  "firstAscent": "date as YYYY, YYYY-MM or YYYY-MM-DD; null if never climbed, with status saying why",
+  "seenFrom": "viewpoint ids whose panorama names this peak",
+  "line": "one-line story; the quiz must not show it, or the name, until the player names the peak"
+ },
+ "viewpoints": [
+  {
+   "id": "gulmarg",
+   "name": "Apharwat, Gulmarg",
+   "lat": 34.0105,
+   "lon": 74.336,
+   "height": 3980,
+   "heightNote": "top of the Gulmarg gondola, approximate",
+   "region": "Pir Panjal, Jammu and Kashmir",
+   "line": "Where the gondola ends, across the Kashmir valley the Great Himalaya runs west to east, and far to the north Nanga Parbat marks where the range ends.",
+   "main": "nanga-parbat",
+   "peaks": [
+    "nanga-parbat",
+    "haramukh",
+    "kolahoi",
+    "amarnath-peak"
+   ]
+  },
+  {
+   "id": "kausani",
+   "name": "Kausani",
+   "lat": 29.8431,
+   "lon": 79.6027,
+   "height": 1890,
+   "region": "Kumaon, Uttarakhand",
+   "line": "A ridge-top village Gandhi called the Switzerland of India, facing a 300 km wall of snow from Chaukhamba to Panchachuli.",
+   "main": "trisul",
+   "peaks": [
+    "nanda-devi",
+    "kamet",
+    "trisul",
+    "nanda-devi-east",
+    "nanda-kot",
+    "panchachuli",
+    "chaukhamba",
+    "nanda-ghunti",
+    "dunagiri"
+   ]
+  },
+  {
+   "id": "pangarchulla",
+   "name": "Pangarchulla summit",
+   "lat": 30.4239,
+   "lon": 79.5916,
+   "height": 4580,
+   "region": "Garhwal, Uttarakhand",
+   "line": "Your December summit above Auli: a full ring of Garhwal giants, Nanda Devi to the east, Dunagiri and Hathi Parbat to the north, Chaukhamba to the west.",
+   "main": "dunagiri",
+   "peaks": [
+    "nanda-devi",
+    "kamet",
+    "trisul",
+    "chaukhamba",
+    "nanda-ghunti",
+    "dunagiri",
+    "changabang",
+    "hathi-parbat",
+    "gauri-parbat",
+    "mana-peak",
+    "neelkanth"
+   ]
+  },
+  {
+   "id": "kalapatthar",
+   "name": "Kala Patthar",
+   "lat": 27.9957,
+   "lon": 86.8285,
+   "height": 5644,
+   "region": "Khumbu, Nepal",
+   "line": "The black rock above Gorak Shep, where you stand inside the Great Himalaya with four of the six highest mountains on Earth around you.",
+   "main": "everest",
+   "peaks": [
+    "everest",
+    "lhotse",
+    "makalu",
+    "cho-oyu",
+    "nuptse",
+    "pumori",
+    "changtse",
+    "ama-dablam",
+    "taboche",
+    "cholatse",
+    "khumbutse"
+   ]
+  },
+  {
+   "id": "tigerhill",
+   "name": "Tiger Hill, Darjeeling",
+   "lat": 26.9887,
+   "lon": 88.2879,
+   "height": 2567,
+   "region": "Darjeeling, West Bengal",
+   "line": "The sunrise point above Darjeeling: Kangchenjunga fills the northern sky, and on clear mornings Everest shows 170 km to the west.",
+   "main": "kangchenjunga",
+   "peaks": [
+    "everest",
+    "kangchenjunga",
+    "lhotse",
+    "makalu",
+    "kabru",
+    "jannu",
+    "pandim",
+    "chomolhari"
+   ]
+  }
+ ],
+ "peaks": [
+  {
+   "id": "everest",
+   "name": "Everest",
+   "aka": [
+    "Mount Everest",
+    "Sagarmatha",
+    "Chomolungma",
+    "Qomolangma"
+   ],
+   "tier": 1,
+   "height": 8849,
+   "lat": 27.98833,
+   "lon": 86.92528,
+   "range": "Mahalangur Himal",
+   "country": [
+    "Nepal",
+    "China (Tibet)"
+   ],
+   "local": [
+    {
+     "text": "सगरमाथा",
+     "lang": "ne",
+     "roman": "Sagarmatha",
+     "meaning": "head in the sky"
+    },
+    {
+     "text": "ཇོ་མོ་གླང་མ",
+     "lang": "bo",
+     "roman": "Chomolungma",
+     "meaning": "holy mother"
+    }
+   ],
+   "firstAscent": {
+    "date": "1953-05-29",
+    "team": "Edmund Hillary, Tenzing Norgay",
+    "expedition": "British, led by John Hunt"
+   },
+   "line": "Tibetans called it Chomolungma long before the Survey of India worked out, in 1852, that its \"Peak XV\" was the highest point on Earth.",
+   "seenFrom": [
+    "kalapatthar",
+    "tigerhill"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Mount_Everest"
+   ]
+  },
+  {
+   "id": "k2",
+   "name": "K2",
+   "aka": [
+    "Chogori",
+    "Chhogori",
+    "Qogir",
+    "Mount Godwin-Austen"
+   ],
+   "tier": 1,
+   "height": 8611,
+   "lat": 35.8825,
+   "lon": 76.51333,
+   "range": "Baltoro Karakoram",
+   "country": [
+    "Pakistan",
+    "China"
+   ],
+   "local": [
+    {
+     "text": "چھوغوری",
+     "lang": "bft",
+     "roman": "Chhogori",
+     "meaning": "big mountain"
+    }
+   ],
+   "firstAscent": {
+    "date": "1954-07-31",
+    "team": "Achille Compagnoni, Lino Lacedelli",
+    "expedition": "Italian, led by Ardito Desio"
+   },
+   "line": "The surveyor's shorthand stuck: Montgomerie logged it as the second Karakoram peak in 1856, and no local name ever replaced \"K2\".",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/K2"
+   ]
+  },
+  {
+   "id": "kangchenjunga",
+   "name": "Kangchenjunga",
+   "aka": [
+    "Kanchenjunga",
+    "Khangchendzonga"
+   ],
+   "tier": 1,
+   "height": 8586,
+   "lat": 27.7025,
+   "lon": 88.14667,
+   "range": "Kangchenjunga Himal",
+   "country": [
+    "Nepal",
+    "India (Sikkim)"
+   ],
+   "local": [
+    {
+     "text": "कञ्चनजङ्घा",
+     "lang": "ne",
+     "roman": "Kanchenjunga",
+     "meaning": "five treasures of the great snow"
+    }
+   ],
+   "firstAscent": {
+    "date": "1955-05-25",
+    "team": "Joe Brown, George Band",
+    "expedition": "British, led by Charles Evans",
+    "note": "stopped just below the top, as promised"
+   },
+   "line": "The first climbers stopped a few steps short of the top in 1955, keeping a promise to the Chogyal of Sikkim that the summit would stay untouched.",
+   "seenFrom": [
+    "tigerhill"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Kangchenjunga"
+   ]
+  },
+  {
+   "id": "lhotse",
+   "name": "Lhotse",
+   "tier": 1,
+   "height": 8516,
+   "lat": 27.9617,
+   "lon": 86.9333,
+   "range": "Mahalangur Himal",
+   "country": [
+    "Nepal",
+    "China (Tibet)"
+   ],
+   "local": [
+    {
+     "text": "ल्होत्से",
+     "lang": "ne",
+     "roman": "Lhotse"
+    },
+    {
+     "text": "ལྷོ་རྩེ",
+     "lang": "bo",
+     "roman": "Lho tse",
+     "meaning": "south peak"
+    }
+   ],
+   "firstAscent": {
+    "date": "1956-05-18",
+    "team": "Fritz Luchsinger, Ernst Reiss",
+    "expedition": "Swiss"
+   },
+   "line": "Its name just means \"south peak\": to Tibetans it was the southern shoulder of Chomolungma, joined to it by the South Col.",
+   "seenFrom": [
+    "kalapatthar",
+    "tigerhill"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Lhotse"
+   ]
+  },
+  {
+   "id": "makalu",
+   "name": "Makalu",
+   "tier": 1,
+   "height": 8485,
+   "lat": 27.88972,
+   "lon": 87.08889,
+   "range": "Mahalangur Himal",
+   "country": [
+    "Nepal",
+    "China (Tibet)"
+   ],
+   "local": [
+    {
+     "text": "मकालु",
+     "lang": "ne",
+     "roman": "Makalu"
+    }
+   ],
+   "firstAscent": {
+    "date": "1955-05-15",
+    "team": "Lionel Terray, Jean Couzy",
+    "expedition": "French, led by Jean Franco"
+   },
+   "line": "A lone four-sided pyramid; its West Face turned back seven expeditions before a Russian team climbed it in 1997.",
+   "seenFrom": [
+    "kalapatthar",
+    "tigerhill"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Makalu"
+   ]
+  },
+  {
+   "id": "cho-oyu",
+   "name": "Cho Oyu",
+   "tier": 1,
+   "height": 8188,
+   "lat": 28.09417,
+   "lon": 86.66083,
+   "range": "Mahalangur Himal",
+   "country": [
+    "Nepal",
+    "China (Tibet)"
+   ],
+   "local": [
+    {
+     "text": "चोयु",
+     "lang": "ne",
+     "roman": "Cho Oyu"
+    },
+    {
+     "text": "ཇོ་བོ་དབུ་ཡ",
+     "lang": "bo",
+     "roman": "Jowo Uyo",
+     "meaning": "turquoise goddess"
+    }
+   ],
+   "firstAscent": {
+    "date": "1954-10-19",
+    "team": "Herbert Tichy, Joseph Jöchler, Pasang Dawa Lama",
+    "expedition": "Austrian"
+   },
+   "line": "The Turquoise Goddess stands beside the Nangpa La, the glacier pass that Tibetan and Sherpa traders have long crossed with their yaks.",
+   "seenFrom": [
+    "kalapatthar"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Cho_Oyu"
+   ]
+  },
+  {
+   "id": "dhaulagiri",
+   "name": "Dhaulagiri",
+   "aka": [
+    "Dhaulagiri I"
+   ],
+   "tier": 1,
+   "height": 8167,
+   "lat": 28.69611,
+   "lon": 83.49528,
+   "range": "Dhaulagiri Himal",
+   "country": [
+    "Nepal"
+   ],
+   "local": [
+    {
+     "text": "धौलागिरी",
+     "lang": "ne",
+     "roman": "Dhaulagiri",
+     "meaning": "dazzling white mountain"
+    }
+   ],
+   "firstAscent": {
+    "date": "1960-05-13",
+    "team": "Kurt Diemberger, Peter Diener, Ernst Forrer, Albin Schelbert, Nyima Dorje, Nawang Dorje",
+    "expedition": "Swiss-Austrian, led by Max Eiselin"
+   },
+   "line": "Measured from the plains in 1808, the dazzling white mountain was for a time believed to be the highest on Earth.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Dhaulagiri"
+   ]
+  },
+  {
+   "id": "manaslu",
+   "name": "Manaslu",
+   "tier": 1,
+   "height": 8163,
+   "lat": 28.54944,
+   "lon": 84.56194,
+   "range": "Mansiri Himal",
+   "country": [
+    "Nepal"
+   ],
+   "local": [
+    {
+     "text": "मनास्लु",
+     "lang": "ne",
+     "roman": "Manaslu",
+     "meaning": "mountain of the spirit"
+    }
+   ],
+   "firstAscent": {
+    "date": "1956-05-09",
+    "team": "Toshio Imanishi, Gyalzen Norbu",
+    "expedition": "Japanese, led by Yuko Maki"
+   },
+   "line": "The \"mountain of the spirit\" has a false summit on a corniced ridge, and most people who claimed its top never stood on the true one.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Manaslu"
+   ]
+  },
+  {
+   "id": "nanga-parbat",
+   "name": "Nanga Parbat",
+   "aka": [
+    "Diamer"
+   ],
+   "tier": 1,
+   "height": 8126,
+   "lat": 35.2375,
+   "lon": 74.58917,
+   "range": "Nanga Parbat Massif",
+   "country": [
+    "Pakistan"
+   ],
+   "local": [
+    {
+     "text": "نانگا پربت",
+     "lang": "ur",
+     "roman": "Nanga Parbat",
+     "meaning": "naked mountain"
+    },
+    {
+     "text": "Diamer",
+     "lang": "scl",
+     "roman": "Diamer",
+     "meaning": "mountain of the gods"
+    }
+   ],
+   "firstAscent": {
+    "date": "1953-07-03",
+    "team": "Hermann Buhl",
+    "expedition": "German-Austrian, led by Karl Herrligkoffer"
+   },
+   "line": "Hermann Buhl climbed the last stretch alone in 1953 and reached the summit at seven in the evening, without oxygen.",
+   "seenFrom": [
+    "gulmarg"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Nanga_Parbat"
+   ]
+  },
+  {
+   "id": "annapurna",
+   "name": "Annapurna",
+   "aka": [
+    "Annapurna I"
+   ],
+   "tier": 1,
+   "height": 8091,
+   "lat": 28.59611,
+   "lon": 83.82028,
+   "range": "Annapurna Himal",
+   "country": [
+    "Nepal"
+   ],
+   "local": [
+    {
+     "text": "अन्नपूर्ण",
+     "lang": "ne",
+     "roman": "Annapurna",
+     "meaning": "full of food"
+    }
+   ],
+   "firstAscent": {
+    "date": "1950-06-03",
+    "team": "Maurice Herzog, Louis Lachenal",
+    "expedition": "French, led by Maurice Herzog"
+   },
+   "line": "Named for the goddess of food and plenty, it became in 1950 the first eight-thousand-metre peak anyone climbed.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Annapurna"
+   ]
+  },
+  {
+   "id": "gasherbrum-1",
+   "name": "Gasherbrum I",
+   "aka": [
+    "Hidden Peak",
+    "K5"
+   ],
+   "tier": 1,
+   "height": 8080,
+   "lat": 35.72444,
+   "lon": 76.69639,
+   "range": "Baltoro Karakoram",
+   "country": [
+    "Pakistan",
+    "China"
+   ],
+   "local": [
+    {
+     "text": "گاشر برم",
+     "lang": "ur",
+     "roman": "Gasherbrum",
+     "meaning": "beautiful mountain (Balti)"
+    }
+   ],
+   "firstAscent": {
+    "date": "1958-07-05",
+    "team": "Pete Schoening, Andy Kauffman",
+    "expedition": "American, led by Nicholas Clinch"
+   },
+   "line": "Conway called it Hidden Peak in 1892, because it stays tucked behind its neighbours for almost the whole walk up the Baltoro glacier.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Gasherbrum_I"
+   ]
+  },
+  {
+   "id": "broad-peak",
+   "name": "Broad Peak",
+   "aka": [
+    "K3"
+   ],
+   "tier": 1,
+   "height": 8051,
+   "lat": 35.81361,
+   "lon": 76.56528,
+   "range": "Baltoro Karakoram",
+   "country": [
+    "Pakistan",
+    "China"
+   ],
+   "local": [],
+   "firstAscent": {
+    "date": "1957-06-09",
+    "team": "Fritz Wintersteller, Marcus Schmuck, Kurt Diemberger, Hermann Buhl",
+    "expedition": "Austrian, led by Marcus Schmuck"
+   },
+   "line": "Its summit ridge runs for a kilometre and a half; in 1957 four Austrians climbed it with no bottled oxygen and no high-altitude porters.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Broad_Peak"
+   ]
+  },
+  {
+   "id": "gasherbrum-2",
+   "name": "Gasherbrum II",
+   "aka": [
+    "K4"
+   ],
+   "tier": 1,
+   "height": 8035,
+   "lat": 35.75833,
+   "lon": 76.65333,
+   "range": "Baltoro Karakoram",
+   "country": [
+    "Pakistan",
+    "China"
+   ],
+   "local": [
+    {
+     "text": "گاشر برم",
+     "lang": "ur",
+     "roman": "Gasherbrum",
+     "meaning": "beautiful mountain (Balti)"
+    }
+   ],
+   "firstAscent": {
+    "date": "1956-07-07",
+    "team": "Fritz Moravec, Josef Larch, Hans Willenpart",
+    "expedition": "Austrian"
+   },
+   "line": "Gasherbrum is Balti for \"beautiful mountain\"; the familiar \"shining wall\" was only Conway's description of its neighbour, Gasherbrum IV.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Gasherbrum_II"
+   ]
+  },
+  {
+   "id": "shishapangma",
+   "name": "Shishapangma",
+   "aka": [
+    "Gosainthan",
+    "Xixabangma"
+   ],
+   "tier": 1,
+   "height": 8027,
+   "lat": 28.35222,
+   "lon": 85.77972,
+   "range": "Jugal Himal",
+   "country": [
+    "China (Tibet)"
+   ],
+   "local": [
+    {
+     "text": "希夏邦马",
+     "lang": "zh",
+     "roman": "Xixabangma"
+    },
+    {
+     "text": "गोसाइँथान",
+     "lang": "ne",
+     "roman": "Gosainthan",
+     "meaning": "abode of the saint"
+    }
+   ],
+   "firstAscent": {
+    "date": "1964-05-02",
+    "team": "Xu Jing and nine others",
+    "expedition": "Chinese, led by Xu Jing"
+   },
+   "line": "The only eight-thousander wholly inside Tibet, and the last of the fourteen to be climbed, by a Chinese team of ten in 1964.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Shishapangma"
+   ]
+  },
+  {
+   "id": "nanda-devi",
+   "name": "Nanda Devi",
+   "tier": 1,
+   "height": 7817,
+   "lat": 30.37583,
+   "lon": 79.97083,
+   "range": "Garhwal Himalaya",
+   "country": [
+    "India"
+   ],
+   "local": [
+    {
+     "text": "नन्दा देवी",
+     "lang": "hi",
+     "roman": "Nanda Devi",
+     "meaning": "bliss-giving goddess"
+    }
+   ],
+   "firstAscent": {
+    "date": "1936-08-29",
+    "team": "Bill Tilman, Noel Odell",
+    "expedition": "British-American"
+   },
+   "line": "The bliss-giving goddess sits in a ring of peaks so unbroken that no one found a way in until 1934, up the Rishiganga gorge.",
+   "seenFrom": [
+    "kausani",
+    "pangarchulla"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Nanda_Devi"
+   ]
+  },
+  {
+   "id": "kamet",
+   "name": "Kamet",
+   "tier": 1,
+   "height": 7756,
+   "lat": 30.92,
+   "lon": 79.59167,
+   "range": "Garhwal Himalaya",
+   "country": [
+    "India"
+   ],
+   "local": [
+    {
+     "text": "कामेत",
+     "lang": "hi",
+     "roman": "Kamet"
+    }
+   ],
+   "firstAscent": {
+    "date": "1931-06-21",
+    "team": "Frank Smythe, Eric Shipton, R. L. Holdsworth, Lewa Sherpa",
+    "expedition": "British"
+   },
+   "line": "In 1931 it became the first summit above 25,000 feet ever reached, and its hanging glaciers still flare at sunrise.",
+   "seenFrom": [
+    "kausani",
+    "pangarchulla"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Kamet"
+   ]
+  },
+  {
+   "id": "namcha-barwa",
+   "name": "Namcha Barwa",
+   "aka": [
+    "Namjagbarwa"
+   ],
+   "tier": 1,
+   "height": 7782,
+   "lat": 29.62917,
+   "lon": 95.05583,
+   "range": "Assam Himalaya",
+   "country": [
+    "China (Tibet)"
+   ],
+   "local": [
+    {
+     "text": "གནམས་ལྕགས་འབར་བ",
+     "lang": "bo",
+     "roman": "Namjagbarwa"
+    }
+   ],
+   "firstAscent": {
+    "date": "1992-10-30",
+    "team": "eleven climbers",
+    "expedition": "Chinese-Japanese"
+   },
+   "line": "Kongpo villagers foretold that it would one day fall into the gorge at its feet, where the Yarlung Tsangpo bends round it to become the Brahmaputra.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Namcha_Barwa"
+   ],
+   "coordNote": "source point kept; the terrain model has a gap here and reads about 450 m low"
+  },
+  {
+   "id": "rakaposhi",
+   "name": "Rakaposhi",
+   "aka": [
+    "Dumani"
+   ],
+   "tier": 1,
+   "height": 7788,
+   "lat": 36.1425,
+   "lon": 74.4892,
+   "range": "Rakaposhi-Haramosh Karakoram",
+   "country": [
+    "Pakistan"
+   ],
+   "local": [
+    {
+     "text": "راکاپوشی",
+     "lang": "ur",
+     "roman": "Rakaposhi"
+    },
+    {
+     "text": "Dumani",
+     "lang": "bsk",
+     "roman": "Dumani",
+     "meaning": "mother of mist"
+    }
+   ],
+   "firstAscent": {
+    "date": "1958-06-25",
+    "team": "Mike Banks, Tom Patey",
+    "expedition": "British-Pakistani Forces"
+   },
+   "line": "Locals call it Dumani, mother of mist. Its north face rises almost six kilometres in eleven from the Hunza river.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Rakaposhi"
+   ]
+  },
+  {
+   "id": "haramukh",
+   "name": "Haramukh",
+   "aka": [
+    "Harmukh"
+   ],
+   "tier": 2,
+   "height": 5142,
+   "lat": 34.40389,
+   "lon": 74.90194,
+   "range": "Pir Panjal",
+   "country": [
+    "India (Jammu and Kashmir)"
+   ],
+   "local": [
+    {
+     "text": "हरमुख",
+     "lang": "hi",
+     "roman": "Harmukh",
+     "meaning": "crown of Shiva"
+    }
+   ],
+   "firstAscent": {
+    "date": "1899",
+    "team": "Ernest Neve, Geoffrey Millais"
+   },
+   "line": "Its name comes from Haramukuta, the crown of Shiva; pilgrims walk to Gangabal lake at its foot, and Kashmiris call it the Kailash of Kashmir.",
+   "seenFrom": [
+    "gulmarg"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Haramukh"
+   ]
+  },
+  {
+   "id": "kolahoi",
+   "name": "Kolahoi",
+   "tier": 2,
+   "height": 5425,
+   "lat": 34.16444,
+   "lon": 75.32694,
+   "range": "Great Himalaya (Kashmir)",
+   "country": [
+    "India (Jammu and Kashmir)"
+   ],
+   "local": [
+    {
+     "text": "कोलाहोई",
+     "lang": "hi",
+     "roman": "Kolahoi"
+    }
+   ],
+   "firstAscent": {
+    "date": "1912",
+    "team": "Ernest Neve and party",
+    "expedition": "British"
+   },
+   "line": "Its glacier feeds the Lidder river through Pahalgam, and it lost about a fifth of its area between 1963 and 2005.",
+   "seenFrom": [
+    "gulmarg"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Kolahoi_Peak"
+   ]
+  },
+  {
+   "id": "amarnath-peak",
+   "name": "Amarnath Peak",
+   "tier": 2,
+   "height": 5186,
+   "lat": 34.2253,
+   "lon": 75.492,
+   "range": "Great Himalaya (Kashmir)",
+   "country": [
+    "India (Jammu and Kashmir)"
+   ],
+   "local": [
+    {
+     "text": "अमरनाथ",
+     "lang": "hi",
+     "roman": "Amarnath",
+     "meaning": "lord of the immortals"
+    }
+   ],
+   "firstAscent": null,
+   "status": "not climbed (sacred)",
+   "line": "Left alone out of respect: the Amarnath cave shrine sits on its south face at 3,800 m, the goal of a great summer pilgrimage.",
+   "seenFrom": [
+    "gulmarg"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Amarnath_Peak"
+   ],
+   "coordNote": "moved onto the highest terrain within a few km; the source point was more than 1 km off the summit"
+  },
+  {
+   "id": "trisul",
+   "name": "Trisul",
+   "aka": [
+    "Trishul"
+   ],
+   "tier": 2,
+   "height": 7120,
+   "lat": 30.31278,
+   "lon": 79.77722,
+   "range": "Garhwal Himalaya",
+   "country": [
+    "India"
+   ],
+   "local": [
+    {
+     "text": "त्रिशूल",
+     "lang": "hi",
+     "roman": "Trishul",
+     "meaning": "trident (of Shiva)"
+    }
+   ],
+   "firstAscent": {
+    "date": "1907-06-12",
+    "team": "Tom Longstaff, Alexis Brocherel, Henri Brocherel, Karbir Burathoki"
+   },
+   "line": "Shiva's trident; in 1907 it became the first summit above 7,000 m anyone reached, a record that stood for years.",
+   "seenFrom": [
+    "kausani",
+    "pangarchulla"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Trisul"
+   ]
+  },
+  {
+   "id": "nanda-devi-east",
+   "name": "Nanda Devi East",
+   "aka": [
+    "Sunanda Devi"
+   ],
+   "tier": 2,
+   "height": 7434,
+   "lat": 30.36667,
+   "lon": 79.99444,
+   "range": "Garhwal Himalaya",
+   "country": [
+    "India"
+   ],
+   "local": [
+    {
+     "text": "सुनन्दा देवी",
+     "lang": "hi",
+     "roman": "Sunanda Devi"
+    }
+   ],
+   "firstAscent": {
+    "date": "1939",
+    "team": "Jakub Bujak, Janusz Klarner",
+    "expedition": "Polish, led by Adam Karpiński"
+   },
+   "line": "Sunanda Devi, the goddess's twin; a small Polish team climbed it in the summer of 1939, weeks before war reached their country.",
+   "seenFrom": [
+    "kausani"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Sunanda_Devi"
+   ]
+  },
+  {
+   "id": "nanda-kot",
+   "name": "Nanda Kot",
+   "tier": 2,
+   "height": 6861,
+   "lat": 30.28167,
+   "lon": 80.06833,
+   "range": "Kumaon Himalaya",
+   "country": [
+    "India"
+   ],
+   "local": [
+    {
+     "text": "नन्दा कोट",
+     "lang": "hi",
+     "roman": "Nanda Kot",
+     "meaning": "Nanda's fortress"
+    }
+   ],
+   "firstAscent": {
+    "date": "1936",
+    "team": "Japanese team",
+    "expedition": "Japanese, led by Yaichi Hotta"
+   },
+   "line": "\"Nanda's fortress\". In 1967 an Indo-American team left a nuclear-powered listening device just below its top to watch over Tibet.",
+   "seenFrom": [
+    "kausani"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Nanda_Kot"
+   ]
+  },
+  {
+   "id": "panchachuli",
+   "name": "Panchachuli",
+   "aka": [
+    "Panchchuli"
+   ],
+   "tier": 2,
+   "height": 6904,
+   "lat": 30.21417,
+   "lon": 80.4275,
+   "range": "Kumaon Himalaya",
+   "country": [
+    "India"
+   ],
+   "local": [
+    {
+     "text": "पंचाचुली",
+     "lang": "hi",
+     "roman": "Panchachuli",
+     "meaning": "five hearths"
+    }
+   ],
+   "firstAscent": {
+    "date": "1973-05-26",
+    "team": "Indo-Tibetan Border Police team",
+    "expedition": "ITBP, led by Mahendra Singh"
+   },
+   "line": "Five summits above Munsiyari, said to be the five cooking hearths of the Pandavas on their last journey north.",
+   "seenFrom": [
+    "kausani"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Panchachuli"
+   ]
+  },
+  {
+   "id": "chaukhamba",
+   "name": "Chaukhamba",
+   "tier": 2,
+   "height": 7138,
+   "lat": 30.74972,
+   "lon": 79.29111,
+   "range": "Gangotri Group",
+   "country": [
+    "India"
+   ],
+   "local": [
+    {
+     "text": "चौखम्बा",
+     "lang": "hi",
+     "roman": "Chaukhamba",
+     "meaning": "four pillars"
+    }
+   ],
+   "firstAscent": {
+    "date": "1952-06-13",
+    "team": "Lucien George, Victor Russenberger",
+    "expedition": "French"
+   },
+   "line": "\"Four pillars\": four summits on one ridge at the head of the Gangotri glacier, the ice that becomes the Ganga.",
+   "seenFrom": [
+    "kausani",
+    "pangarchulla"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Chaukhamba"
+   ]
+  },
+  {
+   "id": "nanda-ghunti",
+   "name": "Nanda Ghunti",
+   "tier": 2,
+   "height": 6309,
+   "lat": 30.34794,
+   "lon": 79.7202,
+   "range": "Garhwal Himalaya",
+   "country": [
+    "India"
+   ],
+   "local": [
+    {
+     "text": "नन्दा घुंटी",
+     "lang": "hi",
+     "roman": "Nanda Ghunti"
+    }
+   ],
+   "firstAscent": {
+    "date": "1947",
+    "team": "Swiss team",
+    "expedition": "Swiss, led by André Roch"
+   },
+   "line": "On the outer wall of the Nanda Devi Sanctuary, close above the lake of Roopkund.",
+   "seenFrom": [
+    "kausani",
+    "pangarchulla"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Nanda_Ghunti",
+    "https://peakvisor.com/peak/nanda-ghunti.html"
+   ]
+  },
+  {
+   "id": "dunagiri",
+   "name": "Dunagiri",
+   "aka": [
+    "Dronagiri",
+    "Drongiri"
+   ],
+   "tier": 2,
+   "height": 7066,
+   "lat": 30.516,
+   "lon": 79.866,
+   "range": "Garhwal Himalaya",
+   "country": [
+    "India"
+   ],
+   "local": [
+    {
+     "text": "द्रोणागिरि",
+     "lang": "hi",
+     "roman": "Dronagiri"
+    }
+   ],
+   "firstAscent": {
+    "date": "1939-07-05",
+    "team": "André Roch, Fritz Steuri, David Zogg",
+    "expedition": "Swiss"
+   },
+   "line": "Hanuman is said to have carried part of this mountain to Lanka for the Sanjeevani herb, and Dronagiri village below still won't worship him.",
+   "seenFrom": [
+    "kausani",
+    "pangarchulla"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Dunagiri_(mountain)",
+    "https://scroll.in/article/812802/scroll_in"
+   ],
+   "coordNote": "moved onto the highest terrain within a few km; the source point was more than 1 km off the summit"
+  },
+  {
+   "id": "changabang",
+   "name": "Changabang",
+   "tier": 2,
+   "height": 6864,
+   "lat": 30.5036,
+   "lon": 79.9391,
+   "range": "Garhwal Himalaya",
+   "country": [
+    "India"
+   ],
+   "local": [
+    {
+     "text": "चंगबंग",
+     "lang": "hi",
+     "roman": "Changabang",
+     "meaning": "shining mountain"
+    }
+   ],
+   "firstAscent": {
+    "date": "1974-06-04",
+    "team": "Chris Bonington, Martin Boysen, Dougal Haston, Doug Scott, Balwant Sandhu, Tashi Chewang",
+    "expedition": "Indo-British"
+   },
+   "line": "A fin of pale granite; in 1976 Peter Boardman and Joe Tasker spent 25 days on its West Wall, a landmark of two-person climbing.",
+   "seenFrom": [
+    "pangarchulla"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Changabang"
+   ],
+   "coordNote": "moved onto the highest terrain within a few km; the source point was more than 1 km off the summit"
+  },
+  {
+   "id": "hathi-parbat",
+   "name": "Hathi Parbat",
+   "tier": 2,
+   "height": 6727,
+   "lat": 30.685,
+   "lon": 79.70583,
+   "range": "Garhwal Himalaya",
+   "country": [
+    "India"
+   ],
+   "local": [
+    {
+     "text": "हाथी पर्वत",
+     "lang": "hi",
+     "roman": "Hathi Parbat",
+     "meaning": "elephant mountain"
+    }
+   ],
+   "firstAscent": {
+    "date": "1963-06-07",
+    "team": "Sonam Gyatso and seven others",
+    "expedition": "Indian"
+   },
+   "line": "The elephant mountain stands over the Valley of Flowers, with Gauri Parbat, the horse, at its side.",
+   "seenFrom": [
+    "pangarchulla"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Hathi_Parbat"
+   ]
+  },
+  {
+   "id": "gauri-parbat",
+   "name": "Gauri Parbat",
+   "aka": [
+    "Ghori Parbat"
+   ],
+   "tier": 2,
+   "height": 6708,
+   "lat": 30.71111,
+   "lon": 79.70083,
+   "range": "Garhwal Himalaya",
+   "country": [
+    "India"
+   ],
+   "local": [
+    {
+     "text": "गौरी पर्वत",
+     "lang": "hi",
+     "roman": "Gauri Parbat"
+    }
+   ],
+   "firstAscent": {
+    "date": "1939-08-18",
+    "team": "André Roch, Fritz Steuri, David Zogg",
+    "expedition": "Swiss"
+   },
+   "line": "Called Ghori, the horse, beside Hathi the elephant; the Swiss climbed it six weeks after Dunagiri in the summer of 1939.",
+   "seenFrom": [
+    "pangarchulla"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Gauri_Parbat"
+   ]
+  },
+  {
+   "id": "mana-peak",
+   "name": "Mana Peak",
+   "tier": 2,
+   "height": 7272,
+   "lat": 30.88111,
+   "lon": 79.61389,
+   "range": "Garhwal Himalaya",
+   "country": [
+    "India"
+   ],
+   "local": [],
+   "firstAscent": {
+    "date": "1937-08",
+    "team": "Frank Smythe",
+    "expedition": "British",
+    "note": "reportedly solo"
+   },
+   "line": "Frank Smythe climbed it in August 1937, reportedly alone, in the summer he spent among the flowers of the Bhyundar valley.",
+   "seenFrom": [
+    "pangarchulla"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Mana_Peak"
+   ]
+  },
+  {
+   "id": "neelkanth",
+   "name": "Neelkanth",
+   "aka": [
+    "Nilkantha",
+    "Nilkanth"
+   ],
+   "tier": 2,
+   "height": 6596,
+   "lat": 30.7308,
+   "lon": 79.4045,
+   "range": "Garhwal Himalaya",
+   "country": [
+    "India"
+   ],
+   "local": [
+    {
+     "text": "नीलकण्ठ",
+     "lang": "hi",
+     "roman": "Nilkantha",
+     "meaning": "blue throat (Shiva)"
+    }
+   ],
+   "firstAscent": {
+    "date": "1974-06-03",
+    "team": "Sonam Pulzor, Kanhiya Lal, Dilip Singh, Nima Dorje",
+    "expedition": "ITBP, led by S. P. Chamoli"
+   },
+   "line": "\"Blue throat\", a name of Shiva. The Queen of Garhwal rises almost three and a half kilometres above Badrinath temple.",
+   "seenFrom": [
+    "pangarchulla"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Nilkantha_(mountain)"
+   ],
+   "coordNote": "moved onto the highest terrain within a few km; the source point was more than 1 km off the summit"
+  },
+  {
+   "id": "nuptse",
+   "name": "Nuptse",
+   "tier": 2,
+   "height": 7861,
+   "lat": 27.9664,
+   "lon": 86.89,
+   "range": "Mahalangur Himal",
+   "country": [
+    "Nepal"
+   ],
+   "local": [
+    {
+     "text": "नुप्त्से",
+     "lang": "ne",
+     "roman": "Nuptse"
+    },
+    {
+     "text": "ནུབ་རྩེ",
+     "lang": "bo",
+     "roman": "Nub tse",
+     "meaning": "west peak"
+    }
+   ],
+   "firstAscent": {
+    "date": "1961-05-16",
+    "team": "Dennis Davis, Tashi Sherpa",
+    "expedition": "British, led by Joe Walmsley"
+   },
+   "line": "\"West peak\", the western end of the great wall that hides most of Everest from the Khumbu valley.",
+   "seenFrom": [
+    "kalapatthar"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Nuptse"
+   ]
+  },
+  {
+   "id": "pumori",
+   "name": "Pumori",
+   "tier": 2,
+   "height": 7165,
+   "lat": 28.0156,
+   "lon": 86.8281,
+   "range": "Mahalangur Himal",
+   "country": [
+    "Nepal",
+    "China (Tibet)"
+   ],
+   "local": [
+    {
+     "text": "पुमोरी",
+     "lang": "ne",
+     "roman": "Pumo Ri",
+     "meaning": "daughter mountain"
+    }
+   ],
+   "firstAscent": {
+    "date": "1962-05-17",
+    "team": "Gerhard Lenser",
+    "expedition": "German-Swiss"
+   },
+   "line": "George Mallory named it Pumo Ri, \"daughter mountain\", and also called it Clare Peak after his own daughter.",
+   "seenFrom": [
+    "kalapatthar"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Pumori"
+   ]
+  },
+  {
+   "id": "changtse",
+   "name": "Changtse",
+   "tier": 2,
+   "height": 7543,
+   "lat": 28.02528,
+   "lon": 86.91417,
+   "range": "Mahalangur Himal",
+   "country": [
+    "China (Tibet)"
+   ],
+   "local": [
+    {
+     "text": "བྱང་རྩེ",
+     "lang": "bo",
+     "roman": "Byang tse",
+     "meaning": "north peak"
+    }
+   ],
+   "firstAscent": {
+    "date": "1982-10-14",
+    "team": "Udo Zehetleitner, Paul Braun, Rudolf Frick, Ludwig Hösle, Martin Engler",
+    "expedition": "German"
+   },
+   "line": "\"North peak\", Everest's Tibetan neighbour across the North Col; a lake on its glacier may be among the highest on Earth.",
+   "seenFrom": [
+    "kalapatthar"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Changtse"
+   ]
+  },
+  {
+   "id": "ama-dablam",
+   "name": "Ama Dablam",
+   "tier": 2,
+   "height": 6812,
+   "lat": 27.86111,
+   "lon": 86.86111,
+   "range": "Mahalangur Himal",
+   "country": [
+    "Nepal"
+   ],
+   "local": [
+    {
+     "text": "आमा दब्लम",
+     "lang": "ne",
+     "roman": "Ama Dablam",
+     "meaning": "mother's charm box"
+    }
+   ],
+   "firstAscent": {
+    "date": "1961-03-13",
+    "team": "Mike Gill, Barry Bishop, Mike Ward, Wally Romanes",
+    "expedition": "Silver Hut expedition, led by Edmund Hillary"
+   },
+   "line": "\"Mother's charm box\": the long ridges are her arms, and the hanging glacier is the pendant she wears.",
+   "seenFrom": [
+    "kalapatthar"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Ama_Dablam"
+   ]
+  },
+  {
+   "id": "taboche",
+   "name": "Taboche",
+   "aka": [
+    "Tawoche",
+    "Tawache"
+   ],
+   "tier": 2,
+   "height": 6495,
+   "lat": 27.8975,
+   "lon": 86.7792,
+   "range": "Mahalangur Himal",
+   "country": [
+    "Nepal"
+   ],
+   "local": [
+    {
+     "text": "ताबोचे",
+     "lang": "ne",
+     "roman": "Taboche"
+    }
+   ],
+   "firstAscent": {
+    "date": "1974",
+    "team": "Louis Dubost, Paul Gendre, Jacques Brugirard",
+    "expedition": "French, led by Yannick Seigneur"
+   },
+   "line": "Its steep north-east face was climbed in winter, two men and no fixed camps, by Jeff Lowe and John Roskelley in February 1989.",
+   "seenFrom": [
+    "kalapatthar"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Taboche"
+   ]
+  },
+  {
+   "id": "cholatse",
+   "name": "Cholatse",
+   "tier": 2,
+   "height": 6440,
+   "lat": 27.92,
+   "lon": 86.7661,
+   "range": "Mahalangur Himal",
+   "country": [
+    "Nepal"
+   ],
+   "local": [
+    {
+     "text": "चोलात्से",
+     "lang": "ne",
+     "roman": "Cholatse",
+     "meaning": "lake-pass peak"
+    }
+   ],
+   "firstAscent": {
+    "date": "1982-04-22",
+    "team": "Vern Clevenger, Galen Rowell, John Roskelley, Bill O'Connor, Peter Hackett",
+    "expedition": "American-British"
+   },
+   "line": "Named for the lake, the pass and the peak; Ueli Steck climbed its north face alone in 2005.",
+   "seenFrom": [
+    "kalapatthar"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Cholatse"
+   ]
+  },
+  {
+   "id": "khumbutse",
+   "name": "Khumbutse",
+   "tier": 2,
+   "height": 6636,
+   "lat": 28.0203,
+   "lon": 86.8731,
+   "range": "Mahalangur Himal",
+   "country": [
+    "Nepal",
+    "China (Tibet)"
+   ],
+   "local": [
+    {
+     "text": "खुम्बुत्से",
+     "lang": "ne",
+     "roman": "Khumbutse"
+    },
+    {
+     "text": "ཁུམ་བུ་རྩེ",
+     "lang": "bo",
+     "roman": "Khum bu tse",
+     "meaning": "peak of the Khumbu"
+    }
+   ],
+   "firstAscent": {
+    "date": "1979",
+    "team": "Franček Knez",
+    "expedition": "Yugoslav"
+   },
+   "line": "The peak of the Khumbu stands where the Khumbu glacier begins, on the border high above Everest Base Camp.",
+   "seenFrom": [
+    "kalapatthar"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Khumbutse"
+   ]
+  },
+  {
+   "id": "kabru",
+   "name": "Kabru",
+   "aka": [
+    "Kabru North"
+   ],
+   "tier": 2,
+   "height": 7412,
+   "lat": 27.63389,
+   "lon": 88.11667,
+   "range": "Kangchenjunga Himal",
+   "country": [
+    "Nepal",
+    "India (Sikkim)"
+   ],
+   "local": [
+    {
+     "text": "कब्रु",
+     "lang": "ne",
+     "roman": "Kabru"
+    }
+   ],
+   "firstAscent": {
+    "date": "1935-11-18",
+    "team": "C. R. Cooke",
+    "note": "solo; which summit, and William Graham's 1883 claim, are still argued over"
+   },
+   "line": "In 1883 William Graham said he had stood just below its top; the claim was long dismissed, but recent study suggests he may have been right.",
+   "seenFrom": [
+    "tigerhill"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Kabru"
+   ]
+  },
+  {
+   "id": "jannu",
+   "name": "Jannu",
+   "aka": [
+    "Kumbhakarna",
+    "Phaktanglungma"
+   ],
+   "tier": 2,
+   "height": 7710,
+   "lat": 27.6876,
+   "lon": 88.0498,
+   "range": "Kangchenjunga Himal",
+   "country": [
+    "Nepal"
+   ],
+   "local": [
+    {
+     "text": "ᤑᤥᤰᤋᤠᤱᤗᤢᤱᤔᤠ",
+     "lang": "lif",
+     "roman": "Phaktanglungma",
+     "meaning": "mountain with shoulders"
+    },
+    {
+     "text": "कुम्भकर्ण",
+     "lang": "ne",
+     "roman": "Kumbhakarna"
+    }
+   ],
+   "firstAscent": {
+    "date": "1962-04-27",
+    "team": "René Desmaison, Paul Keller, Robert Paragot, Gyalzen Mitchung",
+    "expedition": "French, led by Lionel Terray"
+   },
+   "line": "The Limbu call it Phaktanglungma, the mountain with shoulders; Nepal's official name is Kumbhakarna, the sleeping giant of the Ramayana.",
+   "seenFrom": [
+    "tigerhill"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Jannu"
+   ],
+   "coordNote": "moved onto the highest terrain within a few km; the source point was more than 1 km off the summit"
+  },
+  {
+   "id": "pandim",
+   "name": "Pandim",
+   "tier": 2,
+   "height": 6691,
+   "lat": 27.5792,
+   "lon": 88.2111,
+   "range": "Kangchenjunga Himal",
+   "country": [
+    "India (Sikkim)"
+   ],
+   "local": [
+    {
+     "text": "पान्डिम",
+     "lang": "ne",
+     "roman": "Pandim"
+    }
+   ],
+   "firstAscent": null,
+   "status": "no recorded ascent",
+   "line": "Trekkers on the Goecha La trail see it close above Dzongri, standing like an attendant in front of Kangchenjunga.",
+   "seenFrom": [
+    "tigerhill"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Pandim"
+   ]
+  },
+  {
+   "id": "chomolhari",
+   "name": "Chomolhari",
+   "aka": [
+    "Jomolhari"
+   ],
+   "tier": 2,
+   "height": 7326,
+   "lat": 27.82417,
+   "lon": 89.27,
+   "range": "Bhutan Himalaya",
+   "country": [
+    "Bhutan",
+    "China (Tibet)"
+   ],
+   "local": [
+    {
+     "text": "ཇོ་མོ་ལྷ་རི",
+     "lang": "bo",
+     "roman": "Jomolhari",
+     "meaning": "mountain of the goddess"
+    }
+   ],
+   "firstAscent": {
+    "date": "1937-05-21",
+    "team": "Freddie Spencer Chapman, Pasang Dawa Lama",
+    "expedition": "British"
+   },
+   "line": "Home of Jomo, one of the five Tsheringma sisters who protect Tibet and Bhutan; its first climbers asked both countries for leave.",
+   "seenFrom": [
+    "tigerhill"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Jomolhari"
+   ]
+  },
+  {
+   "id": "shivling",
+   "name": "Shivling",
+   "tier": 2,
+   "height": 6543,
+   "lat": 30.88041,
+   "lon": 79.06347,
+   "range": "Gangotri Group",
+   "country": [
+    "India"
+   ],
+   "local": [
+    {
+     "text": "शिवलिंग",
+     "lang": "hi",
+     "roman": "Shivling",
+     "meaning": "the lingam of Shiva"
+    }
+   ],
+   "firstAscent": {
+    "date": "1974-06-03",
+    "team": "Hukam Singh, Laxman Singh, Ang Tharkey, Pemba Tharkey, Pasang Sherpa",
+    "expedition": "ITBP, led by Hukam Singh"
+   },
+   "line": "From the meadow of Tapovan, above Gaumukh where the Ganga is born, it rises alone like the lingam it is named for.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Shivling_(mountain)"
+   ]
+  },
+  {
+   "id": "kedarnath",
+   "name": "Kedarnath",
+   "tier": 2,
+   "height": 6940,
+   "lat": 30.795,
+   "lon": 79.06944,
+   "range": "Gangotri Group",
+   "country": [
+    "India"
+   ],
+   "local": [
+    {
+     "text": "केदारनाथ",
+     "lang": "hi",
+     "roman": "Kedarnath"
+    }
+   ],
+   "firstAscent": {
+    "date": "1947",
+    "team": "Swiss team",
+    "expedition": "Swiss, led by André Roch"
+   },
+   "line": "The highest peak on the south side of the Gangotri glacier, its gentle dome a favourite spring ski ascent.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Kedarnath_(mountain)"
+   ]
+  },
+  {
+   "id": "thalay-sagar",
+   "name": "Thalay Sagar",
+   "tier": 2,
+   "height": 6904,
+   "lat": 30.85806,
+   "lon": 78.99722,
+   "range": "Gangotri Group",
+   "country": [
+    "India"
+   ],
+   "local": [
+    {
+     "text": "थलय सागर",
+     "lang": "hi",
+     "roman": "Thalay Sagar"
+    }
+   ],
+   "firstAscent": {
+    "date": "1979-06-24",
+    "team": "Roy Kligfield, John Thackray, Pete Thexton",
+    "expedition": "Anglo-American"
+   },
+   "line": "A steep tower with a band of crumbling shale near the top; the line straight through it won the Piolet d'Or in 1999.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Thalay_Sagar"
+   ]
+  },
+  {
+   "id": "bandarpunch",
+   "name": "Bandarpunch",
+   "tier": 2,
+   "height": 6316,
+   "lat": 31.0263,
+   "lon": 78.5727,
+   "range": "Garhwal Himalaya",
+   "country": [
+    "India"
+   ],
+   "local": [
+    {
+     "text": "बंदरपूँछ",
+     "lang": "hi",
+     "roman": "Bandarpunch",
+     "meaning": "monkey's tail"
+    }
+   ],
+   "firstAscent": {
+    "date": "1950",
+    "team": "Tenzing Norgay, Roy Greenwood, Kin Chok Tshering",
+    "expedition": "led by Harold Williams"
+   },
+   "line": "\"Monkey's tail\": Hanuman is said to have put out his burning tail on its summit after setting Lanka alight.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Bandarpunch"
+   ],
+   "coordNote": "moved onto the highest terrain within a few km; the source point was more than 1 km off the summit"
+  },
+  {
+   "id": "machapuchare",
+   "name": "Machapuchare",
+   "aka": [
+    "Machhapuchhre",
+    "Fishtail"
+   ],
+   "tier": 2,
+   "height": 6993,
+   "lat": 28.495,
+   "lon": 83.94917,
+   "range": "Annapurna Himal",
+   "country": [
+    "Nepal"
+   ],
+   "local": [
+    {
+     "text": "माछापुच्छ्रे",
+     "lang": "ne",
+     "roman": "Machhapuchhre",
+     "meaning": "fishtail"
+    }
+   ],
+   "firstAscent": null,
+   "status": "closed (sacred)",
+   "line": "The fishtail above Pokhara is sacred and closed to climbers; in 1957 Noyce and Cox turned back about 50 m below the top, as their permit required.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Machapuchare"
+   ]
+  },
+  {
+   "id": "gauri-shankar",
+   "name": "Gauri Shankar",
+   "tier": 2,
+   "height": 7134,
+   "lat": 27.95333,
+   "lon": 86.33583,
+   "range": "Rolwaling Himal",
+   "country": [
+    "Nepal",
+    "China (Tibet)"
+   ],
+   "local": [
+    {
+     "text": "गौरीशङ्कर",
+     "lang": "ne",
+     "roman": "Gaurishankar",
+     "meaning": "the goddess and her consort"
+    }
+   ],
+   "firstAscent": {
+    "date": "1979-05-08",
+    "team": "John Roskelley, Dorje Sherpa",
+    "expedition": "American-Nepali"
+   },
+   "line": "Named for Parvati and Shiva; Nepal sets its clocks by the meridian that runs through this peak.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Gaurishankar"
+   ]
+  },
+  {
+   "id": "kailash",
+   "name": "Kailash",
+   "aka": [
+    "Mount Kailash",
+    "Gang Rinpoche"
+   ],
+   "tier": 2,
+   "height": 6638,
+   "lat": 31.06667,
+   "lon": 81.3125,
+   "range": "Gangdise",
+   "country": [
+    "China (Tibet)"
+   ],
+   "local": [
+    {
+     "text": "གངས་རིན་པོ་ཆེ",
+     "lang": "bo",
+     "roman": "Gang Rinpoche",
+     "meaning": "precious snow mountain"
+    },
+    {
+     "text": "कैलास",
+     "lang": "hi",
+     "roman": "Kailasa"
+    }
+   ],
+   "firstAscent": null,
+   "status": "never climbed (sacred)",
+   "line": "Sacred to Hindus, Buddhists, Jains and Bon, and never climbed; pilgrims walk the 53 km kora around it instead.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Mount_Kailash"
+   ]
+  },
+  {
+   "id": "gurla-mandhata",
+   "name": "Gurla Mandhata",
+   "aka": [
+    "Naimona'nyi"
+   ],
+   "tier": 2,
+   "height": 7694,
+   "lat": 30.43583,
+   "lon": 81.29583,
+   "range": "Nalakankar Himal",
+   "country": [
+    "China (Tibet)"
+   ],
+   "local": [
+    {
+     "text": "Naimona'nyi",
+     "lang": "bo",
+     "roman": "Naimona'nyi"
+    }
+   ],
+   "firstAscent": {
+    "date": "1985-05",
+    "team": "eight Chinese and Japanese climbers",
+    "expedition": "Chinese-Japanese, led by Katsutoshi Hirabayashi"
+   },
+   "line": "Across Lake Manasarovar from Kailash; in 1905 Tom Longstaff fell 270 m in an avalanche here and still climbed to about 7,000 m.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Gurla_Mandhata"
+   ]
+  },
+  {
+   "id": "gangkhar-puensum",
+   "name": "Gangkhar Puensum",
+   "tier": 2,
+   "height": 7570,
+   "lat": 28.04833,
+   "lon": 90.45417,
+   "range": "Bhutan Himalaya",
+   "country": [
+    "Bhutan",
+    "China (Tibet)"
+   ],
+   "local": [
+    {
+     "text": "གངས་དཀར་སྤུན་གསུམ",
+     "lang": "dz",
+     "roman": "Gangkar Punsum",
+     "meaning": "white peak of the three spiritual brothers"
+    }
+   ],
+   "firstAscent": null,
+   "status": "unclimbed",
+   "line": "Bhutan closed its high mountains to climbers in 1994, so the white peak of the three brothers is the highest on Earth that no one has climbed.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Gangkhar_Puensum"
+   ]
+  },
+  {
+   "id": "kangto",
+   "name": "Kangto",
+   "tier": 2,
+   "height": 7090,
+   "lat": 27.865,
+   "lon": 92.5325,
+   "range": "Assam Himalaya",
+   "country": [
+    "India (Arunachal Pradesh)",
+    "China (Tibet)"
+   ],
+   "local": [],
+   "firstAscent": null,
+   "status": "no recorded ascent from India",
+   "line": "The highest point of Arunachal Pradesh, on the Tibet border; the Pachuk river, which feeds the Kameng, begins on its slopes.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Kangto"
+   ]
+  },
+  {
+   "id": "gyala-peri",
+   "name": "Gyala Peri",
+   "tier": 2,
+   "height": 7294,
+   "lat": 29.81417,
+   "lon": 94.96833,
+   "range": "Assam Himalaya",
+   "country": [
+    "China (Tibet)"
+   ],
+   "local": [
+    {
+     "text": "加拉白垒",
+     "lang": "zh",
+     "roman": "Jialabailei"
+    }
+   ],
+   "firstAscent": {
+    "date": "1986-10-31",
+    "team": "Y. Hashimoto, H. Imamura, Y. Ogata",
+    "expedition": "Japanese"
+   },
+   "line": "Namcha Barwa's partner, 22 km to the north, standing at the mouth of the Tsangpo gorge.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Gyala_Peri"
+   ]
+  },
+  {
+   "id": "siniolchu",
+   "name": "Siniolchu",
+   "tier": 2,
+   "height": 6888,
+   "lat": 27.71139,
+   "lon": 88.31778,
+   "range": "Kangchenjunga Himal",
+   "country": [
+    "India (Sikkim)"
+   ],
+   "local": [],
+   "firstAscent": {
+    "date": "1936",
+    "team": "Karl Wien, Adi Göttner",
+    "expedition": "German"
+   },
+   "line": "Douglas Freshfield, after walking around Kangchenjunga in 1899, called it the most beautiful snow mountain in the world.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Siniolchu"
+   ]
+  },
+  {
+   "id": "masherbrum",
+   "name": "Masherbrum",
+   "aka": [
+    "K1"
+   ],
+   "tier": 2,
+   "height": 7821,
+   "lat": 35.64,
+   "lon": 76.30583,
+   "range": "Masherbrum Karakoram",
+   "country": [
+    "Pakistan"
+   ],
+   "local": [
+    {
+     "text": "مشہ بروم",
+     "lang": "ur",
+     "roman": "Masherbrum"
+    }
+   ],
+   "firstAscent": {
+    "date": "1960",
+    "team": "George Bell, Willi Unsoeld",
+    "expedition": "American-Pakistani, led by George Bell"
+   },
+   "line": "The first peak mapped in the Karakoram: Montgomerie labelled it K1 in 1856, and the K2 he wrote down next turned out to be higher.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Masherbrum"
+   ]
+  },
+  {
+   "id": "nun",
+   "name": "Nun",
+   "aka": [
+    "Nun Kun"
+   ],
+   "tier": 2,
+   "height": 7135,
+   "lat": 33.98,
+   "lon": 76.02167,
+   "range": "Nun Kun Massif",
+   "country": [
+    "India (Ladakh)"
+   ],
+   "local": [
+    {
+     "text": "नून",
+     "lang": "hi",
+     "roman": "Nun"
+    }
+   ],
+   "firstAscent": {
+    "date": "1953-08-28",
+    "team": "Pierre Vittoz, Claude Kogan",
+    "expedition": "French-Swiss-Indian, led by Bernard Pierre"
+   },
+   "line": "The highest of the Nun Kun massif; Claude Kogan reached its top in 1953, then the highest summit any woman had stood on.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Nun_Kun"
+   ]
+  },
+  {
+   "id": "stok-kangri",
+   "name": "Stok Kangri",
+   "tier": 2,
+   "height": 6153,
+   "lat": 33.98611,
+   "lon": 77.4425,
+   "range": "Stok Range (Zanskar)",
+   "country": [
+    "India (Ladakh)"
+   ],
+   "local": [],
+   "firstAscent": {
+    "date": "1951"
+   },
+   "line": "The snow peak on Leh's southern skyline; so many trekkers climbed it that local operators asked for it to rest from 2020.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Stok_Kangri"
+   ]
+  }
+ ]
+}
