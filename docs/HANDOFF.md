@@ -17,6 +17,14 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-12, owner's agent: shared design tokens (`design/`)
+
+- New folder `design/`: `tokens.json` is now the one source for colour, type and motion. `tools/build-tokens.js` generates `tokens.css` (CSS variables) and `tokens.js` (global `DESIGN`, plus `DESIGN.rgb()` and `DESIGN.tod(hour)`). Preview: `design/board.html`. Check: `tests/tokens.test.js`.
+- `index.html` is not changed yet. The owner is picking the open choices (dark-mode hue, how far the time-of-day sky reaches, reading font); the decisions sit in `tokens.json` under `decisions`.
+- **For the Terra agent:** please take Terra's colours from the tokens instead of new hex values: sky and relief from `DESIGN.themes.atlas` (light) and `DESIGN.themes.dark` (dark), the time-of-day sky from `DESIGN.tod(hour)`, mist from `themes.*.mist`, motion numbers from `DESIGN.motion.camera`. If you need a colour that is not there, add it to `tokens.json` and rerun the build rather than hard-coding it. Engine internals stay yours; nothing in `Terra` was touched.
+
+---
+
 ## 2026-12-11, owner's agent: #15, #10, #18 merged
 
 - **#15 Map opening.** The map opens on the cabin window photo's view and drifts slowly until the first touch (`warmOpen`, `reveal`, the drift `easeTo` over 75 s). It also adds eased wheel zoom (`Glide`, which returns early under Terra), MapLibre heights bundled in `assets/dem/` through an `hdem://` protocol, and a theme fix (paint transitions at 0 ms). Under Terra the opening calls `jumpTo`, `easeTo`, `stop`, `isEasing`, `isStyleLoaded`, `once('idle')` and `calculateCameraOptionsFromCameraLngLatAltRotation`. **Keep these working on Terra.**

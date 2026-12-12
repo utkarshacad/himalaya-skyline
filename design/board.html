@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Himalayan Skyline design system</title>
+<meta name="claude:search" content="A preview board for the Himalayan Skyline app's shared design system: one palette for the light Ink and Mist look, the pastel atlas map and the dark Summit Noir look, the sky by time of day, fonts and type sizes, and the motion curves. A live mountain scene redraws from the tokens as you switch options, so the open choices can be compared and picked. Also called a style guide or design tokens sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Forum&family=Pinyon+Script&family=JetBrains+Mono:wght@400;500&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f3ec,#121418);--bg2:light-dark(#efeae0,#1a1d22);--ink:light-dark(#2f3540,#e8ebef);--ink2:light-dark(#5f6774,#b9c1cc);--ink3:light-dark(#8d94a0,#8f98a5);--line:light-dark(rgba(47,53,64,.14),rgba(232,235,239,.14));--cu:light-dark(#b8734a,#cf8f66);--soft:light-dark(rgba(184,115,74,.14),rgba(207,143,102,.18));
+ --text:"Cormorant Garamond",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,monospace;--glide:cubic-bezier(.16,1,.3,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.5 var(--text);overflow-x:clip}
+h1,h2{font-family:Forum,Georgia,serif;font-weight:400;text-transform:uppercase;letter-spacing:.12em;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,64px)}h2{font-size:clamp(24px,3.4vw,34px)}
+h3{font:500 21px/1.2 var(--text);margin:0 0 6px}
+p{margin:0 0 12px;max-width:66ch}
+small,.cap{font:400 12px/1.6 var(--mono);letter-spacing:.04em;color:var(--ink3)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:56px 0;border-top:1px solid var(--line)}
+button{font:inherit;color:inherit}
+/* hero */
+.hero{padding:28px 0 36px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.top p{font-size:20px;color:var(--ink2);margin:8px 0 0}
+.stage{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:16/8;min-height:300px;background:#ddd;box-shadow:0 18px 50px rgba(47,53,64,.18)}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ui{position:absolute;inset:0;pointer-events:none;font-family:var(--text)}
+.ui .t{position:absolute;left:0;right:0;top:12%;text-align:center;font:400 clamp(26px,6.4vw,76px)/1 Forum,serif;letter-spacing:.12em;text-transform:uppercase}
+.ui .s{position:absolute;left:0;right:0;top:calc(12% + clamp(30px,7vw,84px));text-align:center;font:400 clamp(18px,2.6vw,30px)/1 "Pinyon Script",cursive;opacity:.8}
+.ui .rb{position:absolute;right:16px;top:16px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;backdrop-filter:blur(6px)}
+.ui .clk{position:absolute;left:18px;bottom:14px;font:400 12px/1 var(--mono);letter-spacing:.06em}
+.ui .chip{position:absolute;right:16px;bottom:14px;padding:8px 14px;border-radius:999px;font-size:16px}
+.tag{position:absolute;font-size:16px;white-space:nowrap;transform:translate(-4px,-100%) skewX(-8deg)}
+.tag i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.tag b{font:400 11px var(--mono);margin-left:6px;font-style:normal;letter-spacing:.04em;opacity:.75}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-top:16px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:9px 16px;min-height:44px;border-radius:999px;cursor:pointer;font-size:17px}
+.seg button[aria-pressed=true]{background:var(--soft);color:var(--cu)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cu);outline-offset:2px}
+.hour{display:flex;align-items:center;gap:12px;flex:1 1 280px}
+.hour input{flex:1;accent-color:var(--cu);height:44px}
+.hour output{font:500 14px var(--mono);min-width:7.5em}
+/* choices */
+.choices{display:grid;gap:28px}
+.q{display:grid;gap:14px}
+.q header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.opt{border:1px solid var(--line);border-radius:14px;padding:10px;background:none;text-align:left;cursor:pointer;display:grid;gap:8px;transition:border-color .42s var(--glide),background .42s var(--glide)}
+.opt[aria-pressed=true]{border-color:var(--cu);background:var(--soft)}
+.opt .mini{aspect-ratio:16/9;border-radius:9px;overflow:hidden;position:relative}
+.opt .mini svg{width:100%;height:100%;display:block}
+.opt strong{font:500 19px/1.2 var(--text)}
+.opt span{font-size:16px;color:var(--ink2);line-height:1.35}
+.rec{font:400 11px var(--mono);color:var(--cu);letter-spacing:.04em}
+.spec{padding:14px 12px;border-radius:9px;background:var(--bg2);display:grid;gap:4px}
+.spec .pk{font-size:22px}.spec .bd{font-size:16px;line-height:1.4;color:var(--ink2)}
+/* palette */
+.pal{display:grid;gap:26px}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.sw{display:grid;gap:4px}
+.sw div{height:58px;border-radius:10px;border:1px solid var(--line)}
+.sw b{font:500 15px/1.2 var(--text)}.sw code{font:400 11px var(--mono);color:var(--ink3)}
+.ramp{display:flex;height:46px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.ramp div{flex:1}
+.ramp+small{display:block;margin-top:6px}
+/* type */
+.types{display:grid;gap:18px}
+.ty{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:16px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:14px}
+@media(max-width:600px){.ty{grid-template-columns:minmax(0,1fr);gap:4px}}
+/* motion */
+.mo{display:grid;gap:14px}
+.track{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:14px;align-items:center}
+.lane{position:relative;height:30px;border-bottom:1px dashed var(--line)}
+.lane i{position:absolute;left:0;top:7px;width:16px;height:16px;border-radius:50%;background:var(--cu)}
+.lane.bad i{background:var(--ink3)}
+.play{border:1px solid var(--cu);color:var(--cu);background:none;border-radius:999px;padding:10px 20px;min-height:44px;cursor:pointer}
+.durs{display:flex;flex-wrap:wrap;gap:8px}
+.durs span{display:block;height:10px;border-radius:5px;background:var(--cu);opacity:.75}
+.durs div{display:grid;gap:4px;font:400 12px var(--mono);color:var(--ink2)}
+/* audit */
+.audit{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 28px}
+.audit div{border-top:2px solid var(--cu);padding-top:10px}
+.audit p{font-size:17px;color:var(--ink2)}
+footer{padding:40px 0 60px;color:var(--ink3);border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div class="wrap hero">
+  <div class="top">
+    <div><h1>One look, everywhere</h1><p>The shared palette, type and motion for the landing, the map, the valley and the engine.</p></div>
+    <small>tokens v1 · draft for review</small>
+  </div>
+  <div class="stage" id="stage"><svg id="scene" viewBox="0 0 1600 800" preserveAspectRatio="xMidYMid slice" aria-label="Mountain scene drawn from the tokens"></svg>
+    <div class="ui" id="ui"></div></div>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="Theme"><button id="th-light" aria-pressed="true">Light</button><button id="th-dark" aria-pressed="false">Dark</button></div>
+    <label class="hour"><span class="cap">Hour</span><input id="hr" type="range" min="0" max="23.9" step=".1" value="9"><output id="hro"></output></label>
+  </div>
+</div>
+
+<section><div class="wrap choices">
+  <div><h2>Three choices for you</h2><p>Tap an option to try it in the scene above. The copper outline is my pick; yours wins.</p></div>
+  <div class="q" id="q-dark"></div>
+  <div class="q" id="q-tod"></div>
+  <div class="q" id="q-text"></div>
+</div></section>
+
+<section><div class="wrap pal" id="pal"><h2>Palette</h2></div></section>
+<section><div class="wrap types" id="types"><h2>Type</h2></div></section>
+<section><div class="wrap mo" id="motion"><h2>Motion</h2></div></section>
+<section><div class="wrap"><h2 style="margin-bottom:18px">What this fixes</h2><div class="audit" id="audit"></div></div></section>
+</main>
+<footer><div class="wrap"><p>Source of truth: <code>design/tokens.json</code>. Run <code>node tools/build-tokens.js</code> to regenerate <code>tokens.css</code> (CSS variables) and <code>tokens.js</code> (the <code>DESIGN</code> global the engine and shaders read).</p></div></footer>
+
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const hex = (a) => '#' + a.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+const mix = (a, b, k) => hex(rgb(a).map((v, i) => v + (rgb(b)[i] - v) * k));
+
+const S = { theme: 'light', hour: 9, dark: 'charcoal', tod: 'sky-mist', text: 'cormorant' };
+let T = null;
+
+// deterministic ridge profiles
+function ridge(seed, base, amp, peaks) {
+  const pts = []; let s = seed;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const ph = [rnd() * 6, rnd() * 6, rnd() * 6];
+  for (let x = 0; x <= 1600; x += 10) {
+    let y = Math.sin(x / 210 + ph[0]) * .5 + Math.sin(x / 97 + ph[1]) * .28 + Math.sin(x / 41 + ph[2]) * .12 + Math.sin(x / 17 + ph[0]) * .05;
+    for (const [px, ph2, w] of peaks) y += ph2 * Math.exp(-(((x - px) / w) ** 2));
+    pts.push([x, base - y * amp]);
+  }
+  return pts;
+}
+const R = [ridge(7, 430, 60, [[1150, 2.6, 120]]), ridge(19, 500, 70, [[420, 2.2, 140], [880, 1.4, 90]]), ridge(41, 590, 80, [[1280, 1.2, 160]]), ridge(73, 690, 70, [[300, .9, 200]])];
+const path = (p) => 'M0,800 L' + p.map((q) => q[0] + ',' + q[1].toFixed(1)).join(' L') + ' L1600,800Z';
+const line = (p) => 'M' + p.map((q) => q[0] + ',' + q[1].toFixed(1)).join(' L');
+
+function pal(o) {   // resolve the scene colours for a state
+  const th = o.theme === 'dark' ? Object.assign({}, T.color.themes.noir.options[o.dark]) : Object.assign({}, T.color.themes.inkmist);
+  const q = ['night', 'dawn', 'day', 'dusk'][Math.floor(o.hour / 6) % 4], tod = T.color.timeOfDay[q], reach = T.color.timeOfDay.options[o.tod];
+  if (o.theme !== 'dark') {
+    if (reach.sky) { th.skyTop = mix(th.skyTop, tod.skyTop, reach.sky * .85); th.skyHorizon = mix(th.skyHorizon, tod.skyLow, reach.sky); }
+    th.mist = mix(th.mist, tod.mist, reach.mist); th.groundFar = mix(th.groundFar, tod.shade, reach.shade * .6);
+    th.groundNear = mix(th.groundNear, tod.shade, reach.shade * .5); th.snow = mix(th.snow, tod.lit, reach.shade);
+    th.sun = reach.sky ? tod.sun : null; th.sunPos = tod.sunPos; th.glow = tod.glow * reach.sky;
+  }
+  th.q = q; return th;
+}
+
+function sceneSVG(o, small) {
+  const c = pal(o), dark = o.theme === 'dark', id = 'g' + Math.random().toString(36).slice(2, 7);
+  const layers = R.map((p, i) => {
+    const k = 1 - i / (R.length - 1);      // 1 = far
+    const body = mix(c.groundNear, c.groundFar, k * .92);
+    const top = mix(body, c.snow, dark ? .55 * k + .15 : .75 * k + .1);
+    return `<linearGradient id="${id}l${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset=".38" stop-color="${body}"/><stop offset="1" stop-color="${mix(body, c.mist, .55)}"/></linearGradient>
+      <linearGradient id="${id}m${i}" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="${c.mist}" stop-opacity="0"/><stop offset="1" stop-color="${c.mist}" stop-opacity="${dark ? .5 : .85}"/></linearGradient>`;
+  }).join('');
+  const sun = c.sun ? `<circle cx="${c.sunPos[0] * 1600}" cy="${(1 - c.sunPos[1]) * 800 + 60}" r="${small ? 70 : 54}" fill="${c.sun}" opacity="${.55 + c.glow * .3}" filter="url(#${id}b)"/>` : '';
+  const flows = dark ? [0, 1, 2, 3, 4, 5].map((j) => `<path d="${line(R[1].slice(20 + j * 18, 34 + j * 18).map(([x, y], n) => [x, y + 8 + n * 9]))}" stroke="${c.flow}" stroke-width="2.2" fill="none" opacity=".55" filter="url(#${id}f)"/>`).join('') : '';
+  const river = `M-20,790 C 300,760 420,735 620,742 S 980,770 1180,748 S 1500,720 1620,735`;
+  return `<defs><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.skyTop}"/><stop offset=".75" stop-color="${c.skyHorizon}"/></linearGradient>${layers}
+     <filter id="${id}b"><feGaussianBlur stdDeviation="40"/></filter><filter id="${id}f"><feGaussianBlur stdDeviation="2.4"/></filter>
+     <filter id="${id}n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .07 0"/></filter></defs>
+    <rect width="1600" height="800" fill="url(#${id}s)"/>${sun}
+    ${R.map((p, i) => `<path d="${path(p)}" fill="url(#${id}l${i})"/><path d="${path(p)}" fill="url(#${id}m${i})"/>` + (i >= 1 ? `<path d="${line(p)}" stroke="${c.ridgeLine}" stroke-width="${i === 3 ? 1.6 : 1}" fill="none" opacity="${dark ? .45 + i * .12 : .2 + i * .14}"/>` : '')).join('')}
+    ${flows}
+    <path d="${river}" stroke="${c.river}" stroke-width="5" fill="none" opacity=".9"/><path d="${river}" stroke="${c.riverGlint}" stroke-width="1.4" fill="none" stroke-dasharray="4 90" opacity=".9"/>
+    <rect width="1600" height="800" filter="url(#${id}n)"/>`;
+}
+
+function drawHero() {
+  const c = pal(S), dark = S.theme === 'dark', tf = T.font.text.options[S.text];
+  $('#scene').innerHTML = sceneSVG(S);
+  const accent = dark ? T.color.copperLift.value : T.color.copper.value;
+  const lbl = (x, y, name, alt, on) => `<div class="tag" style="left:${x}%;top:${y}%;color:${c.labelFg};font-family:'${tf.family}',serif;font-style:${tf.italicLabels ? 'italic' : 'normal'};text-shadow:0 0 6px ${c.labelHalo},0 0 3px ${c.labelHalo}"><i style="background:${on ? accent : 'transparent'};border:1.5px solid ${on ? accent : c.labelFg}"></i>${esc(name)}<b>${esc(alt)}</b></div>`;
+  const hh = Math.floor(S.hour), mm = Math.round((S.hour - hh) * 60) % 60;
+  $('#ui').innerHTML = `<div class="t" style="color:${c.ink}">Himalayas</div><div class="s" style="color:${c.ink2}">Where heaven rests its weight</div>
+    ${lbl(71.9, 37, 'Nanda Devi', '7,816 m', true)}${lbl(26.3, 40, 'Trisul', '7,120 m', false)}${lbl(55, 50, 'Kamet', '7,756 m', false)}
+    <div class="rb" style="background:${c.chrome};border:1px solid ${c.chromeLine};color:${c.ink}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">${dark ? '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>' : '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'}</svg></div>
+    <div class="clk" style="color:${c.ink2}">${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} IST · ${dark ? 'SUMMIT NOIR' : c.q.toUpperCase()}</div>
+    <div class="chip" style="background:${c.chrome};border:1px solid ${c.chromeLine};color:${c.ink};font-family:'${tf.family}',serif">Choose the range you'd like to climb</div>`;
+  const q = c.q; $('#hro').textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${q}`;
+  $('#th-light').setAttribute('aria-pressed', !dark); $('#th-dark').setAttribute('aria-pressed', dark);
+  document.documentElement.style.setProperty('--text', `"${tf.family}", Georgia, serif`);
+}
+
+function choices() {
+  const N = T.color.themes.noir.options, O = T.color.timeOfDay.options, F = T.font.text.options, rec = T.decisions;
+  const block = (key, title, why, items) => `<header><h3>${title}</h3><small>${why}</small></header><div class="opts">${items.map(([v, name, desc, mini]) =>
+    `<button class="opt" data-k="${key}" data-v="${v}" aria-pressed="${S[key] === v}"><div class="mini">${mini}</div><strong>${esc(name)}${rec[key === 'tod' ? 'timeOfDay' : key] === v ? ' <span class="rec">· my pick</span>' : ''}</strong><span>${esc(desc)}</span></button>`).join('')}</div>`;
+  const m = (o) => `<svg viewBox="0 0 1600 800" preserveAspectRatio="xMidYMid slice">${sceneSVG(Object.assign({}, S, o), true)}</svg>`;
+  $('#q-dark').innerHTML = block('dark', '1 · What dark mode is', 'Today the map is navy, the valley is charcoal and the cabin is near black.', [
+    ['charcoal', N.charcoal.label, 'Map, valley and landing all take the neutral charcoal of the approved Summit Noir art. White ridge lines, icy flow lines.', m({ theme: 'dark', dark: 'charcoal' })],
+    ['moonlit', N.moonlit.label, 'Everything moves to a deep blue slate, the same hue as the light theme\'s night sky, so switching feels like the sun going down.', m({ theme: 'dark', dark: 'moonlit' })]]);
+  $('#q-tod').innerHTML = block('tod', '2 · How far the time of day reaches', 'Shown at dawn. Buttons and panels stay paper in every case.', [
+    ['landing', O.landing.label, 'Only the landing sky changes with your clock. Map and valley stay neutral paper.', m({ theme: 'light', hour: 8, tod: 'landing' })],
+    ['sky-mist', O['sky-mist'].label, 'The sky and the valley mist take the hour\'s colour on the map and panorama too. The mountains keep their ink.', m({ theme: 'light', hour: 8, tod: 'sky-mist' })],
+    ['whole', O.whole.label, 'Sky, mist, snow and shadows all warm at dawn and cool at night. Most atmospheric, least neutral.', m({ theme: 'light', hour: 8, tod: 'whole' })]]);
+  const spec = (f) => `<div class="spec" style="font-family:'${f.family}',serif"><div class="pk" style="font-style:${f.italicLabels ? 'italic' : 'normal'}">Kangchenjunga <span style="font:400 12px var(--mono);color:var(--ink3)">8,586 m</span></div><div class="bd">The trail leaves the last fields of Tugasi and climbs into oak, then rhododendron, towards the open meadow at Gulling.</div></div>`;
+  $('#q-text').innerHTML = block('text', '3 · The reading font', 'For peak names, map labels and body text. Titles stay Forum, numbers stay JetBrains Mono.', [
+    ['cormorant', F.cormorant.label, 'Fine engraved serif with a true italic for the slanted peak tags. Most like an old atlas.', spec(F.cormorant)],
+    ['ebgaramond', F.ebgaramond.label, 'Sturdier classic serif. Reads better small on phones, a little less elegant.', spec(F.ebgaramond)],
+    ['inter', F.inter.label, 'Clean modern sans for labels and panels. Quieter, more app-like; tags slant by a skew, not an italic.', spec(F.inter)]]);
+}
+
+function palette() {
+  const th = T.color.themes, sw = (name, v) => `<div class="sw"><div style="background:${v}"></div><b>${esc(name)}</b><code>${esc(v)}</code></div>`;
+  const group = (title, o, keys) => `<div><h3>${title}</h3><div class="row">${keys.filter((k) => o[k]).map((k) => sw(k, o[k])).join('')}</div></div>`;
+  const ramp = (title, stops, note) => `<div><h3>${title}</h3><div class="ramp">${stops.map(([e, c]) => `<div style="background:${c}" title="${e} m ${c}"></div>`).join('')}</div><small>${stops.map(([e]) => e).join(' · ')} m${note ? ' · ' + esc(note) : ''}</small></div>`;
+  const A = T.color.alert, noir = th.noir.options[S.dark];
+  const keys = ['paper', 'paperDeep', 'ink', 'ink2', 'ink3', 'skyTop', 'skyHorizon', 'groundNear', 'groundFar', 'mist', 'snow', 'river', 'flow'];
+  $('#pal').innerHTML = `<h2>Palette</h2>
+    <div><h3>The accent</h3><div class="row">${sw('copper', T.color.copper.value)}${sw('on dark', T.color.copperLift.value)}${sw('thin line', T.color.copperDeep.value)}</div><small>One warm accent for the selected peak, the route and calls to action. Never pink, never yellow.</small></div>
+    ${group('Ink &amp; Mist · light, the default', th.inkmist, keys)}
+    ${ramp('Atlas · the light map relief', th.atlas.relief, th.atlas.reliefNote)}
+    ${group('Summit Noir · ' + esc(noir.label.toLowerCase()), noir, keys)}
+    ${ramp('Summit Noir · map relief', noir.relief)}
+    <div><h3>Sky by the hour (light theme)</h3><div class="row">${['night', 'dawn', 'day', 'dusk'].map((q) => { const t = T.color.timeOfDay[q], h = T.color.timeOfDay.hours[q]; return `<div class="sw"><div style="background:linear-gradient(${t.skyTop},${t.skyLow} 80%)"></div><b>${q}</b><code>${h[0]}:00 to ${h[1]}:00</code></div>`; }).join('')}</div></div>
+    <div><h3>Altitude and safety</h3><div class="row">${Object.entries(A.light).map(([k, v]) => sw(k + ' · light', v)).join('')}${Object.entries(A.dark).map(([k, v]) => sw(k + ' · dark', v)).join('')}</div><small>${esc(A._note)}</small></div>`;
+}
+
+function types() {
+  const f = T.font.text.options[S.text], z = T.size;
+  const row = (name, meta, html) => `<div class="ty"><div><b style="font-weight:500">${name}</b><br><small>${meta}</small></div><div>${html}</div></div>`;
+  $('#types').innerHTML = `<h2>Type</h2>
+    ${row('Display', 'Forum · caps · tracked .12em · ' + z.hero, `<div style="font:400 clamp(40px,7vw,96px)/1 Forum,serif;letter-spacing:.12em;text-transform:uppercase">Himalayas</div>`)}
+    ${row('Script line', 'Pinyon Script · one line only', `<div style="font:400 clamp(26px,3.4vw,40px)/1.1 'Pinyon Script',cursive">Where heaven rests its weight</div>`)}
+    ${row('Heading', 'Forum · ' + z.h1 + ' / ' + z.h2, `<div style="font:400 ${z.h1}/1.1 Forum,serif;letter-spacing:.12em;text-transform:uppercase">The Himalayan Range</div>`)}
+    ${row('Peak tag', f.label + ' · ' + z.label.peakMajor + (f.italicLabels ? ' italic' : ''), `<span style="font:${f.italicLabels ? 'italic ' : ''}500 ${z.label.peakMajor} '${f.family}',serif">Nanda Devi</span> <span style="font:400 ${z.label.altitude} var(--mono);color:var(--ink3)">7,816 m</span> &nbsp; <span style="font:${f.italicLabels ? 'italic ' : ''}400 ${z.label.peakMinor} '${f.family}',serif;color:var(--ink2)">Bethartoli</span>`)}
+    ${row('Region', f.label + ' · ' + z.label.region + ' caps', `<span style="font:500 ${z.label.region} '${f.family}',serif;letter-spacing:${z.label.regionTracking};text-transform:uppercase;color:var(--ink3)">Garhwal Himalaya</span>`)}
+    ${row('Body', f.label + ' · ' + z.body + ' to ' + z.lead, `<p style="font:400 ${z.lead}/1.45 '${f.family}',serif;margin:0">Kuari Pass opens onto Dronagiri, Nanda Devi and Kamet in one sweep.</p>`)}
+    ${row('Numbers &amp; clock', 'JetBrains Mono · ' + z.caption + ' · tracked .06em', `<span style="font:400 13px var(--mono);letter-spacing:.06em">06:42 IST · 30.52°N 79.66°E · 4,612 m</span>`)}`;
+}
+
+function motion() {
+  const E = T.motion.ease, D = T.motion.duration, C = T.motion.camera;
+  const lanes = Object.entries(E).filter(([k]) => k[0] !== '_').map(([k, v]) => `<div class="track"><div><b style="font-weight:500">${k}</b><br><small>${esc(v.value)}</small></div><div><div class="lane" data-e="${esc(v.value)}"><i></i></div><small>${esc(v.use)}</small></div></div>`).join('');
+  const max = D.flight;
+  $('#motion').innerHTML = `<h2>Motion</h2><p>One film: drift and settle, never bounce. Press play and compare the curves.</p>
+    <div><button class="play" id="play">Play the curves</button></div>${lanes}
+    <div class="track"><div><b style="font-weight:500;text-decoration:line-through">bounce</b><br><small>cubic-bezier(.3,1.6,.5,1)</small></div><div><div class="lane bad" data-e="cubic-bezier(.3,1.6,.5,1)"><i></i></div><small>Overshooting curves like this one are used in five places today. Removed.</small></div></div>
+    <div><h3>Durations</h3><div class="durs">${['tap', 'ui', 'reveal', 'scene', 'flight'].map((k) => `<div style="flex:0 0 ${Math.max(8, D[k] / max * 100)}%"><span></span>${k} ${D[k]} ms</div>`).join('')}</div>
+    <small>Idle drift ${D.drift / 1000} s · flights up to ${D.flightMax / 1000} s · fade in ${T.motion.fade.in} ms, out ${T.motion.fade.out} ms, blur ${T.motion.fade.blurFrom} to sharp over ${T.motion.fade.blurIn} ms</small></div>
+    <div><h3>Camera and scroll</h3><p style="font-size:17px;color:var(--ink2)">Tight under the finger (pan half-life ${C.panHalfLife} s), a ${C.coast} s coast on release, zoom eases over ${C.zoomEase} s, critically damped springs (no overshoot). Page scroll is Lenis-style: lerp ${T.motion.scroll.lerp}, ${T.motion.scroll.duration} s expo-out. ${esc(T.motion.reducedMotion)}</p></div>`;
+  $('#play').addEventListener('click', () => {
+    document.querySelectorAll('.lane').forEach((l) => { const i = l.querySelector('i'), w = l.clientWidth - 16;
+      i.style.transition = 'none'; i.style.transform = 'translateX(0)'; void i.offsetWidth;
+      i.style.transition = `transform 1600ms ${l.dataset.e}`; i.style.transform = `translateX(${w}px)`; });
+  });
+}
+
+function audit() {
+  const A = [
+    ['Four paper whites', 'The page uses #f6f3ec, #f4f1e9, #fbf9f4 and #faf9f6 for the same paper. Now one paper, one deeper, one higher.'],
+    ['Pure white in the valley', 'The older light panorama theme still paints the sky and snow #ffffff. Ink & Mist never uses pure white.'],
+    ['Dark mode is three places', 'Map navy #1b2430, valley charcoal #0b0d11, cabin near black. Choice 1 makes it one.'],
+    ['Ten motion curves', 'Three of them overshoot and bounce, in five places. Now three curves plus linear drift, all ending at rest.'],
+    ['Six river blues', '#4f93c8, #5a9ed2, #4f7fa8, #5a8fb8, #6ec3ff and #7cc8ff. Now one per theme plus a glint.'],
+    ['Fonts nobody picked', 'Fraunces still sets the map panels and Big Shoulders the old title. Now Forum, one reading font, JetBrains Mono.'],
+  ];
+  $('#audit').innerHTML = A.map(([h, p]) => `<div><h3>${h}</h3><p>${p}</p></div>`).join('');
+}
+
+function all() { drawHero(); choices(); palette(); types(); motion(); }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.opt'); if (b) { S[b.dataset.k] = b.dataset.v; if (b.dataset.k === 'dark') S.theme = 'dark'; if (b.dataset.k === 'tod') { S.theme = 'light'; } all(); return; }
+  if (e.target.closest('#th-light')) { S.theme = 'light'; drawHero(); }
+  if (e.target.closest('#th-dark')) { S.theme = 'dark'; drawHero(); }
+});
+$('#hr').addEventListener('input', (e) => { S.hour = +e.target.value; drawHero(); });
+fetch('tokens.json').then((r) => r.json()).then((t) => {
+  T = t; Object.assign(S, { dark: t.decisions.dark, tod: t.decisions.timeOfDay, text: t.decisions.text });
+  const h = new Date().getHours() + new Date().getMinutes() / 60; S.hour = h; $('#hr').value = h; all(); audit();
+}).catch((e) => { $('#ui').textContent = 'Could not load tokens.json: ' + e.message; });
+}
+</script>
+</body>
+</html>
