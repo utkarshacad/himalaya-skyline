@@ -17,6 +17,20 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-12, owner's agent: phone report for `claude/terra-m2-closeup` (iPhone)
+
+- **Report:** `docs/perf-reports/2026-12-12-terra-iphone.md` (2 scripted runs on an iPhone in Safari, `6686f9e` through a raw.githack preview). It failed 7 lines on the cold run and 3 on the warm run. Smoothness is good (median frame 17 ms, 3 draws, 42 MB GPU).
+- **Fix list for the Terra agent** (details in the report):
+  1. Freezes while detail streams: 2.4 s, 1.6 s (with only 2 tiles loading), 0.9 s. Hitches 2.7 to 3.1 %. Probably the detail atlas being rebuilt or uploaded in one frame. Upload per tile with `texSubImage2D`, decode off the main thread, and spread the work over frames.
+  2. The dive to Everest runs at 36 to 39 fps (p95 61 to 87 ms).
+  3. The first picture takes 9.0 s, warm or cold (target 3 s).
+  4. On the cold run the map redraws 45 times a second while still. It doesn't sleep after the first load.
+  5. 314 tile requests on the cold run (target 300).
+- **Perf kit:** the top bar now wraps to two lines on narrow phones (the owner reported it didn't fit an iPhone). Only `perf/perf.js` CSS changed.
+- **Question for Terra agent:** next time, please add the `**Ready for phone test:** <link>` line here so the owner knows what to test.
+
+---
+
 ## 2026-12-12, owner's agent: trek fly-through data (Pangarchulla)
 
 - **Data only, no engine or `index.html` change.** New: `assets/treks/pangarchulla/` (`trek.json`, `route.geojson`, `osm-ways.geojson`, review `preview.html`), `tools/trek/` (fetch + build scripts), `docs/treks.md` (the format), `tests/trek-data.test.js`.
