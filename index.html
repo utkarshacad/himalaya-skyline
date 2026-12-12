@@ -5955,6 +5955,15 @@ function warmOpen() {
     for (let i = 0; i < 150 && (typeof map === 'undefined' || !map); i++) await new Promise((r) => setTimeout(r, 100));   // MapLibre may still be loading
     if (typeof map === 'undefined' || !map) { warmed = true; return; }
     await new Promise((r) => ((map.loaded ? map.loaded() : map.isStyleLoaded()) ? r() : map.once('load', r)));
+    // Terra's overview is one bundled picture — nothing streams, so there is nothing to "settle". The MapLibre
+    // warm loop below waits on map.once('idle'), but Terra fires idle synchronously inside jumpTo (before the
+    // listener attaches) and would only fall through its 6 s timeouts (~17-30 s of grey). Flip warmed as soon
+    // as the mosaic is up; the clouds then part onto a complete overview with no wait.
+    if (map.isTerra) {
+      try { map.jumpTo(startCam()); } catch (e) {}
+      for (let i = 0; i < 120 && !(map.areTilesLoaded && map.areTilesLoaded()); i++) await new Promise((r) => setTimeout(r, 40));
+      warmed = true; return;
+    }
     const tilesIn = () => !map.areTilesLoaded || map.areTilesLoaded(), still = () => !map.isMoving || !map.isMoving();
     const settle = (ms) => new Promise((res) => { let d = false; const f = () => { if (!d) { d = true; res(); } }; map.once('idle', f); setTimeout(f, ms); });
     // load the end of the drift first, then the start, so both stay in the tile cache; the far peaks sharpen in a second pass
