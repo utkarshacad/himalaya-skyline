@@ -1966,7 +1966,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       this.t = { ...this.s }; this.vel = { x: 0, y: 0, z: 0 };     // metres/s pan + zoom/s coast
       this.bounds = opts.maxBounds || [[66, 20], [102, 41]];
       this.art = [[70, 25], [98, 38]];   // the bundled picture's extent (replaced by the mosaic's own on load); the camera never shows past it
-      this.minZoom = 3.6; this.maxZoom = 16; this.exag = 1.0;
+      this.minZoom = 3.6; this.maxZoom = 20; this.exag = 1.0;   // maxZoom high so the soft floor (not a zoom cap) stops the descent at the ground
       this.grade = 0; this.anim = null; this.coasting = false; this.ready = false; this._needDraw = true;
       this.ev = {}; this._sources = {}; this._layers = []; this._images = {}; this._markers = [];
       this.sky = { top: [.9, .93, .96], horizon: [.96, .92, .89] };
@@ -2160,6 +2160,13 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty; }
     _secAt(lat){ return 1 / Math.cos(clamp(lat, -85, 85) * D2R); }
     _camDist(zoom, lat){ const mmp = 2 * Math.PI * R / (TILE * Math.pow(2, zoom)); return 0.5 * this._H * mmp / Math.tan(FOVY / 2); }
+    // M2 free camera to ground: the eye position and its height above the ground directly under the eye (approx real
+    // metres). Used for the soft floor (never underground; ease up over rising ground) and the auto-tilt to the horizon.
+    _eyeInfo(s){ s = s || this.s; const lat = s.lat, d = this._camDist(s.zoom, lat), pr = s.pitch * D2R, br = s.bearing * D2R;
+      const tgtZ = this.heightAt(s.lon, s.lat) * this._secAt(lat) * this.exag;
+      const ex = mercX(s.lon) - Math.sin(br) * d * Math.sin(pr), ey = mercY(s.lat) - Math.cos(br) * d * Math.sin(pr), ez = tgtZ + d * Math.cos(pr);
+      const elon = lonOf(ex), elat = latOf(ey), gUnder = this.heightAt(elon, elat) * this._secAt(elat) * this.exag;
+      return { d, elon, elat, agl: (ez - gUnder) / this._secAt(lat) }; }
     _matrices(){
       const s = this.s, lat = s.lat, origin = [mercX(s.lon), mercY(s.lat)];
       const tgtZ = this.heightAt(s.lon, s.lat) * this._secAt(lat) * this.exag;
@@ -2184,7 +2191,18 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       return [lonOf(wx), latOf(wy)]; }
 
     // ---------- camera control ----------
-    _clampCam(){ this.t.zoom = clamp(this.t.zoom, this.minZoom, this.maxZoom); this._clampLL(this.t, this.t.zoom); this.t.pitch = clamp(this.t.pitch, 0, 85); }
+    _clampCam(){ this.t.zoom = clamp(this.t.zoom, this.minZoom, this.maxZoom); this._clampLL(this.t, this.t.zoom); this.t.pitch = clamp(this.t.pitch, 0, 89);
+      this._settleCam(this.t); }
+    // M2 free camera to ground (§13.2): auto-tilt the view toward the horizon as the eye nears the ground (fully
+    // level by ~300 m), then a soft floor lifts the eye above the terrain. Reducing zoom alone is non-monotonic at
+    // high pitch (the eye swings out over higher ground), so the floor also eases pitch down — toward top-down the
+    // eye sits straight above the target and is always above ground, a guaranteed escape — then stops at the surface.
+    _settleCam(st){ if (!this.heights) return;
+      const agl0 = this._eyeInfo(st).agl, floorP = clamp((1500 - agl0) / 1200, 0, 1) * 85;
+      if (st.pitch < floorP) st.pitch = floorP;
+      for (let k = 0; k < 40; k++){ if (this._eyeInfo(st).agl >= 2) break;
+        if (st.zoom > this.minZoom) st.zoom = Math.max(this.minZoom, st.zoom - 0.12);
+        if (st.pitch > 0) st.pitch = Math.max(0, st.pitch - 1.5); } }
     // Keep the screen inside the bundled picture: the farthest zoom-out is the one where the whole range just fills the
     // screen (so its hard edge never floats in view), and the centre stops where an edge would reach the screen's border.
     _fitLimits(){ const W = this._W, H = this._H; if (!(W > 0 && H > 0)) return; const a = this.art;
@@ -2212,7 +2230,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       const from = { ...this.s }; const end = { ...this.s, ...to };
       end.zoom = clamp(end.zoom, this.minZoom, this.maxZoom); this._clampLL(end, end.zoom); end.pitch = clamp(end.pitch, 0, 85);
       let db = ((end.bearing - from.bearing + 540) % 360) - 180;
-      if (!dur){ Object.assign(this.s, end); Object.assign(this.t, end); this._needDraw = true; this._wake(); this._emit('move'); this._emit('moveend'); this._emit('idle'); return this; }
+      if (!dur){ Object.assign(this.s, end); Object.assign(this.t, end); this._settleCam(this.t); Object.assign(this.s, this.t); this._needDraw = true; this._wake(); this._emit('move'); this._emit('moveend'); this._emit('idle'); return this; }
       this.anim = { from, end, db, t0: performance.now(), dur, easing }; this._wake(); return this; }
     stop(){ this.anim = null; this.coasting = false; Object.assign(this.t, this.s); return this; }
     isEasing(){ return !!this.anim || this.coasting; }
@@ -2296,6 +2314,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         for (const p of ['lon', 'lat']){ const d = this.t[p] - this.s[p]; if (Math.abs(d) > 1e-9){ this.s[p] += d * k; moving = true; this._needDraw = true; } else this.s[p] = this.t[p]; }
         if (moving) this._emit('move'); else if (this._wasMoving){ this._emit('moveend'); this._emit('idle'); } }
       this._wasMoving = moving;
+      if (this.ready && this.s.zoom > 9) this._settleCam(this.s);   // safety: the rendered eye never goes underground mid-pan/flight when low (only matters near the ground)
       if (this._streamDetail && this.ready && this.s.zoom >= 7.5 && now - (this._lastWant || 0) > 160){ this._lastWant = now; this.tiles.want(this._detailTiles()); }
       if (this._streamDetail && this.ready && this.s.zoom >= 7.5) this._updateDetailAtlas();
       // M2: ease the detail in/out and the clearing mist here (not in _draw, which _frame resets), so the loop
