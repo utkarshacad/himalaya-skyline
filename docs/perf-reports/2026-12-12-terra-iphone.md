@@ -41,10 +41,18 @@ D. **Keep the panorama exactly as it is.** The owner calls it the best part.
 
 The owner played again on the finished-M2 build (`?engine=terra&nointro`, dark theme). Screenshot: `round2-dark-overview-empty-bands.jpg`, which is Terra's dark overview: the range drawn as an outline band with empty dark sky above and plain navy below.
 
-1. **Feature ask, the overview looks empty above and below the range.** Show a faint map of India or the world (country outlines, plains, the Tibetan plateau) in those bands as a backdrop. It can't be zoomed into, and zooming stays limited to the Himalaya as now. The camera clamp (`_clampLL`, `this.art`) stays; only the backdrop is new.
+1. **Feature ask, the overview looks empty above and below the range.** Fill those bands with a backdrop (see the owner's answers below: the same Terra map style continued all around). It can't be zoomed into, and zooming stays limited to the Himalaya as now. The camera clamp (`_clampLL`, `this.art`) stays; only the backdrop is new.
 2. **The Contours On/Off switch does nothing on the map.** It is wired only to the panorama (`GLPano.art.contours`, `seg-contours`). The outline lines on the Terra map are the loader contours baked onto the atlas, and they ignore the switch. Either Terra honours `contoursOn()` (fade those lines out when off), or the switch should say it is panorama only.
 3. **Dive in is still laggy, with a lot of loading and mist.** The mist veil over loading tiles reads as "loading" more than as atmosphere. It needs the upload and stall fixes from the scripted runs (item 1 above) and faster tile arrival for the dive target, for example prefetching the target's tiles while the flight starts.
 4. **Zoomed in close, the map fades away and the whole screen freezes,** with very little detail after 5 s. This is the same as free-play A and B. **Headless reproduction (cloud, SwiftShader):** at zoom 11 over Everest with all 25 detail tiles loaded and `_detailMix` = 1, the **light** theme draws a blank white screen and the **dark** theme shows the ground, but blocky and terraced (`headless-dark-vs-light-closeup.jpg`). So the white close-up is not an iOS bug: the light palette washes out to white at high, snowy heights and the hillshade disappears. The terracing in dark suggests 8-bit height steps in the detail atlas.
+
+### Round 2, owner's answers (8:07 PM IST)
+
+- **Build confirmed:** the newest phone link, `51750f8`.
+- **Backdrop, clarified:** the *same* Terra map style, continued all around beyond the range (no separate India or world map). Zooming is allowed only inside the built Himalaya area.
+- **The close-zoom freeze happens in both dark and light themes.**
+- **Dive in takes 10 to 20 s** to settle.
+- **Light-theme screenshots:** `round2-light-blank.jpg`, where the whole map area is flat pale grey with nothing drawn, and `round2-light-washout-kausani.jpg`, near Kausani at a mid zoom. In that one the relief is almost pure white with only faint shading, and the map ends in a hard diagonal edge at the bottom, against the soft-edges rule.
 
 ## Run 1 (cold)
 
