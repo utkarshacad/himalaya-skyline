@@ -52,6 +52,15 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-12, owner's agent: the app reads the design tokens (PR open)
+
+- `tools/build-tokens.js` now also copies `tokens.css` and `tokens.js` into `index.html` between `design-tokens-css:begin/end` and `design-tokens-js:begin/end` markers (the page stays self-contained). Edit `design/tokens.json`, then run the script; `tests/tokens.test.js` fails if `index.html` is stale.
+- Global `DESIGN` exists before every other script. New helpers next to `GL_THEMES`: `hexMix`, `todNow()`, `glTheme(name)` (the panorama stays plain paper by the owner's choice; it tints only if `timeOfDay.reach.panorama` is set).
+- `applyMapTheme` takes its colours from `DESIGN.themes.atlas` / `DESIGN.themes.dark`; dark is now charcoal, not navy. The map sky follows the viewer's quarter of the day and goes through `map.setSky`, so Terra gets the time-of-day sky through its public API. **No Terra internals touched.**
+- Fonts: titles Forum, reading font Cormorant Garamond (`--f-serif`, with `font-size-adjust: .5`). Bouncy easings replaced by `--ease-glide` / `--ease-film`.
+
+---
+
 ## 2026-12-12, owner's agent: trek fly-through data (Pangarchulla)
 
 - **Data only, no engine or `index.html` change.** New: `assets/treks/pangarchulla/` (`trek.json`, `route.geojson`, `osm-ways.geojson`, review `preview.html`), `tools/trek/` (fetch + build scripts), `docs/treks.md` (the format), `tests/trek-data.test.js`.

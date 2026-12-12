@@ -69,7 +69,10 @@ H.run('gl-art: snow, valley mist', async (keep) => {
   await art(page, { edges: true, flow: false, rivers: false });
   const li = await H.pixels(page), lg = await grid(page);
   const top = box(li, li.width / 2, 10, 8);
-  H.check(cdist(top, hex('#f6f3ec')) <= 6, `light: top-centre sky ${top.map(Math.round)} ≈ #f6f3ec`);
+  // design tokens: the panorama's light sky is plain paper (owner, 12 Dec 2026); glTheme gives what it should be
+  const skyTop = await page.evaluate(() => glTheme('light').skyTop);
+  H.check(cdist(top, hex(skyTop)) <= 8, `light: top-centre sky ${top.map(Math.round)} ≈ ${skyTop}`);
+  H.check(Math.min(...top) < 250, `light: the sky is never pure white`);
   let white = 0, sd = 0; const m0 = lum(top);
   for (let i = 0; i < li.data.length; i += 4) if (li.data[i] === 255 && li.data[i + 1] === 255 && li.data[i + 2] === 255) white++;
   for (let j = -8; j < 8; j++) for (let i = -8; i < 8; i++) sd += (lum(li.px(li.width / 2 + i, 10 + j)) - m0) ** 2;
