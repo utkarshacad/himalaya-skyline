@@ -196,6 +196,10 @@ An original, dependency-free WebGL2 terrain engine for the home map, inline in `
 - **Scope.** This is M0 (overview picture + camera + MapLibre-verb adapter) and M1 (themes, overlays, markers). M2 — streamed z8-z12 detail, a free camera to ground, and the blend into the panorama — is not built yet. Tests: `tests/terra.test.js`.
 
 
+## Phone performance kit (`?perf`, December 2026)
+
+`perf/perf.js` loads only when the URL has `perf` (a one-line `document.write` loader in `<head>`, so it runs before any WebGL context exists). It watches from outside: it wraps the WebGL prototypes to count draw calls on `#map` canvases and estimate GPU memory (textures, buffers, renderbuffers, canvas buffers), runs its own `requestAnimationFrame` loop for frame times, and uses `PerformanceObserver` for tile requests and long tasks (MapLibre's tiles come from workers, so it counts `dataloading` events). A scripted camera run and a free-play recorder produce a report scored against `docs/phone-perf-checklist.md`. It runs the same on MapLibre and Terra. `perf/index.html` is the phone launcher. Test: `tests/perf-kit.test.js`.
+
 ## Landing: night cabin, clouds, postcards (December 2026)
 
 A window seat over the range, then a scroll down through the clouds onto the map with pop-up stops. Original art and copy. All of it lives in three blocks of `index.html`: `<style id="landing-css">`, the `#lp-*` markup before the shared sources, and `<script id="landing-js">` after the main script.
