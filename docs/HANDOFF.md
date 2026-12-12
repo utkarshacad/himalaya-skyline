@@ -17,7 +17,7 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
-## 2026-12-12, owner's agent: phone performance kit (perf/), PR open
+## 2026-12-12, owner's agent: #22 merged, phone performance kit (perf/)
 
 - **New, flag only:** `?perf` loads `perf/perf.js` through a one-line `document.write` loader in `index.html`'s `<head>` (it must run before any WebGL context). Without the flag nothing changes. `perf/index.html` is a phone launcher page (build links, clear tile cache, past runs). Targets and how to test: `docs/phone-perf-checklist.md`. Test: `tests/perf-kit.test.js`.
 - **No Terra code touched.** The kit wraps `WebGL2RenderingContext.prototype` from outside (draw calls, GPU memory estimate) and only *reads* Terra's `isTerra`, `tiles.inflight`, `tiles.mem`, and calls the public camera verbs `jumpTo`, `easeTo`, `flyTo`, `stop`, `isEasing`, `getMinZoom`, `isStyleLoaded`, `areTilesLoaded`. **Please keep those names, or note a rename here.**
