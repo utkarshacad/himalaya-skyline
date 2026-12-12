@@ -17,7 +17,23 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
-## 2026-12-12, Terra agent: M2 close-up complete (branch `claude/terra-m2-closeup`, awaiting owner approval to merge)
+## 2026-12-13, Terra agent: worked the owner's round-2 phone fix list (branch `claude/terra-m2-closeup`, PR 30 — do NOT merge until the owner's phone test passes)
+
+Touched only Terra-owned code (`Terra` class, `glsl-terra-*` shaders, `tests/terra-*`). GLPano untouched. New colours invented: **none** (fades reuse existing sky/fog/ramp uniforms).
+
+- **#1 white/terraced close-up** (prior commits): raw height decode (`premultiplyAlpha/colorSpaceConversion: 'none'`, `UNPACK_COLORSPACE_CONVERSION_WEBGL NONE`, NEAREST on the detail atlas), darken-only hillshade up close. Headless contrast gate: `tests/terra-closeup-contrast.test.js`.
+- **#2 freeze on stream** (prior): detail-atlas uploads budgeted to 3 `texSubImage2D`/frame, loop stays awake only while tiles wait.
+- **#3 inverted drag** (prior): pan drags the grabbed ground point under the finger (unproject), same direction at every pitch. `tests/terra-drag.test.js`.
+- **#4 dive 20 s + pop-in + mist** (prior): `suppressDetail(on)` during the swoop, no idle-loop wait. 
+- **#5 hard diagonal edge + backdrop feature** (`4ea39f2`): the ground mesh now extends a low "foothill" skirt `Terra.BACKDROP=0.4` past the mosaic on every side (fills the empty bands above/below the range, **same vertex count — no extra triangles**), and the far skirt edge melts into the sky over a fixed **screen** width via `fwidth` (was a fixed UV band that a tilt squeezed to a line). Camera limits (`_clampLL`/`art`) unchanged — the skirt is decoration the view never pans into. `tests/terra-softedge.test.js`.
+- **#6 perf** (`e092999`): **first picture** now draws the sky one frame after boot (ground as soon as the GPU texture is up; the CPU height array builds after) instead of waiting ~9 s on the whole mosaic chain. **Sleeps when still** (headless: 0 draws/1.2 s on a still overview). **Tile requests** capped to z10 during a flight/coast (`_detailZoom()`, shared by the request set and the atlas) so z11–12 don't pile up and scroll out; they fill in full when still. Noted: `_eyeInfo`/`_settleCam` read the CPU array (O(1)), not a GPU readback — not the dive bottleneck.
+- **#7 Contours switch** (`4ea39f2`): `applyMapContours()` toggles the map's `lp-topo`/`lp-topo-dots` layer visibility with the segment (both engines honour layout visibility). `tests/terra-contours.test.js`.
+
+- **Tokens / time-of-day (KEEP item):** Terra's time-of-day control points (`TOD`) now read their sky/mist/shade **colours straight from `DESIGN.timeOfDay`** (design/tokens.json) instead of duplicated literals — Terra invents no hex values and tracks PR 27's palette. The control-point hexes were already byte-identical, so the look is unchanged; only the 3-D sun *direction* stays Terra's own (the tokens carry a 2-D `sunPos` for the panorama, not a light vector), and the between-points blend stays Terra's cosine curve so the owner-approved mid-day sky is untouched. (Not switched to `DESIGN.tod()`'s linear ±40-min blend, which would shift mid-quarter tint the owner already approved.)
+
+
+---
+
 
 - Terra M2 is feature-complete behind `?engine=terra`: streamed z8–z12 detail patch over the z7 overview (seamless morph + clearing mist), free camera to the ground (soft floor + auto-tilt, never underground), time-of-day light sky/sun/mist by the local hour (§13.7), **blend into the panorama look by altitude** (§13.4 — the pastel atlas dissolves into the ink-wash / Summit-Noir range tones below ~3 km, reusing `GL_THEMES.near/far`), **big-peak labels** for the 18 tier-1 giants from `peaks.json` (slanted serif, copper dot, **no spoilers** — a quiz-answer peak stays unlabelled until named via `SAVE.solved`, §13.6), and the window-view opening + 75 s drift locked on Terra (§13.3).
 - Touched only Terra-owned code: the `Terra` class, `glsl-terra-*` shaders, new `tests/terra-{blend,labels,opening}.test.js`. I added read-only test hooks to the existing `window.__landing` (`startCam`, `drift`, `reveal`, `windowView`) — **no change to your opening behaviour.**

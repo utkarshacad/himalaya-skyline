@@ -2088,12 +2088,21 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
   // §13.7 time-of-day skies (light theme): four pastel moods as keyframes at the quarter centres (night 3h, dawn 9h,
   // day 15h, dusk 21h). The sky, horizon glow, hillshade light/shade and mist tint take these; the sun swings from the
   // east at dawn, high in the south by day, to the west at dusk, soft moonlight at night. Blended smoothly by the hour.
-  const TOD = [
-    { c: 3,  top: '#a2acc7', low: '#dfe0e8', lit: '#c9d0de', shade: '#77819c', mist: '#dde0e8', sun: [-0.2, 0.3, 0.92] },
-    { c: 9,  top: '#bccae2', low: '#f6dccb', lit: '#e9b9a0', shade: '#8f97b2', mist: '#efe3dc', sun: [0.72, -0.12, 0.42] },
-    { c: 15, top: '#aecbe0', low: '#f2efe8', lit: '#dfe2e6', shade: '#8a9db0', mist: '#eceee9', sun: [0.0, -0.3, 0.95] },
-    { c: 21, top: '#b9b2d2', low: '#f7cdb2', lit: '#e3a587', shade: '#7f7f9e', mist: '#eedad0', sun: [-0.72, -0.12, 0.42] },
-  ];
+  // Time-of-day control points. The sky/mist/shade COLOURS come straight from design/tokens.json
+  // (DESIGN.timeOfDay.{night,dawn,day,dusk}) so Terra invents no hex values and tracks PR 27's palette; only the
+  // 3-D sun DIRECTION is Terra's own (the tokens carry a 2-D sunPos for the panorama, not a light vector). The
+  // between-points blend stays Terra's cosine (see _todPalette) so the owner-approved mid-day sky is unchanged.
+  const TOD = (function(){
+    const dir = [[-0.2, 0.3, 0.92], [0.72, -0.12, 0.42], [0.0, -0.3, 0.95], [-0.72, -0.12, 0.42]];   // night, dawn, day, dusk
+    const names = ['night', 'dawn', 'day', 'dusk'], T = (typeof DESIGN !== 'undefined' && DESIGN.timeOfDay) ? DESIGN.timeOfDay : null;
+    if (T) return names.map((nm, i) => { const e = T[nm]; return { c: 3 + i * 6, top: e.skyTop, low: e.skyLow, lit: e.lit, shade: e.shade, mist: e.mist, sun: dir[i] }; });
+    return [   // fallback only if the tokens are unavailable (same values as DESIGN.timeOfDay)
+      { c: 3,  top: '#a2acc7', low: '#dfe0e8', lit: '#c9d0de', shade: '#77819c', mist: '#dde0e8', sun: dir[0] },
+      { c: 9,  top: '#bccae2', low: '#f6dccb', lit: '#e9b9a0', shade: '#8f97b2', mist: '#efe3dc', sun: dir[1] },
+      { c: 15, top: '#aecbe0', low: '#f2efe8', lit: '#dfe2e6', shade: '#8a9db0', mist: '#eceee9', sun: dir[2] },
+      { c: 21, top: '#b9b2d2', low: '#f7cdb2', lit: '#e3a587', shade: '#7f7f9e', mist: '#eedad0', sun: dir[3] },
+    ];
+  })();
 
   // ---- small mat4 kit (column-major) ----
   const M = {
