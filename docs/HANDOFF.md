@@ -17,6 +17,18 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-12, owner's agent: owner rule for Terra, no visible pop-in (applies to M2 and later)
+
+- **The owner's rule:** detail must never visibly pop or sharpen from rough to sharp in front of the viewer. The owner saw that in earlier versions and dislikes it.
+- **Dive in should feel like one straight, unbroken swoop onto the summit**, with no freeze or halt. How:
+  1. Start fetching the target's detail tiles **at the tap**, before the camera moves.
+  2. Use a slow opening move (a gentle lift or turn toward the peak) to cover the load.
+  3. Only swoop down once the target's detail is ready, decoded and uploaded.
+- **On a slow network, hold on a calm, finished frame** (the overview, or the opening move easing out) rather than show blur or a mist that reads as "loading". The arrival must look finished.
+- This changes item 3 of the round-2 fix list: the mist veil over loading tiles shouldn't be what the viewer sees during Dive in.
+
+---
+
 ## 2026-12-12, owner's agent: share pages and link previews
 
 - **Link previews.** `index.html` `<head>` has Open Graph and Twitter tags pointing at `assets/share/home.jpg`. Each viewpoint has a static page `v/<id>/index.html` with its own tags and card (`assets/share/<id>.jpg`). The page forwards to `../../?vp=<id>`. Crawlers don't run scripts, and there is deliberately no meta refresh, because some crawlers follow it and would read the home tags.
