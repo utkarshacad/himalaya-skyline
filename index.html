@@ -1946,15 +1946,17 @@ uniform vec3 uSun, uLit, uShade, uFog, uContourCol;
 uniform vec2 uFogRange;
 uniform float uShadeStr, uFogAmt, uGrade, uContourAmt, uContourInt;
 uniform float uPano; uniform vec3 uPanoNear, uPanoFar;          // §13.4 blend into the panorama look near the ground
+uniform float uShadeDeep, uCloseness;                          // §13 shadow depth + how "close-up" we are (0 overview .. 1 on the ground)
 out vec4 o;
 void main(){
   float t = clamp((vH - uRampRange.x) / (uRampRange.y - uRampRange.x), 0.0, 1.0);
   vec3 base = texture(uRamp, vec2(t, 0.5)).rgb;
-  float lum = 0.5 + 0.5 * dot(normalize(vN), normalize(uSun));
-  float relief = 1.0 - uShadeStr * 0.5 + uShadeStr * lum;
-  vec3 col = base * relief;                                      // gentle relief that keeps the base hue
-  col = mix(col, uShade, (1.0 - lum) * 0.16);                    // a hint of shadow colour in the lee
-  col = mix(col, uLit, smoothstep(0.7, 1.0, lum) * 0.12);        // faint highlight on sunlit faces
+  float lum = clamp(0.5 + 0.5 * dot(normalize(vN), normalize(uSun)), 0.0, 1.0);
+  // overview brightens + darkens (gentle); up close switch to darken-only so lit snow keeps its tone instead of blowing to flat white
+  float relief = mix(1.0 - uShadeStr * 0.5 + uShadeStr * lum, 1.0 - uShadeStr * (1.0 - lum), uCloseness);
+  vec3 col = base * relief;                                      // relief that keeps the base hue
+  col = mix(col, uShade, (1.0 - lum) * uShadeDeep);              // shadow colour in the lee (deeper up close)
+  col = mix(col, uLit, smoothstep(0.7, 1.0, lum) * 0.12 * (1.0 - uCloseness));   // faint highlight only at overview (it would blow out up close)
   if (uPano > 0.0) {                                             // dissolve the pastel elevation atlas into the ink-wash / Summit-Noir distance tones
     float wash = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
     vec3 pano = mix(uPanoNear, uPanoFar, wash) * relief;
@@ -2027,14 +2029,16 @@ uniform vec3 uSun, uLit, uShade, uFog, uContourCol, uMistCol;
 uniform vec2 uFogRange;
 uniform float uShadeStr, uFogAmt, uGrade, uContourAmt, uContourInt, uMistAmt;
 uniform float uPano; uniform vec3 uPanoNear, uPanoFar;          // §13.4 blend into the panorama look near the ground
+uniform float uShadeDeep, uCloseness;
 out vec4 o;
 void main(){
   float t = clamp((vH - uRampRange.x) / (uRampRange.y - uRampRange.x), 0.0, 1.0);
   vec3 base = texture(uRamp, vec2(t, 0.5)).rgb;
-  float lum = 0.5 + 0.5 * dot(normalize(vN), normalize(uSun));
-  float relief = 1.0 - uShadeStr * 0.5 + uShadeStr * lum;
+  float lum = clamp(0.5 + 0.5 * dot(normalize(vN), normalize(uSun)), 0.0, 1.0);
+  float relief = mix(1.0 - uShadeStr * 0.5 + uShadeStr * lum, 1.0 - uShadeStr * (1.0 - lum), uCloseness);
   vec3 col = base * relief;
-  col = mix(col, uShade, (1.0 - lum) * 0.16);
+  col = mix(col, uShade, (1.0 - lum) * uShadeDeep);
+  col = mix(col, uLit, smoothstep(0.7, 1.0, lum) * 0.12 * (1.0 - uCloseness));
   col = mix(col, uLit, smoothstep(0.7, 1.0, lum) * 0.12);
   if (uPano > 0.0) {
     float wash = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
@@ -2147,7 +2151,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         let buf = await this._cacheGet(key);
         if (!buf){ for (const u of this.urls){ try { const res = await fetch(u.replace('{z}', z).replace('{x}', x).replace('{y}', y));
           if (res.ok){ buf = await res.arrayBuffer(); this._cachePut(key, buf); break; } } catch (e) {} } }
-        if (buf){ try { const bmp = await createImageBitmap(new Blob([buf], { type: 'image/png' })); this.mem.set(key, { z, x, y, bmp, tex: null, t: performance.now() }); this._evict(); if (this.onready) this.onready(z, x, y); } catch (e) {} }
+        if (buf){ try { const bmp = await createImageBitmap(new Blob([buf], { type: 'image/png' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); this.mem.set(key, { z, x, y, bmp, tex: null, t: performance.now() }); this._evict(); if (this.onready) this.onready(z, x, y); } catch (e) {} }
         this.inflight.delete(key); })();
       this.inflight.set(key, p); }
     want(list){ for (const t of list) this.request(t.z, t.x, t.y); }
@@ -2247,14 +2251,16 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       x0 = clamp(x0, 0, Math.max(0, n - side)); y0 = clamp(y0, 0, Math.max(0, n - side));
       const key = TZ + '/' + x0 + '/' + y0;
       if (!this._det || this._det.key !== key){
-        gl.bindTexture(gl.TEXTURE_2D, this.detailTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.bindTexture(gl.TEXTURE_2D, this.detailTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, side * TS, side * TS, 0, gl.RGB, gl.UNSIGNED_BYTE, null);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        // NEAREST on packed Terrarium bytes: each mesh vertex reads one texel's exact height (bilinear would blend the
+        // R/G/B bytes across texel borders and decode to spikes/terraces); the detail mesh smooths the surface.
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         this._det = { key, z: TZ, x0, y0, side, u0: x0 / n, v0: y0 / n, uspan: side / n, vspan: side / n, loaded: 0, total: side * side };
         this._detBlit = new Set();
       }
-      const det = this._det; gl.bindTexture(gl.TEXTURE_2D, this.detailTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      const det = this._det; gl.bindTexture(gl.TEXTURE_2D, this.detailTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
       for (let dy = 0; dy < side; dy++) for (let dx = 0; dx < side; dx++){ const x = det.x0 + dx, y = det.y0 + dy, k = det.z + '/' + x + '/' + y;
         if (this._detBlit.has(k)) continue; const t = this.tiles.get(det.z, x, y);
         if (t && t.bmp){ try { gl.texSubImage2D(gl.TEXTURE_2D, 0, dx * TS, dy * TS, gl.RGB, gl.UNSIGNED_BYTE, t.bmp); this._detBlit.add(k); det.loaded++; this._needDraw = true; } catch (e) {} } }
@@ -2282,8 +2288,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       this.pGround = this._prog(this._src('glsl-terra-ground-vs'), this._src('glsl-terra-ground-fs'));
       this.pSky = this._prog(this._src('glsl-terra-sky-vs'), this._src('glsl-terra-sky-fs'));
       this.pDetail = this._prog(this._src('glsl-terra-detail-vs'), this._src('glsl-terra-detail-fs'));
-      this.uG = {}; for (const n of ['uHeight', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon', 'uPano', 'uPanoNear', 'uPanoFar']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
-      this.uD = {}; for (const n of ['uHeight', 'uDetail', 'uMos', 'uDet', 'uPatchC', 'uPatchH', 'uStep', 'uOrigin', 'uView', 'uProj', 'uExag', 'uDetailMix', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uMistCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uMistAmt', 'uPano', 'uPanoNear', 'uPanoFar']) this.uD[n] = gl.getUniformLocation(this.pDetail, n);
+      this.uG = {}; for (const n of ['uHeight', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
+      this.uD = {}; for (const n of ['uHeight', 'uDetail', 'uMos', 'uDet', 'uPatchC', 'uPatchH', 'uStep', 'uOrigin', 'uView', 'uProj', 'uExag', 'uDetailMix', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uMistCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uMistAmt', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness']) this.uD[n] = gl.getUniformLocation(this.pDetail, n);
       this.uS = {}; for (const n of ['uRes', 'uTop', 'uHorizon']) this.uS[n] = gl.getUniformLocation(this.pSky, n);
       // fullscreen triangle for the sky
       this.skyVAO = gl.createVertexArray(); gl.bindVertexArray(this.skyVAO);
@@ -2326,7 +2332,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       try {
         const meta = await (await fetch('assets/terrain/overview-z7.json')).json();
         this.mos = meta; if (meta.lon && meta.lat){ this.art = [[meta.lon[0], meta.lat[0]], [meta.lon[1], meta.lat[1]]]; this._fitLimits(); }
-        this._mosBmp = await createImageBitmap(await (await fetch('assets/terrain/overview-z7.png')).blob());
+        this._mosBmp = await createImageBitmap(await (await fetch('assets/terrain/overview-z7.png')).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
         this._uploadMosaic();
         // CPU height sampler for project() and the camera target
         const cv = document.createElement('canvas'); cv.width = meta.width; cv.height = meta.height;
@@ -2343,6 +2349,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     _uploadMosaic(){ if (!this._mosBmp) return; const gl = this.gl;
       gl.bindTexture(gl.TEXTURE_2D, this.heightTex);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);   // raw Terrarium bytes — never sRGB-convert height data
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, this._mosBmp);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -2551,6 +2558,10 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       // Only at detail zooms — above zoom 9 the eye is always far (blend 0), and skipping _eyeInfo keeps the cabin-intro draw light.
       if (this.ready && this.s.zoom > 9){ const eagl = Math.max(1, this._eyeInfo(this.s).agl), pt = clamp((Math.log(25000) - Math.log(eagl)) / (Math.log(25000) - Math.log(3000)), 0, 1); this._panoBlend = pt * pt * (3 - 2 * pt); }
       else this._panoBlend = 0;
+      // §13 close-up relief: the overview keeps the theme's gentle hillshade, but up close the mountains need real
+      // modelling or snow heights wash out to flat white. Ramp the shading strength + shadow depth up with zoom.
+      const closeness = clamp((this.s.zoom - 9) / 2, 0, 1);
+      const shadeStr = (0.22 + this.hill.str * 0.6) * (1 + 1.9 * closeness), shadeDeep = 0.16 + 0.34 * closeness;
       gl.viewport(0, 0, this.canvas.width, this.canvas.height);
       const bg = hex(this._bg || '#f4f1e9'); gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       // sky
@@ -2572,7 +2583,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       gl.uniform3fv(this.uG.uSun, this.hill.sun); gl.uniform3fv(this.uG.uLit, this.hill.lit); gl.uniform3fv(this.uG.uShade, this.hill.shade);
       gl.uniform3fv(this.uG.uFog, this._fog || this.sky.horizon); gl.uniform3fv(this.uG.uContourCol, this.contour.col);
       gl.uniform2f(this.uG.uFogRange, mt.d * 0.55, mt.d * 2.6);
-      gl.uniform1f(this.uG.uShadeStr, 0.22 + this.hill.str * 0.6); gl.uniform1f(this.uG.uFogAmt, 0.62);
+      gl.uniform1f(this.uG.uShadeStr, shadeStr); gl.uniform1f(this.uG.uFogAmt, 0.62);
+      gl.uniform1f(this.uG.uShadeDeep, shadeDeep); gl.uniform1f(this.uG.uCloseness, closeness);
       gl.uniform1f(this.uG.uGrade, this.grade);
       const cz = this.s.zoom, cAmt = this.contour.amt * clamp((8.2 - cz) / 1.7, 0, 1);
       gl.uniform1f(this.uG.uContourAmt, cAmt); gl.uniform1f(this.uG.uContourInt, this.contour.int);
@@ -2599,7 +2611,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         gl.uniform3fv(this.uD.uFog, this._fog || this.sky.horizon); gl.uniform3fv(this.uD.uContourCol, this.contour.col);
         gl.uniform3fv(this.uD.uMistCol, this._mistCol || this.sky.horizon);
         gl.uniform2f(this.uD.uFogRange, mt.d * 0.55, mt.d * 2.6);
-        gl.uniform1f(this.uD.uShadeStr, 0.22 + this.hill.str * 0.6); gl.uniform1f(this.uD.uFogAmt, 0.62); gl.uniform1f(this.uD.uGrade, this.grade);
+        gl.uniform1f(this.uD.uShadeStr, shadeStr); gl.uniform1f(this.uD.uFogAmt, 0.62); gl.uniform1f(this.uD.uGrade, this.grade);
+        gl.uniform1f(this.uD.uShadeDeep, shadeDeep); gl.uniform1f(this.uD.uCloseness, closeness);
         gl.uniform1f(this.uD.uContourAmt, cAmt); gl.uniform1f(this.uD.uContourInt, this.contour.int); gl.uniform1f(this.uD.uMistAmt, this._mistAmt);
         gl.uniform1f(this.uD.uPano, this._panoBlend); gl.uniform3fv(this.uD.uPanoNear, this._pano.near); gl.uniform3fv(this.uD.uPanoFar, this._pano.far);
         gl.drawElements(gl.TRIANGLES, this.patchN, gl.UNSIGNED_INT, 0);
