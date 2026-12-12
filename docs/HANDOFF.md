@@ -17,6 +17,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-12, owner's agent: peak and viewpoint database (PR open, data only)
+
+- **New file `assets/data/peaks.json`.** 59 peaks and the 5 viewpoints. Tier 1 = the 18 peaks the map tags (14 eight-thousanders + Nanda Devi, Kamet, Namcha Barwa, Rakaposhi); tier 2 = every peak the panoramas name plus famous peaks across the range. Each peak has `id`, `name`, `aka`, `height`, `lat`/`lon`, `range`, `country`, `local` (name in its own script, `lang`, `roman`, `meaning`), `firstAscent` (`date`, `team`, `expedition`) or `null` + `status`, a one-line story `line`, `seenFrom` (viewpoint ids) and `sources`. Facts from Wikipedia (CC BY-SA); the credit line is in the file.
+- **No engine code changed.** Nothing loads the file yet. Terra can `fetch('assets/data/peaks.json')` and use `tier === 1` for its peak tags. **Quiz rule:** never show `name`, `local` or `line` until the player has named the peak.
+- **Checks:** `node tests/peaks-data.test.js` (shape; also checks every peak in `index.html` `VIEWPOINTS` resolves by name or aka) and `node tools/check-peaks.js` (each summit against Terrarium z12 heights).
+- **Found while checking, not fixed:** several game coordinates in `VIEWPOINTS` sit 2-8 km off their summits, on ground up to 2 km below the summit: Hathi Parbat (4.5 km), Ghori Parbat (7.9 km), Kolahoi (5.4 km), Dunagiri (3.1 km), Khumbutse (2.7 km), Nanda Devi East (2.1 km), Taboche (1.8 km). The page only snaps within 900 m. The database has the corrected points; switching the game to them is a separate change. "Ghori Parbat" is listed as Gauri Parbat with Ghori as an alias.
+
 ## 2026-12-11, owner's agent: #15, #10, #18 merged
 
 - **#15 Map opening.** The map opens on the cabin window photo's view and drifts slowly until the first touch (`warmOpen`, `reveal`, the drift `easeTo` over 75 s). It also adds eased wheel zoom (`Glide`, which returns early under Terra), MapLibre heights bundled in `assets/dem/` through an `hdem://` protocol, and a theme fix (paint transitions at 0 ms). Under Terra the opening calls `jumpTo`, `easeTo`, `stop`, `isEasing`, `isStyleLoaded`, `once('idle')` and `calculateCameraOptionsFromCameraLngLatAltRotation`. **Keep these working on Terra.**
