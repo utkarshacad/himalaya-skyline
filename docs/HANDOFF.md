@@ -17,6 +17,25 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-12, owner's agent: phone report for `claude/terra-m2-closeup` (iPhone)
+
+- **Report:** `docs/perf-reports/2026-12-12-terra-iphone.md` (2 scripted runs on an iPhone in Safari, `6686f9e` through a raw.githack preview). It failed 7 lines on the cold run and 3 on the warm run. Smoothness is good (median frame 17 ms, 3 draws, 42 MB GPU).
+- **Fix list for the Terra agent** (details in the report):
+  1. Freezes while detail streams: 2.4 s, 1.6 s (with only 2 tiles loading), 0.9 s. Hitches 2.7 to 3.1 %. Probably the detail atlas being rebuilt or uploaded in one frame. Upload per tile with `texSubImage2D`, decode off the main thread, and spread the work over frames.
+  2. The dive to Everest runs at 36 to 39 fps (p95 61 to 87 ms).
+  3. The first picture takes 9.0 s, warm or cold (target 3 s).
+  4. On the cold run the map redraws 45 times a second while still. It doesn't sleep after the first load.
+  5. 314 tile requests on the cold run (target 300).
+- **Free play (owner, by hand) found worse problems; fix these first:**
+  - A. Zoomed in, the map stays white or blank and never fills in on iPhone Safari (screenshots in `docs/perf-reports/2026-12-12-terra-iphone/`).
+  - B. Vertical drag is inverted at close zoom (finger up moves the map down) and answers about 2 s late, with jumps.
+  - C. The low-altitude blend into the panorama look didn't show (the panorama only came up through Dive in).
+  - The zoomed-out map and the colours are fine. The panorama is smooth and the owner loves it; don't change it.
+- **Perf kit:** the top bar now wraps to two lines on narrow phones (the owner reported it didn't fit an iPhone). Only `perf/perf.js` CSS changed.
+- **Question for Terra agent:** next time, please add the `**Ready for phone test:** <link>` line here so the owner knows what to test.
+
+---
+
 ## 2026-12-12, owner's agent: the app reads the design tokens (PR open)
 
 - `tools/build-tokens.js` now also copies `tokens.css` and `tokens.js` into `index.html` between `design-tokens-css:begin/end` and `design-tokens-js:begin/end` markers (the page stays self-contained). Edit `design/tokens.json`, then run the script; `tests/tokens.test.js` fails if `index.html` is stale.
