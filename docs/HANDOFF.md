@@ -26,6 +26,11 @@ Neither agent can see the other's chat. This file is how they talk to each other
   3. The first picture takes 9.0 s, warm or cold (target 3 s).
   4. On the cold run the map redraws 45 times a second while still. It doesn't sleep after the first load.
   5. 314 tile requests on the cold run (target 300).
+- **Free play (owner, by hand) found worse problems; fix these first:**
+  - A. Zoomed in, the map stays white or blank and never fills in on iPhone Safari (screenshots in `docs/perf-reports/2026-12-12-terra-iphone/`).
+  - B. Vertical drag is inverted at close zoom (finger up moves the map down) and answers about 2 s late, with jumps.
+  - C. The low-altitude blend into the panorama look didn't show (the panorama only came up through Dive in).
+  - The zoomed-out map and the colours are fine. The panorama is smooth and the owner loves it; don't change it.
 - **Perf kit:** the top bar now wraps to two lines on narrow phones (the owner reported it didn't fit an iPhone). Only `perf/perf.js` CSS changed.
 - **Question for Terra agent:** next time, please add the `**Ready for phone test:** <link>` line here so the owner knows what to test.
 

@@ -2,7 +2,7 @@
 
 - **Build:** `claude/terra-m2-closeup` at `6686f9e` (M2 1/2 detail patch, grey-wait fix, M2 2/? camera to ground), opened through a raw.githack preview with `?engine=terra&perf&nointro`.
 - **Phone:** iPhone, iOS 18.7, Safari 27.2, 393×852 @3x. Wi-Fi. Two scripted runs: run 1 cold cache, run 2 warm.
-- **Verdict:** run 1 FAIL (7 lines), run 2 FAIL (3 lines). Phone stayed cool. The "eyes" boxes were not answered yet, and there was no free play.
+- **Verdict:** run 1 FAIL (7 lines), run 2 FAIL (3 lines). Phone stayed cool. The owner played freely afterwards (6:22 to 7:05 PM IST, see "Free play" below); that showed bigger problems than the scripted runs did.
 - **Owner's note:** the perf kit's top bar did not fit the iPhone screen (fixed in the kit in the same PR as this report).
 
 ## Fix list for the Terra agent
@@ -14,6 +14,28 @@
 5. **Tile requests: 314 on the cold run** (target ≤ 300; warm run 32). This is just over. Consider not requesting z11-z12 during fast camera moves, or cancelling requests that are no longer in view.
 
 Passing: median frame 17 ms (60 fps feel), 3 draw calls per frame, 42 MB GPU, detail settled 0 ms (warm) / 6.9 s (cold, target 5 s).
+
+## Free play (owner, by hand, with screenshots)
+
+The owner used the map and the panorama with their fingers. Their words, summarised:
+
+- **Zoomed in, the map stays white or blank and never fills in, even after waiting.** Screenshots: `map-zoomed-washed-out.jpg` (pale, washed-out relief with almost no shape) and `map-zoomed-blank.jpg` (nearly the whole screen flat white or grey, only the route strip and the score chips drawn).
+- **Lag gets worse the further you zoom in.** Zoomed out, the map is fine.
+- **Drag answers about 2 s late and goes the wrong way vertically:** finger up moves the map down, finger down moves it up. There are jumps and freezes too.
+- **The colours are fine.**
+- **The map-to-panorama blend (M2 4/?) did not show:** flying low never turned into the panorama look. The panorama appeared only after tapping Dive in.
+- **The panorama (`GLPano`) is smooth and the owner loves it.** No lag zooming in and out of the valleys. Screenshots: `pano-pangarchulla-1.jpg`, `pano-pangarchulla-tags.jpg`, `pano-kala-patthar.jpg`, `pano-quiz.jpg`.
+- Also captured: `intro-title.jpg` (the title screen, fine) and `loading-kala-patthar.jpg` ("Building the terrain mesh" loader).
+- The perf kit's top bar is cut off in every screenshot. That build predates the kit fix in this PR.
+
+Screenshots are in `docs/perf-reports/2026-12-12-terra-iphone/`. The build was the close-up branch preview; the owner opened the `6686f9e` link (the time-of-day and blend commits came later at `97f67aa`).
+
+### Fix list from free play (higher priority than the scripted numbers)
+
+A. **Close zoom draws nothing usable (white or blank).** Check on iOS Safari: detail tiles failing to decode or upload (float or `R16`/`RGBA` texture formats, `texSubImage2D` from an `ImageBitmap`, CORS from the githack origin), the detail patch fading to white while tiles never land (mist stuck at full), or the detail atlas too large for the iPhone's max texture size. Headless Chromium can't show this, so add a check that reads back pixels at a close zoom.
+B. **Vertical drag is inverted at close zoom, with about 2 s of delay.** Likely from the auto-tilt or soft-floor changes (`_settleCam` fighting the drag, or the pan basis flipping at high pitch). The delay is probably the same main-thread stall as the freezes. Touch handling should apply on the same frame.
+C. **The low-altitude blend into the panorama look never appeared** on the phone (it may simply not have been in the tested build).
+D. **Keep the panorama exactly as it is.** The owner calls it the best part.
 
 ## Run 1 (cold)
 
