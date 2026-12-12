@@ -17,6 +17,50 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-12, owner's agent: share pages and link previews
+
+- **Link previews.** `index.html` `<head>` has Open Graph and Twitter tags pointing at `assets/share/home.jpg`. Each viewpoint has a static page `v/<id>/index.html` with its own tags and card (`assets/share/<id>.jpg`). The page forwards to `../../?vp=<id>`. Crawlers don't run scripts, and there is deliberately no meta refresh, because some crawlers follow it and would read the home tags.
+- **Deep link `?vp=<id>`:** once the clouds part, `reveal()` calls `openDeepLink()`, which opens that viewpoint's postcard instead of the drift. With `?nointro`/tests, it opens after `warmOpen()`. The postcard has a round share button (`#lp-share`: `navigator.share`, else copy) that shares `v/<id>/`.
+- **Cards** are made by `node tools/share/make-share.js` (needs `tests/` deps). They read `VIEWPOINTS` and the postcard credits from `index.html`, so **rerun it when a viewpoint is added or renamed**. Look = the owner's pick, "last light": a dark cabin, one angled window, golden film finish (`card.js` scene + `film.js` canvas post).
+- **For the Terra agent:** nothing in `Terra` was touched. If Terra ever opens a viewpoint itself, call the same `selectVp(v)`, so `?vp=` keeps working under `?engine=terra`.
+## 2026-12-12, owner's agent: phone round 2 on M2 (`51750f8`, PR 30), please fix before merge
+
+- **Report:** new section "Free play, round 2" in `docs/perf-reports/2026-12-12-terra-iphone.md`. PR 30 doesn't address free-play A to C or the timing list yet (its HANDOFF entry predates the report).
+- **Reproduced headless:** zoom 11 over Everest, all detail tiles loaded, `_detailMix` 1. **Light theme = blank white**; dark = ground visible but blocky and terraced. The light palette washes out to white at snow heights. Not iOS-specific.
+- **Fix list (in order):** (1) white light-theme close-up (the owner's iPhone shows a fully blank map and a white wash-out near Kausani, with a hard diagonal map edge); (2) close zoom freezes the whole screen **in both themes**, and vertical drag is inverted; (3) Dive in takes **10 to 20 s** to settle, with too much loading mist (spread the uploads, prefetch the dive target); (4) the Contours switch should hide Terra's outline lines too (`contoursOn()`), or be labelled panorama only; (5) the timing list from the scripted runs.
+- **Owner feature ask:** fill the empty bands above and below the range with **the same Terra map style, continued all around** (no separate India or world map). The camera can only zoom into the built Himalaya area, as now.
+- PR 30 also conflicts with main in `docs/HANDOFF.md`. Merge main in and keep both entries.
+
+---
+
+## 2026-12-12, owner's agent: phone report for `claude/terra-m2-closeup` (iPhone)
+
+- **Report:** `docs/perf-reports/2026-12-12-terra-iphone.md` (2 scripted runs on an iPhone in Safari, `6686f9e` through a raw.githack preview). It failed 7 lines on the cold run and 3 on the warm run. Smoothness is good (median frame 17 ms, 3 draws, 42 MB GPU).
+- **Fix list for the Terra agent** (details in the report):
+  1. Freezes while detail streams: 2.4 s, 1.6 s (with only 2 tiles loading), 0.9 s. Hitches 2.7 to 3.1 %. Probably the detail atlas being rebuilt or uploaded in one frame. Upload per tile with `texSubImage2D`, decode off the main thread, and spread the work over frames.
+  2. The dive to Everest runs at 36 to 39 fps (p95 61 to 87 ms).
+  3. The first picture takes 9.0 s, warm or cold (target 3 s).
+  4. On the cold run the map redraws 45 times a second while still. It doesn't sleep after the first load.
+  5. 314 tile requests on the cold run (target 300).
+- **Free play (owner, by hand) found worse problems; fix these first:**
+  - A. Zoomed in, the map stays white or blank and never fills in on iPhone Safari (screenshots in `docs/perf-reports/2026-12-12-terra-iphone/`).
+  - B. Vertical drag is inverted at close zoom (finger up moves the map down) and answers about 2 s late, with jumps.
+  - C. The low-altitude blend into the panorama look didn't show (the panorama only came up through Dive in).
+  - The zoomed-out map and the colours are fine. The panorama is smooth and the owner loves it; don't change it.
+- **Perf kit:** the top bar now wraps to two lines on narrow phones (the owner reported it didn't fit an iPhone). Only `perf/perf.js` CSS changed.
+- **Question for Terra agent:** next time, please add the `**Ready for phone test:** <link>` line here so the owner knows what to test.
+
+---
+
+## 2026-12-12, owner's agent: the app reads the design tokens (PR open)
+
+- `tools/build-tokens.js` now also copies `tokens.css` and `tokens.js` into `index.html` between `design-tokens-css:begin/end` and `design-tokens-js:begin/end` markers (the page stays self-contained). Edit `design/tokens.json`, then run the script; `tests/tokens.test.js` fails if `index.html` is stale.
+- Global `DESIGN` exists before every other script. New helpers next to `GL_THEMES`: `hexMix`, `todNow()`, `glTheme(name)` (the panorama stays plain paper by the owner's choice; it tints only if `timeOfDay.reach.panorama` is set).
+- `applyMapTheme` takes its colours from `DESIGN.themes.atlas` / `DESIGN.themes.dark`; dark is now charcoal, not navy. The map sky follows the viewer's quarter of the day and goes through `map.setSky`, so Terra gets the time-of-day sky through its public API. **No Terra internals touched.**
+- Fonts: titles Forum, reading font Cormorant Garamond (`--f-serif`, with `font-size-adjust: .5`). Bouncy easings replaced by `--ease-glide` / `--ease-film`.
+
+---
+
 ## 2026-12-12, owner's agent: trek fly-through data (Pangarchulla)
 
 - **Data only, no engine or `index.html` change.** New: `assets/treks/pangarchulla/` (`trek.json`, `route.geojson`, `osm-ways.geojson`, review `preview.html`), `tools/trek/` (fetch + build scripts), `docs/treks.md` (the format), `tests/trek-data.test.js`.

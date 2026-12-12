@@ -241,6 +241,9 @@
   #hsperf { position: fixed; z-index: 2147483000; left: 50%; transform: translateX(-50%); top: calc(8px + env(safe-area-inset-top, 0px)); font: 500 11px/1.35 "JetBrains Mono", ui-monospace, monospace; color: #2b2a28; -webkit-user-select: none; user-select: none; }
   #hsperf .pill { display: flex; align-items: center; gap: 8px; background: rgba(246,243,236,.92); border: 1px solid rgba(43,42,40,.18); border-radius: 18px; padding: 4px 6px 4px 12px; box-shadow: 0 2px 10px rgba(0,0,0,.12); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); white-space: nowrap; }
   #hsperf .pill.min { padding: 0; border-radius: 50%; }
+  #hsperf { width: max-content; max-width: calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
+  #hsperf .live { white-space: normal; min-width: 0; flex: 1 1 auto; }
+  @media (max-width: 560px) { #hsperf { font-size: 10px; } #hsperf .pill { flex-wrap: wrap; justify-content: center; row-gap: 4px; border-radius: 14px; padding: 5px 8px; } #hsperf .live { flex-basis: 100%; text-align: center; } #hsperf button { padding: 3px 9px; } }
   #hsperf .live b { font-weight: 500; color: #b8734a; }
   #hsperf button { font: inherit; color: inherit; background: none; border: 1px solid rgba(43,42,40,.25); border-radius: 14px; padding: 4px 10px; cursor: pointer; }
   #hsperf button.go { background: #b8734a; border-color: #b8734a; color: #fff; }
