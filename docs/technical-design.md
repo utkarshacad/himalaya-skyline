@@ -196,6 +196,10 @@ An original, dependency-free WebGL2 terrain engine for the home map, inline in `
 - **Scope.** This is M0 (overview picture + camera + MapLibre-verb adapter) and M1 (themes, overlays, markers). M2 — streamed z8-z12 detail, a free camera to ground, and the blend into the panorama — is not built yet. Tests: `tests/terra.test.js`.
 
 
+## Phone performance kit (`?perf`, December 2026)
+
+`perf/perf.js` loads only when the URL has `perf` (a one-line `document.write` loader in `<head>`, so it runs before any WebGL context exists). It watches from outside: it wraps the WebGL prototypes to count draw calls on `#map` canvases and estimate GPU memory (textures, buffers, renderbuffers, canvas buffers), runs its own `requestAnimationFrame` loop for frame times, and uses `PerformanceObserver` for tile requests and long tasks (MapLibre's tiles come from workers, so it counts `dataloading` events). A scripted camera run and a free-play recorder produce a report scored against `docs/phone-perf-checklist.md`. It runs the same on MapLibre and Terra. `perf/index.html` is the phone launcher. Test: `tests/perf-kit.test.js`.
+
 ## Landing: night cabin, clouds, postcards (December 2026)
 
 A window seat over the range, then a scroll down through the clouds onto the map with pop-up stops. Original art and copy. All of it lives in three blocks of `index.html`: `<style id="landing-css">`, the `#lp-*` markup before the shared sources, and `<script id="landing-js">` after the main script.
@@ -212,6 +216,17 @@ A window seat over the range, then a scroll down through the clouds onto the map
 - **Theme:** light by default; the moon/sun button (`.lp-theme`, top right on the map and in the panorama) calls `setAppTheme`, which saves `PREFS.themePicked` and themes the map atlas, contours, chrome and panorama together.
 - Fonts come from Google Fonts; the system fonts take over offline.
 - **Tests:** automated browsers skip the intro unless the URL has `?intro` (`?nointro` skips it anywhere). `tests/landing.test.js` walks the whole flow.
+
+## Skyscape: altitude-aware sound for the dive (December 2026, dormant)
+
+`Skyscape` (in `<script id="skyscape-src">`, just before the landing script) is the sound for the continuous dive from orbit to the valley that Terra M2 will bring. Nothing calls it yet. It is pure Web Audio synthesis like `Sound`, with its own buses, and can share `Sound`'s `AudioContext` through `Skyscape.create({ ctx })`.
+
+- **Input:** `sky.set({ altitude, ground, exposure, speed })`. `altitude` is the camera height above sea level in metres; `ground` is the terrain height under the camera; `exposure` runs from 0 (deep valley) to 1 (bare ridge or summit) and decides water and bells against wind; `speed` (m/s) adds a rush of air. Call it every frame; it applies changes about 12 times a second with smoothed gain ramps.
+- **Layers by height:** orbit (earth rumble) above about 16 km; the cabin hum of the window seat at 6.5-21 km, which also muffles everything outside through one low-pass; soft wind in the summit band (3.2-15 km, strongest close to exposed ground; low-passed at 950 Hz with no sharp whistle, because the owner found the first version piercing; gusts are slow, Alto's Adventure is the reference for calm); prayer flags and chimes near the ground at 2.7-6.4 km; yak bells (2.2-5.3 km), a stream (below about 5.6 km) and valley life in sheltered places: water drops into the valley echo, two or three people talking softly far off with the odd laugh, and a herd boy's call across the valley into a long mountain echo (voices are a sawtooth through three vowel formants, low-passed and reverbed so they stay distant). `Skyscape.mix(state, mood, cabinOn)` returns the levels as plain numbers, for meters or tests.
+- **Epic theme:** an original horn tune (D E F# A B, so it sits on the drone) doubled an octave down over swelling strings on a D pedal, with soft timpani. It plays now and then below 14 km and on `sky.cue('epic')`, which the dive should call as it begins. Other cues: `'call'`, `'chatter'`, `'flute'`.
+- **Score:** a high shimmer (A4 D5 E5 A5) that takes over as you climb, and a low voice by mood: `raga` (the owner's pick: tanpura Pa-Sa-Sa-Sa in D plus the far bansuri in Bhupali, panned and sent to the mountain echo), `sky` (the landing swell's open fifths held as pads, with the horn call now and then) or `none`. `sky.mood(m)` crossfades; `sky.cabin(false)` drops the hum.
+- **Switching on with the dive:** create it when the dive starts, pass `Sound`'s context if `Sound.on`, then feed it the camera each frame. Keep `Sound`'s random gusts and chimes quiet while it runs, or the wind doubles.
+- **Listening page:** `prototypes/altitude-sound.html` loads the module straight out of `index.html` (so there is one copy) and has an altimeter dot, a 48 s automatic dive, three landing places and the mood choices. Test: `tests/skyscape.test.js` (mix checks plus offline renders of each zone for level and clipping).
 
 ## Outline look and camera stencil (December 2026)
 
