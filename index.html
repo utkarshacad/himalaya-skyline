@@ -1793,6 +1793,75 @@ void main(){
   o = vec4(col, 1.0);
 }
 </script>
+<script id="glsl-terra-detail-vs" type="text/plain">#version 300 es
+precision highp float;
+// M2 close-up: a camera-centred dense patch drawn over the overview. It samples streamed z8-z12 detail
+// height where tiles have arrived and morphs back to the overview toward its rim and where detail is
+// missing, so its own height and shading both match the overview there — no crack, no square edge.
+layout(location=0) in vec2 aPatch;        // [-1,1]^2 patch space
+uniform sampler2D uHeight;                 // overview mosaic (Terrarium RGB)
+uniform sampler2D uDetail;                 // detail atlas (a block of streamed tiles; empty = 0 => decode -32768)
+uniform vec4 uMos;                         // overview mercator rect (u0,v0,uspan,vspan)
+uniform vec4 uDet;                         // detail atlas mercator rect
+uniform vec2 uPatchC;                      // patch centre, web-mercator normalised (wu,wv)
+uniform vec2 uPatchH;                      // patch half-size, web-mercator normalised
+uniform vec2 uStep;                        // normal sample step in patch space
+uniform vec2 uOrigin; uniform mat4 uView, uProj; uniform float uExag, uDetailMix;
+out float vH; out vec3 vN; out float vDist; out float vDet;
+const float R = 6378137.0, PI = 3.141592653589793;
+float ov(vec2 w){ vec3 c = texture(uHeight, (w - uMos.xy) / uMos.zw).rgb * 255.0; return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0; }
+float samp(vec2 w, float rim, out float det){
+  float o = ov(w);
+  vec2 du = (w - uDet.xy) / uDet.zw;
+  float inside = step(0.0, du.x) * step(du.x, 1.0) * step(0.0, du.y) * step(du.y, 1.0);
+  vec3 c = texture(uDetail, clamp(du, 0.0, 1.0)).rgb * 255.0;
+  float d = c.r * 256.0 + c.g + c.b / 256.0 - 32768.0;
+  float valid = inside * step(-30000.0, d) * uDetailMix * rim;   // unloaded atlas decodes to -32768 => no detail
+  det = valid;
+  return mix(o, d, valid);
+}
+vec3 world(vec2 w, float rim, out float hO, out float det){
+  float h = samp(w, rim, det); hO = h;
+  float my = PI * (1.0 - 2.0 * w.y), sec = cosh(my);
+  return vec3(R * (w.x * 2.0 - 1.0) * PI - uOrigin.x, R * my - uOrigin.y, h * sec * uExag);
+}
+void main(){
+  float rim = smoothstep(1.0, 0.72, max(abs(aPatch.x), abs(aPatch.y)));   // fade detail to overview by the patch edge
+  vec2 w = uPatchC + aPatch * uPatchH;
+  float h, det; vec3 p = world(w, rim, h, det);
+  float a, b; vec3 e1 = world(w + vec2(uStep.x, 0.0), rim, a, b), n1 = world(w + vec2(0.0, uStep.y), rim, a, b);
+  vec3 nrm = normalize(cross(e1 - p, p - n1)); nrm = nrm.z < 0.0 ? -nrm : nrm;
+  vN = normalize(vec3(nrm.xy * mix(0.3, 0.72, det), nrm.z + 1e-4));   // slope morphs with detail so shading matches overview at det=0
+  vH = h; vDet = det;
+  vec4 vp = uView * vec4(p, 1.0); vDist = length(vp.xyz);
+  gl_Position = uProj * vp;
+}
+</script>
+<script id="glsl-terra-detail-fs" type="text/plain">#version 300 es
+precision highp float;
+in float vH; in vec3 vN; in float vDist; in float vDet;
+uniform sampler2D uRamp; uniform vec2 uRampRange;
+uniform vec3 uSun, uLit, uShade, uFog, uContourCol, uMistCol;
+uniform vec2 uFogRange;
+uniform float uShadeStr, uFogAmt, uGrade, uContourAmt, uContourInt, uMistAmt;
+out vec4 o;
+void main(){
+  float t = clamp((vH - uRampRange.x) / (uRampRange.y - uRampRange.x), 0.0, 1.0);
+  vec3 base = texture(uRamp, vec2(t, 0.5)).rgb;
+  float lum = 0.5 + 0.5 * dot(normalize(vN), normalize(uSun));
+  vec3 col = base * (1.0 - uShadeStr * 0.5 + uShadeStr * lum);
+  col = mix(col, uShade, (1.0 - lum) * 0.16);
+  col = mix(col, uLit, smoothstep(0.7, 1.0, lum) * 0.12);
+  if (uContourAmt > 0.0) { float g = vH / uContourInt, w = fwidth(g), f = abs(fract(g + 0.5) - 0.5);
+    col = mix(col, uContourCol, (1.0 - smoothstep(0.0, max(w, 1e-4), f)) * uContourAmt); }
+  float fog = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
+  col = mix(col, uFog, fog * uFogAmt);
+  // §13.8: detail still arriving reads as a soft mist that clears; strongest where detail has not landed yet
+  col = mix(col, uMistCol, uMistAmt * (1.0 - 0.6 * vDet));
+  col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), uGrade);
+  o = vec4(col, 1.0);
+}
+</script>
 <script id="glsl-terra-sky-vs" type="text/plain">#version 300 es
 in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }
 </script>
@@ -1967,6 +2036,29 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++){ const x = Math.floor(cx) + dx, y = Math.floor(cy) + dy;
         if (x < 0 || y < 0 || x >= n || y >= n) continue; list.push({ z, x, y }); }
       return list; }
+    // M2: assemble the streamed z8-z12 tiles around the camera into one GL atlas texture. Cleared to 0 so an
+    // un-arrived cell decodes to -32768 (no detail); each tile is blitted once as it lands. Tracks how much of
+    // the block has loaded, for the mist that clears (§13.8).
+    _updateDetailAtlas(){
+      if (!this._streamDetail || !this.ready || !this.detailTex) return;
+      const gl = this.gl, TZ = clamp(Math.round(this.s.zoom), 8, this._demMaxzoom || 12), n = 1 << TZ, RAD = 2, side = RAD * 2 + 1, TS = 256;
+      const cx = (this.s.lon + 180) / 360 * n, cy = (1 - Math.asinh(Math.tan(this.s.lat * D2R)) / Math.PI) / 2 * n;
+      let x0 = Math.floor(cx) - RAD, y0 = Math.floor(cy) - RAD;
+      x0 = clamp(x0, 0, Math.max(0, n - side)); y0 = clamp(y0, 0, Math.max(0, n - side));
+      const key = TZ + '/' + x0 + '/' + y0;
+      if (!this._det || this._det.key !== key){
+        gl.bindTexture(gl.TEXTURE_2D, this.detailTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, side * TS, side * TS, 0, gl.RGB, gl.UNSIGNED_BYTE, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        this._det = { key, z: TZ, x0, y0, side, u0: x0 / n, v0: y0 / n, uspan: side / n, vspan: side / n, loaded: 0, total: side * side };
+        this._detBlit = new Set();
+      }
+      const det = this._det; gl.bindTexture(gl.TEXTURE_2D, this.detailTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      for (let dy = 0; dy < side; dy++) for (let dx = 0; dx < side; dx++){ const x = det.x0 + dx, y = det.y0 + dy, k = det.z + '/' + x + '/' + y;
+        if (this._detBlit.has(k)) continue; const t = this.tiles.get(det.z, x, y);
+        if (t && t.bmp){ try { gl.texSubImage2D(gl.TEXTURE_2D, 0, dx * TS, dy * TS, gl.RGB, gl.UNSIGNED_BYTE, t.bmp); this._detBlit.add(k); det.loaded++; this._needDraw = true; } catch (e) {} } }
+    }
     _buildRamp(){ const gl = this.gl; if (!gl) return; const N = 256, data = new Uint8Array(N * 4), [lo, hi] = this.ramp.range, st = this.ramp.stops;
       for (let i = 0; i < N; i++){ const e = lo + (hi - lo) * i / (N - 1); let j = 0; while (j < st.length - 1 && e > st[j + 1][0]) j++;
         const a = st[j], b = st[Math.min(j + 1, st.length - 1)], f = b[0] === a[0] ? 0 : clamp((e - a[0]) / (b[0] - a[0]), 0, 1), ca = hex(a[1]), cb = hex(b[1]);
@@ -1989,7 +2081,9 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       this.ramp.tex = null;
       this.pGround = this._prog(this._src('glsl-terra-ground-vs'), this._src('glsl-terra-ground-fs'));
       this.pSky = this._prog(this._src('glsl-terra-sky-vs'), this._src('glsl-terra-sky-fs'));
+      this.pDetail = this._prog(this._src('glsl-terra-detail-vs'), this._src('glsl-terra-detail-fs'));
       this.uG = {}; for (const n of ['uHeight', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
+      this.uD = {}; for (const n of ['uHeight', 'uDetail', 'uMos', 'uDet', 'uPatchC', 'uPatchH', 'uStep', 'uOrigin', 'uView', 'uProj', 'uExag', 'uDetailMix', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uMistCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uMistAmt']) this.uD[n] = gl.getUniformLocation(this.pDetail, n);
       this.uS = {}; for (const n of ['uRes', 'uTop', 'uHorizon']) this.uS[n] = gl.getUniformLocation(this.pSky, n);
       // fullscreen triangle for the sky
       this.skyVAO = gl.createVertexArray(); gl.bindVertexArray(this.skyVAO);
@@ -2007,8 +2101,21 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
       gl.bindVertexArray(null);
+      // detail patch: a dense camera-centred grid in [-1,1], drawn over the overview for the close-up (M2)
+      const DG = this._dg = (window.TERRA_MESH && window.TERRA_MESH[2]) || 160; this.patchN = DG * DG * 6;
+      const pv = new Float32Array((DG + 1) * (DG + 1) * 2); let pk = 0;
+      for (let j = 0; j <= DG; j++) for (let i = 0; i <= DG; i++){ pv[pk++] = i / DG * 2 - 1; pv[pk++] = j / DG * 2 - 1; }
+      const pidx = new Uint32Array(DG * DG * 6); let pm = 0;
+      for (let j = 0; j < DG; j++) for (let i = 0; i < DG; i++){ const a = j * (DG + 1) + i, b = a + 1, c = a + DG + 1, d = c + 1;
+        pidx[pm++] = a; pidx[pm++] = c; pidx[pm++] = b; pidx[pm++] = b; pidx[pm++] = c; pidx[pm++] = d; }
+      this.patchVAO = gl.createVertexArray(); gl.bindVertexArray(this.patchVAO);
+      const pvb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pvb); gl.bufferData(gl.ARRAY_BUFFER, pv, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      const pib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, pib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, pidx, gl.STATIC_DRAW);
+      gl.bindVertexArray(null);
       gl.enable(gl.DEPTH_TEST);
       this.heightTex = gl.createTexture();
+      this.detailTex = gl.createTexture(); this._det = null; this._detBlit = null;   // atlas rebuilt on context loss
       this._buildRamp();
     }
     _bindContext(){
@@ -2190,6 +2297,16 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         if (moving) this._emit('move'); else if (this._wasMoving){ this._emit('moveend'); this._emit('idle'); } }
       this._wasMoving = moving;
       if (this._streamDetail && this.ready && this.s.zoom >= 7.5 && now - (this._lastWant || 0) > 160){ this._lastWant = now; this.tiles.want(this._detailTiles()); }
+      if (this._streamDetail && this.ready && this.s.zoom >= 7.5) this._updateDetailAtlas();
+      // M2: ease the detail in/out and the clearing mist here (not in _draw, which _frame resets), so the loop
+      // stays awake and keeps drawing until the ease settles — otherwise it freezes when motion stops.
+      { const mixT = this._streamDetail ? clamp((this.s.zoom - 7.5) / 1.0, 0, 1) : 0;
+        const lf = this._det ? this._det.loaded / this._det.total : 0, mistT = mixT * clamp(1 - lf, 0, 1);
+        const ke = 1 - Math.exp(-dt / 0.22);
+        this._detailMix = (this._detailMix || 0) + (mixT - (this._detailMix || 0)) * ke;
+        this._mistAmt = (this._mistAmt || 0) + (mistT - (this._mistAmt || 0)) * ke;
+        if (Math.abs(this._detailMix - mixT) <= 0.004 && Math.abs(this._mistAmt - mistT) <= 0.004){ this._detailMix = mixT; this._mistAmt = mistT; }
+        else { moving = true; this._needDraw = true; } }
       if (this._needDraw && this.ready){ this._mat = null; this._draw(); this._drawOverlay(); this._needDraw = false; }
       for (const mk of this._markers) this._place(mk);
       if (moving || this.anim || this.coasting || this._needDraw) this._raf = requestAnimationFrame(this._frame.bind(this));
@@ -2223,6 +2340,32 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       const cz = this.s.zoom, cAmt = this.contour.amt * clamp((8.2 - cz) / 1.7, 0, 1);
       gl.uniform1f(this.uG.uContourAmt, cAmt); gl.uniform1f(this.uG.uContourInt, this.contour.int);
       gl.drawElements(gl.TRIANGLES, this.meshN, gl.UNSIGNED_INT, 0);
+      // ---- M2 close-up: the detail patch over the overview (ease state is maintained in _frame) ----
+      if (this._det && this._detailMix > 0.01){
+        const TZ = this._det.z, n = 1 << TZ, RAD = 2.1, ph = RAD / n;
+        const wu = (this.s.lon + 180) / 360, wv = (1 - Math.asinh(Math.tan(this.s.lat * D2R)) / Math.PI) / 2;
+        gl.useProgram(this.pDetail); gl.bindVertexArray(this.patchVAO);
+        gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -1); gl.depthFunc(gl.LEQUAL);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.heightTex); gl.uniform1i(this.uD.uHeight, 0);
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.detailTex); gl.uniform1i(this.uD.uDetail, 2);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.ramp.tex); gl.uniform1i(this.uD.uRamp, 1);
+        gl.uniform4f(this.uD.uMos, this.mosU0, this.mosV0, this.mosUspan, this.mosVspan);
+        gl.uniform4f(this.uD.uDet, this._det.u0, this._det.v0, this._det.uspan, this._det.vspan);
+        gl.uniform2f(this.uD.uPatchC, wu, wv); gl.uniform2f(this.uD.uPatchH, ph, ph);
+        gl.uniform2f(this.uD.uStep, 2 * ph / this._dg, 2 * ph / this._dg);
+        gl.uniform2f(this.uD.uOrigin, mt.origin[0], mt.origin[1]);
+        gl.uniformMatrix4fv(this.uD.uView, false, mt.view); gl.uniformMatrix4fv(this.uD.uProj, false, mt.proj);
+        gl.uniform1f(this.uD.uExag, this.exag); gl.uniform1f(this.uD.uDetailMix, this._detailMix);
+        gl.uniform2fv(this.uD.uRampRange, this.ramp.range);
+        gl.uniform3fv(this.uD.uSun, this.hill.sun); gl.uniform3fv(this.uD.uLit, this.hill.lit); gl.uniform3fv(this.uD.uShade, this.hill.shade);
+        gl.uniform3fv(this.uD.uFog, this._fog || this.sky.horizon); gl.uniform3fv(this.uD.uContourCol, this.contour.col);
+        gl.uniform3fv(this.uD.uMistCol, this._mistCol || this.sky.horizon);
+        gl.uniform2f(this.uD.uFogRange, mt.d * 0.55, mt.d * 2.6);
+        gl.uniform1f(this.uD.uShadeStr, 0.22 + this.hill.str * 0.6); gl.uniform1f(this.uD.uFogAmt, 0.62); gl.uniform1f(this.uD.uGrade, this.grade);
+        gl.uniform1f(this.uD.uContourAmt, cAmt); gl.uniform1f(this.uD.uContourInt, this.contour.int); gl.uniform1f(this.uD.uMistAmt, this._mistAmt);
+        gl.drawElements(gl.TRIANGLES, this.patchN, gl.UNSIGNED_INT, 0);
+        gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthFunc(gl.LESS);
+      }
       gl.bindVertexArray(null);
     }
 
