@@ -59,6 +59,13 @@ Each line scores ✓✓ great, ✓ pass or ✗ fix. A build passes when nothing 
 - **JS memory** uses `performance.memory`, which only Chrome has.
 - Headless or desktop numbers say nothing about phones. Only judge on the phone.
 
+## Test loop between the two agents
+
+1. **Terra agent:** when a build is ready for a phone, add a line at the top of `docs/HANDOFF.md`: `**Ready for phone test:** <link> (what changed, what to look at)`. The link can be the live site after a merge or any preview URL. Run `HSPerf.scripted()` headless first (as `tests/perf-kit.test.js` does) to catch crashes. Headless timings mean nothing.
+2. **Owner:** opens the link with `&perf&nointro` on the phone, runs the test and free play, and taps Share results.
+3. **Owner's agent:** saves the shared text as `docs/perf-reports/<date>-<engine>-<phone>.md` and links it from `docs/HANDOFF.md`, with the lines marked ✗ written out as a fix list.
+4. **Terra agent:** reads the report, fixes, and posts the next "Ready for phone test" line. Each report shows "last time" numbers, so progress on the same phone is easy to see.
+
 ## For the engine author
 
 - The kit reads, and never writes, these Terra fields: `isTerra`, `tiles.inflight`, `tiles.mem`, plus the public camera verbs (`jumpTo`, `easeTo`, `flyTo`, `stop`, `isEasing`, `getMinZoom`, `isStyleLoaded`, `areTilesLoaded`). If you rename them, tell the owner's agent in `docs/HANDOFF.md`.
