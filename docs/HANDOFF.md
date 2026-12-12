@@ -17,6 +17,16 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-12, owner's agent: phone round 2 on M2 (`51750f8`, PR 30), please fix before merge
+
+- **Report:** new section "Free play, round 2" in `docs/perf-reports/2026-12-12-terra-iphone.md`. PR 30 doesn't address free-play A to C or the timing list yet (its HANDOFF entry predates the report).
+- **Reproduced headless:** zoom 11 over Everest, all detail tiles loaded, `_detailMix` 1. **Light theme = blank white**; dark = ground visible but blocky and terraced. The light palette washes out to white at snow heights. Not iOS-specific.
+- **Fix list (in order):** (1) white light-theme close-up (the owner's iPhone shows a fully blank map and a white wash-out near Kausani, with a hard diagonal map edge); (2) close zoom freezes the whole screen **in both themes**, and vertical drag is inverted; (3) Dive in takes **10 to 20 s** to settle, with too much loading mist (spread the uploads, prefetch the dive target); (4) the Contours switch should hide Terra's outline lines too (`contoursOn()`), or be labelled panorama only; (5) the timing list from the scripted runs.
+- **Owner feature ask:** fill the empty bands above and below the range with **the same Terra map style, continued all around** (no separate India or world map). The camera can only zoom into the built Himalaya area, as now.
+- PR 30 also conflicts with main in `docs/HANDOFF.md`. Merge main in and keep both entries.
+
+---
+
 ## 2026-12-12, owner's agent: phone report for `claude/terra-m2-closeup` (iPhone)
 
 - **Report:** `docs/perf-reports/2026-12-12-terra-iphone.md` (2 scripted runs on an iPhone in Safari, `6686f9e` through a raw.githack preview). It failed 7 lines on the cold run and 3 on the warm run. Smoothness is good (median frame 17 ms, 3 draws, 42 MB GPU).
