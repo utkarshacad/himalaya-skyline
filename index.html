@@ -2261,9 +2261,14 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         this._detBlit = new Set();
       }
       const det = this._det; gl.bindTexture(gl.TEXTURE_2D, this.detailTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+      // Budget the uploads: a texSubImage2D from an ImageBitmap costs a few ms, so blitting a whole atlas (or a
+      // re-blit after the patch recentres) in one frame freezes. Upload a few per frame and keep the loop awake
+      // only while decoded tiles are actually waiting (onready wakes us when more arrive), so a still map still sleeps.
+      let budget = 3, pending = false;
       for (let dy = 0; dy < side; dy++) for (let dx = 0; dx < side; dx++){ const x = det.x0 + dx, y = det.y0 + dy, k = det.z + '/' + x + '/' + y;
         if (this._detBlit.has(k)) continue; const t = this.tiles.get(det.z, x, y);
-        if (t && t.bmp){ try { gl.texSubImage2D(gl.TEXTURE_2D, 0, dx * TS, dy * TS, gl.RGB, gl.UNSIGNED_BYTE, t.bmp); this._detBlit.add(k); det.loaded++; this._needDraw = true; } catch (e) {} } }
+        if (t && t.bmp){ if (budget > 0){ try { gl.texSubImage2D(gl.TEXTURE_2D, 0, dx * TS, dy * TS, gl.RGB, gl.UNSIGNED_BYTE, t.bmp); this._detBlit.add(k); det.loaded++; this._needDraw = true; budget--; } catch (e) {} } else pending = true; } }
+      if (pending){ this._needDraw = true; this._wake(); }
     }
     _buildRamp(){ const gl = this.gl; if (!gl) return; const N = 256, data = new Uint8Array(N * 4), [lo, hi] = this.ramp.range, st = this.ramp.stops;
       for (let i = 0; i < N; i++){ const e = lo + (hi - lo) * i / (N - 1); let j = 0; while (j < st.length - 1 && e > st[j + 1][0]) j++;
@@ -2720,11 +2725,12 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       el.addEventListener('pointermove', (e) => { if (!pts.has(e.pointerId)) return; const prev = pts.get(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (pts.size === 2 && pinch){ const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
           const nz = clamp(pinch.zoom + Math.log2(d / Math.max(20, pinch.d)), this.minZoom, this.maxZoom); this._zoomTo((a.x + b.x) / 2, (a.y + b.y) / 2, nz, true); return; }
-        if (!drag) return; const mmp = screenMetres(), br = this.s.bearing * D2R;
-        const dx = e.clientX - prev.x, dy = e.clientY - prev.y; if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 4) drag.moved = true;
-        // screen drag -> mercator pan (account for pitch foreshortening and bearing)
-        const sc = mmp / Math.cos(this.s.pitch * D2R * 0.6);
-        const ex = (dx * Math.cos(br) - dy * Math.sin(br)) * mmp, ny = (dx * Math.sin(br) + dy * Math.cos(br)) * sc;
+        if (!drag) return;
+        if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 4) drag.moved = true;
+        // Drag the grabbed ground point to stay under the finger (unproject prev + current onto the target plane),
+        // correct at every pitch and bearing — no vertical inversion at high pitch, no foreshortening fudge.
+        const g0 = this.unproject(prev.x, prev.y), g1 = this.unproject(e.clientX, e.clientY);
+        const ex = mercX(g1[0]) - mercX(g0[0]), ny = mercY(g1[1]) - mercY(g0[1]);
         this._panMetres(ex, ny); Object.assign(this.t, { lon: this.s.lon, lat: this.s.lat });
         const now = performance.now(), dt = Math.max(8, now - (drag.t || now)); drag.t = now; this.vel.x = ex / dt * 1000 * 0.5 + this.vel.x * 0.5; this.vel.y = ny / dt * 1000 * 0.5 + this.vel.y * 0.5;
         this._needDraw = true; this._emit('move'); this._wake(); });
