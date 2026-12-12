@@ -1918,10 +1918,13 @@ uniform mat4 uView, uProj;
 uniform float uExag;
 out float vH; out float vV; out vec3 vN; out float vDist; out vec2 vT;
 const float R = 6378137.0, PI = 3.141592653589793;
-float decode(vec2 t){ vec3 c = texture(uHeight, t).rgb * 255.0; return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0; }
+const float BK = 0.4;                       // must match Terra.BACKDROP: the mesh skirt extent past the mosaic
+float decode(vec2 t){ vec3 c = texture(uHeight, clamp(t, 0.0, 1.0)).rgb * 255.0; return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0; }
+float skirt(vec2 t){ vec2 o = max(-t, t - 1.0); return clamp(max(o.x, o.y) / BK, 0.0, 1.0); }   // 0 inside the mosaic, 1 at the outer skirt
 vec3 world(vec2 t, out float hO, out float vO){
   float wu = uMos.x + t.x * uMos.z, wv = uMos.y + t.y * uMos.w;
-  float h = decode(t), my = PI * (1.0 - 2.0 * wv), sec = cosh(my);
+  float h = mix(decode(t), 180.0, smoothstep(0.0, 1.0, skirt(t)));   // flatten the skirt to a low foothill base (no edge streaks)
+  float my = PI * (1.0 - 2.0 * wv), sec = cosh(my);
   hO = h; vO = wv;
   return vec3(R * (wu * 2.0 - 1.0) * PI - uOrigin.x, R * my - uOrigin.y, h * sec * uExag);
 }
@@ -1968,9 +1971,12 @@ void main(){
   }
   float fog = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
   col = mix(col, uFog, fog * uFogAmt);
-  // soft edges: the bundled picture fades into the sky around its border instead of ending in a hard rectangle
-  vec2 e = min(vT, 1.0 - vT) / vec2(0.07, 0.12);
-  float edge = smoothstep(0.0, 1.0, clamp(min(e.x, e.y), 0.0, 1.0));
+  // the map continues past the range as a low foothill field (backdrop), then melts into the sky at the far skirt
+  // edge over a fixed SCREEN width (fwidth gives UV-per-pixel), so a tilted view never ends in a hard diagonal
+  // border the way a fixed UV band did near the range's south edge (§13 #5). BK=0.4 -> outer border at vT = -0.4 / 1.4.
+  vec2 duv = vec2(min(vT.x + 0.4, 1.4 - vT.x), min(vT.y + 0.4, 1.4 - vT.y));
+  vec2 ppx = max(fwidth(vT), vec2(1e-6));
+  float edge = smoothstep(0.0, 1.0, clamp(min(duv.x / ppx.x, duv.y / ppx.y) / 70.0, 0.0, 1.0));
   vec3 sky = mix(uHorizon, uTop, smoothstep(0.0, 1.0, gl_FragCoord.y / uRes.y));
   col = mix(sky, col, edge);
   col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), uGrade);
@@ -2303,7 +2309,12 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       // ground grid mesh
       const GW = this._gw = (window.TERRA_MESH && window.TERRA_MESH[0]) || 640, GH = this._gh = (window.TERRA_MESH && window.TERRA_MESH[1]) || 300; this.meshN = GW * GH * 6;
       const verts = new Float32Array((GW + 1) * (GH + 1) * 2); let k = 0;
-      for (let j = 0; j <= GH; j++) for (let i = 0; i <= GW; i++){ verts[k++] = i / GW; verts[k++] = j / GH; }
+      // the grid spans a little past the mosaic on every side (aTex in [-BK, 1+BK]) so the map continues as a low
+      // "foothill" field into the empty bands above/below the range instead of ending in a hard rectangle (§13 #5 +
+      // backdrop). Same vertex count, so no extra triangles. The VS flattens this skirt to a low base; the camera
+      // clamp (_clampLL / art) is unchanged, so the skirt is decoration the view never pans into.
+      const BK = Terra.BACKDROP;
+      for (let j = 0; j <= GH; j++) for (let i = 0; i <= GW; i++){ verts[k++] = (i / GW) * (1 + 2 * BK) - BK; verts[k++] = (j / GH) * (1 + 2 * BK) - BK; }
       const idx = new Uint32Array(GW * GH * 6); let m = 0;
       for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++){ const a = j * (GW + 1) + i, b = a + 1, c = a + GW + 1, d = c + 1;
         idx[m++] = a; idx[m++] = c; idx[m++] = b; idx[m++] = b; idx[m++] = c; idx[m++] = d; }
@@ -2758,6 +2769,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
   }
   Terra.Marker = TerraMarker;
   Terra.NORTH = 1.35;   // the tilted view sees farther past the top edge than the bottom, so keep more picture to the north
+  Terra.BACKDROP = 0.4; // §13 #5 + backdrop: the ground mesh extends this fraction of the mosaic past each side as a low misty field
   window.Terra = Terra;
 })();
 </script>
@@ -2991,6 +3003,11 @@ let PREFS = { theme: 'light', style: 'shaded', vis: 150, labels: 'quiz', ct: { d
 try { Object.assign(PREFS, JSON.parse(localStorage.getItem('himalaya-skyline-prefs') || '{}')); } catch (e) {}
 if (!PREFS.keepTheme && !PREFS.themePicked) PREFS.theme = 'light';   // light by default (owner, Dec 2026); dark only when picked with the moon button
 const contoursOn = () => !!(PREFS.ct || {})[PREFS.theme];
+// The Contours switch also governs the map's topo (loader-contour) lines, on Terra and MapLibre alike — the owner
+// saw it do nothing on the map. lp-topo/lp-topo-dots honour layout visibility in both engines.
+function applyMapContours() { if (!map || !map.getLayer) return; const vis = contoursOn() ? 'visible' : 'none';
+  for (const id of ['lp-topo', 'lp-topo-dots']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
+  if (map.triggerRepaint) map.triggerRepaint(); }
 function savePrefs() { try { localStorage.setItem('himalaya-skyline-prefs', JSON.stringify(PREFS)); } catch (e) {} }
 SAVE.marks = SAVE.marks || {};
 
@@ -4481,7 +4498,7 @@ segInit('seg-theme', PREFS.theme, (v) => setAppTheme(v));
 segInit('seg-style', PREFS.style, (v) => { PREFS.style = v; savePrefs(); GLPano.style = v; document.body.dataset.style = v; needDraw = true; });
 segInit('seg-labels', PREFS.labels, (v) => { PREFS.labels = v; savePrefs(); needDraw = true; });
 PREFS.ct = Object.assign({ dark: false, light: true }, PREFS.ct);
-segInit('seg-contours', contoursOn() ? 'on' : 'off', (v) => { PREFS.ct[PREFS.theme] = v === 'on'; savePrefs(); GLPano.art.contours = contoursOn(); needDraw = true; if (CUR && !flying) newGen(); });
+segInit('seg-contours', contoursOn() ? 'on' : 'off', (v) => { PREFS.ct[PREFS.theme] = v === 'on'; savePrefs(); GLPano.art.contours = contoursOn(); applyMapContours(); needDraw = true; if (CUR && !flying) newGen(); });
 // the moon / sun button: one switch for the map, the panorama and the chrome
 function setAppTheme(v) {
   PREFS.theme = v; PREFS.themePicked = true; savePrefs();
@@ -6546,6 +6563,7 @@ goHome = function (...a) { closeCard(); return baseGoHome.apply(this, a); };
       paint: { 'line-color': '#544840', 'line-opacity': fade(.85, .5), 'line-width': ['case', ['==', ['get', 'idx'], 1], 1.4, .75] } }, before);
     map.addLayer({ id: 'lp-topo-dots', type: 'line', source: 'lp-topo', filter: ['==', ['get', 'dot'], 1], layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: { 'line-color': '#544840', 'line-opacity': fade(.5), 'line-width': .8, 'line-dasharray': [1, 2.6] } }, before);
+    applyMapContours();   // respect the Contours switch for the map's topo lines from the start
     map.addSource('lp-route', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line } } });
     map.addLayer({ id: 'lp-route', type: 'line', source: 'lp-route', layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': '#b8734a', 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 1.6, 9, 3], 'line-dasharray': [2, 2.2], 'line-opacity': .85 } });
