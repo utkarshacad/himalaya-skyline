@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Skyscape: the sound of the dive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Forum&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  :root { --paper: #f6f3ec; --ink: #2b2a27; --soft: #8a857b; --line: #d9d3c6; --copper: #b8734a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); overflow: hidden; touch-action: none;
+    font: 13px/1.4 "JetBrains Mono", ui-monospace, monospace; -webkit-font-smoothing: antialiased; }
+  #sky { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .cap { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--soft); }
+  #read { position: fixed; left: clamp(20px, 5vw, 64px); top: clamp(20px, 7vh, 72px); pointer-events: none; }
+  #alt { font: clamp(64px, 13vw, 168px)/0.9 Forum, Georgia, serif; letter-spacing: -.01em; margin: .12em 0 .08em; font-variant-numeric: tabular-nums; }
+  #alt small { font-size: .28em; letter-spacing: .02em; margin-left: .12em; color: var(--soft); }
+  #zone { font-size: 14px; color: var(--ink); }
+  #zone i { color: var(--copper); font-style: normal; }
+  /* the altimeter: one ink line with a copper dot you can drag */
+  #meter { position: fixed; right: clamp(22px, 5vw, 70px); top: 12vh; bottom: 22vh; width: 90px; cursor: ns-resize; }
+  #meter .rail { position: absolute; right: 12px; top: 0; bottom: 0; width: 1px; background: var(--ink); opacity: .55; }
+  #meter .tick { position: absolute; right: 12px; width: 7px; height: 1px; background: var(--ink); opacity: .55; }
+  #meter .tick span { position: absolute; right: 14px; top: -7px; white-space: nowrap; font-size: 10px; color: var(--soft); }
+  #dot { position: absolute; right: 6px; width: 13px; height: 13px; margin-top: -6.5px; border-radius: 50%; background: var(--copper);
+    box-shadow: 0 0 0 5px rgba(184,115,74,.14); }
+  /* the mix: tiny captions with hairline bars */
+  #mix { position: fixed; left: clamp(20px, 5vw, 64px); bottom: 112px; display: grid; grid-template-columns: 112px 120px; gap: 7px 12px; align-items: center; }
+  #mix .bar { height: 2px; background: var(--line); position: relative; overflow: hidden; }
+  #mix .bar b { position: absolute; inset: 0 auto 0 0; background: var(--copper); width: 0; transition: width .25s; }
+  /* controls: round icon button + small pill choices, open on the page, never a panel */
+  #ctl { position: fixed; left: clamp(20px, 5vw, 64px); right: clamp(20px, 5vw, 64px); bottom: 26px; display: flex; flex-wrap: wrap; gap: 14px 26px; align-items: center; }
+  .grp { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .grp .cap { margin-right: 4px; }
+  button { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; transition: border-color .2s, color .2s, background .2s; }
+  button:hover { border-color: var(--ink); }
+  button[aria-pressed="true"] { border-color: var(--copper); color: var(--copper); background: rgba(184,115,74,.06); }
+  #play { width: 46px; height: 46px; padding: 0; display: grid; place-items: center; border-color: var(--ink); }
+  #play svg { width: 16px; height: 16px; fill: var(--ink); }
+  /* first tap: browsers need one before sound may play */
+  #gate { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(246,243,236,.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); cursor: pointer; z-index: 5; transition: opacity .8s; }
+  #gate.gone { opacity: 0; pointer-events: none; }
+  #gate div { text-align: center; }
+  #gate h1 { font: 400 clamp(40px, 7vw, 84px)/1 Forum, Georgia, serif; margin: 0 0 14px; }
+  #gate p { margin: 6px 0; color: var(--soft); }
+  #gate .ring { width: 54px; height: 54px; border-radius: 50%; border: 1px solid var(--copper); margin: 26px auto 0; display: grid; place-items: center; }
+  #gate .ring::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--copper); animation: breathe 2.4s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform: scale(1.8); opacity: .5; } }
+  @media (max-width: 720px) {
+    #read { top: 18px; }
+    #mix { bottom: auto; top: 25vh; grid-template-columns: 84px 64px; gap: 5px 8px; }
+    #mix .cap { font-size: 9px; letter-spacing: .1em; }
+    #meter { top: 25vh; bottom: 36vh; }
+    #ctl { bottom: 16px; gap: 10px 16px; }
+    button { padding: 5px 10px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+
+<div id="read">
+  <div class="cap">Skyscape · the sound of the dive</div>
+  <div id="alt">36,000<small>m</small></div>
+  <div id="zone"></div>
+</div>
+
+<div id="meter" aria-label="Altitude" role="slider" tabindex="0"><div class="rail"></div><div id="dot"></div></div>
+
+<div id="mix"></div>
+
+<div id="ctl">
+  <button id="play" type="button" aria-label="Play the dive" title="Play the dive (48 s)"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg></button>
+  <div class="grp" id="place"><span class="cap">Land at</span></div>
+  <div class="grp" id="moods"><span class="cap">Score</span></div>
+  <div class="grp"><span class="cap">Cabin hum</span><button id="cabin" type="button" aria-pressed="true">on</button></div>
+  <div class="grp" id="cues"><span class="cap">Hear now</span></div>
+</div>
+
+<div id="gate"><div>
+  <h1>Listen to the dive</h1>
+  <p>Headphones help. Scroll, drag the copper dot, or press play.</p>
+  <p>From orbit to the valley floor, the sound follows your height.</p>
+  <div class="ring"></div>
+</div></div>
+
+<script>
+// The module lives in index.html (#skyscape-src) so the game and this page share one copy. The inline fallback is
+// used when this page is opened on its own (for example as a shared preview).
+async function loadSkyscape() {
+  if (window.Skyscape) return window.Skyscape;
+  const html = await (await fetch('../index.html')).text();
+  const src = new DOMParser().parseFromString(html, 'text/html').getElementById('skyscape-src').textContent;
+  return new Function(src + '\nreturn Skyscape;')();
+}
+
+const PLACES = [
+  { id: 'namche', name: 'Namche valley', ground: 3440, exposure: 0.2 },
+  { id: 'gokyo', name: 'Gokyo lakes', ground: 4790, exposure: 0.5 },
+  { id: 'kala', name: 'Kala Patthar', ground: 5640, exposure: 1 },
+];
+const MOODS = [{ id: 'raga', name: 'Raga drone' }, { id: 'sky', name: 'Open sky' }, { id: 'none', name: 'Nature only' }];
+const LAYERS = [['scoreHigh', 'Score, high'], ['space', 'Orbit'], ['cabin', 'Cabin hum'], ['wind', 'Wind'], ['flags', 'Prayer flags'], ['bells', 'Yak bells'], ['stream', 'Stream'], ['life', 'Valley life'], ['scoreLow', 'Score, low'], ['rush', 'Rush of air']];
+const TOP = 40000, $ = (id) => document.getElementById(id);
+
+let place = PLACES[0], sky = null, Sky = null;
+let u = 1, uTarget = 1, alt = TOP, lastAlt = TOP, speed = 0, dive = null, lastT = performance.now();
+// u: 0 on the ground … 1 at 40 km, on a log scale of height above the ground
+const altOf = (uu, p = place) => p.ground + Math.exp(Math.log(4) + uu * (Math.log(TOP - p.ground) - Math.log(4)));
+const uOf = (a, p = place) => Math.max(0, Math.min(1, (Math.log(Math.max(4, a - p.ground)) - Math.log(4)) / (Math.log(TOP - p.ground) - Math.log(4))));
+
+function zoneName(a, agl) {
+  if (a > 20000) return 'orbit · <i>the earth rumbling far below</i>';
+  if (a > 8000 && sky && sky.cabin()) return 'cruising · <i>the window seat</i>';
+  if (a > 8000) return 'high air · <i>above the cloud sea</i>';
+  if (agl > 1600 && a > 5000) return 'among the summits · <i>wind and spindrift</i>';
+  if (agl > 1600) return 'over the ridges · <i>wind rising</i>';
+  if (place.exposure > 0.8) return 'on the ridge · <i>flags snapping, wind</i>';
+  if (place.exposure > 0.4) return 'the high lakes · <i>flags, bells, water</i>';
+  return 'the valley floor · <i>water, bells, a herd boy calling</i>';
+}
+
+// ---- controls ----
+function pills(host, list, cur, onPick) {
+  for (const it of list) { const b = document.createElement('button'); b.type = 'button'; b.textContent = it.name; b.dataset.id = it.id; b.setAttribute('aria-pressed', it.id === cur);
+    b.onclick = () => { for (const x of host.querySelectorAll('button')) x.setAttribute('aria-pressed', x === b); onPick(it); }; host.appendChild(b); }
+}
+pills($('place'), PLACES, place.id, (p) => { const a = alt; place = p; u = uTarget = uOf(Math.max(a, p.ground + 4)); buildTicks(); });
+pills($('moods'), MOODS, 'raga', (m) => sky && sky.mood(m.id));
+for (const [id, name] of [['epic', 'Epic theme'], ['flute', 'Flute'], ['call', 'Herd boy'], ['chatter', 'Far voices']]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.onclick = () => sky && sky.cue(id); $('cues').appendChild(b); }
+$('cabin').onclick = () => { const v = !(sky && sky.cabin()); if (sky) sky.cabin(v); $('cabin').setAttribute('aria-pressed', v); $('cabin').textContent = v ? 'on' : 'off'; };
+$('play').onclick = () => { dive = dive ? null : { t0: performance.now(), from: u }; playIcon(); if (dive && sky) sky.cue('epic'); };
+function playIcon() { $('play').innerHTML = dive ? '<svg viewBox="0 0 16 16"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg>' : '<svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>'; }
+
+for (const [k, name] of LAYERS) { const c = document.createElement('div'); c.className = 'cap'; c.textContent = name; const b = document.createElement('div'); b.className = 'bar'; b.innerHTML = `<b id="m-${k}"></b>`; $('mix').append(c, b); }
+
+function buildTicks() {
+  for (const t of document.querySelectorAll('#meter .tick')) t.remove();
+  const marks = [[40000, '40 km'], [20000, '20 km'], [10000, '10 km'], [8849, 'Everest'], [6000, '6,000'], [place.ground + 300, ''], [place.ground, place.name]];
+  for (const [a, label] of marks) { if (a < place.ground) continue; const d = document.createElement('div'); d.className = 'tick'; d.style.top = (1 - uOf(a)) * 100 + '%'; d.innerHTML = `<span>${label}</span>`; $('meter').appendChild(d); }
+}
+buildTicks();
+
+// scroll, drag and keys move a target; the altitude eases toward it (drift and settle, never jump)
+addEventListener('wheel', (e) => { e.preventDefault(); dive = null; playIcon(); uTarget = Math.max(0, Math.min(1, uTarget + e.deltaY * -0.0006)); }, { passive: false });
+let drag = false;
+const fromY = (y) => { const r = $('meter').getBoundingClientRect(); uTarget = Math.max(0, Math.min(1, 1 - (y - r.top) / r.height)); dive = null; playIcon(); };
+$('meter').addEventListener('pointerdown', (e) => { drag = true; $('meter').setPointerCapture(e.pointerId); fromY(e.clientY); });
+$('meter').addEventListener('pointermove', (e) => drag && fromY(e.clientY));
+$('meter').addEventListener('pointerup', () => (drag = false));
+let touchY = null;
+addEventListener('touchstart', (e) => { if (!e.target.closest('#meter, button')) touchY = e.touches[0].clientY; }, { passive: true });
+addEventListener('touchmove', (e) => { if (touchY == null) return; const y = e.touches[0].clientY; uTarget = Math.max(0, Math.min(1, uTarget + (touchY - y) * -0.002)); touchY = y; dive = null; playIcon(); }, { passive: true });
+addEventListener('touchend', () => (touchY = null));
+addEventListener('keydown', (e) => { const k = { ArrowUp: .03, ArrowDown: -.03, PageUp: .15, PageDown: -.15, Home: 1, End: -1 }[e.key]; if (k != null) { uTarget = Math.max(0, Math.min(1, uTarget + k)); dive = null; playIcon(); } if (e.key === ' ') $('play').click(); });
+
+// ---- the picture: ink-wash ridges that rise to meet you, mist and a cloud sea at cruising height ----
+const cv = $('sky'), g = cv.getContext('2d');
+// each ridge: a few octaves of sine, sharpened at the crests so they read as peaks, not hills
+const RIDGES = [0, 1, 2, 3].map((i) => { const pts = [], s = 1.3 + i * 4.1;
+  for (let x = 0; x <= 240; x++) { const t = x / 240; let h = 0.5 + 0.28 * Math.sin(s + t * (5 + i)) + 0.16 * Math.sin(s * 2.3 + t * (13 + i * 3)) + 0.06 * Math.sin(s * 5.1 + t * 41) + 0.025 * Math.sin(s * 9 + t * 97);
+    pts.push(Math.pow(Math.max(0, Math.min(1, h)), 1.35)); } return pts; });
+function draw() {
+  const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const near = 1 - u;   // 0 in orbit … 1 on the ground
+  // sky tint: cooler and paler high up, warm paper low down
+  const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, `rgba(214,220,226,${0.55 * u})`); grd.addColorStop(1, 'rgba(246,243,236,0)'); g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  for (let i = 3; i >= 0; i--) {
+    const depth = (i + 1) / 4, rise = Math.pow(near, 1.6 + i * 0.4);          // nearer ranges rise later and further
+    const base = H * (1.04 - rise * (0.22 - i * 0.03)), amp = H * (0.06 + rise * (0.3 - i * 0.04));
+    g.beginPath(); g.moveTo(0, H);
+    const pts = RIDGES[i]; let top = H; for (let x = 0; x < pts.length; x++) { const y = base - pts[x] * amp; top = Math.min(top, y); g.lineTo((x / (pts.length - 1)) * W, y); }
+    g.lineTo(W, H); g.closePath();
+    // ink wash: darkest along the crest, fading into mist toward the base
+    const a = 0.035 + (1 - depth) * 0.05 + rise * 0.06, wash = g.createLinearGradient(0, top, 0, base);
+    wash.addColorStop(0, `rgba(43,42,39,${a})`); wash.addColorStop(1, 'rgba(246,243,236,0)');
+    g.fillStyle = wash; g.fill();
+    g.strokeStyle = `rgba(43,42,39,${0.18 + rise * 0.3 - i * 0.03})`; g.lineWidth = 0.8; g.stroke();
+  }
+  // the cloud sea around cruising height
+  const cloud = Math.max(0, 1 - Math.abs(Math.log(Math.max(1, alt) / 9000)) * 2.2);
+  if (cloud > 0.01) { const y = H * (0.62 + (alt - 9000) / 9000 * 0.25), cg = g.createLinearGradient(0, y - 120, 0, y + 160);
+    cg.addColorStop(0, 'rgba(246,243,236,0)'); cg.addColorStop(0.5, `rgba(250,248,243,${0.85 * cloud})`); cg.addColorStop(1, `rgba(246,243,236,${0.6 * cloud})`); g.fillStyle = cg; g.fillRect(0, y - 120, W, 280 + H); }
+}
+
+// ---- the loop ----
+function frame(now) {
+  const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+  if (dive) { const k = Math.min(1, (now - dive.t0) / 48000), e = k * k * (3 - 2 * k); uTarget = dive.from * (1 - e); if (k >= 1) { dive = null; playIcon(); } }
+  u += (uTarget - u) * (1 - Math.exp(-dt * 3.2));
+  alt = altOf(u); speed = Math.abs(alt - lastAlt) / Math.max(dt, 1e-3) * 0.6 + speed * 0.4; lastAlt = alt;
+  if (sky) {
+    sky.set({ altitude: alt, ground: place.ground, exposure: place.exposure, speed });
+    const lv = sky.levels(); for (const [k] of LAYERS) $('m-' + k).style.width = Math.round(Math.min(1, lv[k]) * 100) + '%';
+  }
+  $('alt').innerHTML = Math.round(alt).toLocaleString('en-US') + '<small>m</small>';
+  $('zone').innerHTML = zoneName(alt, alt - place.ground);
+  $('dot').style.top = (1 - u) * 100 + '%';
+  $('meter').setAttribute('aria-valuenow', Math.round(alt));
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+$('gate').addEventListener('click', async () => {
+  $('gate').classList.add('gone');
+  Sky = await loadSkyscape(); window.__Skyscape = Sky;
+  sky = Sky.create({ mood: 'raga' }); window.__sky = sky;
+  sky.set({ altitude: alt, ground: place.ground, exposure: place.exposure }); sky.start();
+}, { once: true });
+window.__demo = { setU: (v) => { u = uTarget = v; }, place: (id) => document.querySelector(`#place [data-id="${id}"]`).click(), get alt() { return alt; } };
+</script>
+</body>
+</html>
