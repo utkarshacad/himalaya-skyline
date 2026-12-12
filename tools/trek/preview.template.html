@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pangarchulla fly-through data · preview</title>
+<meta name="claude:search" content="A review page for a six-day trek fly-through to Pangarchulla in the Garhwal Himalaya. It shows the route on a pale ink relief map, a play button that moves a marker along the trail with film timing, an altitude profile you can drag, day chapters with altitude notes, and a skyline strip naming the peaks seen at each stop. Light paper-and-ink style with copper accents.">
+<style>
+  /* Ink & Mist. Alert colours are named like the shared tokens (alert.fine / alert.caution / alert.danger). */
+  :root{
+    --paper:#f6f3ec; --paper-2:#efeae0; --ink:#2e3340; --ink-2:#5d6270; --ink-3:#9a9ca4; --rule:#d9d3c6;
+    --copper:#b8734a;
+    --alert-fine:#7f9a7a; --alert-caution:#b8734a; --alert-danger:#9e3b3b;
+    --serif:"Forum","Cormorant Garamond",Georgia,serif; --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans)}
+  header{display:flex;align-items:baseline;gap:14px;padding:18px 24px 6px}
+  h1{font:400 30px/1 var(--serif);letter-spacing:.06em;margin:0}
+  header .sub{color:var(--ink-2);font-size:13px;letter-spacing:.04em}
+  header .totals{margin-left:auto;color:var(--ink-2);font-size:13px;font-variant-numeric:tabular-nums}
+  main{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 22px;padding:6px 24px 0;align-items:start}
+  #mapwrap{position:relative;border-radius:14px;overflow:hidden;background:var(--paper-2);aspect-ratio:var(--ar);height:max(440px,calc(100vh - 262px))}
+  #mapwrap img,#mapwrap svg{position:absolute;inset:0;width:100%;height:100%}
+  #route path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .leg{stroke:var(--ink);stroke-width:calc(2.2px*var(--k,1));opacity:.55}
+  .leg.drive{stroke-dasharray:calc(1px*var(--k,1)) calc(6px*var(--k,1));stroke-width:calc(2.4px*var(--k,1));opacity:.45}
+  .leg.terrain{stroke-dasharray:calc(6px*var(--k,1)) calc(5px*var(--k,1))}
+  .leg.on{stroke:var(--copper);opacity:1;stroke-width:calc(3.2px*var(--k,1))}
+  .wp circle{fill:var(--paper);stroke:var(--ink);stroke-width:calc(1.6px*var(--k,1))}
+  .wp.camp circle,.wp.summit circle,.wp.pass circle{stroke:var(--copper);stroke-width:calc(2.2px*var(--k,1))}
+  .wp text{font-family:var(--serif);font-style:italic;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:calc(4px*var(--k,1));letter-spacing:.02em}
+  .wp.summit text,.wp.pass text,.wp.camp text{font-family:var(--sans);font-style:normal;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+  #me{fill:var(--copper);stroke:var(--paper);stroke-width:calc(2.5px*var(--k,1))}
+  #me-halo{fill:var(--copper);opacity:.18}
+  aside{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .card{background:#fbf9f4;border:1px solid var(--rule);border-radius:14px;padding:16px 18px}
+  .day-n{font:600 11px var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--copper)}
+  .day-t{font:400 26px/1.1 var(--serif);margin:2px 0 8px}
+  .stats{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+  .stats b{color:var(--ink);font-weight:600}
+  .story{font:17px/1.55 var(--serif);margin:12px 0 0}
+  .acc{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:12.5px;color:var(--ink-2)}
+  .acc i{flex:none;width:11px;height:11px;border-radius:50%;margin-top:4px}
+  .badges{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .badge{font-size:11px;letter-spacing:.06em;border:1px solid var(--rule);border-radius:99px;padding:2px 9px;color:var(--ink-2)}
+  #pano{display:block;width:100%;height:auto}
+  #pano .sky{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round}
+  #pano .ground{fill:var(--paper-2)}
+  #pano text{font:12px var(--sans);fill:var(--ink)}
+  #pano .edge{fill:var(--ink-3)}
+  #pano .main{fill:var(--copper);font-weight:600}
+  #pano .tick{stroke:var(--ink);stroke-width:.8}
+  #pano .cmp{font:600 10px var(--sans);letter-spacing:.14em;fill:var(--ink-3)}
+  .ringcap{font-size:12px;color:var(--ink-2)}
+  .ringcap b{font:400 18px var(--serif);color:var(--ink);margin-right:6px}
+  footer{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;padding:10px 24px 6px}
+  #play{width:44px;height:44px;border-radius:50%;border:1px solid var(--ink);background:var(--paper);cursor:pointer;display:grid;place-items:center}
+  #play svg{width:16px;height:16px;fill:var(--ink)}
+  #prof{width:100%;height:118px;display:block;cursor:pointer;touch-action:none}
+  #prof .area{fill:url(#pg)}
+  #prof .line{fill:none;stroke:var(--ink);stroke-width:1.3}
+  #prof .band{fill:var(--ink);opacity:.035}
+  #prof .dlab{font:600 10px var(--sans);letter-spacing:.14em;fill:var(--ink-2)}
+  #prof .mark{stroke:var(--ink-3);stroke-dasharray:2 4;stroke-width:1}
+  #prof .mlab{font:10px var(--sans);fill:var(--ink-3)}
+  #prof .head{stroke:var(--copper);stroke-width:1.5}
+  .credits{padding:0 24px 18px;font-size:11px;color:var(--ink-3)}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);padding:0 24px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+  @media (max-width:900px){
+    main{grid-template-columns:1fr;padding:6px 12px 0;gap:12px}
+    header{padding:14px 12px 4px;flex-wrap:wrap} header .totals{margin-left:0;width:100%}
+    footer{padding:10px 12px 6px} .legend,.credits{padding-left:12px;padding-right:12px}
+    #mapwrap{height:auto;width:100%}
+    .panowrap{overflow-x:auto;margin:0 -18px;padding:0 18px} #pano{width:820px}
+  }
+</style>
+</head>
+<body>
+<header><h1>PANGARCHULLA</h1><span class="sub" id="sub"></span><span class="totals" id="totals"></span></header>
+<main>
+  <div id="mapwrap"><img id="relief" src="relief.jpg" alt="Relief of the Pangarchulla area"><svg id="route"></svg></div>
+  <aside>
+    <div class="card" id="chapter"></div>
+    <div class="card"><div class="ringcap" id="ringcap"></div><div class="panowrap"><svg id="pano" viewBox="0 0 1000 230"></svg></div></div>
+  </aside>
+</main>
+<footer>
+  <button id="play" aria-label="Play the film timing"><svg viewBox="0 0 16 16"><path id="playicon" d="M3 1.5v13l11-6.5z"/></svg></button>
+  <svg id="prof"></svg>
+</footer>
+<div class="legend">
+  <span><i style="background:var(--alert-fine)"></i>night within the guidance</span>
+  <span><i style="background:var(--alert-caution)"></i>caution</span>
+  <span><i style="background:var(--alert-danger)"></i>high risk</span>
+  <span>— — summit climb traced from terrain (no OSM path)</span>
+  <span>· · · drive</span>
+</div>
+<p class="credits" id="credits"></p>
+<script>
+var T=/*TREK*/null, R=/*ROUTE*/null, M=/*RELIEF*/null;
+var NS='http://www.w3.org/2000/svg', $=function(id){return document.getElementById(id)};
+function el(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+function fmt(n){return n.toLocaleString('en-IN')}
+var ALERT={fine:'var(--alert-fine)',caution:'var(--alert-caution)',danger:'var(--alert-danger)'};
+
+// ---- map projection (relief.png is a web-mercator crop at zoom M.zoom) ----
+var W=M.size[0], H=M.size[1];
+function proj(lon,lat){var n=Math.pow(2,M.zoom)*256,r=lat*Math.PI/180;
+  return [(lon+180)/360*n-M.bbox_px[0],(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n-M.bbox_px[1]]}
+$('mapwrap').style.setProperty('--ar',W+'/'+H);
+var svg=$('route'); svg.setAttribute('viewBox','0 0 '+W+' '+H);
+var gl=el('g',{},svg), legEls=[];
+R.features.forEach(function(f){
+  var d='M'+f.geometry.coordinates.map(function(c){var p=proj(c[0],c[1]);return p[0].toFixed(1)+','+p[1].toFixed(1)}).join('L');
+  legEls.push(el('path',{d:d,'class':'leg '+f.properties.mode+(f.properties.source==='terrain'?' terrain':''),'data-day':f.properties.day},gl));
+});
+var gw=el('g',{},svg);
+T.waypoints.forEach(function(w){
+  if(w.kind==='junction'||w.kind==='road') return;
+  var p=proj(w.lonlat[0],w.lonlat[1]), g=el('g',{'class':'wp '+w.kind},gw), off=p[1]<0;
+  if(off){ var t=el('text',{x:W/2,y:0,'text-anchor':'middle','class':'lab'},g); t.textContent='↑ '+w.name+', '+Math.round((-p[1])*M.m_per_px/1000+0.5)+' km by road'; return }
+  el('circle',{cx:p[0],cy:p[1],r:w.kind==='summit'?7:5.5,'class':'dot'},g);
+  var left=p[0]>W*.62, t=el('text',{x:p[0]+(left?-11:11),y:p[1]+4,'class':'lab','text-anchor':left?'end':'start'},g); t.textContent=w.name.replace(' summit','')+(w.kind==='town'||w.kind==='roadhead'?'':'  '+fmt(w.ele)+' m');
+});
+el('circle',{id:'me-halo',r:16,'class':'dot'},svg); el('circle',{id:'me',r:6.5,'class':'dot'},svg);
+// the picture is drawn in source pixels: keep labels, dots and lines a fixed size on screen
+function sizeMap(){var k=W/svg.clientWidth; svg.style.setProperty('--k',k);
+  gw.querySelectorAll('text').forEach(function(t){t.style.fontSize=(t.closest('.wp.town,.wp.roadhead')?13:11)*k+'px';
+    if(t.getAttribute('y')==='0') t.setAttribute('y',18*k)});
+  svg.querySelectorAll('circle.dot').forEach(function(c){if(!c.dataset.r)c.dataset.r=c.getAttribute('r');c.setAttribute('r',c.dataset.r*k)});
+  legEls.forEach(function(e){e.style.strokeWidth=''}); svg.style.fontSize=k+'px'}
+addEventListener('resize',sizeMap);
+
+// ---- film timeline: travel legs share each day's seconds by distance, holds get fixed time ----
+var HOLD={summit:8,pass:7,camp:3,town:4};
+var tl=[], tTotal=0, km=0;
+T.days.forEach(function(day){
+  var holds=day.holds.map(function(h){return Object.assign({},h,{secs:HOLD[h.kind]||3})});
+  var hs=holds.reduce(function(a,h){return a+h.secs},0);
+  var feats=R.features.filter(function(f){return f.properties.day===day.day});
+  var weight=function(f){return f.properties.distance_m*(f.properties.mode==='drive'?.15:1)};
+  var wsum=feats.reduce(function(a,f){return a+weight(f)},0)||1, travel=Math.max(0,day.film.seconds-hs);
+  var start=tTotal;
+  feats.forEach(function(f){
+    var cs=f.geometry.coordinates, dur=travel*weight(f)/wsum, cum=[0];
+    for(var i=1;i<cs.length;i++){var a=proj(cs[i-1][0],cs[i-1][1]),b=proj(cs[i][0],cs[i][1]);cum.push(cum[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1]))}
+    var seg={type:'move',day:day.day,f:f,cum:cum,t0:tTotal,dur:dur,km0:km,walk:f.properties.mode==='walk'};
+    tl.push(seg); tTotal+=dur; if(seg.walk) km+=f.properties.distance_m/1000;
+    holds.filter(function(h){return h.at===f.properties.to&&!h.done}).forEach(function(h){h.done=1;tl.push({type:'hold',day:day.day,h:h,t0:tTotal,dur:h.secs,km0:km});tTotal+=h.secs});
+  });
+  holds.filter(function(h){return !h.done}).forEach(function(h){tl.push({type:'hold',day:day.day,h:h,t0:tTotal,dur:h.secs,km0:km});tTotal+=h.secs});
+  day.t0=start; day.t1=tTotal;
+});
+tTotal+=T.film.credits_seconds;
+var kmTotal=km;
+
+function at(t){
+  for(var i=0;i<tl.length;i++){var s=tl[i]; if(t<s.t0+s.dur||i===tl.length-1){
+    if(s.type==='hold'){var w=T.waypoints.find(function(w){return w.id===s.h.at});return {seg:s,p:proj(w.lonlat[0],w.lonlat[1]),km:s.km0}}
+    var u=Math.min(1,Math.max(0,(t-s.t0)/s.dur)), e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2, L=e*s.cum[s.cum.length-1], cs=s.f.geometry.coordinates, j=1;
+    while(j<s.cum.length-1&&s.cum[j]<L) j++;
+    var a=proj(cs[j-1][0],cs[j-1][1]), b=proj(cs[j][0],cs[j][1]), k=(L-s.cum[j-1])/((s.cum[j]-s.cum[j-1])||1);
+    return {seg:s,p:[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k],km:s.walk?s.km0+e*s.f.properties.distance_m/1000:s.km0}}}
+}
+
+// ---- profile ----
+var P=$('prof'), PW=1000, PH=118, padL=40, padR=8, ptop=14, bot=20;
+P.setAttribute('viewBox','0 0 '+PW+' '+PH); P.setAttribute('preserveAspectRatio','none');
+var pts=T.profile.points, hmin=1800, hmax=4800;
+function px(k){return padL+(PW-padL-padR)*k/kmTotal} function py(h){return ptop+(PH-ptop-bot)*(1-(h-hmin)/(hmax-hmin))}
+var defs=el('defs',{},P), lg=el('linearGradient',{id:'pg',x1:0,y1:0,x2:0,y2:1},defs);
+el('stop',{offset:0,'stop-color':'#2e3340','stop-opacity':.16},lg); el('stop',{offset:1,'stop-color':'#2e3340','stop-opacity':.02},lg);
+var dayRanges={}; pts.forEach(function(p){var r=dayRanges[p[2]]||(dayRanges[p[2]]=[p[0],p[0]]);r[1]=p[0]});
+Object.keys(dayRanges).forEach(function(d,i){var r=dayRanges[d]; if(i%2===0) el('rect',{'class':'band',x:px(r[0]),y:ptop-10,width:px(r[1])-px(r[0]),height:PH-ptop-bot+10},P);
+  var t=el('text',{'class':'dlab',x:(px(r[0])+px(r[1]))/2,y:PH-6,'text-anchor':'middle'},P); t.textContent='DAY '+d});
+[[2750,'2,750 m first-night line'],[4300,'4,300 m']].forEach(function(m){el('line',{'class':'mark',x1:padL,x2:PW-padR,y1:py(m[0]),y2:py(m[0])},P);
+  var t=el('text',{'class':'mlab',x:PW-padR-4,y:py(m[0])-3,'text-anchor':'end'},P); t.textContent=m[1]});
+[2000,3000,4000].forEach(function(h){var t=el('text',{'class':'mlab',x:padL-6,y:py(h)+3,'text-anchor':'end'},P);t.textContent=fmt(h)});
+var line=pts.map(function(p,i){return (i?'L':'M')+px(p[0]).toFixed(1)+','+py(p[1]).toFixed(1)}).join('');
+el('path',{'class':'area',d:line+'L'+px(kmTotal)+','+py(hmin)+'L'+px(0)+','+py(hmin)+'Z'},P);
+el('path',{'class':'line',d:line},P);
+// sleeping-altitude dots, coloured by the acclimatisation check, at the end of each day's walk
+T.days.forEach(function(d){ if(!d.acclimatisation) return; var r=dayRanges[d.day]; var k=r?r[1]:0;
+  if(d.day===4||d.day===5) k=(r[0]+r[1])/2; // rest nights at Khulara: put the dot mid-day so it doesn't sit on the next day's
+  var c=el('circle',{cx:px(k),cy:py(d.acclimatisation.sleep_m),r:5,fill:ALERT[d.acclimatisation.level],stroke:'#f6f3ec','stroke-width':2},P);
+  el('title',{},c).textContent='Night '+d.day+': '+d.acclimatisation.sleep+' '+fmt(d.acclimatisation.sleep_m)+' m'});
+var head=el('line',{'class':'head',y1:ptop-10,y2:PH-bot},P);
+
+// ---- chapter card + peak ring ----
+var shownDay=null, shownHold=null;
+function showDay(day,hold){
+  if(day===shownDay&&hold===shownHold) return; shownDay=day; shownHold=hold;
+  var a=day.acclimatisation, pub=day.published||{};
+  var s='<div class="day-n">Day '+day.day+(day.start_time?' · start '+day.start_time:'')+'</div><div class="day-t">'+day.title+'</div><div class="stats">';
+  if(day.walk_km) s+='<span><b>'+day.walk_km+' km</b> walk (OSM line)</span>';
+  if(pub.walk_km) s+='<span>guides say <b>'+pub.walk_km+' km</b></span>';
+  if(pub.hours) s+='<span><b>'+pub.hours+' h</b></span>';
+  if(day.ascent_m) s+='<span>↑ <b>'+fmt(day.ascent_m)+' m</b></span><span>↓ '+fmt(day.descent_m)+' m</span>';
+  if(day.high_point_m) s+='<span>high point <b>'+fmt(day.high_point_m)+' m</b></span>';
+  s+='</div><p class="story">'+day.story+'</p>';
+  if(a) s+='<div class="acc"><i style="background:'+ALERT[a.level]+'"></i><span>Sleep at <b>'+fmt(a.sleep_m)+' m</b>'+(a.gain_m?' ('+(a.gain_m>0?'+':'')+fmt(a.gain_m)+' m)':'')+'. '+(a.notes.join('. ')||'Within the guidance.')+'</span></div>';
+  if(day.badges) s+='<div class="badges">'+day.badges.map(function(b){return '<span class="badge">'+b.replace(/-/g,' ')+'</span>'}).join('')+'</div>';
+  $('chapter').innerHTML=s;
+  drawRing(hold||day.holds[day.holds.length-1]);
+}
+function drawRing(h){
+  var g=$('pano'); g.innerHTML='';
+  if(!h){$('ringcap').textContent='No stop on this day: the camera keeps moving.';return}
+  var peaks={}; T.peaks.forEach(function(p){peaks[p.id]=p});
+  var main=h.peaks.find(function(v){return v.id===h.look_at})||h.peaks[0], c0=main?main.azimuth:0;
+  var PX=1000/360, base=200, VY=9;                   // 2.8 px per degree across, 9 px per degree up (≈3× tall)
+  function X(az){return ((az-c0+540)%360)*PX} function Y(e){return base-e*VY}
+  var sk=h.skyline, d='';
+  for(var i=0;i<=360;i++){var az=(c0-180+i+360)%360, e=sk[Math.floor(az)%360]; d+=(i?'L':'M')+(i*PX).toFixed(1)+','+Y(e).toFixed(1)}
+  el('path',{'class':'ground',d:d+'L1000,230L0,230Z'},g); el('path',{'class':'sky',d:d},g);
+  [['N',0],['E',90],['S',180],['W',270]].forEach(function(c){var t=el('text',{'class':'cmp',x:X(c[1]),y:226,'text-anchor':'middle'},g);t.textContent=c[0]});
+  // slanted labels, pushed apart so none overlap
+  var L=h.peaks.map(function(v){return {v:v,x:X(v.azimuth),y:Y(v.elevation_deg)}}).sort(function(a,b){return a.x-b.x});
+  var gap=21; for(var i=1;i<L.length;i++) L[i].lx=Math.max(L[i].x,(L[i-1].lx||L[i-1].x)+gap); if(L[0]) L[0].lx=L[0].lx||L[0].x;
+  for(var i=L.length-2;i>=0;i--) if(L[i].lx>L[i+1].lx-gap) L[i].lx=L[i+1].lx-gap;
+  var top=Math.min.apply(null,L.map(function(l){return l.y}))-14;
+  L.forEach(function(l){
+    el('line',{'class':'tick',x1:l.x,y1:l.y-2,x2:l.lx,y2:top,opacity:l.v.seen==='clear'?.8:.35},g);
+    var t=el('text',{x:l.lx,y:top-4,transform:'rotate(-50 '+l.lx+' '+(top-4)+')','class':l.v.id===h.look_at?'main':l.v.seen==='clear'?'':'edge'},g);
+    t.textContent=peaks[l.v.id].name;
+  });
+  $('ringcap').innerHTML='<b>'+h.caption+'</b>'+h.peaks.length+' named peaks above the skyline. Copper: where the camera looks. Grey: only just clears a ridge, so check it on the real panorama.';
+}
+
+// ---- playback ----
+var t=0, playing=false, last=0;
+function render(){
+  var s=at(Math.min(t,tTotal-T.film.credits_seconds-1e-3));
+  $('me').setAttribute('cx',s.p[0]); $('me').setAttribute('cy',s.p[1]); $('me-halo').setAttribute('cx',s.p[0]); $('me-halo').setAttribute('cy',s.p[1]);
+  legEls.forEach(function(e){e.classList.toggle('on',+e.dataset.day===s.seg.day)});
+  head.setAttribute('x1',px(s.km)); head.setAttribute('x2',px(s.km));
+  showDay(T.days.find(function(d){return d.day===s.seg.day}), s.seg.type==='hold'?s.seg.h:null);
+}
+function frame(now){ if(!playing) return; t+=(now-last)/1000; last=now; if(t>=tTotal){t=tTotal;playing=false;setIcon()} render(); if(playing) requestAnimationFrame(frame)}
+function setIcon(){$('playicon').setAttribute('d',playing?'M3 2h3.5v12H3zM9.5 2H13v12H9.5z':'M3 1.5v13l11-6.5z')}
+$('play').onclick=function(){playing=!playing; if(playing){if(t>=tTotal)t=0; last=performance.now(); requestAnimationFrame(frame)} setIcon()};
+function scrub(e){var b=P.getBoundingClientRect(), k=(e.clientX-b.left)/b.width*PW, K=(k-padL)/(PW-padL-padR)*kmTotal, best=0, bd=1e9;
+  for(var tt=0;tt<tTotal-T.film.credits_seconds;tt+=.05){var d=Math.abs(at(tt).km-K); if(d<bd-1e-6){bd=d;best=tt}} t=best; render()}
+P.addEventListener('pointerdown',function(e){playing=false;setIcon();scrub(e);P.setPointerCapture(e.pointerId);P.onpointermove=scrub});
+P.addEventListener('pointerup',function(){P.onpointermove=null});
+addEventListener('keydown',function(e){var i=T.days.indexOf(shownDay);
+  if(e.key==='ArrowRight'&&i<T.days.length-1){t=T.days[i+1].t0;render()} if(e.key==='ArrowLeft'&&i>0){t=T.days[i-1].t0;render()} if(e.key===' '){e.preventDefault();$('play').click()}});
+
+$('sub').textContent=T.subtitle+' · '+T.days.length+' days';
+$('totals').textContent=T.totals.walk_km+' km walking (OSM line) · ↑ '+fmt(T.totals.ascent_m)+' m · film '+Math.round(tTotal)+' s';
+$('credits').textContent=T.attribution+' '+T.disclaimer;
+sizeMap(); render();
+</script>
+</body>
+</html>
