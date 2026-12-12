@@ -1854,7 +1854,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
   class TerraMarker {
     constructor(opts = {}){ this.el = opts.element || document.createElement('div'); this.anchor = opts.anchor || 'center'; this.ll = [0, 0]; }
     setLngLat(ll){ this.ll = Array.isArray(ll) ? ll : [ll.lng, ll.lat]; if (this.map) this.map._place(this); return this; }
-    addTo(map){ this.map = map; this.wrap = document.createElement('div'); Object.assign(this.wrap.style, { position: 'absolute', top: '0', left: '0', willChange: 'transform' });
+    addTo(map){ this.map = map; this.wrap = document.createElement('div'); Object.assign(this.wrap.style, { position: 'absolute', top: '0', left: '0', willChange: 'transform', pointerEvents: 'auto' });   // the marker layer is pointer-events:none so pans pass through the gaps; each pin re-enables events on itself so it is clickable
       this.wrap.appendChild(this.el); map._markerLayer.appendChild(this.wrap); map._markers.push(this); map._place(this); return this; }
     remove(){ if (this.wrap && this.wrap.parentNode) this.wrap.parentNode.removeChild(this.wrap); if (this.map) this.map._markers = this.map._markers.filter(m => m !== this); return this; }
     getElement(){ return this.el; }
