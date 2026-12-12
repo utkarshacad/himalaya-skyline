@@ -76,6 +76,7 @@
   <div class="grp" id="place"><span class="cap">Land at</span></div>
   <div class="grp" id="moods"><span class="cap">Score</span></div>
   <div class="grp"><span class="cap">Cabin hum</span><button id="cabin" type="button" aria-pressed="true">on</button></div>
+  <div class="grp" id="cues"><span class="cap">Hear now</span></div>
 </div>
 
 <div id="gate"><div>
@@ -101,7 +102,7 @@ const PLACES = [
   { id: 'kala', name: 'Kala Patthar', ground: 5640, exposure: 1 },
 ];
 const MOODS = [{ id: 'raga', name: 'Raga drone' }, { id: 'sky', name: 'Open sky' }, { id: 'none', name: 'Nature only' }];
-const LAYERS = [['scoreHigh', 'Score, high'], ['space', 'Orbit'], ['cabin', 'Cabin hum'], ['wind', 'Wind'], ['flags', 'Prayer flags'], ['bells', 'Yak bells'], ['stream', 'Stream'], ['scoreLow', 'Score, low'], ['rush', 'Rush of air']];
+const LAYERS = [['scoreHigh', 'Score, high'], ['space', 'Orbit'], ['cabin', 'Cabin hum'], ['wind', 'Wind'], ['flags', 'Prayer flags'], ['bells', 'Yak bells'], ['stream', 'Stream'], ['life', 'Valley life'], ['scoreLow', 'Score, low'], ['rush', 'Rush of air']];
 const TOP = 40000, $ = (id) => document.getElementById(id);
 
 let place = PLACES[0], sky = null, Sky = null;
@@ -118,7 +119,7 @@ function zoneName(a, agl) {
   if (agl > 1600) return 'over the ridges · <i>wind rising</i>';
   if (place.exposure > 0.8) return 'on the ridge · <i>flags snapping, wind</i>';
   if (place.exposure > 0.4) return 'the high lakes · <i>flags, bells, water</i>';
-  return 'the valley floor · <i>stream, yak bells, flute</i>';
+  return 'the valley floor · <i>water, bells, a herd boy calling</i>';
 }
 
 // ---- controls ----
@@ -128,8 +129,9 @@ function pills(host, list, cur, onPick) {
 }
 pills($('place'), PLACES, place.id, (p) => { const a = alt; place = p; u = uTarget = uOf(Math.max(a, p.ground + 4)); buildTicks(); });
 pills($('moods'), MOODS, 'raga', (m) => sky && sky.mood(m.id));
+for (const [id, name] of [['epic', 'Epic theme'], ['flute', 'Flute'], ['call', 'Herd boy'], ['chatter', 'Far voices']]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.onclick = () => sky && sky.cue(id); $('cues').appendChild(b); }
 $('cabin').onclick = () => { const v = !(sky && sky.cabin()); if (sky) sky.cabin(v); $('cabin').setAttribute('aria-pressed', v); $('cabin').textContent = v ? 'on' : 'off'; };
-$('play').onclick = () => { dive = dive ? null : { t0: performance.now(), from: u }; playIcon(); };
+$('play').onclick = () => { dive = dive ? null : { t0: performance.now(), from: u }; playIcon(); if (dive && sky) sky.cue('epic'); };
 function playIcon() { $('play').innerHTML = dive ? '<svg viewBox="0 0 16 16"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg>' : '<svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>'; }
 
 for (const [k, name] of LAYERS) { const c = document.createElement('div'); c.className = 'cap'; c.textContent = name; const b = document.createElement('div'); b.className = 'bar'; b.innerHTML = `<b id="m-${k}"></b>`; $('mix').append(c, b); }

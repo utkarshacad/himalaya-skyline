@@ -29,6 +29,8 @@ H.run('skyscape: altitude-aware sound', async (keep) => {
   H.check(m.ridge.wind > .95 && m.ridge.flags > .8 && m.ridge.bells === 0 && m.ridge.stream === 0, 'on a ridge: wind and flags, no bells or stream');
   H.check(m.valley.stream > .95 && m.valley.bells > .95 && m.valley.wind < .2 && m.valley.scoreLow > .95, 'valley floor: stream, yak bells, the low score, little wind');
   H.check(m.lakes.flags > .8 && m.lakes.bells > .8, 'high lakes: flags and bells');
+  H.check(m.valley.life > .95 && m.ridge.life === 0 && m.cruise.life === 0, 'valley life (voices, water drops) only down in the valley');
+  H.check(m.ridge.wind <= 1 && m.valley.wind < .2, 'wind stays bounded');
   H.check(m.none.scoreLow === 0 && m.none.scoreHigh === 0, '"Nature only" drops the score');
   H.check(m.orbit.scoreHigh > .95 && m.valley.scoreHigh < .01, 'the score thins to a high shimmer as you climb');
 
@@ -37,7 +39,7 @@ H.run('skyscape: altitude-aware sound', async (keep) => {
     const S = window.__Skyscape, res = {};
     for (const [name, alt, ground, ex, mood] of [['orbit', 36000, 3440, .2, 'raga'], ['cruise', 9400, 3440, .2, 'raga'], ['ridge', 5645, 5640, 1, 'sky'], ['valley', 3445, 3440, .2, 'raga'], ['valleySky', 3445, 3440, .2, 'sky']]) {
       const off = new OfflineAudioContext(2, 44100 * 5, 44100), sk = S.create({ ctx: off, mood });
-      sk.start(); sk.set({ altitude: alt, ground, exposure: ex }); sk.stop = () => {};
+      sk.start(); sk.set({ altitude: alt, ground, exposure: ex }); sk.cue('epic'); sk.cue('call'); sk.cue('chatter');
       const buf = await off.startRendering(); let sum = 0, peak = 0, n = 0;
       for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 44100 * 2; i < d.length; i++) { sum += d[i] * d[i]; peak = Math.max(peak, Math.abs(d[i])); n++; } }
       res[name] = { rms: Math.sqrt(sum / n), peak };
