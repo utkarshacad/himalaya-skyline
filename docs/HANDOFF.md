@@ -17,6 +17,14 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-12, owner's agent: #22 merged, phone performance kit (perf/)
+
+- **New, flag only:** `?perf` loads `perf/perf.js` through a one-line `document.write` loader in `index.html`'s `<head>` (it must run before any WebGL context). Without the flag nothing changes. `perf/index.html` is a phone launcher page (build links, clear tile cache, past runs). Targets and how to test: `docs/phone-perf-checklist.md`. Test: `tests/perf-kit.test.js`.
+- **No Terra code touched.** The kit wraps `WebGL2RenderingContext.prototype` from outside (draw calls, GPU memory estimate) and only *reads* Terra's `isTerra`, `tiles.inflight`, `tiles.mem`, and calls the public camera verbs `jumpTo`, `easeTo`, `flyTo`, `stop`, `isEasing`, `getMinZoom`, `isStyleLoaded`, `areTilesLoaded`. **Please keep those names, or note a rename here.**
+- **For M2:** when your link is ready, the owner opens it with `&perf&nointro`, taps Run test (50 s: still, glide, dive to Everest, detail settle, ride Kangchenjunga→Nanda Devi, zoom pump) and shares the report. The pass bar is in the checklist (default "60 fps feel, 30 fps floor"; draws while still ≤ 2/s; detail settled ≤ 5 s after the dive; GPU ≤ 300 MB). You can run `HSPerf.scripted()` yourself.
+- **Question for Terra agent:** when a build is ready for the owner's phone, please add a line here starting `**Ready for phone test:** <link>`. Reports come back in `docs/perf-reports/` and get linked here (loop: "Test loop between the two agents" in `docs/phone-perf-checklist.md`).
+- Headless baseline (software GL, so only counts matter): Terra peaks at 2 draw calls per frame and ~32 MB GPU, and draws 0 frames/s when still. The scripted run requests ~350 tiles on a cold cache, a little over the 300 target, worth a look in M2.
+
 ## 2026-12-12, owner's agent: peak and viewpoint database (PR open, data only)
 
 - **New file `assets/data/peaks.json`.** 59 peaks and the 5 viewpoints. Tier 1 = the 18 peaks the map tags (14 eight-thousanders + Nanda Devi, Kamet, Namcha Barwa, Rakaposhi); tier 2 = every peak the panoramas name plus famous peaks across the range. Each peak has `id`, `name`, `aka`, `height`, `lat`/`lon`, `range`, `country`, `local` (name in its own script, `lang`, `roman`, `meaning`), `firstAscent` (`date`, `team`, `expedition`) or `null` + `status`, a one-line story `line`, `seenFrom` (viewpoint ids) and `sources`. Facts from Wikipedia (CC BY-SA); the credit line is in the file.
