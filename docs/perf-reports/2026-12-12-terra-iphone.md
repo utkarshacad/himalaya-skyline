@@ -37,6 +37,15 @@ B. **Vertical drag is inverted at close zoom, with about 2 s of delay.** Likely 
 C. **The low-altitude blend into the panorama look never appeared** on the phone (it may simply not have been in the tested build).
 D. **Keep the panorama exactly as it is.** The owner calls it the best part.
 
+## Free play, round 2 (owner, 7:54 PM IST, build `51750f8`, PR 30 head)
+
+The owner played again on the finished-M2 build (`?engine=terra&nointro`, dark theme). Screenshot: `round2-dark-overview-empty-bands.jpg`, which is Terra's dark overview: the range drawn as an outline band with empty dark sky above and plain navy below.
+
+1. **Feature ask, the overview looks empty above and below the range.** Show a faint map of India or the world (country outlines, plains, the Tibetan plateau) in those bands as a backdrop. It can't be zoomed into, and zooming stays limited to the Himalaya as now. The camera clamp (`_clampLL`, `this.art`) stays; only the backdrop is new.
+2. **The Contours On/Off switch does nothing on the map.** It is wired only to the panorama (`GLPano.art.contours`, `seg-contours`). The outline lines on the Terra map are the loader contours baked onto the atlas, and they ignore the switch. Either Terra honours `contoursOn()` (fade those lines out when off), or the switch should say it is panorama only.
+3. **Dive in is still laggy, with a lot of loading and mist.** The mist veil over loading tiles reads as "loading" more than as atmosphere. It needs the upload and stall fixes from the scripted runs (item 1 above) and faster tile arrival for the dive target, for example prefetching the target's tiles while the flight starts.
+4. **Zoomed in close, the map fades away and the whole screen freezes,** with very little detail after 5 s. This is the same as free-play A and B. **Headless reproduction (cloud, SwiftShader):** at zoom 11 over Everest with all 25 detail tiles loaded and `_detailMix` = 1, the **light** theme draws a blank white screen and the **dark** theme shows the ground, but blocky and terraced (`headless-dark-vs-light-closeup.jpg`). So the white close-up is not an iOS bug: the light palette washes out to white at high, snowy heights and the hillshade disappears. The terracing in dark suggests 8-bit height steps in the detail atlas.
+
 ## Run 1 (cold)
 
 ```
