@@ -1886,6 +1886,15 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const hex = (c) => { if (typeof c !== 'string' || c[0] !== '#') return [0.5, 0.5, 0.5]; const n = parseInt(c.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
   const glideIO = (t) => t < .5 ? 16 * t ** 5 : 1 - Math.pow(-2 * t + 2, 5) / 2;
+  // §13.7 time-of-day skies (light theme): four pastel moods as keyframes at the quarter centres (night 3h, dawn 9h,
+  // day 15h, dusk 21h). The sky, horizon glow, hillshade light/shade and mist tint take these; the sun swings from the
+  // east at dawn, high in the south by day, to the west at dusk, soft moonlight at night. Blended smoothly by the hour.
+  const TOD = [
+    { c: 3,  top: '#a2acc7', low: '#dfe0e8', lit: '#c9d0de', shade: '#77819c', mist: '#dde0e8', sun: [-0.2, 0.3, 0.92] },
+    { c: 9,  top: '#bccae2', low: '#f6dccb', lit: '#e9b9a0', shade: '#8f97b2', mist: '#efe3dc', sun: [0.72, -0.12, 0.42] },
+    { c: 15, top: '#aecbe0', low: '#f2efe8', lit: '#dfe2e6', shade: '#8a9db0', mist: '#eceee9', sun: [0.0, -0.3, 0.95] },
+    { c: 21, top: '#b9b2d2', low: '#f7cdb2', lit: '#e3a587', shade: '#7f7f9e', mist: '#eedad0', sun: [-0.72, -0.12, 0.42] },
+  ];
 
   // ---- small mat4 kit (column-major) ----
   const M = {
@@ -2276,6 +2285,19 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     setLayoutProperty(id, prop, val){ const L = this._layers.find(l => l.id === id); if (L) { L.layout = { ...L.layout, [prop]: val }; this._needDraw = true; } return this; }
     setSky(sky){ if (!sky) return this; if (sky['sky-color']) this.sky.top = hex(sky['sky-color']); if (sky['horizon-color']) this.sky.horizon = hex(sky['horizon-color']);
       if (sky['fog-color']) this._fog = hex(sky['fog-color']); this._needDraw = true; return this; }
+    // §13.7: drive the light-theme sky/sun/mist by the local hour; a fixed Summit Noir night in dark. applyMapTheme
+    // calls this for Terra after it has set the base theme, so the hour palette overrides the static light sky.
+    setDayNight(isLight){ this._light = isLight; clearInterval(this._todTimer); this._todTimer = null;
+      if (isLight){ this._applyTod(); this._todTimer = setInterval(() => this._applyTod(), 60000); }   // step the sky forward through the day
+      return this; }
+    _todPalette(h){ h = ((h % 24) + 24) % 24; let i = 0; for (; i < TOD.length; i++){ const a = TOD[i], b = TOD[(i + 1) % TOD.length];
+      let hc = h; if (b.c < a.c && (h < a.c)) hc = h + 24; const end = b.c < a.c ? b.c + 24 : b.c;
+      if (hc >= a.c && hc <= end){ const f = (1 - Math.cos(Math.PI * (hc - a.c) / (end - a.c))) / 2, L = (x, y) => x + (y - x) * f, C = (p, q) => { const u = hex(p), v = hex(q); return [L(u[0], v[0]), L(u[1], v[1]), L(u[2], v[2])]; };
+        return { top: C(a.top, b.top), low: C(a.low, b.low), lit: C(a.lit, b.lit), shade: C(a.shade, b.shade), mist: C(a.mist, b.mist), sun: norm([L(a.sun[0], b.sun[0]), L(a.sun[1], b.sun[1]), L(a.sun[2], b.sun[2])]) }; } }
+      const p = TOD[0]; return { top: hex(p.top), low: hex(p.low), lit: hex(p.lit), shade: hex(p.shade), mist: hex(p.mist), sun: norm(p.sun) }; }
+    _applyTod(){ if (!this._light) return; const d = new Date(), p = this._todPalette(d.getHours() + d.getMinutes() / 60);
+      this.sky.top = p.top; this.sky.horizon = p.low; this.hill.lit = p.lit; this.hill.shade = p.shade; this.hill.sun = p.sun; this._mistCol = p.mist;
+      this._needDraw = true; this._wake(); }
     setGrade(k){ this.grade = k; this._needDraw = true; return this; }
     setTerrain(){ return this; } setFog(){ return this; }
     addSource(id, def){ this._sources[id] = { data: def.data, type: def.type }; this._needDraw = true; return this; }
@@ -2289,7 +2311,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     updateImage(id, img){ return this.addImage(id, img); } hasImage(id){ return !!this._images[id]; }
     addControl(){ return this; } removeControl(){ return this; }
     setPixelRatio(){ return this; }
-    remove(){ cancelAnimationFrame(this._raf); this._ro.disconnect(); this.canvas.remove(); this.overlay.remove(); this._markerLayer.remove(); }
+    remove(){ cancelAnimationFrame(this._raf); clearInterval(this._todTimer); this._ro.disconnect(); this.canvas.remove(); this.overlay.remove(); this._markerLayer.remove(); }
     _place(mk){ const p = this.project(mk.ll); const off = mk.anchor === 'bottom' ? 'translate(-50%,-100%)' : 'translate(-50%,-50%)';
       if (p.x < -1e4) { mk.wrap.style.visibility = 'hidden'; } else { mk.wrap.style.visibility = 'visible'; mk.wrap.style.transform = `translate(${p.x}px,${p.y}px) ${off}`; } }
 
@@ -4978,6 +5000,7 @@ function applyMapTheme(gradeOnly) {
       : { 'sky-color': G('#050a14'), 'horizon-color': G('#24456b'), 'fog-color': G('#1b2a3d'), 'sky-horizon-blend': 0.7, 'horizon-fog-blend': FOG_HORIZON, 'fog-ground-blend': FOG_GROUND, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 10, 1, 13, 0] });
     for (const id of ['lp-topo', 'lp-topo-dots']) if (map.getLayer(id)) map.setPaintProperty(id, 'line-color', G(L ? '#544840' : '#c3ccd8'));
     if (map.getLayer('place-lbl')) map.setPaintProperty('place-lbl', 'icon-opacity', ['match', ['get', 'kind'], 'region', .6 * (1 - MAP_GRADE), 1 - MAP_GRADE]);
+    if (map.isTerra) map.setDayNight(L);   // §13.7: Terra drives the light sky/sun by the local hour (fixed night in dark)
     if (!gradeOnly) recolorPlaceLabels();
     if (map.terrain) { map.terrain.tileManager.freeRtt(); map.triggerRepaint(); }   // redraw the drape over the 3D terrain now, not at the next move
   } catch (e) { console.warn(e); }
