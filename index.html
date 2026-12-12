@@ -1770,14 +1770,21 @@ uniform vec2 uRampRange;
 uniform vec3 uSun, uLit, uShade, uFog, uContourCol;
 uniform vec2 uFogRange;
 uniform float uShadeStr, uFogAmt, uGrade, uContourAmt, uContourInt;
+uniform float uPano; uniform vec3 uPanoNear, uPanoFar;          // §13.4 blend into the panorama look near the ground
 out vec4 o;
 void main(){
   float t = clamp((vH - uRampRange.x) / (uRampRange.y - uRampRange.x), 0.0, 1.0);
   vec3 base = texture(uRamp, vec2(t, 0.5)).rgb;
   float lum = 0.5 + 0.5 * dot(normalize(vN), normalize(uSun));
-  vec3 col = base * (1.0 - uShadeStr * 0.5 + uShadeStr * lum);   // gentle relief that keeps the base hue
+  float relief = 1.0 - uShadeStr * 0.5 + uShadeStr * lum;
+  vec3 col = base * relief;                                      // gentle relief that keeps the base hue
   col = mix(col, uShade, (1.0 - lum) * 0.16);                    // a hint of shadow colour in the lee
   col = mix(col, uLit, smoothstep(0.7, 1.0, lum) * 0.12);        // faint highlight on sunlit faces
+  if (uPano > 0.0) {                                             // dissolve the pastel elevation atlas into the ink-wash / Summit-Noir distance tones
+    float wash = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
+    vec3 pano = mix(uPanoNear, uPanoFar, wash) * relief;
+    col = mix(col, pano, uPano);
+  }
   if (uContourAmt > 0.0) {
     float g = vH / uContourInt, w = fwidth(g), f = abs(fract(g + 0.5) - 0.5);
     col = mix(col, uContourCol, (1.0 - smoothstep(0.0, max(w, 1e-4), f)) * uContourAmt);
@@ -1844,14 +1851,21 @@ uniform sampler2D uRamp; uniform vec2 uRampRange;
 uniform vec3 uSun, uLit, uShade, uFog, uContourCol, uMistCol;
 uniform vec2 uFogRange;
 uniform float uShadeStr, uFogAmt, uGrade, uContourAmt, uContourInt, uMistAmt;
+uniform float uPano; uniform vec3 uPanoNear, uPanoFar;          // §13.4 blend into the panorama look near the ground
 out vec4 o;
 void main(){
   float t = clamp((vH - uRampRange.x) / (uRampRange.y - uRampRange.x), 0.0, 1.0);
   vec3 base = texture(uRamp, vec2(t, 0.5)).rgb;
   float lum = 0.5 + 0.5 * dot(normalize(vN), normalize(uSun));
-  vec3 col = base * (1.0 - uShadeStr * 0.5 + uShadeStr * lum);
+  float relief = 1.0 - uShadeStr * 0.5 + uShadeStr * lum;
+  vec3 col = base * relief;
   col = mix(col, uShade, (1.0 - lum) * 0.16);
   col = mix(col, uLit, smoothstep(0.7, 1.0, lum) * 0.12);
+  if (uPano > 0.0) {
+    float wash = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
+    vec3 pano = mix(uPanoNear, uPanoFar, wash) * relief;
+    col = mix(col, pano, uPano);
+  }
   if (uContourAmt > 0.0) { float g = vH / uContourInt, w = fwidth(g), f = abs(fract(g + 0.5) - 0.5);
     col = mix(col, uContourCol, (1.0 - smoothstep(0.0, max(w, 1e-4), f)) * uContourAmt); }
   float fog = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
@@ -1982,6 +1996,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       this.hill = { sun: norm([-0.6, 0.35, 0.72]), lit: hex('#ffffff'), shade: hex('#a6a9bb'), str: 0.2 };
       this.ramp = { range: [-400, 7000], tex: null, stops: [[-400, '#dce5e9'], [7000, '#faf9f6']] };
       this.contour = { col: hex('#544840'), int: 500, amt: 0 };
+      this._pano = { near: hex('#4b4844'), far: hex('#d8d3c8') }; this._panoBlend = 0;   // §13.4 panorama palette + altitude blend
       const host = document.getElementById(typeof opts.container === 'string' ? opts.container : 'map');
       this.container = host;
       this.canvas = document.createElement('canvas');
@@ -2091,8 +2106,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       this.pGround = this._prog(this._src('glsl-terra-ground-vs'), this._src('glsl-terra-ground-fs'));
       this.pSky = this._prog(this._src('glsl-terra-sky-vs'), this._src('glsl-terra-sky-fs'));
       this.pDetail = this._prog(this._src('glsl-terra-detail-vs'), this._src('glsl-terra-detail-fs'));
-      this.uG = {}; for (const n of ['uHeight', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
-      this.uD = {}; for (const n of ['uHeight', 'uDetail', 'uMos', 'uDet', 'uPatchC', 'uPatchH', 'uStep', 'uOrigin', 'uView', 'uProj', 'uExag', 'uDetailMix', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uMistCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uMistAmt']) this.uD[n] = gl.getUniformLocation(this.pDetail, n);
+      this.uG = {}; for (const n of ['uHeight', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon', 'uPano', 'uPanoNear', 'uPanoFar']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
+      this.uD = {}; for (const n of ['uHeight', 'uDetail', 'uMos', 'uDet', 'uPatchC', 'uPatchH', 'uStep', 'uOrigin', 'uView', 'uProj', 'uExag', 'uDetailMix', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uMistCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uMistAmt', 'uPano', 'uPanoNear', 'uPanoFar']) this.uD[n] = gl.getUniformLocation(this.pDetail, n);
       this.uS = {}; for (const n of ['uRes', 'uTop', 'uHorizon']) this.uS[n] = gl.getUniformLocation(this.pSky, n);
       // fullscreen triangle for the sky
       this.skyVAO = gl.createVertexArray(); gl.bindVertexArray(this.skyVAO);
@@ -2288,6 +2303,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     // §13.7: drive the light-theme sky/sun/mist by the local hour; a fixed Summit Noir night in dark. applyMapTheme
     // calls this for Terra after it has set the base theme, so the hour palette overrides the static light sky.
     setDayNight(isLight){ this._light = isLight; clearInterval(this._todTimer); this._todTimer = null;
+      const gt = GL_THEMES[isLight ? 'light' : 'dark']; this._pano = { near: hex(gt.near), far: hex(gt.far) };   // §13.4 reuse the panorama's ink-wash / Summit-Noir range tones
       if (isLight){ this._applyTod(); this._todTimer = setInterval(() => this._applyTod(), 60000); }   // step the sky forward through the day
       return this; }
     _todPalette(h){ h = ((h % 24) + 24) % 24; let i = 0; for (; i < TOD.length; i++){ const a = TOD[i], b = TOD[(i + 1) % TOD.length];
@@ -2355,6 +2371,10 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     }
 
     _draw(){ const gl = this.gl, mt = this._mat = this._matrices();
+      // §13.4 blend into the panorama look as the eye nears the ground: pastel atlas above ~25 km, full ink-wash / Summit Noir below ~3 km (smoothstep on log-altitude).
+      // Only at detail zooms — above zoom 9 the eye is always far (blend 0), and skipping _eyeInfo keeps the cabin-intro draw light.
+      if (this.ready && this.s.zoom > 9){ const eagl = Math.max(1, this._eyeInfo(this.s).agl), pt = clamp((Math.log(25000) - Math.log(eagl)) / (Math.log(25000) - Math.log(3000)), 0, 1); this._panoBlend = pt * pt * (3 - 2 * pt); }
+      else this._panoBlend = 0;
       gl.viewport(0, 0, this.canvas.width, this.canvas.height);
       const bg = hex(this._bg || '#f4f1e9'); gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       // sky
@@ -2380,6 +2400,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       gl.uniform1f(this.uG.uGrade, this.grade);
       const cz = this.s.zoom, cAmt = this.contour.amt * clamp((8.2 - cz) / 1.7, 0, 1);
       gl.uniform1f(this.uG.uContourAmt, cAmt); gl.uniform1f(this.uG.uContourInt, this.contour.int);
+      gl.uniform1f(this.uG.uPano, this._panoBlend); gl.uniform3fv(this.uG.uPanoNear, this._pano.near); gl.uniform3fv(this.uG.uPanoFar, this._pano.far);
       gl.drawElements(gl.TRIANGLES, this.meshN, gl.UNSIGNED_INT, 0);
       // ---- M2 close-up: the detail patch over the overview (ease state is maintained in _frame) ----
       if (this._det && this._detailMix > 0.01){
@@ -2404,6 +2425,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         gl.uniform2f(this.uD.uFogRange, mt.d * 0.55, mt.d * 2.6);
         gl.uniform1f(this.uD.uShadeStr, 0.22 + this.hill.str * 0.6); gl.uniform1f(this.uD.uFogAmt, 0.62); gl.uniform1f(this.uD.uGrade, this.grade);
         gl.uniform1f(this.uD.uContourAmt, cAmt); gl.uniform1f(this.uD.uContourInt, this.contour.int); gl.uniform1f(this.uD.uMistAmt, this._mistAmt);
+        gl.uniform1f(this.uD.uPano, this._panoBlend); gl.uniform3fv(this.uD.uPanoNear, this._pano.near); gl.uniform3fv(this.uD.uPanoFar, this._pano.far);
         gl.drawElements(gl.TRIANGLES, this.patchN, gl.UNSIGNED_INT, 0);
         gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthFunc(gl.LESS);
       }
