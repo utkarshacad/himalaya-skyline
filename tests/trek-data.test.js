@@ -71,5 +71,18 @@ H.run('trek data: pangarchulla', async (keep) => {
   H.check(/Day 3/i.test(await page.textContent('#chapter')), 'arrow keys step through the chapters');
   fs.mkdirSync(H.OUT, { recursive: true });
   await page.screenshot({ path: path.join(H.OUT, 'trek-preview.png') });
+
+  // 3D fly-through page: loads its two height grids, renders, and the summit stop names the big peaks
+  const fly = await browser.newPage({ viewport: { width: 1100, height: 680 } });
+  const ferr = []; fly.on('pageerror', (e) => ferr.push(e.message)); fly.on('console', (m) => m.type() === 'error' && ferr.push(m.text()));
+  await fly.goto(base + 'assets/treks/pangarchulla/flythrough.html?capture&still');
+  await fly.waitForFunction(() => window.__fly && window.__fly.ready, { timeout: 60000 });
+  const tSummit = await fly.evaluate(() => { const s = __fly.tl.find((s) => s.type === 'hold' && s.h.at === 'pangarchulla'); __fly.seek(s.t0 + 4, true); __fly.tick(1 / 30); return s.t0; });
+  H.check(ferr.length === 0, 'fly-through renders without errors' + (ferr.length ? ': ' + ferr[0] : ''));
+  const shown = await fly.evaluate(() => [...document.querySelectorAll('.pk.on span')].map((e) => e.textContent));
+  H.check(shown.includes('Nanda Devi') && shown.length >= 8, `summit stop names the peaks (${shown.length}: ${shown.slice(0, 4).join(', ')}...)`);
+  const total = await fly.evaluate(() => __fly.tAll);
+  H.check(tSummit > 0 && total >= 60 && total <= 100, `film runs ${Math.round(total)} s`);
+  await fly.screenshot({ path: path.join(H.OUT, 'trek-flythrough-summit.png') });
   return browser;
 });

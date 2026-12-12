@@ -30,7 +30,11 @@ def tile(z, x, y):
     if k not in _tiles:
         p = f'{CACHE}/{z}_{x}_{y}.png'
         if not os.path.exists(p):
-            urllib.request.urlretrieve(f'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png', p)
+            for k in range(4):   # the tile host sometimes cuts a transfer short
+                try:
+                    urllib.request.urlretrieve(f'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png', p + '.part'); os.replace(p + '.part', p); break
+                except Exception:
+                    if k == 3: raise
         a = np.asarray(Image.open(p).convert('RGB')).astype(np.float64)
         _tiles[k] = a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
     return _tiles[k]
@@ -313,11 +317,46 @@ img = np.where(c[..., None], img * .82, img)
 Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(os.path.join(outdir, 'relief.jpg'), quality=80, optimize=True, progressive=True)
 meta = {'bbox_px': [X0, Y0], 'zoom': z, 'size': [g.shape[1], g.shape[0]], 'm_per_px': round(cell, 3)}
 
+# ---------- height grids for the 3D fly-through (plain lon/lat grids, Terrarium colour code) ----------
+def lonlat_grid(z, W, S, E, N, step_m):
+    lat0 = (S + N) / 2
+    nx = int((E - W) * 111320 * math.cos(math.radians(lat0)) / step_m) + 1
+    ny = int((N - S) * 110574 / step_m) + 1
+    g, gX0, gY0 = grid(z, W - .01, S - .01, E + .01, N + .01)
+    lons = np.linspace(W, E, nx); lats = np.linspace(N, S, ny)
+    n = 2 ** z * 256
+    X = (lons + 180) / 360 * n - gX0 - .5
+    r = np.radians(lats); Y = (1 - np.log(np.tan(r) + 1 / np.cos(r)) / math.pi) / 2 * n - gY0 - .5
+    x0 = np.clip(np.floor(X).astype(int), 0, g.shape[1] - 2); y0 = np.clip(np.floor(Y).astype(int), 0, g.shape[0] - 2)
+    fx = (X - x0)[None, :]; fy = (Y - y0)[:, None]
+    a = g[y0][:, x0]; b = g[y0][:, x0 + 1]; c = g[y0 + 1][:, x0]; d = g[y0 + 1][:, x0 + 1]
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
+def save_heights(h, path):
+    v = np.clip(h + 32768, 0, 65535.99)
+    rgb = np.stack([np.floor(v / 256), np.floor(v) % 256, np.floor((v % 1) * 256)], -1).astype(np.uint8)
+    Image.fromarray(rgb).save(path, optimize=True)
+fly = cfg.get('flythrough')
+flymeta = None
+if fly:
+    flymeta = {}
+    for name in ('near', 'far'):
+        L = fly[name]
+        h = lonlat_grid(L['zoom'], *L['bbox'], L['step_m'])
+        save_heights(h, os.path.join(outdir, f'heights-{name}.png'))
+        flymeta[name] = {'bbox': L['bbox'], 'size': [h.shape[1], h.shape[0]], 'min': round(float(h.min())), 'max': round(float(h.max()))}
+
 tpl = open(os.path.join(here, 'preview.template.html')).read()
 html = (tpl.replace('/*TREK*/null', json.dumps(out, ensure_ascii=False, separators=(',', ':')))
            .replace('/*ROUTE*/null', json.dumps(route, separators=(',', ':')))
            .replace('/*RELIEF*/null', json.dumps(meta)))
 open(os.path.join(outdir, 'preview.html'), 'w').write(html)
+if fly:
+    tpl = open(os.path.join(here, 'flythrough.template.html')).read()
+    html = (tpl.replace('/*TREK*/null', json.dumps(out, ensure_ascii=False, separators=(',', ':')))
+               .replace('/*ROUTE*/null', json.dumps(route, separators=(',', ':')))
+               .replace('/*HEIGHTS*/null', json.dumps(flymeta))
+               .replace('/*TOD*/null', json.dumps(json.load(open(os.path.join(root, 'design', 'tokens.json')))['color']['timeOfDay'])))
+    open(os.path.join(outdir, 'flythrough.html'), 'w').write(html)
 print('legs', len(legs), 'walk km', out['totals'], file=sys.stderr)
 for d in days_out:
     print(d['day'], d['title'], d['walk_km'], 'km', '+%d' % d['ascent_m'], (d['acclimatisation'] or {}).get('level'),

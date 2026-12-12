@@ -11,12 +11,15 @@ assets/treks/pangarchulla/
   osm-ways.geojson  the OpenStreetMap ways the route uses (ODbL), the raw input
   relief.jpg        review picture only (not for the app)
   preview.html      review page: open it in a browser (needs relief.jpg next to it)
+  flythrough.html   standalone 3D film (WebGL2): chase camera along the trail, stops with peak names
+  heights-near.png  25 m height grid around the trek (Terrarium colour code, plain lon/lat grid)
+  heights-far.png   150 m height grid for the ring of far peaks
 tools/trek/
   pangarchulla.osm.json   bounding box + OSM way ids
   pangarchulla.trek.json  hand-written input: waypoints, days, story, peaks, film seconds
   fetch-osm.py            OSM ways -> osm-ways.geojson (needs pyarrow)
   build.py                -> route.geojson, trek.json, relief.jpg, preview.html (needs numpy, Pillow)
-  preview.template.html
+  preview.template.html, flythrough.template.html
 ```
 
 Rebuild: `python3 tools/trek/build.py pangarchulla`. Re-fetch OSM only when the trail changes:
@@ -61,6 +64,20 @@ Rebuild: `python3 tools/trek/build.py pangarchulla`. Re-fetch OSM only when the 
 - `profile`: `points` = `[km, m, day]` along the walking legs only (drives would flatten the chart).
 - `film`: `target_seconds`, `credits_seconds`. The preview gives each stop fixed time (summit 8 s, pass 7 s,
   camp 3 s, town 4 s) and shares the rest of each chapter between its legs by distance (drives count 15 %).
+
+## The 3D fly-through page (until the engine can fly a trek)
+
+`flythrough.html` is a standalone stand-in, not engine code. Terra M2 (close-up terrain) is still a PR, so the film
+draws its own terrain from two baked height grids: a 25 m grid over the trek and a 150 m grid out to the far peaks.
+It uses the Ink & Mist look, the four sky quarters from `design/tokens.json` (`timeOfDay`, picked per chapter by
+`days[].light`), and a critically damped spring camera (drift and settle, no bounce).
+
+- Travel: chase camera about 950 m behind and 270 m above the walker, looking a little ahead. Drives fly higher.
+- Stops: the eye stands at the camp, pass or summit and pans slowly across `look_at` (summit 150°). The visible
+  peaks from `holds[].peaks` fade in as slanted labels.
+- Controls: play or pause, drag the altitude strip, ← → for chapters, space. `?still` skips autoplay;
+  `?capture` stops the clock so a script can step it with `__fly.tick(dt)` (used to record the video).
+- `prefers-reduced-motion`: the camera jumps instead of gliding.
 
 ## For the engine (later)
 
