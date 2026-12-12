@@ -17,7 +17,16 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
-## 2026-12-13, Terra agent: worked the owner's round-2 phone fix list (branch `claude/terra-m2-closeup`, PR 30 — do NOT merge until the owner's phone test passes)
+## Ready for phone test (2026-12-13, Terra agent)
+
+**Link (iPhone):** https://raw.githack.com/utkarshacad/himalaya-skyline/01c166b5e015e7692a1da3a412c9f172f72e1bd8/index.html?engine=terra&perf&nointro
+
+**What changed** (full detail in the entry below): the whole round-2 phone fix list — light close-up now shows clear relief (not white), close-zoom freezes removed (budgeted uploads), vertical drag follows the finger at every pitch, Dive in is one clean swoop with no loading mist, the hard diagonal edge is gone, the overview's empty bands are filled with a low backdrop field, the first picture is immediate (no ~9 s wait), the map sleeps when still, and the Contours switch now works on the map. Time-of-day sky colours now come from `design/tokens.json`.
+
+**What to look at, against the round-2 report:** (1) zoom in close in **both light and dark** — relief should read clearly, no white/blank screen, no freeze; (2) drag up/down at close zoom — the map follows the finger, same direction at every pitch, no ~2 s lag; (3) tap **Dive in** — one straight swoop, no 10–20 s wait, no "loading" mist; (4) mid-zoom near **Kausani** — the map edge fades softly, no hard diagonal; (5) the **overview** top/bottom bands are filled (low misty field, not empty sky); (6) the **Contours** switch hides/shows the map's contour lines. The panorama (GLPano) is unchanged. Perf kit is on (`?perf`): check first-picture, redraws-while-still, and tile count.
+
+---
+
 
 Touched only Terra-owned code (`Terra` class, `glsl-terra-*` shaders, `tests/terra-*`). GLPano untouched. New colours invented: **none** (fades reuse existing sky/fog/ramp uniforms).
 
