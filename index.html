@@ -6372,6 +6372,8 @@ addHomeChrome();
 $l('home-brand').onclick = backToCabin;
 window.__landing.backToCabin = backToCabin;
 window.__landing.windowCam = () => WINDOW_VIEW.cam;
+window.__landing.windowView = () => WINDOW_VIEW;   // §13.3 opening-view tests
+window.__landing.startCam = startCam; window.__landing.drift = drift; window.__landing.reveal = reveal;
 if (SKIP) return;
 runCabin();
 })();
