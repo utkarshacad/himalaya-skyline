@@ -1,0 +1,5708 @@
+{
+ "id": "pangarchulla",
+ "name": "Pangarchulla",
+ "subtitle": "Tugasi route, Garhwal Himalaya",
+ "version": 1,
+ "as_of": "2026-12-12",
+ "plan": "Follows the Bikat Adventures Tugasi plan (Dec 2026 to Apr 2027 batches): Joshimath, Guling, three nights at Khulara with a Kuari Pass day hike and a 3 AM summit start, then back to Joshimath.",
+ "season": "December to April; deep snow above Khulara from January to March.",
+ "attribution": "Trail: © OpenStreetMap contributors, ODbL 1.0 (via Overture Maps). Heights: Mapzen / AWS Terrain Tiles (SRTM, GMTED, ETOPO1). Summit climb from the Kuari Pass trail fork: traced from terrain, not a surveyed path.",
+ "disclaimer": "Altitude colours follow published guidance (CDC Yellow Book, Wilderness Medical Society) and are for learning only, not medical advice. If headache, nausea or breathlessness get worse, go down.",
+ "film": {
+  "target_seconds": 75,
+  "credits_seconds": 5
+ },
+ "preview": {
+  "bbox": [
+   79.562,
+   30.414,
+   79.616,
+   30.49
+  ],
+  "zoom": 14
+ },
+ "waypoints": [
+  {
+   "id": "joshimath",
+   "name": "Joshimath",
+   "kind": "town",
+   "lonlat": [
+    79.5712,
+    30.5519
+   ],
+   "ele": 1890,
+   "ele_source": "Bikat plan",
+   "dem_m": 1934
+  },
+  {
+   "id": "dhak",
+   "name": "Dhak",
+   "kind": "road",
+   "lonlat": [
+    79.6121,
+    30.4958
+   ],
+   "ele": 2090,
+   "ele_source": "terrain",
+   "dem_m": 2092
+  },
+  {
+   "id": "tugasi",
+   "name": "Tugasi",
+   "kind": "roadhead",
+   "lonlat": [
+    79.6034,
+    30.4828
+   ],
+   "ele": 2450,
+   "ele_source": "Trek The Himalayas itinerary",
+   "dem_m": 2430
+  },
+  {
+   "id": "guling",
+   "name": "Guling",
+   "kind": "camp",
+   "lonlat": [
+    79.5895,
+    30.4788
+   ],
+   "ele": 2857,
+   "ele_source": "Bikat plan",
+   "dem_m": 2854
+  },
+  {
+   "id": "khulara",
+   "name": "Khulara",
+   "kind": "camp",
+   "lonlat": [
+    79.5856,
+    30.4612
+   ],
+   "ele": 3390,
+   "ele_source": "Bikat plan",
+   "dem_m": 3385
+  },
+  {
+   "id": "fork",
+   "name": "Shrine at the fork",
+   "kind": "junction",
+   "lonlat": [
+    79.5815,
+    30.4511
+   ],
+   "ele": 3680,
+   "ele_source": "terrain",
+   "dem_m": 3678
+  },
+  {
+   "id": "kuari-pass",
+   "name": "Kuari Pass",
+   "kind": "pass",
+   "lonlat": [
+    79.5753,
+    30.4453
+   ],
+   "ele": 3814,
+   "ele_source": "Bikat plan",
+   "dem_m": 3819
+  },
+  {
+   "id": "ridge-foot",
+   "name": "Foot of the summit ridge",
+   "kind": "junction",
+   "lonlat": [
+    79.5818,
+    30.4395
+   ],
+   "ele": 4010,
+   "ele_source": "terrain",
+   "dem_m": 4012
+  },
+  {
+   "id": "pangarchulla",
+   "name": "Pangarchulla summit",
+   "kind": "summit",
+   "lonlat": [
+    79.5921,
+    30.4237
+   ],
+   "ele": 4590,
+   "ele_source": "Bikat plan",
+   "osm": "node/5519539942",
+   "dem_m": 4543
+  }
+ ],
+ "peaks": [
+  {
+   "id": "nanda-devi",
+   "name": "Nanda Devi",
+   "lonlat": [
+    79.9708,
+    30.3764
+   ],
+   "ele": 7816
+  },
+  {
+   "id": "trisul",
+   "name": "Trisul",
+   "lonlat": [
+    79.7767,
+    30.3106
+   ],
+   "ele": 7120
+  },
+  {
+   "id": "dronagiri",
+   "name": "Dronagiri",
+   "aka": "Dunagiri",
+   "lonlat": [
+    79.8333,
+    30.5167
+   ],
+   "ele": 7066
+  },
+  {
+   "id": "changabang",
+   "name": "Changabang",
+   "lonlat": [
+    79.933,
+    30.5
+   ],
+   "ele": 6864
+  },
+  {
+   "id": "hathi-parbat",
+   "name": "Hathi Parbat",
+   "lonlat": [
+    79.683,
+    30.65
+   ],
+   "ele": 6727
+  },
+  {
+   "id": "ghori-parbat",
+   "name": "Ghori Parbat",
+   "lonlat": [
+    79.633,
+    30.67
+   ],
+   "ele": 6708
+  },
+  {
+   "id": "kamet",
+   "name": "Kamet",
+   "lonlat": [
+    79.5917,
+    30.92
+   ],
+   "ele": 7756
+  },
+  {
+   "id": "mana-peak",
+   "name": "Mana Peak",
+   "lonlat": [
+    79.615,
+    30.881
+   ],
+   "ele": 7272
+  },
+  {
+   "id": "neelkanth",
+   "name": "Neelkanth",
+   "lonlat": [
+    79.4097,
+    30.7311
+   ],
+   "ele": 6596
+  },
+  {
+   "id": "chaukhamba",
+   "name": "Chaukhamba",
+   "lonlat": [
+    79.2861,
+    30.7472
+   ],
+   "ele": 7138
+  },
+  {
+   "id": "kedarnath",
+   "name": "Kedarnath",
+   "lonlat": [
+    79.0672,
+    30.7956
+   ],
+   "ele": 6940
+  },
+  {
+   "id": "nanda-ghunti",
+   "name": "Nanda Ghunti",
+   "lonlat": [
+    79.717,
+    30.35
+   ],
+   "ele": 6309
+  },
+  {
+   "id": "pangarchulla",
+   "name": "Pangarchulla",
+   "lonlat": [
+    79.5921,
+    30.4237
+   ],
+   "ele": 4590,
+   "osm": "node/5519539942"
+  },
+  {
+   "id": "mini-pangarchulla",
+   "name": "Mini Pangarchulla",
+   "lonlat": [
+    79.5832,
+    30.4316
+   ],
+   "ele": 4280,
+   "osm": "node/9364650013"
+  }
+ ],
+ "days": [
+  {
+   "day": 1,
+   "title": "Joshimath",
+   "sleep": "joshimath",
+   "published": {
+    "note": "Arrival day; the drive up the Alaknanda valley is not drawn."
+   },
+   "light": "dusk",
+   "story": "The long road up the Alaknanda ends in Joshimath, the old town on the way to Badrinath. You sleep at 1,890 m. Tomorrow the walking starts.",
+   "film": {
+    "seconds": 6,
+    "shot": "descend from high above the range onto the town"
+   },
+   "walk_km": 0.0,
+   "drive_km": 0.0,
+   "ascent_m": 0,
+   "descent_m": 0,
+   "high_point_m": null,
+   "acclimatisation": {
+    "level": "fine",
+    "token": "alert.fine",
+    "sleep": "joshimath",
+    "sleep_m": 1890,
+    "gain_m": null,
+    "rest_credit": false,
+    "notes": []
+   },
+   "holds": [
+    {
+     "at": "joshimath",
+     "kind": "town",
+     "look_at": "hathi-parbat",
+     "caption": "Joshimath, 1,890 m",
+     "lonlat": [
+      79.5712,
+      30.5519
+     ],
+     "ground_m": 1934,
+     "skyline": [
+      9.83,
+      9.04,
+      9.13,
+      9.43,
+      9.36,
+      8.61,
+      8.41,
+      8.55,
+      9.05,
+      10.02,
+      10.12,
+      9.69,
+      10.36,
+      11.24,
+      11.55,
+      11.33,
+      11.0,
+      11.22,
+      11.48,
+      11.39,
+      11.44,
+      11.77,
+      12.01,
+      12.05,
+      11.83,
+      12.08,
+      12.63,
+      13.03,
+      13.5,
+      14.19,
+      15.13,
+      16.14,
+      16.54,
+      16.38,
+      16.54,
+      16.5,
+      16.27,
+      16.5,
+      16.74,
+      16.91,
+      16.24,
+      15.47,
+      15.76,
+      15.82,
+      16.21,
+      16.84,
+      17.12,
+      16.47,
+      16.85,
+      17.64,
+      17.67,
+      17.5,
+      17.72,
+      17.53,
+      17.86,
+      18.99,
+      19.9,
+      20.73,
+      21.49,
+      21.68,
+      21.59,
+      21.94,
+      21.75,
+      21.66,
+      21.08,
+      20.91,
+      20.23,
+      19.66,
+      19.11,
+      19.05,
+      19.05,
+      18.42,
+      17.63,
+      16.88,
+      16.7,
+      16.7,
+      16.67,
+      16.73,
+      16.68,
+      17.12,
+      17.33,
+      17.68,
+      18.59,
+      19.38,
+      19.66,
+      20.11,
+      20.04,
+      19.39,
+      19.39,
+      18.08,
+      17.26,
+      16.59,
+      16.94,
+      17.42,
+      17.81,
+      18.34,
+      18.34,
+      18.25,
+      18.02,
+      17.75,
+      17.37,
+      17.24,
+      17.11,
+      16.79,
+      16.52,
+      16.22,
+      16.03,
+      15.89,
+      15.64,
+      15.28,
+      15.18,
+      15.23,
+      15.18,
+      14.99,
+      14.96,
+      14.86,
+      14.9,
+      14.84,
+      14.53,
+      14.01,
+      13.38,
+      12.66,
+      11.49,
+      10.99,
+      10.18,
+      9.66,
+      9.41,
+      9.09,
+      8.78,
+      8.78,
+      8.78,
+      8.78,
+      8.78,
+      8.78,
+      8.78,
+      8.78,
+      8.78,
+      8.92,
+      10.76,
+      10.76,
+      11.08,
+      11.08,
+      11.08,
+      13.72,
+      13.72,
+      13.72,
+      13.72,
+      13.72,
+      13.72,
+      17.79,
+      17.79,
+      17.79,
+      17.79,
+      17.79,
+      17.79,
+      17.79,
+      18.3,
+      18.3,
+      18.3,
+      20.41,
+      20.41,
+      20.41,
+      20.41,
+      20.41,
+      20.41,
+      22.64,
+      22.64,
+      22.64,
+      22.86,
+      22.86,
+      23.87,
+      24.03,
+      24.03,
+      24.03,
+      24.03,
+      24.03,
+      24.03,
+      24.03,
+      24.03,
+      29.12,
+      29.12,
+      29.12,
+      29.12,
+      29.12,
+      29.12,
+      29.12,
+      29.12,
+      29.12,
+      29.12,
+      29.12,
+      29.12,
+      29.12,
+      29.12,
+      29.12,
+      29.12,
+      29.12,
+      28.7,
+      28.7,
+      28.7,
+      28.7,
+      28.67,
+      28.67,
+      28.67,
+      28.67,
+      28.67,
+      28.67,
+      28.67,
+      28.12,
+      28.12,
+      28.12,
+      28.12,
+      27.86,
+      27.86,
+      27.86,
+      27.86,
+      27.86,
+      27.86,
+      27.86,
+      27.86,
+      27.86,
+      27.86,
+      27.86,
+      27.86,
+      25.59,
+      24.74,
+      24.74,
+      24.74,
+      24.74,
+      24.74,
+      24.35,
+      24.35,
+      24.35,
+      24.35,
+      24.35,
+      24.35,
+      24.03,
+      24.03,
+      24.03,
+      24.03,
+      24.03,
+      23.12,
+      23.12,
+      23.12,
+      25.24,
+      23.12,
+      23.12,
+      23.12,
+      23.12,
+      23.12,
+      23.12,
+      23.12,
+      23.12,
+      20.46,
+      20.46,
+      20.46,
+      20.46,
+      20.46,
+      20.46,
+      20.46,
+      20.14,
+      20.14,
+      20.14,
+      18.87,
+      18.87,
+      17.16,
+      15.77,
+      15.77,
+      15.77,
+      15.77,
+      15.77,
+      15.77,
+      15.77,
+      15.77,
+      15.77,
+      15.77,
+      15.77,
+      15.77,
+      15.77,
+      14.45,
+      12.92,
+      12.92,
+      12.92,
+      12.92,
+      12.24,
+      12.24,
+      12.24,
+      12.24,
+      12.24,
+      12.24,
+      12.65,
+      13.09,
+      13.24,
+      13.3,
+      13.16,
+      13.48,
+      13.52,
+      13.06,
+      13.16,
+      13.14,
+      13.01,
+      13.06,
+      13.6,
+      13.75,
+      13.25,
+      13.24,
+      12.8,
+      12.56,
+      12.43,
+      12.64,
+      13.26,
+      13.1,
+      12.84,
+      12.81,
+      13.55,
+      13.78,
+      13.25,
+      13.15,
+      13.48,
+      13.93,
+      13.97,
+      14.1,
+      13.49,
+      13.51,
+      13.31,
+      13.25,
+      12.83,
+      12.68,
+      12.95,
+      12.89,
+      12.82,
+      12.73,
+      12.39,
+      11.95,
+      11.68,
+      11.19,
+      11.52,
+      11.51,
+      12.12,
+      13.13,
+      13.2,
+      12.94,
+      12.71,
+      12.5,
+      12.36,
+      12.13,
+      11.74,
+      11.05,
+      10.35,
+      9.91,
+      9.04,
+      9.33,
+      9.35,
+      9.29,
+      9.62,
+      9.86,
+      10.46,
+      10.3,
+      10.3,
+      10.1,
+      9.83
+     ],
+     "peaks": [
+      {
+       "id": "ghori-parbat",
+       "azimuth": 24.2,
+       "distance_km": 14.4,
+       "elevation_deg": 18.28,
+       "visible": true,
+       "clearance_deg": 6.29,
+       "seen": "clear"
+      },
+      {
+       "id": "hathi-parbat",
+       "azimuth": 44.4,
+       "distance_km": 15.3,
+       "elevation_deg": 17.36,
+       "visible": true,
+       "clearance_deg": 0.56,
+       "seen": "edge"
+      }
+     ],
+     "hidden": [
+      "nanda-devi",
+      "trisul",
+      "dronagiri",
+      "changabang",
+      "kamet",
+      "mana-peak",
+      "neelkanth",
+      "chaukhamba",
+      "kedarnath",
+      "nanda-ghunti",
+      "pangarchulla",
+      "mini-pangarchulla"
+     ]
+    }
+   ],
+   "legs": []
+  },
+  {
+   "day": 2,
+   "title": "Into the oak",
+   "sleep": "guling",
+   "published": {
+    "walk_km": 3,
+    "hours": "3 to 4"
+   },
+   "light": "day",
+   "story": "A short drive takes you to Tugasi, where the road ends. A stone path climbs past terraced fields and water mills into pine and oak. By afternoon you come out on Guling, an open clearing at 2,857 m.",
+   "film": {
+    "seconds": 9,
+    "shot": "quick drive cut, then chase camera up the forest path; hold at camp"
+   },
+   "walk_km": 2.7,
+   "drive_km": 14.4,
+   "ascent_m": 475,
+   "descent_m": 51,
+   "high_point_m": 2855,
+   "acclimatisation": {
+    "level": "fine",
+    "token": "alert.fine",
+    "sleep": "guling",
+    "sleep_m": 2857,
+    "gain_m": 967,
+    "rest_credit": false,
+    "notes": []
+   },
+   "holds": [
+    {
+     "at": "guling",
+     "kind": "camp",
+     "look_at": "dronagiri",
+     "caption": "Guling camp, 2,857 m",
+     "lonlat": [
+      79.5895,
+      30.4788
+     ],
+     "ground_m": 2854,
+     "skyline": [
+      12.79,
+      12.79,
+      10.89,
+      10.89,
+      10.48,
+      9.22,
+      9.22,
+      8.72,
+      8.25,
+      8.07,
+      7.93,
+      7.82,
+      7.82,
+      7.82,
+      7.82,
+      7.53,
+      7.38,
+      7.37,
+      6.9,
+      6.47,
+      6.34,
+      6.17,
+      7.59,
+      7.66,
+      7.57,
+      7.77,
+      8.46,
+      8.63,
+      7.77,
+      6.95,
+      7.24,
+      7.81,
+      7.21,
+      7.08,
+      7.32,
+      7.89,
+      8.82,
+      9.46,
+      9.41,
+      8.64,
+      9.21,
+      9.97,
+      10.62,
+      10.39,
+      10.07,
+      9.75,
+      9.12,
+      9.11,
+      8.7,
+      8.53,
+      8.43,
+      9.12,
+      9.37,
+      9.03,
+      8.72,
+      8.69,
+      8.4,
+      7.99,
+      7.91,
+      8.11,
+      7.94,
+      7.91,
+      7.82,
+      7.59,
+      7.6,
+      6.62,
+      6.47,
+      6.34,
+      6.48,
+      6.18,
+      5.73,
+      5.6,
+      5.06,
+      5.18,
+      5.48,
+      5.13,
+      5.38,
+      6.25,
+      6.8,
+      7.03,
+      7.91,
+      8.62,
+      8.25,
+      7.34,
+      6.95,
+      6.82,
+      7.08,
+      7.17,
+      6.67,
+      6.66,
+      7.46,
+      7.12,
+      6.91,
+      6.84,
+      6.13,
+      6.41,
+      6.12,
+      5.41,
+      5.27,
+      4.84,
+      4.74,
+      5.11,
+      5.37,
+      5.6,
+      5.87,
+      6.19,
+      6.18,
+      7.06,
+      6.62,
+      6.77,
+      7.49,
+      7.82,
+      8.28,
+      8.56,
+      8.45,
+      8.68,
+      8.8,
+      9.26,
+      9.67,
+      9.9,
+      10.3,
+      10.83,
+      11.27,
+      11.67,
+      12.16,
+      12.06,
+      12.59,
+      12.67,
+      12.8,
+      12.83,
+      12.73,
+      12.77,
+      13.24,
+      12.81,
+      12.52,
+      12.72,
+      13.06,
+      13.11,
+      12.85,
+      12.33,
+      11.57,
+      11.1,
+      10.87,
+      10.66,
+      10.55,
+      10.34,
+      9.86,
+      9.14,
+      9.2,
+      9.73,
+      9.96,
+      10.3,
+      10.3,
+      10.77,
+      10.83,
+      11.09,
+      11.09,
+      11.35,
+      11.38,
+      11.72,
+      11.86,
+      11.95,
+      12.05,
+      12.39,
+      12.56,
+      12.92,
+      13.08,
+      13.47,
+      14.0,
+      14.0,
+      14.13,
+      14.41,
+      14.41,
+      14.51,
+      15.14,
+      15.14,
+      15.14,
+      15.37,
+      15.74,
+      15.53,
+      15.53,
+      15.53,
+      15.26,
+      15.17,
+      15.35,
+      15.87,
+      15.93,
+      16.54,
+      16.54,
+      17.26,
+      17.26,
+      17.26,
+      17.26,
+      17.26,
+      17.26,
+      17.26,
+      17.26,
+      17.26,
+      17.26,
+      17.77,
+      17.26,
+      17.54,
+      17.71,
+      19.29,
+      19.29,
+      18.47,
+      18.86,
+      18.86,
+      18.93,
+      19.98,
+      19.98,
+      18.58,
+      18.28,
+      18.07,
+      19.37,
+      17.88,
+      17.88,
+      17.88,
+      19.65,
+      19.65,
+      19.65,
+      19.65,
+      19.65,
+      19.65,
+      19.65,
+      20.33,
+      20.33,
+      20.33,
+      20.33,
+      20.33,
+      21.06,
+      22.12,
+      22.12,
+      21.43,
+      21.43,
+      21.43,
+      22.99,
+      22.99,
+      22.99,
+      22.99,
+      22.86,
+      22.86,
+      22.86,
+      22.86,
+      24.65,
+      24.65,
+      24.65,
+      24.65,
+      24.65,
+      24.23,
+      24.23,
+      24.23,
+      24.11,
+      24.11,
+      24.11,
+      24.11,
+      24.11,
+      24.11,
+      24.11,
+      25.97,
+      24.91,
+      24.91,
+      24.91,
+      24.91,
+      24.91,
+      24.91,
+      24.91,
+      24.91,
+      25.31,
+      25.31,
+      25.31,
+      24.91,
+      24.68,
+      24.61,
+      24.61,
+      24.61,
+      24.61,
+      24.61,
+      24.61,
+      24.61,
+      24.61,
+      24.61,
+      23.02,
+      23.52,
+      23.52,
+      23.52,
+      23.52,
+      25.08,
+      23.52,
+      23.52,
+      23.52,
+      23.63,
+      23.63,
+      23.52,
+      25.06,
+      25.06,
+      25.06,
+      23.25,
+      23.25,
+      23.25,
+      25.07,
+      25.07,
+      23.25,
+      23.25,
+      24.42,
+      22.91,
+      22.91,
+      22.91,
+      22.91,
+      23.27,
+      23.59,
+      23.58,
+      23.68,
+      24.0,
+      24.19,
+      24.37,
+      24.37,
+      24.57,
+      24.78,
+      24.77,
+      24.77,
+      24.99,
+      24.69,
+      24.69,
+      24.62,
+      24.21,
+      24.1,
+      23.74,
+      23.64,
+      23.44,
+      23.44,
+      23.08,
+      22.98,
+      22.61,
+      22.13,
+      21.59,
+      21.25,
+      20.9,
+      20.48,
+      20.48,
+      20.14,
+      20.17,
+      19.83,
+      19.09,
+      19.09,
+      18.63,
+      17.59,
+      17.17,
+      15.95,
+      15.82,
+      15.01,
+      15.01,
+      14.22,
+      14.14,
+      14.01,
+      14.01,
+      13.84,
+      13.84,
+      13.84,
+      12.79
+     ],
+     "peaks": [
+      {
+       "id": "ghori-parbat",
+       "azimuth": 11.1,
+       "distance_km": 21.7,
+       "elevation_deg": 10.0,
+       "visible": true,
+       "clearance_deg": 2.29,
+       "seen": "clear"
+      },
+      {
+       "id": "hathi-parbat",
+       "azimuth": 25.2,
+       "distance_km": 21.0,
+       "elevation_deg": 10.35,
+       "visible": true,
+       "clearance_deg": 3.96,
+       "seen": "clear"
+      },
+      {
+       "id": "dronagiri",
+       "azimuth": 79.7,
+       "distance_km": 23.7,
+       "elevation_deg": 9.97,
+       "visible": true,
+       "clearance_deg": 6.15,
+       "seen": "clear"
+      },
+      {
+       "id": "nanda-devi",
+       "azimuth": 107.2,
+       "distance_km": 38.3,
+       "elevation_deg": 7.23,
+       "visible": true,
+       "clearance_deg": 1.04,
+       "seen": "clear"
+      },
+      {
+       "id": "pangarchulla",
+       "azimuth": 177.7,
+       "distance_km": 6.1,
+       "elevation_deg": 15.77,
+       "visible": true,
+       "clearance_deg": 1.11,
+       "seen": "clear"
+      }
+     ],
+     "hidden": [
+      "trisul",
+      "changabang",
+      "kamet",
+      "mana-peak",
+      "neelkanth",
+      "chaukhamba",
+      "kedarnath",
+      "nanda-ghunti",
+      "mini-pangarchulla"
+     ]
+    }
+   ],
+   "legs": [
+    {
+     "leg": 0,
+     "frm": "joshimath",
+     "to": "dhak",
+     "mode": "drive",
+     "source": "osm",
+     "distance_m": 10191
+    },
+    {
+     "leg": 1,
+     "frm": "dhak",
+     "to": "tugasi",
+     "mode": "drive",
+     "source": "osm",
+     "distance_m": 4174
+    },
+    {
+     "leg": 2,
+     "frm": "tugasi",
+     "to": "guling",
+     "mode": "walk",
+     "source": "osm",
+     "distance_m": 2686
+    }
+   ]
+  },
+  {
+   "day": 3,
+   "title": "Birch and snow",
+   "sleep": "khulara",
+   "published": {
+    "walk_km": "5 to 6",
+    "hours": "3 to 4"
+   },
+   "light": "day",
+   "story": "The forest thickens. You cross streams and step over fallen trunks, and the oaks give way to birch with papery bark. The trees open on Khulara at 3,390 m. This clearing is home for the next three nights.",
+   "film": {
+    "seconds": 10,
+    "shot": "chase camera through the forest; slow orbit on the clearing"
+   },
+   "walk_km": 2.5,
+   "drive_km": 0.0,
+   "ascent_m": 539,
+   "descent_m": 9,
+   "high_point_m": 3388,
+   "acclimatisation": {
+    "level": "caution",
+    "token": "alert.caution",
+    "sleep": "khulara",
+    "sleep_m": 3390,
+    "gain_m": 533,
+    "rest_credit": true,
+    "notes": [
+     "sleeping 533 m higher than the night before (guidance: no more than 500 m a night above 3,000 m)",
+     "the next night is at the same height, which gives the body time to adjust"
+    ]
+   },
+   "holds": [
+    {
+     "at": "khulara",
+     "kind": "camp",
+     "look_at": "dronagiri",
+     "caption": "Khulara camp, 3,390 m",
+     "lonlat": [
+      79.5856,
+      30.4612
+     ],
+     "ground_m": 3385,
+     "skyline": [
+      4.14,
+      4.49,
+      4.11,
+      4.19,
+      4.11,
+      3.95,
+      4.1,
+      3.71,
+      3.83,
+      4.63,
+      3.98,
+      3.57,
+      3.62,
+      3.69,
+      4.32,
+      4.23,
+      3.49,
+      3.85,
+      4.25,
+      4.24,
+      4.43,
+      5.69,
+      6.14,
+      6.07,
+      6.14,
+      6.78,
+      6.9,
+      5.78,
+      5.15,
+      5.2,
+      4.87,
+      4.8,
+      5.34,
+      5.66,
+      6.72,
+      7.06,
+      6.01,
+      6.51,
+      6.31,
+      5.61,
+      5.57,
+      5.37,
+      5.23,
+      5.54,
+      5.7,
+      5.56,
+      6.16,
+      6.1,
+      5.88,
+      5.26,
+      5.01,
+      4.75,
+      4.67,
+      4.26,
+      4.08,
+      3.72,
+      3.37,
+      3.4,
+      3.29,
+      3.91,
+      3.47,
+      3.69,
+      4.0,
+      3.54,
+      3.38,
+      3.45,
+      3.98,
+      3.78,
+      3.71,
+      3.75,
+      4.29,
+      4.32,
+      4.62,
+      4.74,
+      5.47,
+      5.64,
+      6.52,
+      7.26,
+      6.85,
+      5.95,
+      5.59,
+      5.45,
+      5.84,
+      5.71,
+      5.26,
+      5.74,
+      5.97,
+      5.54,
+      5.57,
+      4.97,
+      4.6,
+      5.3,
+      5.07,
+      4.34,
+      4.24,
+      3.89,
+      3.66,
+      4.02,
+      4.29,
+      4.25,
+      4.37,
+      4.84,
+      5.26,
+      5.8,
+      6.26,
+      6.54,
+      6.86,
+      7.22,
+      7.52,
+      7.88,
+      8.42,
+      8.9,
+      9.42,
+      9.84,
+      9.94,
+      10.38,
+      10.47,
+      10.75,
+      10.59,
+      10.71,
+      11.07,
+      10.44,
+      10.54,
+      10.43,
+      10.25,
+      9.44,
+      8.9,
+      8.56,
+      8.81,
+      8.54,
+      8.17,
+      8.41,
+      8.36,
+      8.43,
+      9.05,
+      8.65,
+      8.08,
+      7.28,
+      7.06,
+      7.14,
+      7.29,
+      7.52,
+      8.01,
+      8.01,
+      8.34,
+      8.51,
+      8.82,
+      9.01,
+      9.11,
+      9.26,
+      9.38,
+      9.66,
+      10.06,
+      10.28,
+      10.5,
+      10.6,
+      10.97,
+      11.23,
+      11.23,
+      11.46,
+      12.14,
+      12.37,
+      12.61,
+      13.1,
+      13.27,
+      13.83,
+      13.84,
+      14.05,
+      14.66,
+      14.83,
+      15.25,
+      15.92,
+      15.92,
+      15.96,
+      16.3,
+      16.99,
+      17.01,
+      17.01,
+      17.16,
+      17.16,
+      17.06,
+      17.06,
+      17.06,
+      17.06,
+      17.03,
+      17.03,
+      17.03,
+      17.03,
+      16.39,
+      16.39,
+      16.39,
+      16.16,
+      16.16,
+      16.16,
+      16.05,
+      16.13,
+      17.06,
+      16.4,
+      17.48,
+      17.48,
+      17.48,
+      16.61,
+      17.34,
+      17.34,
+      17.49,
+      18.55,
+      18.55,
+      18.55,
+      18.55,
+      18.57,
+      18.84,
+      18.84,
+      19.9,
+      19.9,
+      19.9,
+      19.67,
+      19.67,
+      20.39,
+      20.92,
+      21.46,
+      20.69,
+      20.69,
+      21.84,
+      21.84,
+      21.84,
+      21.84,
+      21.84,
+      21.57,
+      21.57,
+      22.69,
+      21.62,
+      21.57,
+      21.57,
+      22.14,
+      22.14,
+      22.14,
+      22.14,
+      20.98,
+      20.98,
+      20.48,
+      20.48,
+      20.33,
+      21.08,
+      21.08,
+      21.08,
+      21.08,
+      21.08,
+      20.21,
+      20.21,
+      21.34,
+      21.34,
+      21.34,
+      22.19,
+      22.19,
+      22.19,
+      22.19,
+      21.84,
+      21.84,
+      21.84,
+      21.84,
+      21.84,
+      21.84,
+      21.84,
+      20.04,
+      19.95,
+      19.95,
+      19.95,
+      19.95,
+      19.95,
+      19.95,
+      17.74,
+      17.74,
+      17.74,
+      17.74,
+      17.74,
+      17.25,
+      15.6,
+      14.59,
+      14.59,
+      14.59,
+      14.59,
+      14.41,
+      12.84,
+      12.25,
+      12.25,
+      11.87,
+      11.87,
+      11.79,
+      11.79,
+      11.79,
+      11.79,
+      11.54,
+      11.54,
+      11.54,
+      11.54,
+      11.54,
+      11.54,
+      11.54,
+      11.54,
+      11.54,
+      11.54,
+      11.54,
+      11.54,
+      11.54,
+      10.07,
+      10.07,
+      10.07,
+      10.07,
+      9.88,
+      9.88,
+      9.88,
+      9.88,
+      9.88,
+      9.88,
+      9.88,
+      9.88,
+      9.88,
+      9.88,
+      9.88,
+      9.88,
+      9.88,
+      9.88,
+      9.88,
+      7.63,
+      7.63,
+      7.63,
+      7.63,
+      7.63,
+      7.63,
+      7.63,
+      7.63,
+      7.63,
+      3.92,
+      4.07,
+      4.61,
+      4.61,
+      4.72,
+      4.74,
+      5.24,
+      5.49,
+      5.54,
+      5.8,
+      5.85,
+      5.75,
+      6.02,
+      5.95,
+      5.8,
+      5.5,
+      5.25,
+      4.68,
+      4.17,
+      3.68,
+      3.59,
+      3.86,
+      4.34,
+      4.14,
+      3.89,
+      3.79,
+      3.63,
+      3.77
+     ],
+     "peaks": [
+      {
+       "id": "kamet",
+       "azimuth": 0.7,
+       "distance_km": 51.0,
+       "elevation_deg": 4.7,
+       "visible": true,
+       "clearance_deg": 0.59,
+       "seen": "edge"
+      },
+      {
+       "id": "mana-peak",
+       "azimuth": 3.4,
+       "distance_km": 46.8,
+       "elevation_deg": 4.57,
+       "visible": true,
+       "clearance_deg": 0.84,
+       "seen": "edge"
+      },
+      {
+       "id": "ghori-parbat",
+       "azimuth": 11.0,
+       "distance_km": 23.7,
+       "elevation_deg": 7.9,
+       "visible": true,
+       "clearance_deg": 4.42,
+       "seen": "clear"
+      },
+      {
+       "id": "hathi-parbat",
+       "azimuth": 23.9,
+       "distance_km": 23.0,
+       "elevation_deg": 8.19,
+       "visible": true,
+       "clearance_deg": 4.13,
+       "seen": "clear"
+      },
+      {
+       "id": "dronagiri",
+       "azimuth": 75.4,
+       "distance_km": 24.5,
+       "elevation_deg": 8.44,
+       "visible": true,
+       "clearance_deg": 6.13,
+       "seen": "clear"
+      },
+      {
+       "id": "nanda-devi",
+       "azimuth": 104.2,
+       "distance_km": 38.1,
+       "elevation_deg": 6.48,
+       "visible": true,
+       "clearance_deg": 0.15,
+       "seen": "edge"
+      },
+      {
+       "id": "trisul",
+       "azimuth": 132.4,
+       "distance_km": 24.8,
+       "elevation_deg": 8.46,
+       "visible": true,
+       "clearance_deg": 0.27,
+       "seen": "edge"
+      },
+      {
+       "id": "nanda-ghunti",
+       "azimuth": 134.4,
+       "distance_km": 17.7,
+       "elevation_deg": 9.33,
+       "visible": true,
+       "clearance_deg": 2.32,
+       "seen": "clear"
+      },
+      {
+       "id": "pangarchulla",
+       "azimuth": 171.5,
+       "distance_km": 4.2,
+       "elevation_deg": 15.92,
+       "visible": true,
+       "clearance_deg": 0.62,
+       "seen": "edge"
+      },
+      {
+       "id": "neelkanth",
+       "azimuth": 330.8,
+       "distance_km": 34.4,
+       "elevation_deg": 5.19,
+       "visible": true,
+       "clearance_deg": 1.16,
+       "seen": "clear"
+      }
+     ],
+     "hidden": [
+      "changabang",
+      "chaukhamba",
+      "kedarnath",
+      "mini-pangarchulla"
+     ]
+    }
+   ],
+   "legs": [
+    {
+     "leg": 0,
+     "frm": "guling",
+     "to": "khulara",
+     "mode": "walk",
+     "source": "osm",
+     "distance_m": 2503
+    }
+   ]
+  },
+  {
+   "day": 4,
+   "title": "Kuari Pass",
+   "sleep": "khulara",
+   "badges": [
+    "climb-high-sleep-low"
+   ],
+   "published": {
+    "walk_km": "6 to 8",
+    "hours": "5 to 6"
+   },
+   "light": "day",
+   "story": "A day to get used to the height. You climb past the shrine where the paths split and turn west to Kuari Pass, 3,814 m, on the old Curzon Trail. Tomorrow's summit stands to the south. You walk back down and sleep at Khulara again.",
+   "film": {
+    "seconds": 14,
+    "shot": "chase to the pass; 7 s hold with a slow pan; quick return"
+   },
+   "walk_km": 5.7,
+   "drive_km": 0.0,
+   "ascent_m": 464,
+   "descent_m": 464,
+   "high_point_m": 3819,
+   "acclimatisation": {
+    "level": "fine",
+    "token": "alert.fine",
+    "sleep": "khulara",
+    "sleep_m": 3390,
+    "gain_m": 0,
+    "rest_credit": false,
+    "notes": [
+     "same bed as last night: a rest night for acclimatisation"
+    ]
+   },
+   "holds": [
+    {
+     "at": "kuari-pass",
+     "kind": "pass",
+     "look_at": "dronagiri",
+     "caption": "Kuari Pass, 3,814 m",
+     "lonlat": [
+      79.5753,
+      30.4453
+     ],
+     "ground_m": 3819,
+     "skyline": [
+      2.89,
+      3.44,
+      3.92,
+      3.44,
+      3.51,
+      3.42,
+      3.27,
+      3.38,
+      3.02,
+      3.1,
+      3.74,
+      3.07,
+      2.95,
+      2.77,
+      2.75,
+      3.19,
+      3.12,
+      2.23,
+      2.7,
+      2.88,
+      3.53,
+      3.61,
+      4.89,
+      4.91,
+      4.55,
+      5.32,
+      5.54,
+      4.71,
+      3.88,
+      3.79,
+      3.48,
+      3.48,
+      3.93,
+      4.34,
+      5.21,
+      4.75,
+      3.83,
+      3.46,
+      3.27,
+      3.46,
+      3.17,
+      3.27,
+      3.58,
+      3.48,
+      3.92,
+      3.78,
+      3.28,
+      2.91,
+      2.68,
+      2.51,
+      2.14,
+      1.99,
+      1.55,
+      1.47,
+      1.48,
+      2.13,
+      2.59,
+      2.75,
+      2.85,
+      2.72,
+      3.0,
+      3.0,
+      2.55,
+      2.64,
+      2.94,
+      3.38,
+      2.76,
+      3.0,
+      3.59,
+      3.65,
+      3.97,
+      4.33,
+      4.49,
+      5.31,
+      5.94,
+      5.59,
+      4.69,
+      4.27,
+      4.3,
+      4.63,
+      4.6,
+      4.25,
+      4.8,
+      4.26,
+      4.38,
+      3.81,
+      4.01,
+      3.99,
+      4.25,
+      3.73,
+      3.39,
+      3.21,
+      3.25,
+      3.62,
+      3.82,
+      4.09,
+      4.36,
+      4.65,
+      5.34,
+      5.7,
+      6.28,
+      6.97,
+      6.95,
+      7.54,
+      7.53,
+      7.76,
+      7.75,
+      7.89,
+      7.32,
+      6.91,
+      6.8,
+      7.37,
+      8.18,
+      8.51,
+      8.51,
+      8.18,
+      8.18,
+      8.86,
+      9.21,
+      9.21,
+      8.95,
+      9.23,
+      9.57,
+      9.5,
+      9.5,
+      9.96,
+      10.45,
+      10.45,
+      10.84,
+      10.84,
+      11.65,
+      11.65,
+      12.06,
+      12.06,
+      12.94,
+      12.94,
+      13.65,
+      14.24,
+      14.24,
+      14.99,
+      14.99,
+      14.99,
+      16.2,
+      16.42,
+      16.42,
+      16.64,
+      18.16,
+      18.16,
+      18.16,
+      18.67,
+      18.67,
+      18.67,
+      19.01,
+      19.52,
+      19.35,
+      19.35,
+      19.86,
+      19.88,
+      19.97,
+      20.17,
+      20.55,
+      20.74,
+      20.74,
+      20.74,
+      20.74,
+      20.97,
+      20.97,
+      21.56,
+      21.56,
+      21.56,
+      21.39,
+      21.16,
+      21.16,
+      21.16,
+      21.16,
+      20.6,
+      19.91,
+      19.91,
+      19.91,
+      19.91,
+      19.05,
+      19.05,
+      19.05,
+      19.05,
+      19.05,
+      19.05,
+      19.05,
+      19.05,
+      19.05,
+      19.05,
+      19.05,
+      19.05,
+      19.05,
+      19.05,
+      19.05,
+      19.05,
+      19.05,
+      19.05,
+      19.05,
+      19.05,
+      17.36,
+      17.36,
+      17.36,
+      17.36,
+      17.36,
+      17.36,
+      17.36,
+      17.36,
+      17.36,
+      17.36,
+      17.36,
+      17.36,
+      17.16,
+      17.16,
+      17.16,
+      17.16,
+      17.16,
+      17.16,
+      17.16,
+      17.92,
+      17.92,
+      17.92,
+      17.92,
+      17.92,
+      17.92,
+      17.92,
+      17.58,
+      17.58,
+      17.58,
+      17.58,
+      19.03,
+      17.8,
+      17.8,
+      17.58,
+      17.58,
+      17.2,
+      17.2,
+      18.75,
+      18.75,
+      18.75,
+      18.75,
+      17.2,
+      17.2,
+      17.2,
+      17.16,
+      17.16,
+      15.94,
+      15.94,
+      16.56,
+      16.56,
+      16.56,
+      16.56,
+      16.56,
+      15.65,
+      15.65,
+      15.65,
+      14.44,
+      13.39,
+      12.14,
+      12.14,
+      12.14,
+      12.14,
+      12.14,
+      12.14,
+      12.14,
+      12.14,
+      11.0,
+      7.78,
+      7.78,
+      7.78,
+      7.78,
+      7.78,
+      7.78,
+      7.78,
+      7.78,
+      7.78,
+      7.78,
+      7.78,
+      7.78,
+      7.78,
+      5.26,
+      5.26,
+      5.26,
+      2.51,
+      2.51,
+      2.51,
+      2.51,
+      2.51,
+      2.51,
+      2.51,
+      2.51,
+      2.51,
+      2.51,
+      1.33,
+      1.28,
+      1.54,
+      1.47,
+      1.62,
+      1.59,
+      1.55,
+      1.2,
+      1.55,
+      1.86,
+      1.89,
+      1.9,
+      1.61,
+      1.55,
+      1.58,
+      2.32,
+      2.07,
+      2.21,
+      2.55,
+      2.38,
+      2.5,
+      3.08,
+      3.81,
+      3.77,
+      4.03,
+      4.01,
+      4.02,
+      4.08,
+      3.88,
+      3.54,
+      3.8,
+      3.29,
+      2.92,
+      3.63,
+      3.56,
+      3.41,
+      3.11,
+      2.79,
+      2.53,
+      3.77,
+      3.88,
+      3.04,
+      2.72,
+      2.59,
+      2.54,
+      2.42,
+      2.98,
+      2.58,
+      2.29,
+      2.41,
+      2.41,
+      2.26,
+      2.02,
+      1.44,
+      1.54,
+      1.42,
+      1.64,
+      1.65,
+      1.81,
+      2.34,
+      2.5,
+      2.64,
+      2.95,
+      3.38,
+      3.18,
+      2.92,
+      3.01
+     ],
+     "peaks": [
+      {
+       "id": "kamet",
+       "azimuth": 1.7,
+       "distance_km": 52.8,
+       "elevation_deg": 4.06,
+       "visible": true,
+       "clearance_deg": 0.57,
+       "seen": "edge"
+      },
+      {
+       "id": "mana-peak",
+       "azimuth": 4.5,
+       "distance_km": 48.6,
+       "elevation_deg": 3.87,
+       "visible": true,
+       "clearance_deg": 0.82,
+       "seen": "edge"
+      },
+      {
+       "id": "ghori-parbat",
+       "azimuth": 12.5,
+       "distance_km": 25.6,
+       "elevation_deg": 6.34,
+       "visible": true,
+       "clearance_deg": 4.26,
+       "seen": "clear"
+      },
+      {
+       "id": "hathi-parbat",
+       "azimuth": 24.3,
+       "distance_km": 25.0,
+       "elevation_deg": 6.54,
+       "visible": true,
+       "clearance_deg": 4.27,
+       "seen": "clear"
+      },
+      {
+       "id": "dronagiri",
+       "azimuth": 72.1,
+       "distance_km": 26.0,
+       "elevation_deg": 7.02,
+       "visible": true,
+       "clearance_deg": 5.83,
+       "seen": "clear"
+      },
+      {
+       "id": "changabang",
+       "azimuth": 79.8,
+       "distance_km": 34.8,
+       "elevation_deg": 4.86,
+       "visible": true,
+       "clearance_deg": 0.26,
+       "seen": "edge"
+      },
+      {
+       "id": "pangarchulla",
+       "azimuth": 146.1,
+       "distance_km": 2.9,
+       "elevation_deg": 14.89,
+       "visible": true,
+       "clearance_deg": -1.93,
+       "seen": "nearby"
+      },
+      {
+       "id": "kedarnath",
+       "azimuth": 308.8,
+       "distance_km": 62.3,
+       "elevation_deg": 2.62,
+       "visible": true,
+       "clearance_deg": 0.3,
+       "seen": "edge"
+      },
+      {
+       "id": "chaukhamba",
+       "azimuth": 320.6,
+       "distance_km": 43.5,
+       "elevation_deg": 4.19,
+       "visible": true,
+       "clearance_deg": 0.78,
+       "seen": "edge"
+      },
+      {
+       "id": "neelkanth",
+       "azimuth": 333.5,
+       "distance_km": 35.5,
+       "elevation_deg": 4.33,
+       "visible": true,
+       "clearance_deg": 1.16,
+       "seen": "clear"
+      }
+     ],
+     "hidden": [
+      "nanda-devi",
+      "trisul",
+      "nanda-ghunti",
+      "mini-pangarchulla"
+     ]
+    }
+   ],
+   "legs": [
+    {
+     "leg": 0,
+     "frm": "khulara",
+     "to": "fork",
+     "mode": "walk",
+     "source": "osm",
+     "distance_m": 1522
+    },
+    {
+     "leg": 1,
+     "frm": "fork",
+     "to": "kuari-pass",
+     "mode": "walk",
+     "source": "osm",
+     "distance_m": 1308
+    },
+    {
+     "leg": 2,
+     "frm": "kuari-pass",
+     "to": "fork",
+     "mode": "walk",
+     "source": "osm",
+     "distance_m": 1308
+    },
+    {
+     "leg": 3,
+     "frm": "fork",
+     "to": "khulara",
+     "mode": "walk",
+     "source": "osm",
+     "distance_m": 1522
+    }
+   ]
+  },
+  {
+   "day": 5,
+   "title": "Summit",
+   "sleep": "khulara",
+   "badges": [
+    "climb-high-sleep-low",
+    "long-day"
+   ],
+   "start_time": "03:00",
+   "published": {
+    "walk_km": 14,
+    "hours": "11 to 14",
+    "ascent_m": 1200
+   },
+   "light": "night>dawn>day",
+   "story": "You leave camp at 3 AM by headtorch. Past the shrine the path turns south onto open ridges, then boulders, then snow. The sky pales as you climb. At 4,590 m the whole of Garhwal is around you. Then the long walk back to Khulara.",
+   "film": {
+    "seconds": 20,
+    "shot": "night chase with headtorch glow; light turns to dawn on the ridge; 8 s summit hold with a slow 360° pan; fast return"
+   },
+   "walk_km": 10.6,
+   "drive_km": 0.0,
+   "ascent_m": 1206,
+   "descent_m": 1206,
+   "high_point_m": 4543,
+   "acclimatisation": {
+    "level": "fine",
+    "token": "alert.fine",
+    "sleep": "khulara",
+    "sleep_m": 3390,
+    "gain_m": 0,
+    "rest_credit": false,
+    "notes": [
+     "same bed as last night: a rest night for acclimatisation"
+    ]
+   },
+   "holds": [
+    {
+     "at": "pangarchulla",
+     "kind": "summit",
+     "look_at": "nanda-devi",
+     "caption": "Pangarchulla, 4,590 m",
+     "lonlat": [
+      79.5921,
+      30.4237
+     ],
+     "ground_m": 4543,
+     "skyline": [
+      3.06,
+      2.56,
+      2.51,
+      2.4,
+      2.31,
+      2.33,
+      2.13,
+      2.5,
+      2.05,
+      1.92,
+      2.05,
+      1.67,
+      1.67,
+      1.57,
+      1.51,
+      1.48,
+      1.96,
+      2.29,
+      3.43,
+      3.37,
+      3.49,
+      3.88,
+      3.45,
+      2.72,
+      2.17,
+      2.36,
+      2.08,
+      2.96,
+      2.66,
+      1.83,
+      2.04,
+      1.42,
+      1.28,
+      1.56,
+      1.52,
+      1.24,
+      1.1,
+      0.81,
+      0.93,
+      0.83,
+      0.8,
+      0.77,
+      1.12,
+      0.94,
+      1.21,
+      1.1,
+      0.82,
+      0.76,
+      0.46,
+      0.62,
+      0.68,
+      1.11,
+      1.59,
+      1.82,
+      1.78,
+      1.7,
+      2.0,
+      2.02,
+      1.58,
+      1.54,
+      1.89,
+      2.4,
+      1.77,
+      2.0,
+      2.59,
+      2.9,
+      3.1,
+      3.53,
+      4.38,
+      4.83,
+      3.62,
+      2.83,
+      3.26,
+      3.2,
+      2.9,
+      3.58,
+      3.32,
+      2.78,
+      2.84,
+      2.39,
+      2.59,
+      2.43,
+      2.65,
+      3.08,
+      2.63,
+      2.57,
+      3.17,
+      3.3,
+      3.97,
+      4.07,
+      4.38,
+      4.27,
+      4.32,
+      4.21,
+      3.75,
+      3.4,
+      3.64,
+      3.83,
+      4.75,
+      4.32,
+      3.8,
+      3.5,
+      3.55,
+      4.0,
+      4.23,
+      5.18,
+      4.71,
+      4.39,
+      4.62,
+      4.15,
+      4.82,
+      4.59,
+      4.23,
+      4.58,
+      4.85,
+      5.39,
+      5.98,
+      5.48,
+      4.98,
+      5.08,
+      5.44,
+      5.8,
+      6.12,
+      6.37,
+      6.65,
+      6.5,
+      6.18,
+      5.95,
+      5.21,
+      5.26,
+      4.95,
+      4.34,
+      3.91,
+      3.46,
+      3.26,
+      3.54,
+      3.38,
+      3.06,
+      2.92,
+      2.35,
+      1.93,
+      1.51,
+      1.41,
+      1.14,
+      1.3,
+      1.35,
+      1.16,
+      0.49,
+      -0.22,
+      -0.01,
+      -0.17,
+      -0.49,
+      -0.68,
+      -0.96,
+      -1.53,
+      -1.65,
+      -1.36,
+      -1.31,
+      -1.29,
+      -1.4,
+      -1.52,
+      -1.64,
+      -1.82,
+      -1.89,
+      -1.94,
+      -1.8,
+      -1.94,
+      -2.06,
+      -2.18,
+      -2.14,
+      -2.33,
+      -2.65,
+      -2.67,
+      -2.58,
+      -2.7,
+      -3.02,
+      -2.97,
+      -2.54,
+      -2.49,
+      -2.3,
+      -2.24,
+      -1.9,
+      -1.71,
+      -1.49,
+      -1.4,
+      -1.44,
+      -1.41,
+      -1.33,
+      -1.31,
+      -1.28,
+      -1.48,
+      -1.82,
+      -2.08,
+      -2.37,
+      -2.58,
+      -2.59,
+      -2.61,
+      -2.54,
+      -2.62,
+      -2.54,
+      -2.6,
+      -2.51,
+      -2.55,
+      -2.42,
+      -2.36,
+      -2.09,
+      -2.19,
+      -2.48,
+      -2.52,
+      -2.41,
+      -2.49,
+      -2.25,
+      -2.27,
+      -2.34,
+      -2.47,
+      -2.57,
+      -2.36,
+      -2.27,
+      -2.27,
+      -2.33,
+      -2.35,
+      -2.13,
+      -1.89,
+      -1.8,
+      -1.78,
+      -1.77,
+      -1.87,
+      -1.96,
+      -1.94,
+      -1.91,
+      -1.89,
+      -1.96,
+      -1.85,
+      -1.95,
+      -1.99,
+      -2.18,
+      -2.15,
+      -2.2,
+      -2.27,
+      -2.28,
+      -2.42,
+      -2.29,
+      -2.18,
+      -2.05,
+      -1.97,
+      -2.04,
+      -1.99,
+      -2.05,
+      -2.18,
+      -2.06,
+      -2.03,
+      -2.44,
+      -2.72,
+      -2.84,
+      -3.14,
+      -3.5,
+      -3.63,
+      -3.31,
+      -3.02,
+      -2.99,
+      -2.84,
+      -3.1,
+      -3.02,
+      -2.84,
+      -2.75,
+      -2.59,
+      -2.81,
+      -2.89,
+      -3.02,
+      -2.73,
+      -2.78,
+      -2.56,
+      -2.39,
+      -2.24,
+      -2.06,
+      -2.49,
+      -2.61,
+      -2.5,
+      -2.28,
+      -2.11,
+      -1.83,
+      -1.59,
+      -1.71,
+      -1.74,
+      -1.91,
+      -1.75,
+      -1.79,
+      -1.67,
+      -1.66,
+      -1.5,
+      -1.25,
+      -1.07,
+      -0.86,
+      -0.58,
+      -0.58,
+      -0.46,
+      -0.2,
+      -0.12,
+      0.2,
+      0.19,
+      0.25,
+      0.12,
+      -0.13,
+      0.01,
+      0.46,
+      0.44,
+      0.43,
+      0.12,
+      0.24,
+      0.44,
+      1.16,
+      1.4,
+      1.49,
+      1.37,
+      1.3,
+      2.18,
+      2.61,
+      2.62,
+      2.87,
+      2.89,
+      2.89,
+      2.92,
+      2.22,
+      1.95,
+      1.68,
+      1.51,
+      2.25,
+      2.23,
+      2.06,
+      1.73,
+      1.37,
+      1.72,
+      2.77,
+      2.14,
+      1.55,
+      1.42,
+      1.59,
+      1.33,
+      1.7,
+      1.52,
+      1.41,
+      1.44,
+      1.39,
+      1.19,
+      0.84,
+      0.47,
+      0.21,
+      0.64,
+      0.86,
+      0.88,
+      1.02,
+      1.2,
+      1.28,
+      1.64,
+      1.88,
+      1.73,
+      1.7,
+      1.73,
+      2.13,
+      2.41
+     ],
+     "peaks": [
+      {
+       "id": "mana-peak",
+       "azimuth": 2.5,
+       "distance_km": 50.9,
+       "elevation_deg": 2.87,
+       "visible": true,
+       "clearance_deg": 0.79,
+       "seen": "edge"
+      },
+      {
+       "id": "ghori-parbat",
+       "azimuth": 8.1,
+       "distance_km": 27.7,
+       "elevation_deg": 4.36,
+       "visible": true,
+       "clearance_deg": 4.06,
+       "seen": "clear"
+      },
+      {
+       "id": "hathi-parbat",
+       "azimuth": 19.1,
+       "distance_km": 26.6,
+       "elevation_deg": 4.58,
+       "visible": true,
+       "clearance_deg": 4.23,
+       "seen": "clear"
+      },
+      {
+       "id": "dronagiri",
+       "azimuth": 65.8,
+       "distance_km": 25.3,
+       "elevation_deg": 5.59,
+       "visible": true,
+       "clearance_deg": 5.99,
+       "seen": "clear"
+      },
+      {
+       "id": "changabang",
+       "azimuth": 75.4,
+       "distance_km": 33.8,
+       "elevation_deg": 3.8,
+       "visible": true,
+       "clearance_deg": 0.41,
+       "seen": "edge"
+      },
+      {
+       "id": "nanda-devi",
+       "azimuth": 98.1,
+       "distance_km": 36.7,
+       "elevation_deg": 4.95,
+       "visible": true,
+       "clearance_deg": 1.19,
+       "seen": "clear"
+      },
+      {
+       "id": "nanda-ghunti",
+       "azimuth": 124.3,
+       "distance_km": 14.5,
+       "elevation_deg": 6.88,
+       "visible": true,
+       "clearance_deg": 3.35,
+       "seen": "clear"
+      },
+      {
+       "id": "trisul",
+       "azimuth": 125.3,
+       "distance_km": 21.7,
+       "elevation_deg": 6.68,
+       "visible": true,
+       "clearance_deg": 0.63,
+       "seen": "edge"
+      },
+      {
+       "id": "kedarnath",
+       "azimuth": 309.6,
+       "distance_km": 65.1,
+       "elevation_deg": 1.85,
+       "visible": true,
+       "clearance_deg": 0.61,
+       "seen": "edge"
+      },
+      {
+       "id": "mini-pangarchulla",
+       "azimuth": 315.8,
+       "distance_km": 1.2,
+       "elevation_deg": -12.19,
+       "visible": true,
+       "clearance_deg": -0.38,
+       "seen": "nearby"
+      },
+      {
+       "id": "chaukhamba",
+       "azimuth": 320.9,
+       "distance_km": 46.4,
+       "elevation_deg": 3.02,
+       "visible": true,
+       "clearance_deg": 0.83,
+       "seen": "edge"
+      },
+      {
+       "id": "neelkanth",
+       "azimuth": 333.0,
+       "distance_km": 38.4,
+       "elevation_deg": 2.91,
+       "visible": true,
+       "clearance_deg": 1.1,
+       "seen": "clear"
+      },
+      {
+       "id": "kamet",
+       "azimuth": 360.0,
+       "distance_km": 55.2,
+       "elevation_deg": 3.12,
+       "visible": true,
+       "clearance_deg": 0.56,
+       "seen": "edge"
+      }
+     ],
+     "hidden": []
+    }
+   ],
+   "legs": [
+    {
+     "leg": 0,
+     "frm": "khulara",
+     "to": "fork",
+     "mode": "walk",
+     "source": "osm",
+     "distance_m": 1522
+    },
+    {
+     "leg": 1,
+     "frm": "fork",
+     "to": "ridge-foot",
+     "mode": "walk",
+     "source": "osm",
+     "distance_m": 1541
+    },
+    {
+     "leg": 2,
+     "frm": "ridge-foot",
+     "to": "pangarchulla",
+     "mode": "walk",
+     "source": "terrain",
+     "distance_m": 2226
+    },
+    {
+     "leg": 3,
+     "frm": "pangarchulla",
+     "to": "ridge-foot",
+     "mode": "walk",
+     "source": "terrain",
+     "distance_m": 2226
+    },
+    {
+     "leg": 4,
+     "frm": "ridge-foot",
+     "to": "fork",
+     "mode": "walk",
+     "source": "osm",
+     "distance_m": 1541
+    },
+    {
+     "leg": 5,
+     "frm": "fork",
+     "to": "khulara",
+     "mode": "walk",
+     "source": "osm",
+     "distance_m": 1522
+    }
+   ]
+  },
+  {
+   "day": 6,
+   "title": "Down",
+   "sleep": "joshimath",
+   "published": {
+    "walk_km": "6 to 8",
+    "hours": "3 to 4"
+   },
+   "light": "dusk",
+   "story": "You walk down through the birch and oak to Tugasi and drive back to Joshimath, 1,500 m lower than your bed last night.",
+   "film": {
+    "seconds": 7,
+    "shot": "fast descent; pull out to a wide shot of the whole route; credits"
+   },
+   "walk_km": 5.2,
+   "drive_km": 14.4,
+   "ascent_m": 60,
+   "descent_m": 1014,
+   "high_point_m": 3388,
+   "acclimatisation": {
+    "level": "fine",
+    "token": "alert.fine",
+    "sleep": "joshimath",
+    "sleep_m": 1890,
+    "gain_m": -1500,
+    "rest_credit": false,
+    "notes": []
+   },
+   "holds": [],
+   "legs": [
+    {
+     "leg": 0,
+     "frm": "khulara",
+     "to": "tugasi",
+     "mode": "walk",
+     "source": "osm",
+     "distance_m": 5162
+    },
+    {
+     "leg": 1,
+     "frm": "tugasi",
+     "to": "dhak",
+     "mode": "drive",
+     "source": "osm",
+     "distance_m": 4174
+    },
+    {
+     "leg": 2,
+     "frm": "dhak",
+     "to": "joshimath",
+     "mode": "drive",
+     "source": "osm",
+     "distance_m": 10191
+    }
+   ]
+  }
+ ],
+ "profile": {
+  "columns": [
+   "km",
+   "m",
+   "day"
+  ],
+  "note": "walking distance only; heights from Terrarium tiles, smoothed over ~100 m",
+  "points": [
+   [
+    0.0,
+    2430,
+    2
+   ],
+   [
+    0.046,
+    2430,
+    2
+   ],
+   [
+    0.096,
+    2432,
+    2
+   ],
+   [
+    0.144,
+    2432,
+    2
+   ],
+   [
+    0.209,
+    2427,
+    2
+   ],
+   [
+    0.231,
+    2421,
+    2
+   ],
+   [
+    0.31,
+    2416,
+    2
+   ],
+   [
+    0.372,
+    2409,
+    2
+   ],
+   [
+    0.461,
+    2400,
+    2
+   ],
+   [
+    0.525,
+    2389,
+    2
+   ],
+   [
+    0.565,
+    2387,
+    2
+   ],
+   [
+    0.603,
+    2396,
+    2
+   ],
+   [
+    0.693,
+    2414,
+    2
+   ],
+   [
+    0.762,
+    2433,
+    2
+   ],
+   [
+    0.83,
+    2448,
+    2
+   ],
+   [
+    0.894,
+    2461,
+    2
+   ],
+   [
+    0.987,
+    2480,
+    2
+   ],
+   [
+    1.066,
+    2510,
+    2
+   ],
+   [
+    1.144,
+    2535,
+    2
+   ],
+   [
+    1.223,
+    2547,
+    2
+   ],
+   [
+    1.293,
+    2554,
+    2
+   ],
+   [
+    1.355,
+    2565,
+    2
+   ],
+   [
+    1.426,
+    2586,
+    2
+   ],
+   [
+    1.514,
+    2606,
+    2
+   ],
+   [
+    1.583,
+    2616,
+    2
+   ],
+   [
+    1.65,
+    2634,
+    2
+   ],
+   [
+    1.719,
+    2653,
+    2
+   ],
+   [
+    1.78,
+    2666,
+    2
+   ],
+   [
+    1.817,
+    2675,
+    2
+   ],
+   [
+    1.864,
+    2693,
+    2
+   ],
+   [
+    1.919,
+    2703,
+    2
+   ],
+   [
+    1.981,
+    2710,
+    2
+   ],
+   [
+    2.039,
+    2735,
+    2
+   ],
+   [
+    2.09,
+    2756,
+    2
+   ],
+   [
+    2.163,
+    2756,
+    2
+   ],
+   [
+    2.208,
+    2761,
+    2
+   ],
+   [
+    2.256,
+    2772,
+    2
+   ],
+   [
+    2.285,
+    2775,
+    2
+   ],
+   [
+    2.316,
+    2786,
+    2
+   ],
+   [
+    2.354,
+    2796,
+    2
+   ],
+   [
+    2.375,
+    2799,
+    2
+   ],
+   [
+    2.401,
+    2801,
+    2
+   ],
+   [
+    2.42,
+    2803,
+    2
+   ],
+   [
+    2.442,
+    2805,
+    2
+   ],
+   [
+    2.475,
+    2811,
+    2
+   ],
+   [
+    2.507,
+    2821,
+    2
+   ],
+   [
+    2.544,
+    2832,
+    2
+   ],
+   [
+    2.58,
+    2840,
+    2
+   ],
+   [
+    2.613,
+    2847,
+    2
+   ],
+   [
+    2.64,
+    2852,
+    2
+   ],
+   [
+    2.672,
+    2855,
+    2
+   ],
+   [
+    2.686,
+    2854,
+    2
+   ],
+   [
+    2.686,
+    2854,
+    3
+   ],
+   [
+    2.73,
+    2863,
+    3
+   ],
+   [
+    2.776,
+    2872,
+    3
+   ],
+   [
+    2.822,
+    2882,
+    3
+   ],
+   [
+    2.859,
+    2893,
+    3
+   ],
+   [
+    2.895,
+    2903,
+    3
+   ],
+   [
+    2.924,
+    2909,
+    3
+   ],
+   [
+    2.958,
+    2920,
+    3
+   ],
+   [
+    2.993,
+    2935,
+    3
+   ],
+   [
+    3.024,
+    2945,
+    3
+   ],
+   [
+    3.065,
+    2953,
+    3
+   ],
+   [
+    3.098,
+    2963,
+    3
+   ],
+   [
+    3.131,
+    2965,
+    3
+   ],
+   [
+    3.162,
+    2968,
+    3
+   ],
+   [
+    3.179,
+    2971,
+    3
+   ],
+   [
+    3.198,
+    2975,
+    3
+   ],
+   [
+    3.217,
+    2979,
+    3
+   ],
+   [
+    3.243,
+    2984,
+    3
+   ],
+   [
+    3.265,
+    2987,
+    3
+   ],
+   [
+    3.279,
+    2987,
+    3
+   ],
+   [
+    3.308,
+    2986,
+    3
+   ],
+   [
+    3.325,
+    2986,
+    3
+   ],
+   [
+    3.344,
+    2990,
+    3
+   ],
+   [
+    3.364,
+    2997,
+    3
+   ],
+   [
+    3.388,
+    3009,
+    3
+   ],
+   [
+    3.415,
+    3018,
+    3
+   ],
+   [
+    3.439,
+    3020,
+    3
+   ],
+   [
+    3.457,
+    3017,
+    3
+   ],
+   [
+    3.469,
+    3018,
+    3
+   ],
+   [
+    3.48,
+    3021,
+    3
+   ],
+   [
+    3.503,
+    3027,
+    3
+   ],
+   [
+    3.521,
+    3032,
+    3
+   ],
+   [
+    3.546,
+    3035,
+    3
+   ],
+   [
+    3.575,
+    3035,
+    3
+   ],
+   [
+    3.592,
+    3036,
+    3
+   ],
+   [
+    3.614,
+    3043,
+    3
+   ],
+   [
+    3.645,
+    3051,
+    3
+   ],
+   [
+    3.672,
+    3054,
+    3
+   ],
+   [
+    3.699,
+    3057,
+    3
+   ],
+   [
+    3.726,
+    3063,
+    3
+   ],
+   [
+    3.757,
+    3071,
+    3
+   ],
+   [
+    3.779,
+    3076,
+    3
+   ],
+   [
+    3.8,
+    3082,
+    3
+   ],
+   [
+    3.825,
+    3089,
+    3
+   ],
+   [
+    3.849,
+    3095,
+    3
+   ],
+   [
+    3.876,
+    3096,
+    3
+   ],
+   [
+    3.902,
+    3097,
+    3
+   ],
+   [
+    3.922,
+    3102,
+    3
+   ],
+   [
+    3.954,
+    3114,
+    3
+   ],
+   [
+    3.98,
+    3123,
+    3
+   ],
+   [
+    4.002,
+    3137,
+    3
+   ],
+   [
+    4.069,
+    3157,
+    3
+   ],
+   [
+    4.111,
+    3173,
+    3
+   ],
+   [
+    4.155,
+    3186,
+    3
+   ],
+   [
+    4.209,
+    3198,
+    3
+   ],
+   [
+    4.259,
+    3213,
+    3
+   ],
+   [
+    4.298,
+    3225,
+    3
+   ],
+   [
+    4.346,
+    3236,
+    3
+   ],
+   [
+    4.39,
+    3252,
+    3
+   ],
+   [
+    4.432,
+    3268,
+    3
+   ],
+   [
+    4.456,
+    3276,
+    3
+   ],
+   [
+    4.478,
+    3284,
+    3
+   ],
+   [
+    4.506,
+    3290,
+    3
+   ],
+   [
+    4.526,
+    3291,
+    3
+   ],
+   [
+    4.55,
+    3295,
+    3
+   ],
+   [
+    4.572,
+    3301,
+    3
+   ],
+   [
+    4.605,
+    3306,
+    3
+   ],
+   [
+    4.631,
+    3315,
+    3
+   ],
+   [
+    4.664,
+    3323,
+    3
+   ],
+   [
+    4.679,
+    3329,
+    3
+   ],
+   [
+    4.714,
+    3334,
+    3
+   ],
+   [
+    4.735,
+    3336,
+    3
+   ],
+   [
+    4.762,
+    3336,
+    3
+   ],
+   [
+    4.783,
+    3339,
+    3
+   ],
+   [
+    4.801,
+    3345,
+    3
+   ],
+   [
+    4.836,
+    3351,
+    3
+   ],
+   [
+    4.867,
+    3357,
+    3
+   ],
+   [
+    4.922,
+    3365,
+    3
+   ],
+   [
+    4.968,
+    3372,
+    3
+   ],
+   [
+    5.005,
+    3374,
+    3
+   ],
+   [
+    5.038,
+    3377,
+    3
+   ],
+   [
+    5.093,
+    3384,
+    3
+   ],
+   [
+    5.153,
+    3388,
+    3
+   ],
+   [
+    5.19,
+    3385,
+    3
+   ],
+   [
+    5.19,
+    3385,
+    3
+   ],
+   [
+    5.19,
+    3385,
+    4
+   ],
+   [
+    5.24,
+    3385,
+    4
+   ],
+   [
+    5.296,
+    3386,
+    4
+   ],
+   [
+    5.324,
+    3386,
+    4
+   ],
+   [
+    5.356,
+    3385,
+    4
+   ],
+   [
+    5.406,
+    3384,
+    4
+   ],
+   [
+    5.464,
+    3381,
+    4
+   ],
+   [
+    5.519,
+    3387,
+    4
+   ],
+   [
+    5.598,
+    3411,
+    4
+   ],
+   [
+    5.649,
+    3424,
+    4
+   ],
+   [
+    5.718,
+    3438,
+    4
+   ],
+   [
+    5.788,
+    3467,
+    4
+   ],
+   [
+    5.866,
+    3491,
+    4
+   ],
+   [
+    5.893,
+    3504,
+    4
+   ],
+   [
+    5.925,
+    3517,
+    4
+   ],
+   [
+    5.956,
+    3527,
+    4
+   ],
+   [
+    5.991,
+    3534,
+    4
+   ],
+   [
+    6.025,
+    3542,
+    4
+   ],
+   [
+    6.054,
+    3547,
+    4
+   ],
+   [
+    6.08,
+    3551,
+    4
+   ],
+   [
+    6.113,
+    3560,
+    4
+   ],
+   [
+    6.144,
+    3569,
+    4
+   ],
+   [
+    6.174,
+    3574,
+    4
+   ],
+   [
+    6.206,
+    3577,
+    4
+   ],
+   [
+    6.247,
+    3585,
+    4
+   ],
+   [
+    6.274,
+    3595,
+    4
+   ],
+   [
+    6.311,
+    3606,
+    4
+   ],
+   [
+    6.352,
+    3617,
+    4
+   ],
+   [
+    6.386,
+    3627,
+    4
+   ],
+   [
+    6.426,
+    3637,
+    4
+   ],
+   [
+    6.473,
+    3647,
+    4
+   ],
+   [
+    6.553,
+    3664,
+    4
+   ],
+   [
+    6.638,
+    3674,
+    4
+   ],
+   [
+    6.707,
+    3677,
+    4
+   ],
+   [
+    6.711,
+    3678,
+    4
+   ],
+   [
+    6.711,
+    3678,
+    4
+   ],
+   [
+    6.755,
+    3679,
+    4
+   ],
+   [
+    6.825,
+    3688,
+    4
+   ],
+   [
+    6.893,
+    3704,
+    4
+   ],
+   [
+    6.963,
+    3710,
+    4
+   ],
+   [
+    7.033,
+    3712,
+    4
+   ],
+   [
+    7.113,
+    3723,
+    4
+   ],
+   [
+    7.188,
+    3734,
+    4
+   ],
+   [
+    7.25,
+    3732,
+    4
+   ],
+   [
+    7.314,
+    3727,
+    4
+   ],
+   [
+    7.375,
+    3729,
+    4
+   ],
+   [
+    7.436,
+    3728,
+    4
+   ],
+   [
+    7.496,
+    3733,
+    4
+   ],
+   [
+    7.579,
+    3747,
+    4
+   ],
+   [
+    7.647,
+    3755,
+    4
+   ],
+   [
+    7.701,
+    3765,
+    4
+   ],
+   [
+    7.757,
+    3786,
+    4
+   ],
+   [
+    7.831,
+    3803,
+    4
+   ],
+   [
+    7.891,
+    3812,
+    4
+   ],
+   [
+    7.969,
+    3816,
+    4
+   ],
+   [
+    8.019,
+    3819,
+    4
+   ],
+   [
+    8.019,
+    3819,
+    4
+   ],
+   [
+    8.019,
+    3819,
+    4
+   ],
+   [
+    8.069,
+    3816,
+    4
+   ],
+   [
+    8.147,
+    3812,
+    4
+   ],
+   [
+    8.207,
+    3803,
+    4
+   ],
+   [
+    8.28,
+    3786,
+    4
+   ],
+   [
+    8.337,
+    3765,
+    4
+   ],
+   [
+    8.391,
+    3755,
+    4
+   ],
+   [
+    8.459,
+    3747,
+    4
+   ],
+   [
+    8.542,
+    3733,
+    4
+   ],
+   [
+    8.602,
+    3728,
+    4
+   ],
+   [
+    8.663,
+    3729,
+    4
+   ],
+   [
+    8.724,
+    3727,
+    4
+   ],
+   [
+    8.788,
+    3732,
+    4
+   ],
+   [
+    8.85,
+    3734,
+    4
+   ],
+   [
+    8.925,
+    3723,
+    4
+   ],
+   [
+    9.005,
+    3712,
+    4
+   ],
+   [
+    9.075,
+    3710,
+    4
+   ],
+   [
+    9.145,
+    3704,
+    4
+   ],
+   [
+    9.213,
+    3688,
+    4
+   ],
+   [
+    9.283,
+    3679,
+    4
+   ],
+   [
+    9.327,
+    3678,
+    4
+   ],
+   [
+    9.327,
+    3678,
+    4
+   ],
+   [
+    9.327,
+    3678,
+    4
+   ],
+   [
+    9.379,
+    3676,
+    4
+   ],
+   [
+    9.448,
+    3670,
+    4
+   ],
+   [
+    9.537,
+    3654,
+    4
+   ],
+   [
+    9.598,
+    3640,
+    4
+   ],
+   [
+    9.637,
+    3630,
+    4
+   ],
+   [
+    9.672,
+    3620,
+    4
+   ],
+   [
+    9.708,
+    3610,
+    4
+   ],
+   [
+    9.758,
+    3600,
+    4
+   ],
+   [
+    9.786,
+    3589,
+    4
+   ],
+   [
+    9.817,
+    3579,
+    4
+   ],
+   [
+    9.856,
+    3575,
+    4
+   ],
+   [
+    9.885,
+    3571,
+    4
+   ],
+   [
+    9.915,
+    3563,
+    4
+   ],
+   [
+    9.946,
+    3554,
+    4
+   ],
+   [
+    9.976,
+    3548,
+    4
+   ],
+   [
+    10.003,
+    3544,
+    4
+   ],
+   [
+    10.034,
+    3537,
+    4
+   ],
+   [
+    10.069,
+    3529,
+    4
+   ],
+   [
+    10.102,
+    3521,
+    4
+   ],
+   [
+    10.135,
+    3508,
+    4
+   ],
+   [
+    10.165,
+    3496,
+    4
+   ],
+   [
+    10.226,
+    3477,
+    4
+   ],
+   [
+    10.297,
+    3446,
+    4
+   ],
+   [
+    10.367,
+    3426,
+    4
+   ],
+   [
+    10.422,
+    3418,
+    4
+   ],
+   [
+    10.495,
+    3394,
+    4
+   ],
+   [
+    10.563,
+    3381,
+    4
+   ],
+   [
+    10.604,
+    3383,
+    4
+   ],
+   [
+    10.67,
+    3385,
+    4
+   ],
+   [
+    10.706,
+    3386,
+    4
+   ],
+   [
+    10.731,
+    3387,
+    4
+   ],
+   [
+    10.781,
+    3386,
+    4
+   ],
+   [
+    10.845,
+    3385,
+    4
+   ],
+   [
+    10.848,
+    3385,
+    4
+   ],
+   [
+    10.848,
+    3385,
+    5
+   ],
+   [
+    10.899,
+    3385,
+    5
+   ],
+   [
+    10.955,
+    3386,
+    5
+   ],
+   [
+    10.982,
+    3386,
+    5
+   ],
+   [
+    11.015,
+    3385,
+    5
+   ],
+   [
+    11.065,
+    3384,
+    5
+   ],
+   [
+    11.123,
+    3381,
+    5
+   ],
+   [
+    11.178,
+    3387,
+    5
+   ],
+   [
+    11.256,
+    3411,
+    5
+   ],
+   [
+    11.308,
+    3424,
+    5
+   ],
+   [
+    11.377,
+    3438,
+    5
+   ],
+   [
+    11.446,
+    3467,
+    5
+   ],
+   [
+    11.525,
+    3491,
+    5
+   ],
+   [
+    11.552,
+    3504,
+    5
+   ],
+   [
+    11.584,
+    3517,
+    5
+   ],
+   [
+    11.615,
+    3527,
+    5
+   ],
+   [
+    11.65,
+    3534,
+    5
+   ],
+   [
+    11.684,
+    3542,
+    5
+   ],
+   [
+    11.712,
+    3547,
+    5
+   ],
+   [
+    11.738,
+    3551,
+    5
+   ],
+   [
+    11.772,
+    3560,
+    5
+   ],
+   [
+    11.802,
+    3569,
+    5
+   ],
+   [
+    11.832,
+    3574,
+    5
+   ],
+   [
+    11.865,
+    3577,
+    5
+   ],
+   [
+    11.905,
+    3585,
+    5
+   ],
+   [
+    11.933,
+    3595,
+    5
+   ],
+   [
+    11.969,
+    3606,
+    5
+   ],
+   [
+    12.011,
+    3617,
+    5
+   ],
+   [
+    12.045,
+    3627,
+    5
+   ],
+   [
+    12.085,
+    3637,
+    5
+   ],
+   [
+    12.132,
+    3647,
+    5
+   ],
+   [
+    12.212,
+    3664,
+    5
+   ],
+   [
+    12.297,
+    3674,
+    5
+   ],
+   [
+    12.366,
+    3677,
+    5
+   ],
+   [
+    12.37,
+    3678,
+    5
+   ],
+   [
+    12.37,
+    3678,
+    5
+   ],
+   [
+    12.405,
+    3685,
+    5
+   ],
+   [
+    12.489,
+    3716,
+    5
+   ],
+   [
+    12.576,
+    3743,
+    5
+   ],
+   [
+    12.649,
+    3763,
+    5
+   ],
+   [
+    12.729,
+    3785,
+    5
+   ],
+   [
+    12.809,
+    3804,
+    5
+   ],
+   [
+    12.875,
+    3814,
+    5
+   ],
+   [
+    12.944,
+    3824,
+    5
+   ],
+   [
+    13.011,
+    3825,
+    5
+   ],
+   [
+    13.081,
+    3812,
+    5
+   ],
+   [
+    13.146,
+    3811,
+    5
+   ],
+   [
+    13.214,
+    3821,
+    5
+   ],
+   [
+    13.31,
+    3843,
+    5
+   ],
+   [
+    13.401,
+    3880,
+    5
+   ],
+   [
+    13.471,
+    3910,
+    5
+   ],
+   [
+    13.543,
+    3931,
+    5
+   ],
+   [
+    13.606,
+    3939,
+    5
+   ],
+   [
+    13.663,
+    3942,
+    5
+   ],
+   [
+    13.726,
+    3958,
+    5
+   ],
+   [
+    13.799,
+    3979,
+    5
+   ],
+   [
+    13.857,
+    3996,
+    5
+   ],
+   [
+    13.911,
+    4012,
+    5
+   ],
+   [
+    13.911,
+    4012,
+    5
+   ],
+   [
+    13.911,
+    4012,
+    5
+   ],
+   [
+    14.01,
+    4027,
+    5
+   ],
+   [
+    14.114,
+    4044,
+    5
+   ],
+   [
+    14.219,
+    4059,
+    5
+   ],
+   [
+    14.298,
+    4077,
+    5
+   ],
+   [
+    14.372,
+    4090,
+    5
+   ],
+   [
+    14.454,
+    4102,
+    5
+   ],
+   [
+    14.541,
+    4121,
+    5
+   ],
+   [
+    14.646,
+    4144,
+    5
+   ],
+   [
+    14.751,
+    4164,
+    5
+   ],
+   [
+    14.843,
+    4179,
+    5
+   ],
+   [
+    14.92,
+    4192,
+    5
+   ],
+   [
+    15.019,
+    4210,
+    5
+   ],
+   [
+    15.108,
+    4231,
+    5
+   ],
+   [
+    15.184,
+    4250,
+    5
+   ],
+   [
+    15.274,
+    4272,
+    5
+   ],
+   [
+    15.359,
+    4295,
+    5
+   ],
+   [
+    15.444,
+    4321,
+    5
+   ],
+   [
+    15.508,
+    4349,
+    5
+   ],
+   [
+    15.591,
+    4378,
+    5
+   ],
+   [
+    15.657,
+    4404,
+    5
+   ],
+   [
+    15.714,
+    4431,
+    5
+   ],
+   [
+    15.798,
+    4457,
+    5
+   ],
+   [
+    15.836,
+    4480,
+    5
+   ],
+   [
+    15.901,
+    4501,
+    5
+   ],
+   [
+    15.993,
+    4520,
+    5
+   ],
+   [
+    16.074,
+    4534,
+    5
+   ],
+   [
+    16.137,
+    4543,
+    5
+   ],
+   [
+    16.137,
+    4543,
+    5
+   ],
+   [
+    16.137,
+    4543,
+    5
+   ],
+   [
+    16.217,
+    4531,
+    5
+   ],
+   [
+    16.3,
+    4516,
+    5
+   ],
+   [
+    16.39,
+    4496,
+    5
+   ],
+   [
+    16.45,
+    4475,
+    5
+   ],
+   [
+    16.487,
+    4452,
+    5
+   ],
+   [
+    16.583,
+    4425,
+    5
+   ],
+   [
+    16.625,
+    4399,
+    5
+   ],
+   [
+    16.701,
+    4371,
+    5
+   ],
+   [
+    16.783,
+    4342,
+    5
+   ],
+   [
+    16.84,
+    4315,
+    5
+   ],
+   [
+    16.939,
+    4289,
+    5
+   ],
+   [
+    17.018,
+    4267,
+    5
+   ],
+   [
+    17.106,
+    4245,
+    5
+   ],
+   [
+    17.184,
+    4226,
+    5
+   ],
+   [
+    17.279,
+    4205,
+    5
+   ],
+   [
+    17.371,
+    4189,
+    5
+   ],
+   [
+    17.448,
+    4176,
+    5
+   ],
+   [
+    17.547,
+    4160,
+    5
+   ],
+   [
+    17.652,
+    4139,
+    5
+   ],
+   [
+    17.754,
+    4117,
+    5
+   ],
+   [
+    17.844,
+    4098,
+    5
+   ],
+   [
+    17.919,
+    4088,
+    5
+   ],
+   [
+    17.993,
+    4073,
+    5
+   ],
+   [
+    18.079,
+    4056,
+    5
+   ],
+   [
+    18.183,
+    4040,
+    5
+   ],
+   [
+    18.284,
+    4024,
+    5
+   ],
+   [
+    18.364,
+    4012,
+    5
+   ],
+   [
+    18.364,
+    4012,
+    5
+   ],
+   [
+    18.364,
+    4012,
+    5
+   ],
+   [
+    18.418,
+    3996,
+    5
+   ],
+   [
+    18.476,
+    3979,
+    5
+   ],
+   [
+    18.549,
+    3958,
+    5
+   ],
+   [
+    18.612,
+    3942,
+    5
+   ],
+   [
+    18.668,
+    3939,
+    5
+   ],
+   [
+    18.732,
+    3931,
+    5
+   ],
+   [
+    18.804,
+    3910,
+    5
+   ],
+   [
+    18.873,
+    3880,
+    5
+   ],
+   [
+    18.965,
+    3843,
+    5
+   ],
+   [
+    19.061,
+    3821,
+    5
+   ],
+   [
+    19.129,
+    3811,
+    5
+   ],
+   [
+    19.193,
+    3812,
+    5
+   ],
+   [
+    19.263,
+    3825,
+    5
+   ],
+   [
+    19.331,
+    3824,
+    5
+   ],
+   [
+    19.399,
+    3814,
+    5
+   ],
+   [
+    19.465,
+    3804,
+    5
+   ],
+   [
+    19.546,
+    3785,
+    5
+   ],
+   [
+    19.625,
+    3763,
+    5
+   ],
+   [
+    19.699,
+    3743,
+    5
+   ],
+   [
+    19.786,
+    3716,
+    5
+   ],
+   [
+    19.87,
+    3685,
+    5
+   ],
+   [
+    19.905,
+    3678,
+    5
+   ],
+   [
+    19.905,
+    3678,
+    5
+   ],
+   [
+    19.905,
+    3678,
+    5
+   ],
+   [
+    19.957,
+    3676,
+    5
+   ],
+   [
+    20.026,
+    3670,
+    5
+   ],
+   [
+    20.115,
+    3654,
+    5
+   ],
+   [
+    20.176,
+    3640,
+    5
+   ],
+   [
+    20.215,
+    3630,
+    5
+   ],
+   [
+    20.25,
+    3620,
+    5
+   ],
+   [
+    20.286,
+    3610,
+    5
+   ],
+   [
+    20.336,
+    3600,
+    5
+   ],
+   [
+    20.364,
+    3589,
+    5
+   ],
+   [
+    20.395,
+    3579,
+    5
+   ],
+   [
+    20.434,
+    3575,
+    5
+   ],
+   [
+    20.463,
+    3571,
+    5
+   ],
+   [
+    20.493,
+    3563,
+    5
+   ],
+   [
+    20.524,
+    3554,
+    5
+   ],
+   [
+    20.554,
+    3548,
+    5
+   ],
+   [
+    20.581,
+    3544,
+    5
+   ],
+   [
+    20.612,
+    3537,
+    5
+   ],
+   [
+    20.647,
+    3529,
+    5
+   ],
+   [
+    20.68,
+    3521,
+    5
+   ],
+   [
+    20.713,
+    3508,
+    5
+   ],
+   [
+    20.743,
+    3496,
+    5
+   ],
+   [
+    20.804,
+    3477,
+    5
+   ],
+   [
+    20.875,
+    3446,
+    5
+   ],
+   [
+    20.945,
+    3426,
+    5
+   ],
+   [
+    21.0,
+    3418,
+    5
+   ],
+   [
+    21.073,
+    3394,
+    5
+   ],
+   [
+    21.141,
+    3381,
+    5
+   ],
+   [
+    21.182,
+    3383,
+    5
+   ],
+   [
+    21.248,
+    3385,
+    5
+   ],
+   [
+    21.284,
+    3386,
+    5
+   ],
+   [
+    21.309,
+    3387,
+    5
+   ],
+   [
+    21.359,
+    3386,
+    5
+   ],
+   [
+    21.423,
+    3385,
+    5
+   ],
+   [
+    21.426,
+    3385,
+    5
+   ],
+   [
+    21.426,
+    3385,
+    6
+   ],
+   [
+    21.463,
+    3388,
+    6
+   ],
+   [
+    21.523,
+    3384,
+    6
+   ],
+   [
+    21.578,
+    3377,
+    6
+   ],
+   [
+    21.611,
+    3374,
+    6
+   ],
+   [
+    21.648,
+    3372,
+    6
+   ],
+   [
+    21.694,
+    3365,
+    6
+   ],
+   [
+    21.749,
+    3357,
+    6
+   ],
+   [
+    21.78,
+    3351,
+    6
+   ],
+   [
+    21.815,
+    3345,
+    6
+   ],
+   [
+    21.833,
+    3339,
+    6
+   ],
+   [
+    21.854,
+    3336,
+    6
+   ],
+   [
+    21.881,
+    3336,
+    6
+   ],
+   [
+    21.901,
+    3334,
+    6
+   ],
+   [
+    21.937,
+    3329,
+    6
+   ],
+   [
+    21.952,
+    3323,
+    6
+   ],
+   [
+    21.985,
+    3315,
+    6
+   ],
+   [
+    22.01,
+    3306,
+    6
+   ],
+   [
+    22.044,
+    3301,
+    6
+   ],
+   [
+    22.066,
+    3295,
+    6
+   ],
+   [
+    22.09,
+    3291,
+    6
+   ],
+   [
+    22.11,
+    3290,
+    6
+   ],
+   [
+    22.138,
+    3284,
+    6
+   ],
+   [
+    22.16,
+    3276,
+    6
+   ],
+   [
+    22.184,
+    3268,
+    6
+   ],
+   [
+    22.226,
+    3252,
+    6
+   ],
+   [
+    22.27,
+    3236,
+    6
+   ],
+   [
+    22.318,
+    3225,
+    6
+   ],
+   [
+    22.357,
+    3213,
+    6
+   ],
+   [
+    22.407,
+    3198,
+    6
+   ],
+   [
+    22.461,
+    3186,
+    6
+   ],
+   [
+    22.505,
+    3173,
+    6
+   ],
+   [
+    22.547,
+    3157,
+    6
+   ],
+   [
+    22.614,
+    3137,
+    6
+   ],
+   [
+    22.636,
+    3123,
+    6
+   ],
+   [
+    22.662,
+    3114,
+    6
+   ],
+   [
+    22.694,
+    3102,
+    6
+   ],
+   [
+    22.714,
+    3097,
+    6
+   ],
+   [
+    22.74,
+    3096,
+    6
+   ],
+   [
+    22.766,
+    3095,
+    6
+   ],
+   [
+    22.791,
+    3089,
+    6
+   ],
+   [
+    22.816,
+    3082,
+    6
+   ],
+   [
+    22.837,
+    3076,
+    6
+   ],
+   [
+    22.859,
+    3071,
+    6
+   ],
+   [
+    22.89,
+    3063,
+    6
+   ],
+   [
+    22.917,
+    3057,
+    6
+   ],
+   [
+    22.944,
+    3054,
+    6
+   ],
+   [
+    22.971,
+    3051,
+    6
+   ],
+   [
+    23.002,
+    3043,
+    6
+   ],
+   [
+    23.024,
+    3036,
+    6
+   ],
+   [
+    23.041,
+    3035,
+    6
+   ],
+   [
+    23.07,
+    3035,
+    6
+   ],
+   [
+    23.095,
+    3032,
+    6
+   ],
+   [
+    23.113,
+    3027,
+    6
+   ],
+   [
+    23.136,
+    3021,
+    6
+   ],
+   [
+    23.147,
+    3018,
+    6
+   ],
+   [
+    23.159,
+    3017,
+    6
+   ],
+   [
+    23.177,
+    3020,
+    6
+   ],
+   [
+    23.201,
+    3018,
+    6
+   ],
+   [
+    23.228,
+    3009,
+    6
+   ],
+   [
+    23.252,
+    2997,
+    6
+   ],
+   [
+    23.272,
+    2990,
+    6
+   ],
+   [
+    23.291,
+    2986,
+    6
+   ],
+   [
+    23.308,
+    2986,
+    6
+   ],
+   [
+    23.337,
+    2987,
+    6
+   ],
+   [
+    23.351,
+    2987,
+    6
+   ],
+   [
+    23.373,
+    2984,
+    6
+   ],
+   [
+    23.399,
+    2979,
+    6
+   ],
+   [
+    23.418,
+    2975,
+    6
+   ],
+   [
+    23.437,
+    2971,
+    6
+   ],
+   [
+    23.454,
+    2968,
+    6
+   ],
+   [
+    23.485,
+    2965,
+    6
+   ],
+   [
+    23.518,
+    2963,
+    6
+   ],
+   [
+    23.551,
+    2953,
+    6
+   ],
+   [
+    23.592,
+    2945,
+    6
+   ],
+   [
+    23.623,
+    2935,
+    6
+   ],
+   [
+    23.658,
+    2920,
+    6
+   ],
+   [
+    23.692,
+    2909,
+    6
+   ],
+   [
+    23.721,
+    2903,
+    6
+   ],
+   [
+    23.757,
+    2893,
+    6
+   ],
+   [
+    23.794,
+    2882,
+    6
+   ],
+   [
+    23.84,
+    2872,
+    6
+   ],
+   [
+    23.885,
+    2863,
+    6
+   ],
+   [
+    23.929,
+    2855,
+    6
+   ],
+   [
+    23.958,
+    2851,
+    6
+   ],
+   [
+    23.989,
+    2845,
+    6
+   ],
+   [
+    24.016,
+    2838,
+    6
+   ],
+   [
+    24.06,
+    2829,
+    6
+   ],
+   [
+    24.089,
+    2818,
+    6
+   ],
+   [
+    24.125,
+    2808,
+    6
+   ],
+   [
+    24.153,
+    2804,
+    6
+   ],
+   [
+    24.175,
+    2802,
+    6
+   ],
+   [
+    24.196,
+    2800,
+    6
+   ],
+   [
+    24.22,
+    2798,
+    6
+   ],
+   [
+    24.244,
+    2793,
+    6
+   ],
+   [
+    24.281,
+    2782,
+    6
+   ],
+   [
+    24.311,
+    2773,
+    6
+   ],
+   [
+    24.345,
+    2769,
+    6
+   ],
+   [
+    24.393,
+    2756,
+    6
+   ],
+   [
+    24.45,
+    2757,
+    6
+   ],
+   [
+    24.51,
+    2752,
+    6
+   ],
+   [
+    24.564,
+    2725,
+    6
+   ],
+   [
+    24.631,
+    2706,
+    6
+   ],
+   [
+    24.686,
+    2701,
+    6
+   ],
+   [
+    24.738,
+    2687,
+    6
+   ],
+   [
+    24.784,
+    2671,
+    6
+   ],
+   [
+    24.823,
+    2662,
+    6
+   ],
+   [
+    24.893,
+    2646,
+    6
+   ],
+   [
+    24.961,
+    2627,
+    6
+   ],
+   [
+    25.028,
+    2612,
+    6
+   ],
+   [
+    25.098,
+    2600,
+    6
+   ],
+   [
+    25.187,
+    2577,
+    6
+   ],
+   [
+    25.254,
+    2561,
+    6
+   ],
+   [
+    25.318,
+    2553,
+    6
+   ],
+   [
+    25.392,
+    2544,
+    6
+   ],
+   [
+    25.466,
+    2528,
+    6
+   ],
+   [
+    25.552,
+    2500,
+    6
+   ],
+   [
+    25.637,
+    2473,
+    6
+   ],
+   [
+    25.716,
+    2456,
+    6
+   ],
+   [
+    25.778,
+    2444,
+    6
+   ],
+   [
+    25.854,
+    2427,
+    6
+   ],
+   [
+    25.925,
+    2407,
+    6
+   ],
+   [
+    25.997,
+    2391,
+    6
+   ],
+   [
+    26.036,
+    2386,
+    6
+   ],
+   [
+    26.086,
+    2392,
+    6
+   ],
+   [
+    26.15,
+    2404,
+    6
+   ],
+   [
+    26.255,
+    2411,
+    6
+   ],
+   [
+    26.312,
+    2417,
+    6
+   ],
+   [
+    26.366,
+    2422,
+    6
+   ],
+   [
+    26.387,
+    2429,
+    6
+   ],
+   [
+    26.464,
+    2433,
+    6
+   ],
+   [
+    26.501,
+    2431,
+    6
+   ],
+   [
+    26.565,
+    2430,
+    6
+   ],
+   [
+    26.588,
+    2430,
+    6
+   ]
+  ]
+ },
+ "totals": {
+  "walk_km": 26.6,
+  "ascent_m": 2744,
+  "high_point_m": 4543
+ }
+}
