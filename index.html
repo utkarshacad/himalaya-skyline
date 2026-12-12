@@ -2503,6 +2503,9 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       this.sky.top = p.top; this.sky.horizon = p.low; this.hill.lit = p.lit; this.hill.shade = p.shade; this.hill.sun = p.sun; this._mistCol = p.mist;
       this._needDraw = true; this._wake(); }
     setGrade(k){ this.grade = k; this._needDraw = true; return this; }
+    // §13 / owner rule: during Dive in, fade the streamed detail patch + its mist out so the pull is one clean swoop
+    // over the finished overview — no detail "popping" from rough to sharp, no "loading" mist. GLPano brings the close detail.
+    suppressDetail(on){ this._diveMode = !!on; this._needDraw = true; this._wake(); return this; }
     setTerrain(){ return this; } setFog(){ return this; }
     addSource(id, def){ this._sources[id] = { data: def.data, type: def.type }; this._needDraw = true; return this; }
     getSource(id){ const self = this, s = this._sources[id]; return s ? { setData(d){ s.data = d; self._needDraw = true; } } : undefined; }
@@ -2545,7 +2548,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       if (this._streamDetail && this.ready && this.s.zoom >= 7.5) this._updateDetailAtlas();
       // M2: ease the detail in/out and the clearing mist here (not in _draw, which _frame resets), so the loop
       // stays awake and keeps drawing until the ease settles — otherwise it freezes when motion stops.
-      { const mixT = this._streamDetail ? clamp((this.s.zoom - 7.5) / 1.0, 0, 1) : 0;
+      { const mixT = (this._streamDetail && !this._diveMode) ? clamp((this.s.zoom - 7.5) / 1.0, 0, 1) : 0;
         const lf = this._det ? this._det.loaded / this._det.total : 0, mistT = mixT * clamp(1 - lf, 0, 1);
         const ke = 1 - Math.exp(-dt / 0.22);
         this._detailMix = (this._detailMix || 0) + (mixT - (this._detailMix || 0)) * ke;
@@ -4721,6 +4724,7 @@ function resizeCanvases() {
 }
 function goHome(selectNext) {
   closeGuess(); closeTune(); hideInfo();
+  if (map && map.isTerra) map.suppressDetail(false);   // back on the map: let the streamed detail patch stream again
   if (scopeOn) $('scope-btn').click();
   flying = null; intro = null; GLPano.sweep = null; Flow.cancel(); GLPano.grid = null;
   const home = $('home'), play = $('play'), back = map && CUR && !reduced;
@@ -6311,6 +6315,7 @@ function runCabin() {
 // the way back: the wordmark on the map. Clouds close over the map, then the window pulls back out of them.
 function backToCabin() {
   if (Cabin.open || diving || !$l('home') || $l('home').classList.contains('gone')) return;
+  if (map && map.isTerra) map.suppressDetail(false);
   closeCard(); const c = $l('lp-coach'); if (c) c.remove();
   for (const p of document.querySelectorAll('.lp-pop, #lp-shelf')) p.hidden = true;
   Sound.tick();
@@ -6445,7 +6450,14 @@ async function diveInto(v) {
   view.pitch = -0.035; view.hfov = fovTarget = Math.max(0.7, Math.min(1.75, mapHfov())); needDraw = true;
   const start = camNow(), end = eyeCamera(view.heading, view.pitch);
   // pre-load the map along the whole flight, hidden behind the photograph, so nothing sharpens mid-pull
-  if (!RMd) {
+  if (map.isTerra) {
+    // Terra's overview is a finished bundled picture — nothing streams along the flight to pre-warm, and the
+    // MapLibre loop below would wait out 8 idle timeouts (~20 s) because Terra fires idle synchronously. Instead
+    // suppress the streamed-detail patch + its mist, so the pull is one clean swoop over the overview with no
+    // pop-in and no "loading" mist; GLPano brings the close detail.
+    map.suppressDetail(true);
+    $l('lp-dive-bar').style.width = '98%';
+  } else if (!RMd) {
     $l('lp-dive-st').textContent = 'Laying out the valleys';
     const steps = [.25, .45, .6, .72, .82, .9, .96, 1];
     for (let i = 0; i < steps.length; i++) { map.jumpTo(camLerp(start, end, smoother(steps[i]))); await idle(2600); $l('lp-dive-bar').style.width = (80 + 18 * (i + 1) / steps.length) + '%'; }
