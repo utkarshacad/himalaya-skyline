@@ -49,7 +49,7 @@ Rebuild: `python3 tools/trek/build.py pangarchulla`. Re-fetch OSM only when the 
     tokens), `sleep_m`, `gain_m`, `rest_credit`, `notes`. Rules paraphrased from the CDC Yellow Book and WMS:
     first night not at 2,750 m or higher, and no more than +500 m a night above 3,000 m (more than +1,000 m is
     `danger`). A caution night followed by a night at the same height gets `rest_credit`.
-  - `holds[]`: where the camera stops. `at`, `kind`, `look_at` (peak id to face), `caption`, `lonlat`,
+  - `holds[]`: where the camera stops. `at`, `kind`, `look_at` (peak id to face, or null), `caption`, `lonlat`,
     `ground_m`, `skyline` (360 numbers: horizon height in degrees for each degree of azimuth, 0 = north,
     out to 60 km), `peaks[]` (`id`, `azimuth`, `distance_km`, `elevation_deg`, `clearance_deg`, `seen`:
     `clear` = well above the ridge in front, `edge` = less than 1° clear, `nearby` = only from a spot within
@@ -57,7 +57,7 @@ Rebuild: `python3 tools/trek/build.py pangarchulla`. Re-fetch OSM only when the 
   - `legs[]`: `frm`, `to`, `mode` (`walk`, `drive`), `source` (`osm`, `terrain`), `distance_m`. These match the
     features in `route.geojson` (same `day` and `leg`).
   - `film`: `seconds` for the chapter and a one-line `shot` note.
-- `peaks[]`: named peaks used for the stops (coordinates as in `index.html`'s viewpoint list).
+- `peaks[]`: named peaks used for the stops. Positions and heights come from `assets/data/peaks.json` where it has the peak (`db` names its id there), otherwise from the trek file.
 - `profile`: `points` = `[km, m, day]` along the walking legs only (drives would flatten the chart).
 - `film`: `target_seconds`, `credits_seconds`. The preview gives each stop fixed time (summit 8 s, pass 7 s,
   camp 3 s, town 4 s) and shares the rest of each chapter between its legs by distance (drives count 15 %).

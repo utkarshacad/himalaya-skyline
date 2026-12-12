@@ -137,110 +137,125 @@
    "id": "nanda-devi",
    "name": "Nanda Devi",
    "lonlat": [
-    79.9708,
-    30.3764
+    79.97083,
+    30.37583
    ],
-   "ele": 7816
+   "ele": 7817,
+   "source": "assets/data/peaks.json"
   },
   {
    "id": "trisul",
    "name": "Trisul",
    "lonlat": [
-    79.7767,
-    30.3106
+    79.77722,
+    30.31278
    ],
-   "ele": 7120
+   "ele": 7120,
+   "source": "assets/data/peaks.json"
   },
   {
    "id": "dronagiri",
    "name": "Dronagiri",
    "aka": "Dunagiri",
+   "db": "dunagiri",
    "lonlat": [
-    79.8333,
-    30.5167
+    79.866,
+    30.516
    ],
-   "ele": 7066
+   "ele": 7066,
+   "source": "assets/data/peaks.json"
   },
   {
    "id": "changabang",
    "name": "Changabang",
    "lonlat": [
-    79.933,
-    30.5
+    79.9391,
+    30.5036
    ],
-   "ele": 6864
+   "ele": 6864,
+   "source": "assets/data/peaks.json"
   },
   {
    "id": "hathi-parbat",
    "name": "Hathi Parbat",
    "lonlat": [
-    79.683,
-    30.65
+    79.70583,
+    30.685
    ],
-   "ele": 6727
+   "ele": 6727,
+   "source": "assets/data/peaks.json"
   },
   {
    "id": "ghori-parbat",
    "name": "Ghori Parbat",
+   "aka": "Gauri Parbat",
+   "db": "gauri-parbat",
    "lonlat": [
-    79.633,
-    30.67
+    79.70083,
+    30.71111
    ],
-   "ele": 6708
+   "ele": 6708,
+   "source": "assets/data/peaks.json"
   },
   {
    "id": "kamet",
    "name": "Kamet",
    "lonlat": [
-    79.5917,
+    79.59167,
     30.92
    ],
-   "ele": 7756
+   "ele": 7756,
+   "source": "assets/data/peaks.json"
   },
   {
    "id": "mana-peak",
    "name": "Mana Peak",
    "lonlat": [
-    79.615,
-    30.881
+    79.61389,
+    30.88111
    ],
-   "ele": 7272
+   "ele": 7272,
+   "source": "assets/data/peaks.json"
   },
   {
    "id": "neelkanth",
    "name": "Neelkanth",
    "lonlat": [
-    79.4097,
-    30.7311
+    79.4045,
+    30.7308
    ],
-   "ele": 6596
+   "ele": 6596,
+   "source": "assets/data/peaks.json"
   },
   {
    "id": "chaukhamba",
    "name": "Chaukhamba",
    "lonlat": [
-    79.2861,
-    30.7472
+    79.29111,
+    30.74972
    ],
-   "ele": 7138
+   "ele": 7138,
+   "source": "assets/data/peaks.json"
   },
   {
    "id": "kedarnath",
    "name": "Kedarnath",
    "lonlat": [
-    79.0672,
-    30.7956
+    79.06944,
+    30.795
    ],
-   "ele": 6940
+   "ele": 6940,
+   "source": "assets/data/peaks.json"
   },
   {
    "id": "nanda-ghunti",
    "name": "Nanda Ghunti",
    "lonlat": [
-    79.717,
-    30.35
+    79.7202,
+    30.34794
    ],
-   "ele": 6309
+   "ele": 6309,
+   "source": "assets/data/peaks.json"
   },
   {
    "id": "pangarchulla",
@@ -295,8 +310,8 @@
     {
      "at": "joshimath",
      "kind": "town",
-     "look_at": "hathi-parbat",
-     "caption": "Joshimath, 1,890 m",
+     "look_at": null,
+     "caption": "Joshimath, 1,890 m (deep in the valley: no big peak shows over the ridges)",
      "lonlat": [
       79.5712,
       30.5519
@@ -664,31 +679,14 @@
       10.1,
       9.83
      ],
-     "peaks": [
-      {
-       "id": "ghori-parbat",
-       "azimuth": 24.2,
-       "distance_km": 14.4,
-       "elevation_deg": 18.28,
-       "visible": true,
-       "clearance_deg": 6.29,
-       "seen": "clear"
-      },
-      {
-       "id": "hathi-parbat",
-       "azimuth": 44.4,
-       "distance_km": 15.3,
-       "elevation_deg": 17.36,
-       "visible": true,
-       "clearance_deg": 0.56,
-       "seen": "edge"
-      }
-     ],
+     "peaks": [],
      "hidden": [
       "nanda-devi",
       "trisul",
       "dronagiri",
       "changabang",
+      "hathi-parbat",
+      "ghori-parbat",
       "kamet",
       "mana-peak",
       "neelkanth",
@@ -1105,40 +1103,31 @@
      ],
      "peaks": [
       {
-       "id": "ghori-parbat",
-       "azimuth": 11.1,
-       "distance_km": 21.7,
-       "elevation_deg": 10.0,
-       "visible": true,
-       "clearance_deg": 2.29,
-       "seen": "clear"
-      },
-      {
        "id": "hathi-parbat",
-       "azimuth": 25.2,
-       "distance_km": 21.0,
-       "elevation_deg": 10.35,
+       "azimuth": 25.9,
+       "distance_km": 25.5,
+       "elevation_deg": 8.54,
        "visible": true,
-       "clearance_deg": 3.96,
-       "seen": "clear"
+       "clearance_deg": 0.38,
+       "seen": "edge"
       },
       {
        "id": "dronagiri",
-       "azimuth": 79.7,
-       "distance_km": 23.7,
-       "elevation_deg": 9.97,
+       "azimuth": 81.1,
+       "distance_km": 26.8,
+       "elevation_deg": 8.82,
        "visible": true,
-       "clearance_deg": 6.15,
-       "seen": "clear"
+       "clearance_deg": 0.71,
+       "seen": "edge"
       },
       {
        "id": "nanda-devi",
-       "azimuth": 107.2,
+       "azimuth": 107.3,
        "distance_km": 38.3,
        "elevation_deg": 7.23,
        "visible": true,
-       "clearance_deg": 1.04,
-       "seen": "clear"
+       "clearance_deg": 0.93,
+       "seen": "edge"
       },
       {
        "id": "pangarchulla",
@@ -1153,6 +1142,7 @@
      "hidden": [
       "trisul",
       "changabang",
+      "ghori-parbat",
       "kamet",
       "mana-peak",
       "neelkanth",
@@ -1606,66 +1596,66 @@
       },
       {
        "id": "mana-peak",
-       "azimuth": 3.4,
+       "azimuth": 3.3,
        "distance_km": 46.8,
        "elevation_deg": 4.57,
        "visible": true,
-       "clearance_deg": 0.84,
+       "clearance_deg": 0.61,
        "seen": "edge"
       },
       {
        "id": "ghori-parbat",
-       "azimuth": 11.0,
-       "distance_km": 23.7,
-       "elevation_deg": 7.9,
+       "azimuth": 21.6,
+       "distance_km": 29.9,
+       "elevation_deg": 6.22,
        "visible": true,
-       "clearance_deg": 4.42,
-       "seen": "clear"
+       "clearance_deg": 0.06,
+       "seen": "edge"
       },
       {
        "id": "hathi-parbat",
-       "azimuth": 23.9,
-       "distance_km": 23.0,
-       "elevation_deg": 8.19,
+       "azimuth": 24.8,
+       "distance_km": 27.4,
+       "elevation_deg": 6.84,
        "visible": true,
-       "clearance_deg": 4.13,
-       "seen": "clear"
+       "clearance_deg": 0.4,
+       "seen": "edge"
       },
       {
        "id": "dronagiri",
-       "azimuth": 75.4,
-       "distance_km": 24.5,
-       "elevation_deg": 8.44,
+       "azimuth": 77.2,
+       "distance_km": 27.6,
+       "elevation_deg": 7.5,
        "visible": true,
-       "clearance_deg": 6.13,
-       "seen": "clear"
+       "clearance_deg": 0.6,
+       "seen": "edge"
       },
       {
        "id": "nanda-devi",
-       "azimuth": 104.2,
+       "azimuth": 104.3,
        "distance_km": 38.1,
        "elevation_deg": 6.48,
        "visible": true,
-       "clearance_deg": 0.15,
+       "clearance_deg": 0.1,
        "seen": "edge"
       },
       {
        "id": "trisul",
-       "azimuth": 132.4,
-       "distance_km": 24.8,
-       "elevation_deg": 8.46,
+       "azimuth": 131.9,
+       "distance_km": 24.7,
+       "elevation_deg": 8.5,
        "visible": true,
-       "clearance_deg": 0.27,
+       "clearance_deg": 0.53,
        "seen": "edge"
       },
       {
        "id": "nanda-ghunti",
-       "azimuth": 134.4,
-       "distance_km": 17.7,
-       "elevation_deg": 9.33,
+       "azimuth": 134.3,
+       "distance_km": 18.0,
+       "elevation_deg": 9.14,
        "visible": true,
-       "clearance_deg": 2.32,
-       "seen": "clear"
+       "clearance_deg": 0.75,
+       "seen": "edge"
       },
       {
        "id": "pangarchulla",
@@ -1678,11 +1668,11 @@
       },
       {
        "id": "neelkanth",
-       "azimuth": 330.8,
-       "distance_km": 34.4,
-       "elevation_deg": 5.19,
+       "azimuth": 330.0,
+       "distance_km": 34.6,
+       "elevation_deg": 5.16,
        "visible": true,
-       "clearance_deg": 1.16,
+       "clearance_deg": 1.08,
        "seen": "clear"
       }
      ],
@@ -2123,47 +2113,47 @@
       },
       {
        "id": "mana-peak",
-       "azimuth": 4.5,
+       "azimuth": 4.3,
        "distance_km": 48.6,
        "elevation_deg": 3.87,
        "visible": true,
-       "clearance_deg": 0.82,
+       "clearance_deg": 0.6,
        "seen": "edge"
       },
       {
        "id": "ghori-parbat",
-       "azimuth": 12.5,
-       "distance_km": 25.6,
-       "elevation_deg": 6.34,
+       "azimuth": 22.1,
+       "distance_km": 31.9,
+       "elevation_deg": 5.05,
        "visible": true,
-       "clearance_deg": 4.26,
-       "seen": "clear"
+       "clearance_deg": 0.09,
+       "seen": "edge"
       },
       {
        "id": "hathi-parbat",
-       "azimuth": 24.3,
-       "distance_km": 25.0,
-       "elevation_deg": 6.54,
+       "azimuth": 25.1,
+       "distance_km": 29.4,
+       "elevation_deg": 5.52,
        "visible": true,
-       "clearance_deg": 4.27,
-       "seen": "clear"
+       "clearance_deg": 0.4,
+       "seen": "edge"
       },
       {
        "id": "dronagiri",
-       "azimuth": 72.1,
-       "distance_km": 26.0,
-       "elevation_deg": 7.02,
+       "azimuth": 74.2,
+       "distance_km": 28.9,
+       "elevation_deg": 6.29,
        "visible": true,
-       "clearance_deg": 5.83,
-       "seen": "clear"
+       "clearance_deg": 0.6,
+       "seen": "edge"
       },
       {
        "id": "changabang",
-       "azimuth": 79.8,
-       "distance_km": 34.8,
-       "elevation_deg": 4.86,
+       "azimuth": 79.4,
+       "distance_km": 35.5,
+       "elevation_deg": 4.77,
        "visible": true,
-       "clearance_deg": 0.26,
+       "clearance_deg": 0.25,
        "seen": "edge"
       },
       {
@@ -2177,29 +2167,29 @@
       },
       {
        "id": "kedarnath",
-       "azimuth": 308.8,
-       "distance_km": 62.3,
-       "elevation_deg": 2.62,
+       "azimuth": 308.9,
+       "distance_km": 62.1,
+       "elevation_deg": 2.63,
        "visible": true,
-       "clearance_deg": 0.3,
+       "clearance_deg": 0.38,
        "seen": "edge"
       },
       {
        "id": "chaukhamba",
-       "azimuth": 320.6,
-       "distance_km": 43.5,
-       "elevation_deg": 4.19,
+       "azimuth": 321.3,
+       "distance_km": 43.4,
+       "elevation_deg": 4.2,
        "visible": true,
-       "clearance_deg": 0.78,
+       "clearance_deg": 0.96,
        "seen": "edge"
       },
       {
        "id": "neelkanth",
-       "azimuth": 333.5,
-       "distance_km": 35.5,
-       "elevation_deg": 4.33,
+       "azimuth": 332.8,
+       "distance_km": 35.7,
+       "elevation_deg": 4.31,
        "visible": true,
-       "clearance_deg": 1.16,
+       "clearance_deg": 1.07,
        "seen": "clear"
       }
      ],
@@ -2658,83 +2648,83 @@
      "peaks": [
       {
        "id": "mana-peak",
-       "azimuth": 2.5,
+       "azimuth": 2.3,
        "distance_km": 50.9,
        "elevation_deg": 2.87,
        "visible": true,
-       "clearance_deg": 0.79,
+       "clearance_deg": 0.59,
        "seen": "edge"
       },
       {
        "id": "ghori-parbat",
-       "azimuth": 8.1,
-       "distance_km": 27.7,
-       "elevation_deg": 4.36,
+       "azimuth": 18.0,
+       "distance_km": 33.6,
+       "elevation_deg": 3.55,
        "visible": true,
-       "clearance_deg": 4.06,
-       "seen": "clear"
+       "clearance_deg": 0.15,
+       "seen": "edge"
       },
       {
        "id": "hathi-parbat",
-       "azimuth": 19.1,
-       "distance_km": 26.6,
-       "elevation_deg": 4.58,
-       "visible": true,
-       "clearance_deg": 4.23,
-       "seen": "clear"
-      },
-      {
-       "id": "dronagiri",
-       "azimuth": 65.8,
-       "distance_km": 25.3,
-       "elevation_deg": 5.59,
-       "visible": true,
-       "clearance_deg": 5.99,
-       "seen": "clear"
-      },
-      {
-       "id": "changabang",
-       "azimuth": 75.4,
-       "distance_km": 33.8,
-       "elevation_deg": 3.8,
+       "azimuth": 20.5,
+       "distance_km": 31.0,
+       "elevation_deg": 3.9,
        "visible": true,
        "clearance_deg": 0.41,
        "seen": "edge"
       },
       {
+       "id": "dronagiri",
+       "azimuth": 68.6,
+       "distance_km": 28.2,
+       "elevation_deg": 5.0,
+       "visible": true,
+       "clearance_deg": 0.49,
+       "seen": "edge"
+      },
+      {
+       "id": "changabang",
+       "azimuth": 75.0,
+       "distance_km": 34.4,
+       "elevation_deg": 3.72,
+       "visible": true,
+       "clearance_deg": 0.17,
+       "seen": "edge"
+      },
+      {
        "id": "nanda-devi",
-       "azimuth": 98.1,
+       "azimuth": 98.2,
        "distance_km": 36.7,
        "elevation_deg": 4.95,
        "visible": true,
-       "clearance_deg": 1.19,
+       "clearance_deg": 1.05,
        "seen": "clear"
       },
       {
        "id": "nanda-ghunti",
-       "azimuth": 124.3,
-       "distance_km": 14.5,
-       "elevation_deg": 6.88,
+       "azimuth": 124.4,
+       "distance_km": 14.9,
+       "elevation_deg": 6.7,
        "visible": true,
-       "clearance_deg": 3.35,
+       "clearance_deg": 1.11,
        "seen": "clear"
       },
       {
        "id": "trisul",
-       "azimuth": 125.3,
-       "distance_km": 21.7,
-       "elevation_deg": 6.68,
+       "azimuth": 124.7,
+       "distance_km": 21.6,
+       "elevation_deg": 6.71,
        "visible": true,
-       "clearance_deg": 0.63,
+       "clearance_deg": 0.27,
        "seen": "edge"
       },
       {
        "id": "kedarnath",
-       "azimuth": 309.6,
-       "distance_km": 65.1,
-       "elevation_deg": 1.85,
+       "azimuth": 309.7,
+       "distance_km": 64.9,
+       "elevation_deg": 1.86,
        "visible": true,
-       "clearance_deg": 0.61,
+       "clearance_deg": 0.68,
        "seen": "edge"
       },
       {
@@ -2748,20 +2738,20 @@
       },
       {
        "id": "chaukhamba",
-       "azimuth": 320.9,
-       "distance_km": 46.4,
-       "elevation_deg": 3.02,
+       "azimuth": 321.6,
+       "distance_km": 46.3,
+       "elevation_deg": 3.03,
        "visible": true,
-       "clearance_deg": 0.83,
+       "clearance_deg": 0.92,
        "seen": "edge"
       },
       {
        "id": "neelkanth",
-       "azimuth": 333.0,
-       "distance_km": 38.4,
-       "elevation_deg": 2.91,
+       "azimuth": 332.3,
+       "distance_km": 38.6,
+       "elevation_deg": 2.89,
        "visible": true,
-       "clearance_deg": 1.1,
+       "clearance_deg": 1.01,
        "seen": "clear"
       },
       {
