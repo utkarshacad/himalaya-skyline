@@ -1,28 +1,36 @@
 // Builds the link previews: assets/share/home.jpg, assets/share/<id>.jpg and a share page v/<id>/index.html per viewpoint.
 // GitHub Pages is static and link crawlers (WhatsApp, Instagram, iMessage, X, Slack) never run JavaScript, so every
 // shareable view needs its own HTML file with its own Open Graph tags. The page forwards people to ../../?vp=<id>.
-// Run from tests/ deps:  node tools/share/make-share.js [ink|postcard|window] [--vp-style=ink]
+// Look: "last light" (owner's pick, Dec 2026), a dark cabin and one golden window, finished like film (card.js + film.js).
+// Run after `npm i` in tests/:  node tools/share/make-share.js
 const fs = require('fs'), path = require('path');
-const card = require('./card.js'), D = require('./data.js');
+const card = require('./card.js'), film = require('./film.js'), D = require('./data.js');
 const { chromium } = require(require.resolve('playwright', { paths: [path.join(D.ROOT, 'tests'), process.cwd()] }));
 const BASE = 'https://utkarshacad.github.io/himalaya-skyline/';
-const STYLE = process.argv[2] || 'window';
-const VP_STYLE = (process.argv.find(a => a.startsWith('--vp-style=')) || '').split('=')[1] || STYLE;
 const LINE = 'Where heaven rests its weight';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => n.toLocaleString('en-IN');
 const dataUrl = (f) => 'data:image/jpeg;base64,' + fs.readFileSync(path.join(D.ROOT, f)).toString('base64');
 const mainPeak = (v) => v.peaks.find(p => p[0] === v.main) || v.peaks[0];
 
+const jpegSize = (buf) => { for (let i = 2; i < buf.length;) { const len = buf.readUInt16BE(i + 2); if (buf[i + 1] >= 0xc0 && buf[i + 1] <= 0xc2) return [buf.readUInt16BE(i + 7), buf.readUInt16BE(i + 5)]; i += 2 + len; } };
+// cover the window's glass with the photo, centred (the pane is 374 x 514 px before the turn)
+function cover(file, { fx = .5, fy = .5, zoom = 1 } = {}) {
+  const [w, h] = jpegSize(fs.readFileSync(path.join(D.ROOT, file))), a = w / h, pw = 374, ph = 514;
+  const k = Math.max(ph * a / pw * 1.06, 1.3) * zoom, ih = k * pw / a / ph;
+  return { w: k, x: -(k - 1) * fx, y: -(ih - 1) * fy };
+}
+// where to look in each postcard photo, so the peaks fill the window rather than the haze below them
+const FOCUS = { kausani: { zoom: 1.55, fx: .55, fy: .12 }, tigerhill: { zoom: 1.5, fx: .45, fy: .42 }, gulmarg: { zoom: 1.1, fx: .5, fy: .35 } };
 function homeData() {
-  return { kind: 'home', title: 'Himalayas', line: LINE, topo: D.topo, photo: dataUrl('assets/landing/window-everest.jpg'),
-    caption: `<b>2,400 km</b> of skyline · <b>${D.VIEWPOINTS.length}</b> viewpoints`, sub: 'Name every peak you can see', tag: '', stampBig: '8,849', stampSmall: 'metres' };
+  return { title: 'Himalayas', line: LINE, photo: dataUrl('assets/share/src/wing-golden.jpg'), img: { w: 2.4, x: -1.0, y: -.02 }, warm: 0,
+    caption: `<b>2,400 km</b> of skyline · <b>${D.VIEWPOINTS.length}</b> viewpoints`, credit: 'Vyacheslav Argenberg, CC BY 4.0, Wikimedia Commons' };
 }
 function vpData(v) {
-  const m = mainPeak(v);
-  return { kind: 'vp', title: v.short, tag: v.cellName, line: LINE, topo: D.topo, dot: D.toTopo(v.lat, v.lon), photo: dataUrl((D.CREDITS[v.id] || {}).img || 'assets/landing/window-everest.jpg'),
-    credit: D.CREDITS[v.id] ? `${D.CREDITS[v.id].by}, ${D.CREDITS[v.id].lic}, Wikimedia Commons` : '',
-    caption: `<i>${esc(v.main)}</i> <b>${fmt(m[3])} m</b> · ${v.lat.toFixed(3)}°N ${v.lon.toFixed(3)}°E`, stampBig: fmt(m[3]), stampSmall: `${v.main} · m` };
+  const m = mainPeak(v), c = D.CREDITS[v.id], file = c ? c.img : 'assets/share/src/wing-golden.jpg';
+  return { title: v.short, tag: v.cellName, line: LINE, photo: dataUrl(file), img: cover(file, FOCUS[v.id]), warm: 1,
+    caption: `<i>${esc(v.main)}</i> <b>${fmt(m[3])} m</b> · ${v.lat.toFixed(3)}°N ${v.lon.toFixed(3)}°E`,
+    credit: c ? `${c.by}, ${c.lic}, Wikimedia Commons` : '' };
 }
 
 function sharePage(v) {
@@ -63,15 +71,22 @@ a{color:#b8734a}h1{font:400 34px/1.1 Georgia,serif;letter-spacing:.12em;text-tra
 (async () => {
   const out = path.join(D.ROOT, 'assets', 'share'); fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1200, height: 630 } });
-  const shot = async (style, d, name) => {
-    await p.setContent(card(style, d), { waitUntil: 'networkidle' });
-    await p.evaluate(() => document.fonts.ready);
-    await p.screenshot({ path: path.join(out, name + '.jpg'), type: 'jpeg', quality: 84 });
-    console.log(name, (fs.statSync(path.join(out, name + '.jpg')).size / 1024).toFixed(0) + ' KB');
+  const shot = async (d, name, seed) => {
+    const shots = {};
+    for (const mode of ['scene', 'mask', 'text']) {
+      await p.setContent(card(d, mode), { waitUntil: 'networkidle' });
+      await p.evaluate(() => document.fonts.ready);
+      shots[mode] = 'data:image/png;base64,' + (await p.screenshot({ omitBackground: mode === 'text' })).toString('base64');
+    }
+    await p.setContent('<!doctype html><html><body></body></html>');
+    const jpg = await p.evaluate(`(${film.toString()})(${JSON.stringify({ ...shots, seed, warm: d.warm ? .03 : .02 })})`);
+    const f = path.join(out, name + '.jpg');
+    fs.writeFileSync(f, Buffer.from(jpg.split(',')[1], 'base64'));
+    console.log(name, (fs.statSync(f).size / 1024).toFixed(0) + ' KB');
   };
-  await shot(STYLE, homeData(), 'home');
-  for (const v of D.VIEWPOINTS) {
-    await shot(VP_STYLE, vpData(v), v.id);
+  await shot(homeData(), 'home', 1);
+  for (const [i, v] of D.VIEWPOINTS.entries()) {
+    await shot(vpData(v), v.id, i + 2);
     const dir = path.join(D.ROOT, 'v', v.id); fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'index.html'), sharePage(v));
   }
