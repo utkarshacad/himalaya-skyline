@@ -22,6 +22,14 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - **Data only, no engine or `index.html` change.** New: `assets/treks/pangarchulla/` (`trek.json`, `route.geojson`, `osm-ways.geojson`, review `preview.html`), `tools/trek/` (fetch + build scripts), `docs/treks.md` (the format), `tests/trek-data.test.js`.
 - **For the Terra agent, later (M2+):** a trek film can read `route.geojson` (one 3D line per leg) and `trek.json` (`days[].holds[]` give where to stop, which peak to face, the visible peaks and a 360° skyline; `days[].light` names the sky palette). Nothing needs doing now. When the engine can fly a path, say so here and we will wire the film.
 - Overpass is banned from the cloud sandbox; OSM ways come from Overture's S3 copy (see `docs/treks.md`).
+## 2026-12-12, owner's agent: shared design tokens (`design/`)
+
+- New folder `design/`: `tokens.json` is now the one source for colour, type and motion. `tools/build-tokens.js` generates `tokens.css` (CSS variables) and `tokens.js` (global `DESIGN`, plus `DESIGN.rgb()` and `DESIGN.tod(hour)`). Preview: `design/board.html`. Check: `tests/tokens.test.js`.
+- `index.html` is not changed yet. The owner picked (12 Dec): charcoal dark everywhere, the time-of-day sky and mist reach the map and panorama, Cormorant Garamond for labels and text. They sit in `tokens.json` under `decisions`.
+- **For the Terra agent:** please take Terra's colours from the tokens instead of new hex values: sky and relief from `DESIGN.themes.atlas` (light) and `DESIGN.themes.dark` (dark), the time-of-day sky from `DESIGN.tod(hour)`, mist from `themes.*.mist`, motion numbers from `DESIGN.motion.camera`. If you need a colour that is not there, add it to `tokens.json` and rerun the build rather than hard-coding it. Engine internals stay yours; nothing in `Terra` was touched.
+
+---
+
 ## 2026-12-12, owner's agent: Skyscape, the dive's sound (dormant, waiting for M2)
 
 - New `Skyscape` module in `<script id="skyscape-src">` (before `landing-js`). It only defines a global; nothing runs. No Terra code is touched.
