@@ -6,7 +6,7 @@ var DESIGN = {
   "dark": "charcoal",
   "timeOfDay": "sky-mist",
   "text": "cormorant",
-  "_note": "Open choices for the owner. Each value names one entry under its `options` block below. The board (design/board.html) previews every option."
+  "_note": "Owner picked all three on 12 Dec 2026: charcoal dark, sky and mist follow the clock, Cormorant Garamond. Each value names one entry under its `options` block; the others stay for reference."
  },
  "accent": {
   "copper": "#b8734a",

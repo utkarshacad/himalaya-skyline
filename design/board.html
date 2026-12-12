@@ -105,7 +105,7 @@ footer{padding:40px 0 60px;color:var(--ink3);border-top:1px solid var(--line)}
 </div>
 
 <section><div class="wrap choices">
-  <div><h2>Three choices for you</h2><p>Tap an option to try it in the scene above. The copper outline is my pick; yours wins.</p></div>
+  <div><h2>Your three choices</h2><p>Picked on 12 December (marked). Tap the others to compare them in the scene above.</p></div>
   <div class="q" id="q-dark"></div>
   <div class="q" id="q-tod"></div>
   <div class="q" id="q-text"></div>
@@ -198,7 +198,7 @@ function drawHero() {
 function choices() {
   const N = T.color.themes.noir.options, O = T.color.timeOfDay.options, F = T.font.text.options, rec = T.decisions;
   const block = (key, title, why, items) => `<header><h3>${title}</h3><small>${why}</small></header><div class="opts">${items.map(([v, name, desc, mini]) =>
-    `<button class="opt" data-k="${key}" data-v="${v}" aria-pressed="${S[key] === v}"><div class="mini">${mini}</div><strong>${esc(name)}${rec[key === 'tod' ? 'timeOfDay' : key] === v ? ' <span class="rec">· my pick</span>' : ''}</strong><span>${esc(desc)}</span></button>`).join('')}</div>`;
+    `<button class="opt" data-k="${key}" data-v="${v}" aria-pressed="${S[key] === v}"><div class="mini">${mini}</div><strong>${esc(name)}${rec[key === 'tod' ? 'timeOfDay' : key] === v ? ' <span class="rec">· picked</span>' : ''}</strong><span>${esc(desc)}</span></button>`).join('')}</div>`;
   const m = (o) => `<svg viewBox="0 0 1600 800" preserveAspectRatio="xMidYMid slice">${sceneSVG(Object.assign({}, S, o), true)}</svg>`;
   $('#q-dark').innerHTML = block('dark', '1 · What dark mode is', 'Today the map is navy, the valley is charcoal and the cabin is near black.', [
     ['charcoal', N.charcoal.label, 'Map, valley and landing all take the neutral charcoal of the approved Summit Noir art. White ridge lines, icy flow lines.', m({ theme: 'dark', dark: 'charcoal' })],
