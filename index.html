@@ -2240,7 +2240,10 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       el.appendChild(tx); el.appendChild(btn); this.container.appendChild(el);
     }
     // the detail tiles that cover the view around the camera, at the z-level matched to the current zoom
-    _detailTiles(){ const z = clamp(Math.round(this.s.zoom), 8, this._demMaxzoom || 12), n = 1 << z;
+    _detailZoom(){ let z = clamp(Math.round(this.s.zoom), 8, this._demMaxzoom || 12);
+      if (this.anim || this.coasting) z = Math.min(z, 10);   // §13 #6: during a flight/coast the top tiles scroll out before they land; stream a coarser set (fewer requests) and let z11-12 fill once the camera settles
+      return z; }
+    _detailTiles(){ const z = this._detailZoom(), n = 1 << z;
       const cx = (this.s.lon + 180) / 360 * n, cy = (1 - Math.asinh(Math.tan(this.s.lat * D2R)) / Math.PI) / 2 * n;
       const list = [], rad = 2;   // a 5x5 block around the centre (refined once the LOD renderer drives the set)
       for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++){ const x = Math.floor(cx) + dx, y = Math.floor(cy) + dy;
@@ -2251,7 +2254,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     // the block has loaded, for the mist that clears (§13.8).
     _updateDetailAtlas(){
       if (!this._streamDetail || !this.ready || !this.detailTex) return;
-      const gl = this.gl, TZ = clamp(Math.round(this.s.zoom), 8, this._demMaxzoom || 12), n = 1 << TZ, RAD = 2, side = RAD * 2 + 1, TS = 256;
+      const gl = this.gl, TZ = this._detailZoom(), n = 1 << TZ, RAD = 2, side = RAD * 2 + 1, TS = 256;
       const cx = (this.s.lon + 180) / 360 * n, cy = (1 - Math.asinh(Math.tan(this.s.lat * D2R)) / Math.PI) / 2 * n;
       let x0 = Math.floor(cx) - RAD, y0 = Math.floor(cy) - RAD;
       x0 = clamp(x0, 0, Math.max(0, n - side)); y0 = clamp(y0, 0, Math.max(0, n - side));
@@ -2349,17 +2352,20 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         const meta = await (await fetch('assets/terrain/overview-z7.json')).json();
         this.mos = meta; if (meta.lon && meta.lat){ this.art = [[meta.lon[0], meta.lat[0]], [meta.lon[1], meta.lat[1]]]; this._fitLimits(); }
         this._mosBmp = await createImageBitmap(await (await fetch('assets/terrain/overview-z7.png')).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+        const z2 = 1 << meta.z;
+        this.mosU0 = meta.x0 / z2; this.mosV0 = meta.y0 / z2; this.mosUspan = (meta.x1 + 1 - meta.x0) / z2; this.mosVspan = (meta.y1 + 1 - meta.y0) / z2;
         this._uploadMosaic();
+        // the ground can draw as soon as the texture is up — the CPU height array below is only for project() and
+        // the camera target (both guard on !this.heights), so build it after the first picture, not before it.
+        this.ready = true; this._needDraw = true; this._wake();
+        this._emit('style.load'); this._emit('load');
         // CPU height sampler for project() and the camera target
         const cv = document.createElement('canvas'); cv.width = meta.width; cv.height = meta.height;
         const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(this._mosBmp, 0, 0);
         const px = cx.getImageData(0, 0, meta.width, meta.height).data, hs = new Float32Array(meta.width * meta.height);
         for (let i = 0; i < hs.length; i++) hs[i] = px[i * 4] * 256 + px[i * 4 + 1] + px[i * 4 + 2] / 256 - 32768;
         this.heights = hs;
-        const z2 = 1 << meta.z;
-        this.mosU0 = meta.x0 / z2; this.mosV0 = meta.y0 / z2; this.mosUspan = (meta.x1 + 1 - meta.x0) / z2; this.mosVspan = (meta.y1 + 1 - meta.y0) / z2;
-        this.ready = true; this._needDraw = true; this._wake();
-        this._emit('style.load'); this._emit('load');
+        this._settleCam(this.t); this._needDraw = true; this._wake();   // now the camera target can sit on the ground
       } catch (e) { console.error('Terra mosaic load failed', e); }
     }
     _uploadMosaic(){ if (!this._mosBmp) return; const gl = this.gl;
@@ -2566,12 +2572,19 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         this._mistAmt = (this._mistAmt || 0) + (mistT - (this._mistAmt || 0)) * ke;
         if (Math.abs(this._detailMix - mixT) <= 0.004 && Math.abs(this._mistAmt - mistT) <= 0.004){ this._detailMix = mixT; this._mistAmt = mistT; }
         else { moving = true; this._needDraw = true; } }
-      if (this._needDraw && this.ready){ this._mat = null; this._draw(); this._drawOverlay(); this._needDraw = false; }
+      if (this._needDraw && this.ready){ if (this._firstDrawReady === undefined) this._firstDrawReady = true; this._mat = null; this._draw(); this._drawOverlay(); this._needDraw = false; }
+      else if (this._needDraw && this.gl && this.pSky && !this.ready){ if (this._firstDrawReady === undefined) this._firstDrawReady = false; this._drawSky(); this._needDraw = false; }   // first picture: show the sky at once while the mosaic decodes, instead of a blank wait
       for (const mk of this._markers) this._place(mk);
       if (moving || this.anim || this.coasting || this._needDraw) this._raf = requestAnimationFrame(this._frame.bind(this));
       else this._running = false;
     }
 
+    _drawSky(){ const gl = this.gl; if (!gl || !this.pSky) return;   // sky-only pass for the first picture (mosaic not up yet)
+      gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+      const bg = hex(this._bg || '#f4f1e9'); gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.disable(gl.DEPTH_TEST); gl.useProgram(this.pSky); gl.bindVertexArray(this.skyVAO);
+      gl.uniform2f(this.uS.uRes, this.canvas.width, this.canvas.height); gl.uniform3fv(this.uS.uTop, this.sky.top); gl.uniform3fv(this.uS.uHorizon, this.sky.horizon);
+      gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); }
     _draw(){ const gl = this.gl, mt = this._mat = this._matrices();
       // §13.4 blend into the panorama look as the eye nears the ground: pastel atlas above ~25 km, full ink-wash / Summit Noir below ~3 km (smoothstep on log-altitude).
       // Only at detail zooms — above zoom 9 the eye is always far (blend 0), and skipping _eyeInfo keeps the cabin-intro draw light.
