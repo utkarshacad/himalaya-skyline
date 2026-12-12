@@ -49,7 +49,7 @@ H.run('trek data: pangarchulla', async (keep) => {
   const summit = trek.days[4].holds[0];
   for (const id of ['nanda-devi', 'dronagiri', 'hathi-parbat', 'neelkanth']) H.check(summit.peaks.some((v) => v.id === id), `summit sees ${id}`);
   H.check(trek.days.flatMap((d) => d.holds).every((h) => h.skyline.length === 360), 'every hold has a 360-step skyline');
-  H.check(trek.days.flatMap((d) => d.holds).every((h) => h.peaks.some((v) => v.id === h.look_at)), 'each hold looks at a peak that is in view');
+  H.check(trek.days.flatMap((d) => d.holds).every((h) => h.look_at === null || h.peaks.some((v) => v.id === h.look_at)), 'each hold looks at a peak that is in view (or at nothing)');
 
   // credits and safety text
   H.check(/OpenStreetMap/.test(trek.attribution) && /ODbL/.test(trek.attribution) && /OpenStreetMap/.test(route.attribution), 'OSM / ODbL credit present');

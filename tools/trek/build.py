@@ -161,7 +161,15 @@ for day in cfg['days']:
                          pts=pts, h=hs, d=np.array(d), up=float(dh[dh > 0].sum()), down=float(-dh[dh < 0].sum())))
 
 # ---------- visibility of named peaks ----------
+# summit positions and heights come from the shared peak database where it has the peak (id or `db` id)
 peaks = cfg['peaks']
+dbp = os.path.join(root, 'assets', 'data', 'peaks.json')
+if os.path.exists(dbp):
+    raw = json.load(open(dbp)); db = {q['id']: q for q in (raw['peaks'] if isinstance(raw, dict) else raw)}
+    for pk in peaks:
+        q = db.get(pk.get('db', pk['id']))
+        if q:
+            pk['lonlat'] = [q['lon'], q['lat']]; pk['ele'] = q['height']; pk['source'] = 'assets/data/peaks.json'
 VZ = 11
 lons = [p['lonlat'][0] for p in peaks] + [w['lonlat'][0] for w in cfg['waypoints']]
 lats = [p['lonlat'][1] for p in peaks] + [w['lonlat'][1] for w in cfg['waypoints']]
