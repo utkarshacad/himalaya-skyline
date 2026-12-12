@@ -1997,6 +1997,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       this.ramp = { range: [-400, 7000], tex: null, stops: [[-400, '#dce5e9'], [7000, '#faf9f6']] };
       this.contour = { col: hex('#544840'), int: 500, amt: 0 };
       this._pano = { near: hex('#4b4844'), far: hex('#d8d3c8') }; this._panoBlend = 0;   // §13.4 panorama palette + altitude blend
+      this._bigPeaks = null; this._quizNames = null;   // §13.6 big-peak labels (tier-1 peaks, loaded from peaks.json)
       const host = document.getElementById(typeof opts.container === 'string' ? opts.container : 'map');
       this.container = host;
       this.canvas = document.createElement('canvas');
@@ -2469,7 +2470,54 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
             const op = L.paint && L.paint['icon-opacity'] != null ? this._ev(L.paint['icon-opacity'], zoom, ft.properties) : 1;
             g.globalAlpha = clamp(op, 0, 1); g.drawImage(im, anchor === 'left' ? p.x : p.x - w / 2, p.y - h / 2, w, h); g.globalAlpha = 1; } }
       }
+      this._drawPeakLabels(g);
     }
+
+    // ---------- §13.6 big-peak labels: tier-1 giants, slanted serif tags, fading in within ~80 km, snapped to the
+    // highest terrain nearby. No spoilers: a peak that is a quiz answer stays unlabelled until the player names it. ----------
+    _loadBigPeaks(){ if (this._bigPeaks !== null) return; this._bigPeaks = [];
+      fetch('assets/data/peaks.json').then(r => r.ok ? r.json() : null).then(d => {
+        if (!d || !d.peaks) return;
+        this._bigPeaks = d.peaks.filter(p => p.tier === 1 && p.lat != null && p.lon != null).map(p => ({ name: p.name, lat: p.lat, lon: p.lon, height: p.height || 0 }));
+        this._needDraw = true; this._wake();
+      }).catch(() => {}); }
+    _snapHigh(lon, lat, km){ const latK = 110.574, lonK = Math.max(1, 111.320 * Math.cos(lat * D2R)), dlat = km / latK, dlon = km / lonK;
+      let best = { lon, lat, h: this.heightAt(lon, lat) };
+      for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++){ if (!i && !j) continue; const lo = lon + dlon * j / 2, la = lat + dlat * i / 2, h = this.heightAt(lo, la); if (h > best.h) best = { lon: lo, lat: la, h }; }
+      return best; }
+    _drawPeakLabels(g){ this._loadBigPeaks(); const peaks = this._bigPeaks; if (!peaks || !peaks.length) return;
+      const cs = this.s, latK = 110.574, lonK = Math.max(1, 111.320 * Math.cos(cs.lat * D2R));
+      if (!this._quizNames){ this._quizNames = new Set(); try { for (const v of VIEWPOINTS) if (v.main) this._quizNames.add(v.main); } catch (e) { this._quizNames = null; } }
+      if (!this._quizNames) return;   // VIEWPOINTS not ready yet — do not risk a spoiler
+      const named = (n) => { try { return Object.keys(SAVE.solved).some(id => SAVE.solved[id] && SAVE.solved[id][n] !== undefined); } catch (e) { return false; } };
+      const ink = this._light === false ? '#eef0f4' : '#26251f', copper = '#b8734a';
+      const vis = [];
+      for (const pk of peaks){
+        if (this._quizNames.has(pk.name) && !named(pk.name)) continue;                 // no spoilers
+        const dx = (pk.lon - cs.lon) * lonK, dy = (pk.lat - cs.lat) * latK, dist = Math.hypot(dx, dy);
+        if (dist > 80) continue; const a = clamp((80 - dist) / 25, 0, 1); if (a <= 0.02) continue;
+        const an = this._snapHigh(pk.lon, pk.lat, 1.6), p = this.project([an.lon, an.lat]);
+        if (p.x < -1e4 || p.x < -40 || p.x > this._W + 40 || p.y < -40 || p.y > this._H + 40) continue;
+        vis.push({ pk, p, a });
+      }
+      vis.sort((u, w) => w.pk.height - u.pk.height);   // the tallest win any crowding
+      const placed = [];
+      g.save(); g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
+      for (const it of vis){
+        const fs = 15; g.font = `600 ${fs}px 'Cormorant Garamond', Georgia, 'Times New Roman', serif`;
+        const tw = g.measureText(it.pk.name).width, lx = it.p.x, ly = it.p.y, tagX = lx + 9, tagY = ly - 30;
+        const box = { x: tagX - 2, y: tagY - fs, w: tw + 4, h: fs + 6 };
+        if (placed.some(b => !(box.x > b.x + b.w + 5 || box.x + box.w < b.x - 5 || box.y > b.y + b.h + 2 || box.y + box.h < b.y - 2))) continue;
+        placed.push(box);
+        g.beginPath(); g.moveTo(lx, ly); g.lineTo(tagX, tagY + 3); g.strokeStyle = ink; g.lineWidth = 1; g.globalAlpha = it.a * 0.5; g.stroke();   // thin leader
+        g.beginPath(); g.arc(lx, ly, 2.3, 0, 7); g.fillStyle = copper; g.globalAlpha = it.a; g.fill();                                            // copper summit dot
+        g.save(); g.translate(tagX, tagY); g.rotate(-15 * D2R);                                                                                  // slanted serif tag
+        g.globalAlpha = it.a * 0.35; g.fillStyle = this._light === false ? '#0b0e13' : '#f6f3ec'; g.fillText(it.pk.name, 0.6, 0.6);              // faint halo for legibility over terrain
+        g.globalAlpha = it.a; g.fillStyle = ink; g.fillText(it.pk.name, 0, 0); g.restore();
+        placed[placed.length - 1].name = it.pk.name;
+      }
+      this._labelNames = placed.map(b => b.name).filter(Boolean);   // what actually drew this frame (for tests)
+      g.restore(); g.globalAlpha = 1; }
 
     // ---------- input ----------
     _panMetres(ex, ny){ const o = [mercX(this.s.lon) - ex, mercY(this.s.lat) - ny];
