@@ -213,6 +213,16 @@ A window seat over the range, then a scroll down through the clouds onto the map
 - Fonts come from Google Fonts; the system fonts take over offline.
 - **Tests:** automated browsers skip the intro unless the URL has `?intro` (`?nointro` skips it anywhere). `tests/landing.test.js` walks the whole flow.
 
+## Skyscape: altitude-aware sound for the dive (December 2026, dormant)
+
+`Skyscape` (in `<script id="skyscape-src">`, just before the landing script) is the sound for the continuous dive from orbit to the valley that Terra M2 will bring. Nothing calls it yet. It is pure Web Audio synthesis like `Sound`, with its own buses, and can share `Sound`'s `AudioContext` through `Skyscape.create({ ctx })`.
+
+- **Input:** `sky.set({ altitude, ground, exposure, speed })`. `altitude` is the camera height above sea level in metres; `ground` is the terrain height under the camera; `exposure` runs from 0 (deep valley) to 1 (bare ridge or summit) and decides water and bells against wind; `speed` (m/s) adds a rush of air. Call it every frame; it applies changes about 12 times a second with smoothed gain ramps.
+- **Layers by height:** orbit (earth rumble) above about 16 km; the cabin hum of the window seat at 6.5-21 km, which also muffles everything outside through one low-pass; wind, whistle and spindrift in the summit band (3.2-15 km, strongest close to exposed ground); prayer flags and chimes near the ground at 2.7-6.4 km; yak bells (2.2-5.3 km) and a stream (below about 5.6 km) in sheltered places. `Skyscape.mix(state, mood, cabinOn)` returns the levels as plain numbers, for meters or tests.
+- **Score:** a high shimmer (A4 D5 E5 A5) that takes over as you climb, and a low voice by mood: `raga` (tanpura Pa-Sa-Sa-Sa in D plus the far bansuri in Bhupali), `sky` (the landing swell's open fifths held as pads, with the horn call now and then) or `none`. `sky.mood(m)` crossfades; `sky.cabin(false)` drops the hum.
+- **Switching on with the dive:** create it when the dive starts, pass `Sound`'s context if `Sound.on`, then feed it the camera each frame. Keep `Sound`'s random gusts and chimes quiet while it runs, or the wind doubles.
+- **Listening page:** `prototypes/altitude-sound.html` loads the module straight out of `index.html` (so there is one copy) and has an altimeter dot, a 48 s automatic dive, three landing places and the mood choices. Test: `tests/skyscape.test.js` (mix checks plus offline renders of each zone for level and clipping).
+
 ## Outline look and camera stencil (December 2026)
 
 - **Outline look** (`PREFS.style`, settings card "Look: Shaded / Outline", both themes). Two full-screen passes after the terrain pass. `glsl-crest-fs` classifies each pixel once from the distance target: R = skyline (terrain with sky above or beside it), G = inner crest strength (vertical and side depth jumps; ridges within a few px under the skyline dropped), B = range focus, `smoothstep(OUTLINE_FOCUS)` of the crest point's height. `glsl-outline-fs` widens that map to a soft ~1.5 css px line with at most 7×7 reads of one texture (the first version re-derived every crest per neighbour, about 4× slower: 659 → 157 ms a frame in software GL). Paper: copper skyline, ink ranges, foothills faded to `OUTLINE_LOW`. Camera: copper skyline and only the highest crests (focus > 0.75), foothills hidden. Flow lines and snow are off in this look.
