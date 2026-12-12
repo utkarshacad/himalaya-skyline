@@ -17,6 +17,16 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-13, owner's agent: why Terra freezes on the iPhone (diagnosis of `01c166b`, PR 30)
+
+- **Report:** `docs/perf-reports/2026-12-13-terra-diagnosis.md`. Diagnosis only; no Terra code touched. Round 3 on the phone: freezes of 1.2 to 5.1 s, first picture 10.2 s, dive 39 to 43 fps.
+- **Main cause:** `_updateDetailAtlas()` reallocates the 1280x1280 RGB8 atlas (`texImage2D(null)`) every time the 5x5 block moves or `_detailZoom()` changes level, then re-uploads all tiles from ImageBitmaps. Headless: 19 resets and 251 uploads for 85 tiles in "Ride along the range". RGB uploads from ImageBitmaps are Safari's slowest path. The kit's "0 tiles" only counts network requests; IndexedDB hits still decode and upload.
+- **Fix order:** (1) never-reallocated RGBA8 tile storage (texture array or slotted atlas), uploads from bytes, time-budgeted, level hysteresis; (2) fetch, IndexedDB and decode in a Worker; (3) warm the shaders, stream only the flight's end level; (4) `_drawOverlay()` skips zero-opacity layers (`lp-topo` costs about 9 ms a frame, 14,600 `project()` calls, even at zoom 8.2+ where it is invisible); (5) smaller first mosaic (half-res lossless WebP is 1.13 MB vs 5.76 MB), JSON and PNG in parallel; (6) a coarse z4/z5 surround mosaic for the backdrop.
+- **Backdrop:** it is drawn, but as a flat 180 m plain with no height data, fogged to the paper colour, so it looks empty. It needs real surround heights (details in the report).
+- **Dive in loading screen** is the owner's app code (`diveInto` waits on `enterViewpoint`), not Terra, so it's for the owner's agent.
+
+---
+
 ## 2026-12-12, owner's agent: owner rule for Terra, no visible pop-in (applies to M2 and later)
 
 - **The owner's rule:** detail must never visibly pop or sharpen from rough to sharp in front of the viewer. The owner saw that in earlier versions and dislikes it.
