@@ -1627,8 +1627,8 @@ in float vD, vH, vBehind, vFloor;
 in vec4 vAttr;
 uniform float uMaxD, uFar;
 uniform vec3 uNear, uFarC, uGlow, uDeep, uMist, uHor, uSnow;
-uniform float uGlowK, uDeepK, uSun, uCurvK, uHaze, uMistK, uMistLo, uMistHi, uSnowK, uSnowLine, uContA;
-uniform vec3 uContCol;
+uniform float uGlowK, uDeepK, uSun, uCurvK, uHaze, uMistK, uMistLo, uMistHi, uSnowK, uSnowLine, uContA, uContI, uContLev, uSliceA, uSliceN;
+uniform vec3 uContCol, uSliceCol;
 layout(location = 0) out vec4 oCol;
 layout(location = 1) out vec4 oDep;
 vec4 encDepth(float d) {
@@ -1658,15 +1658,22 @@ void main() {
   // contours: height lines whose interval doubles with distance (50 m near → 800 m far), cross-faded between
   // intervals so they never pop, anti-aliased with the screen-space height gradient; every 5th line stronger
   if (uContA > 0.0) {
-    float lev = clamp(log2(max(vD, 1.0) / 1500.0), 0.0, 4.0), k0 = floor(lev), t = lev - k0;
+    float lev = clamp(log2(max(vD, 1.0) / 1500.0), 0.0, uContLev), k0 = floor(lev), t = lev - k0;
     float a = 0.0;
     for (int i = 0; i < 2; i++) {
-      float I = 50.0 * exp2(k0 + float(i)), q = vH / I, w = fwidth(q);
+      float I = uContI * exp2(k0 + float(i)), q = vH / I, w = fwidth(q);
       float line = 1.0 - smoothstep(0.0, 1.2, abs(fract(q - 0.5) - 0.5) / max(w, 1e-4));
       float major = mod(floor(q + 0.5), 5.0) == 0.0 ? 1.0 : 0.55;
       a += line * major * (i == 0 ? 1.0 - t : t) * smoothstep(0.9, 0.25, w);   // fade where lines would crowd
     }
     c = mix(c, uContCol, clamp(a * uContA * (1.0 - 0.6 * fd) * (1.0 - min(0.8, mist * uMistK)), 0.0, 1.0));
+  }
+  // range slices: lines of equal distance from the viewer, uSliceN per doubling of distance, so they sit evenly on
+  // screen and read as cross-sections through the ranges (wire-relief look); faded where they would crowd
+  if (uSliceA > 0.0) {
+    float q = log2(max(vD, 200.0)) * uSliceN, w = fwidth(q);
+    float line = (1.0 - smoothstep(0.0, 1.1, abs(fract(q - 0.5) - 0.5) / max(w, 1e-4))) * smoothstep(0.7, 0.2, w);
+    c = mix(c, uSliceCol, clamp(line * uSliceA * (1.0 - 0.5 * fd) * (1.0 - min(0.8, mist * uMistK)), 0.0, 1.0));
   }
   oCol = vec4(c, L);                                    // alpha carries the light value for the line composite
   oDep = encDepth(vD);
@@ -3274,6 +3281,8 @@ const GLPano = (() => {
       gl.uniform3fv(u.uSnow, T.snow); gl.uniform1f(u.uSnowK, P.art.snow && P.style !== 'outline' ? T.snowK : 0); gl.uniform1f(u.uSnowLine, T.snowLine);
       gl.uniform1f(u.uGlowK, T.glowK); gl.uniform1f(u.uDeepK, T.deepK); gl.uniform1f(u.uSun, T.sun); gl.uniform1f(u.uCurvK, T.curvK);
       gl.uniform1f(u.uContA, P.art.contours ? (T.contA || 0) : 0); if (T.contCol) gl.uniform3fv(u.uContCol, T.contCol);
+      gl.uniform1f(u.uContI, T.contI || 50); gl.uniform1f(u.uContLev, T.contLev != null ? T.contLev : 4);
+      gl.uniform1f(u.uSliceA, P.style !== 'outline' ? (T.sliceA || 0) : 0); gl.uniform1f(u.uSliceN, T.sliceN || 20); gl.uniform3fv(u.uSliceCol, T.sliceCol || T.line);
       gl.uniform1f(u.uHaze, T.haze); gl.uniform1f(u.uMistK, T.mistK); gl.uniform1f(u.uMistLo, T.mistLo); gl.uniform1f(u.uMistHi, T.mistHi);
       // only the columns in view (x depends on azimuth alone), plus a margin; two ranges across the seam
       gl.bindVertexArray(vao);
