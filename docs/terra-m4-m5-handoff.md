@@ -43,7 +43,7 @@ This file is meant to be followed **in order, with as little input from the owne
 
 **What the owner's side is changing right now (coordinate, don't collide):**
 - **PR 47** (`claude/terra-closeup-look`, owner's agent): per-pixel normals, sharper near ground (`gl_FragDepth` trick, `Terra.PATCH_CORE`, `Terra.DETAIL_LEAN`), MSAA, and a light close-up colour option `Terra.CLOSE_LOOK` = `'ink' | 'paper' | 'dawn'` (URL `&close=`). **The owner is picking A Ink / B Paper / C Dawn now.** It will merge with the chosen default. Until it does, don't change Terra close-up shading or tones.
-- **PR 50** (engineering principles, `docs/engineering-principles.md`): docs only, **approved by the owner**, being merged. Its rules are folded into section 3 below; follow them now.
+- **PR 50** (engineering principles, `docs/engineering-principles.md`): docs only, **approved by the owner and merged**. Its rules are folded into section 3 below; follow them now.
 - **CI** (GitHub Actions running the tests on every PR, blocking the merge on any failure): the owner said yes; the owner's agent is building it. Watch HANDOFF for the entry that says it is live and how to run it.
 - **PR 42** (treks on the home map) and **PR 44** (docs) are owner-side and don't touch the engine.
 
