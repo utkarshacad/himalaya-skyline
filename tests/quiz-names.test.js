@@ -25,6 +25,17 @@ H.run('quiz-names: Quiz blanks names, Contours toggle works', async (keep) => {
   const b = await lum();
   let diff = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) > 6) diff++;
   H.check(diff > 500, `contours on changes the terrain (${diff} px)`);
+  // light theme (Ink & Mist) too: it had no contour values, so the switch did nothing there (owner, round 5)
+  const L = await H.open({ browser, theme: 'light', noMap: true, viewport: { width: 1100, height: 560 } });
+  await H.enter(L.page, 'pangarchulla'); await L.page.waitForTimeout(1000);
+  const lum2 = async () => { const { PNG } = require('pngjs'); return PNG.sync.read(await L.page.screenshot({ clip: { x: 0, y: 300, width: 1100, height: 200 } })).data; };
+  await L.page.evaluate(() => document.querySelector('#seg-contours button[data-v=off]').click()); await L.page.waitForTimeout(1000);
+  const c = await lum2();
+  await L.page.evaluate(() => document.querySelector('#seg-contours button[data-v=on]').click()); await L.page.waitForTimeout(1500);
+  const d = await lum2(); await L.page.screenshot({ path: '/tmp/lon.png' });
+  let diff2 = 0; for (let i = 0; i < c.length; i += 4) if (Math.abs(c[i] - d[i]) > 6) diff2++;
+  H.check(diff2 > 500, `light: contours on changes the terrain (${diff2} px)`);
+  H.check(L.errors.length === 0, 'light: no console errors');
   H.check(errors.length === 0, 'no console errors');
   return browser;
 });

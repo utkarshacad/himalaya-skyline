@@ -859,19 +859,6 @@ body[data-theme=dark] .terra-attrib .tx, body[data-theme=dark] .terra-attrib .i 
 .lp-card-row .lp-share { margin-left: auto; width: 40px; height: 40px; }
 .lp-credit { margin-top: 12px; font-size: 10.5px; line-height: 1.3; color: var(--lp-ink3); }
 .lp-credit a { color: inherit; }
-#lp-dive { position: fixed; z-index: 245; overflow: hidden; pointer-events: none; border-radius: 3px; background: var(--lp-mist);
-  transition: left .9s var(--ease-film), top .9s var(--ease-film), width .9s var(--ease-film), height .9s var(--ease-film), border-radius .9s ease, opacity 1.3s ease; }
-#lp-dive img { width: 100%; height: 100%; object-fit: cover; filter: url(#lp-inkwash); transform: scale(1); transition: transform 2.6s var(--ease-film); }
-#lp-dive::after { content: ""; position: absolute; inset: 0; mix-blend-mode: multiply; background: linear-gradient(180deg, rgba(200,215,230,.55), rgba(244,226,212,.45)); }
-#lp-dive img { will-change: transform; }
-.lp-dive-cap { position: absolute; z-index: 2; left: max(32px, env(safe-area-inset-left, 0px)); bottom: calc(34px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 10px;
-  padding: 22px 26px 20px; border-radius: 18px; background: rgba(246,243,236,.9); color: var(--lp-ink); box-shadow: 0 20px 60px rgba(47,53,64,.2); min-width: 260px;
-  opacity: 0; transform: translateY(14px); transition: opacity .8s ease .5s, transform 1s var(--ease-glide) .5s; }
-#lp-dive.full .lp-dive-cap { opacity: 1; transform: none; }
-.lp-dive-cap b { font: var(--lp-d-weight) 40px/.9 var(--f-display); letter-spacing: var(--lp-d-track); text-transform: var(--lp-d-case); }
-.lp-dive-cap small { font: italic 400 14px/1.3 var(--f-serif); color: var(--lp-ink2); font-size-adjust: .5; }
-.lp-dive-cap i { display: block; height: 2px; background: var(--lp-line); border-radius: 2px; overflow: hidden; }
-.lp-dive-cap em { display: block; height: 100%; width: 0; background: var(--lp-copper); transition: width .4s ease; }
 body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
 
 @media (max-width: 640px) {
@@ -881,9 +868,6 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
   @keyframes lpPop { from { opacity: 0; transform: translateY(40px) rotate(-5deg) scale(.9); } }
   #lp-card .lp-card-blurb { display: none; }
   #lp-card h2 { font-size: 32px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lp-dive-cap i { transition: none; }
 }
 </style>
 <script id="design-tokens-js">
@@ -1098,7 +1082,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DESIGN;
     <div class="lp-credit" id="lp-credit"></div>
   </div>
 </div>
-<div id="lp-dive" hidden><img alt=""><div class="lp-dive-cap"><b id="lp-dive-name"></b><small id="lp-dive-st">Reading the terrain</small><i><em id="lp-dive-bar"></em></i></div></div>
 <div id="lp-shelf" role="dialog" aria-label="Summit badges" hidden>
   <h3>Summit badges</h3>
   <p>Name the main peak from each viewpoint to pin its badge. Five viewpoints, five badges.</p>
@@ -2390,7 +2373,6 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
           r.cells[ci] = key; r.cellXY[ci * 2] = x; r.cellXY[ci * 2 + 1] = y; loaded++; ups++; this._needDraw = true;
         } catch (e) {} }
       this._det = { z: TZ, ring: r, loaded, total: total || 1 };
-      for (const k in this._rings){ const z = +k; if (Math.abs(z - TZ) > 1 && z !== this._mixLvl){ gl.deleteTexture(this._rings[k].tex); delete this._rings[k]; } }   // keep this level ±1 only
       if (pending){ this._needDraw = true; this._wake(); }
     }
     _buildRamp(){ const gl = this.gl; if (!gl) return; const N = 256, data = new Uint8Array(N * 4), [lo, hi] = this.ramp.range, st = this.ramp.stops;
@@ -2676,6 +2658,24 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     setGrade(k){ this.grade = k; this._needDraw = true; return this; }
     // §13 / owner rule: during Dive in, fade the streamed detail patch + its mist out so the pull is one clean swoop
     // over the finished overview — no detail "popping" from rough to sharp, no "loading" mist. GLPano brings the close detail.
+    // Dive in hook (PR 35): fetch the landing block at the tap, upload it into that level's ring a few tiles a frame,
+    // and resolve once it is up (or after 6 s), so the swoop starts with its detail already on the GPU
+    prepareDive(end){ const c = end && end.center; if (!c || !this._streamDetail || !this.ready) return Promise.resolve();
+      const s = { lon: Array.isArray(c) ? c[0] : c.lng, lat: Array.isArray(c) ? c[1] : c.lat, zoom: end.zoom };
+      const L = clamp(Math.round(s.zoom), 8, this._demMaxzoom || 12), list = this._detailTiles(s, L), N = 5, TS = 256;
+      this.tiles.want(list); const r = this._ring(L), t0 = performance.now();
+      return new Promise((resolve) => { const step = () => { const gl = this.gl; if (!gl || gl.isContextLost()) return resolve();
+          const f0 = performance.now(); let left = 0;
+          gl.bindTexture(gl.TEXTURE_2D, r.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+          gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+          for (const q of list){ const ci = (q.y % N) * N + (q.x % N), key = L + '/' + q.x + '/' + q.y; if (r.cells[ci] === key) continue;
+            const t = this.tiles.get(L, q.x, q.y); if (!t){ if (!this.tiles.failed.has(TKEY(L, q.x, q.y))) left++; continue; }
+            if (performance.now() - f0 > 4){ left++; continue; }
+            try { if (t.px) gl.texSubImage2D(gl.TEXTURE_2D, 0, (q.x % N) * TS, (q.y % N) * TS, TS, TS, gl.RGBA, gl.UNSIGNED_BYTE, t.px);
+              else gl.texSubImage2D(gl.TEXTURE_2D, 0, (q.x % N) * TS, (q.y % N) * TS, gl.RGBA, gl.UNSIGNED_BYTE, t.bmp);
+              r.cells[ci] = key; r.cellXY[ci * 2] = q.x; r.cellXY[ci * 2 + 1] = q.y; } catch (e) {} }
+          if (!left || performance.now() - t0 > 6000) return resolve(); requestAnimationFrame(step); };
+        requestAnimationFrame(step); }); }
     suppressDetail(on){ this._diveMode = !!on; this._needDraw = true; this._wake(); return this; }
     setTerrain(){ return this; } setFog(){ return this; }
     addSource(id, def){ this._sources[id] = { data: def.data, type: def.type }; this._needDraw = true;
@@ -2752,8 +2752,14 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     // Build the detail program's GPU pipeline before the first close-up: on iOS (ANGLE on Metal) a program is only
     // fully compiled at its first draw, which used to land in the middle of the dive. One tiny draw into a 1x1
     // viewport, right after the first picture, moves that cost to a moment nobody is looking at.
-    _warmDetail(){ const gl = this.gl; if (!gl || !this.pDetail || gl.isContextLost()) return;
-      try { const r = this._ring(clamp(Math.round(this.s.zoom), 8, this._demMaxzoom || 12));
+    // round 5: every level's ring is allocated and drawn once here, one level every 400 ms while the map is still,
+    // so the first visit to a level never pays for the allocation + WebGL's zero-fill (the 0.5-2 s zoom-pump freeze)
+    _warmDetail(z){ const gl = this.gl; if (!gl || !this.pDetail || gl.isContextLost()) return;
+      const lo = 8, hi = this._demMaxzoom || 12; if (z == null) z = clamp(Math.round(this.s.zoom), lo, hi);
+      if (this.anim || performance.now() - (this._lastMove || 0) < 600){ setTimeout(() => this._warmDetail(z), 400); return; }
+      const next = () => { this._warmedLv = this._warmedLv || {}; this._warmedLv[z] = true;
+        for (let k = lo; k <= hi; k++) if (!this._warmedLv[k]){ setTimeout(() => this._warmDetail(k), 400); return; } };
+      try { const r = this._ring(z);
         gl.viewport(0, 0, 1, 1); gl.useProgram(this.pDetail); gl.bindVertexArray(this.patchVAO);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.heightTex); gl.uniform1i(this.uD.uHeight, 0);
         gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, r.tex); gl.uniform1i(this.uD.uDetail, 2);
@@ -2762,7 +2768,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -1); gl.depthFunc(gl.LEQUAL);
         gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_INT, 0);
         gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthFunc(gl.LESS); gl.bindVertexArray(null);
-        gl.viewport(0, 0, this.canvas.width, this.canvas.height); this._needDraw = true; this._wake(); } catch (e) {} }
+        gl.viewport(0, 0, this.canvas.width, this.canvas.height); this._needDraw = true; this._wake(); } catch (e) {} next(); }
     _drawSky(){ const gl = this.gl; if (!gl || !this.pSky) return;   // sky-only pass for the first picture (mosaic not up yet)
       gl.viewport(0, 0, this.canvas.width, this.canvas.height);
       const bg = hex(this._bg || '#f4f1e9'); gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -3476,7 +3482,7 @@ function drawPano() {
   if (G) drawGen(G, W, H, cssPpr, dpr);
 }
 function drawGL() {
-  if (!GLPano.ok || !GLPano.mesh || !CUR) return;
+  if (!GLPano.ok || !GLPano.mesh || !CUR || Warm.parked) return;   // a warm build's mesh waits unseen until Dive in
   const V = drawGL.v || (drawGL.v = {});
   V.heading = view.heading; V.pitch = view.pitch; V.hfov = view.hfov; V.eye = curEye(); V.ground = CUR.ground; V.maxD = PREFS.vis * 1000;
   V.W = stage.clientWidth; V.H = stage.clientHeight; V.dpr = window.devicePixelRatio || 1;
@@ -3573,6 +3579,8 @@ const GL_THEMES = {
   light: { skyTop: '#f6f3ec', skyHor: '#ece8de', near: '#4b4844', far: '#d8d3c8', glow: '#bcb7ad', deep: '#2f2d2a', mist: '#e6e2d8',
           glowK: .4, deepK: .55, sun: 1, curvK: .5, haze: .25, mistK: 1.15, mistLo: 120, mistHi: 1100, line: '#1d1c1a', skyA: .8, ridgeA: .7,
           snow: '#d8d4ca', snowK: .25, snowLine: 4900, maxC: .972,
+          // height contours in fine ink when the Contours setting is on (round 5: light had none, so the switch did nothing)
+          contA: .45, contCol: '#22211f',
           paper: '#f6f3ec', paperFar: '#eeeae1', inkLine: '#22211f', skyLine: '#a5623b' },
 };
 // Design tokens (owner, 12 Dec 2026): in the light theme the map's sky follows the viewer's clock (four quarters:
@@ -4852,11 +4860,11 @@ function showLoader(text, frac) { $('loader').hidden = false; $('ld-text').textC
 function hideLoader() { $('loader').hidden = true; }
 function fail(title, body) { $('fail').hidden = false; $('fail-title').textContent = title; $('fail-body').textContent = body; hideLoader(); }
 
-async function prepareViewpoint(def) {
+async function prepareViewpoint(def, loud = true) {
   tileCache.clear();
   const vp = { def, lat: def.lat, lon: def.lon, maxD: 235000 };
   buildLUT(vp.lat);
-  const levels = await buildLevels(vp, (d, n) => showLoader(`Streaming terrain ${d}/${n}`, d / Math.max(1, n)));
+  const levels = await buildLevels(vp, loud ? (d, n) => showLoader(`Streaming terrain ${d}/${n}`, d / Math.max(1, n)) : () => {});
   // snap viewer to the local high point (summits) and set eye height
   const sn = snapHigh(levels, vp.lat, vp.lon, def.snap);
   vp.lat = sn.lat; vp.lon = sn.lon; vp.eye = sn.h + def.eyeAdd; vp.ground = sn.h;
@@ -4888,46 +4896,95 @@ function snapHigh(levels, lat, lon, radius, hMax = Infinity) {
   return best;
 }
 
+// Pre-building a viewpoint ("warming"). Everything heavy happens while the postcard is open: terrain tiles, the workers,
+// sight lines, rivers, the polar mesh (uploaded to the GPU once the map is still) and the flow lines. Dive in then only
+// commits the finished build, so it never waits behind a loading screen. One warm build is kept at a time.
+const Warm = { job: null, parked: false, seq: 0, diving: false };
+function warmViewpoint(def, opts = {}) {
+  const j = Warm.job;
+  if (j && j.def === def && !j.failed) return j.p;
+  const job = { def, id: ++Warm.seq, failed: false, t0: performance.now(), tReady: 0 };
+  Warm.job = job;
+  job.p = buildViewpoint(def, job, !!opts.loud).then((S) => { job.tReady = performance.now(); job.S = S; return S; },
+    (e) => { job.failed = true; if (Warm.job === job) Warm.job = null; throw e; });
+  job.p.catch(() => {});                                    // a warm build nobody waits for fails quietly
+  if (!def.here) warmMapTiles(def);
+  return job.p;
+}
+// the map's z8 ground around the viewpoint (the dive's opening pose); the panorama's own build fetches z9 to z12
+function warmMapTiles(def) {
+  const z = 8, n = 2 ** z, cx = Math.floor((def.lon + 180) / 360 * n), cy = Math.floor((1 - mercN(def.lat) / Math.PI) / 2 * n);
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) fetchTilePNG(z, cx + dx, cy + dy).catch(() => {});
+}
+const warmLive = (job) => { if (Warm.job !== job) throw new Error('warm build replaced'); };
+async function buildViewpoint(def, job, loud) {
+  const say = loud ? showLoader : () => {};
+  Flow.cancel(); GLPano.grid = null; if (GLPano.ok) GLPano.clearLines();
+  const { vp, levels } = await prepareViewpoint(def, loud);
+  warmLive(job);
+  // posting the terrain to the workers copies it on this thread: never in the middle of a map flight
+  if (!loud && map && map.isMoving) await waitFor(() => !map.isMoving() || Warm.diving || Warm.job !== job, 4000);
+  warmLive(job);
+  say('Tracing rivers and sight lines', 1);
+  await startWorkers(levels.map(l => ({ z: l.z, W: l.W, maxD: l.maxD, x0: l.x0, y0: l.y0, w: l.w, h: l.h, data: l.data })),
+    { lat: vp.lat, lon: vp.lon, eye: vp.eye, maxD: vp.maxD });
+  warmLive(job);
+  const w0 = workers[0];
+  // which quiz peaks can actually be seen (from the ground)
+  const vis = await new Promise((res) => { w0._los = res; w0.postMessage({ cmd: 'los', eye: vp.eye, items: vp.peaks.map(p => ({ az: p.az, d: p.d, h: p.hs })) }); });
+  vp.peaks.forEach((p, i) => { p.visible = vis[i] && p.d < vp.maxD - 5000; });
+  // rivers from the terrain (z10 mosaic)
+  const lvl = levels.findIndex(l => l.z === 10);
+  const rv = RIVERS_ON ? await new Promise((res) => { w0._riv = res; w0.postMessage({ cmd: 'rivers', level: lvl, radius: 48000, threshold: 450 }); })
+    : { lines: new ArrayBuffer(0), verts: new ArrayBuffer(0) };
+  warmLive(job);
+  const main = vp.peaks.find(p => p.name === def.main && p.visible) || vp.peaks.find(p => p.visible) || vp.peaks[0];
+  let mesh = null;
+  if (GLPano.ok) {
+    say('Building the terrain mesh', 1);
+    mesh = await buildMesh();
+    warmLive(job);
+    if (!loud && map && map.isMoving) await waitFor(() => !map.isMoving() || Warm.diving || Warm.job !== job, 4000);
+    warmLive(job);
+    // up to the GPU now (one upload, while the map stands still), kept out of sight until Dive in commits it
+    Warm.parked = true; GLPano.setTheme(PREFS.theme); GLPano.setMesh(mesh); mesh = true;
+    if (!def.here) Flow.start({ def, tilesMissing: vp.tilesMissing }, main.az);
+  }
+  return { def, vp, rv, main, mesh };
+}
+// the panorama for `def`, from the warm build if there is one
 async function enterViewpoint(def) {
   $('fail').hidden = true;
-  Flow.cancel(); GLPano.grid = null; if (GLPano.ok) GLPano.clearLines();
   try {
-    const { vp, levels } = await prepareViewpoint(def);
-    showLoader('Tracing rivers and sight lines', 1);
-    await startWorkers(levels.map(l => ({ z: l.z, W: l.W, maxD: l.maxD, x0: l.x0, y0: l.y0, w: l.w, h: l.h, data: l.data })),
-      { lat: vp.lat, lon: vp.lon, eye: vp.eye, maxD: vp.maxD });
-    const w0 = workers[0];
-    // which quiz peaks can actually be seen (from the ground)
-    const vis = await new Promise((res) => { w0._los = res; w0.postMessage({ cmd: 'los', eye: vp.eye, items: vp.peaks.map(p => ({ az: p.az, d: p.d, h: p.hs })) }); });
-    vp.peaks.forEach((p, i) => { p.visible = vis[i] && p.d < vp.maxD - 5000; });
-    // rivers from the terrain (z10 mosaic)
-    const lvl = levels.findIndex(l => l.z === 10);
-    const rv = RIVERS_ON ? await new Promise((res) => { w0._riv = res; w0.postMessage({ cmd: 'rivers', level: lvl, radius: 48000, threshold: 450 }); })
-      : { lines: new ArrayBuffer(0), verts: new ArrayBuffer(0) };
-    CUR = { def, ...vp, riverT: 450 };
-    const lineArr = new Int32Array(rv.lines), verts = new Float32Array(rv.verts), lines = [];
-    for (let i = 0; i < lineArr.length; i += 2) { let a = 0; for (let j = 0; j < lineArr[i + 1]; j++) a = Math.max(a, verts[(lineArr[i] + j) * 4 + 3]); lines.push({ o: lineArr[i], n: lineArr[i + 1], acc: a }); }
-    rivers = { verts: RIVERS_ON ? verts : null, lines, ang: null, nv: 0, vis: null, buckets: null, anchors: [], tagEls: [] };
-    addDetailedRiversToMap(def.id, rivers);
-    if (GLPano.ok) { showLoader('Building the terrain mesh', 1); GLPano.setTheme(PREFS.theme); GLPano.setMesh(await buildMesh()); }
-    flyIdx = 0; eyeOff = 0; eyeTarget = 0; flying = null; selPeak = null; infoPeak = null;
-    // initial view: face the main peak
-    const main = vp.peaks.find(p => p.name === def.main && p.visible) || vp.peaks.find(p => p.visible) || vp.peaks[0];
-    const W = stage.clientWidth || innerWidth;
-    view.hfov = fovTarget = (W < 640 ? 50 : 62) * Math.PI / 180;
-    view.heading = main.az;
-    view.pitch = Math.max(0.0, Math.min(0.25, Math.atan2(main.hs - main.d * main.d * CURV - vp.eye, main.d) * 0.6));
-    CUR.startPitch = view.pitch;
-    $('pl-name').textContent = def.name;
-    buildLabelEls(); updateProgress(); updateFlyUI();
-    if (GLPano.ok && !def.here) Flow.start(CUR, view.heading);
-    hideLoader();
+    const S = await warmViewpoint(def, { loud: true });
+    commitViewpoint(S);
     return true;
   } catch (e) {
     console.error(e);
+    Warm.job = null;
     fail('Terrain data didn\'t arrive', 'The elevation tiles were blocked or there is no internet connection. Open this file in Chrome or Edge with an internet connection; preview panes block outside data.');
     return false;
   }
+}
+function commitViewpoint(S) {
+  const { def, vp, rv, main } = S;
+  CUR = { def, ...vp, riverT: 450 };
+  const lineArr = new Int32Array(rv.lines), verts = new Float32Array(rv.verts), lines = [];
+  for (let i = 0; i < lineArr.length; i += 2) { let a = 0; for (let j = 0; j < lineArr[i + 1]; j++) a = Math.max(a, verts[(lineArr[i] + j) * 4 + 3]); lines.push({ o: lineArr[i], n: lineArr[i + 1], acc: a }); }
+  rivers = { verts: RIVERS_ON ? verts : null, lines, ang: null, nv: 0, vis: null, buckets: null, anchors: [], tagEls: [] };
+  addDetailedRiversToMap(def.id, rivers);
+  if (GLPano.ok) GLPano.setTheme(PREFS.theme);
+  Warm.parked = false;
+  flyIdx = 0; eyeOff = 0; eyeTarget = 0; flying = null; selPeak = null; infoPeak = null;
+  // initial view: face the main peak
+  const W = stage.clientWidth || innerWidth;
+  view.hfov = fovTarget = (W < 640 ? 50 : 62) * Math.PI / 180;
+  view.heading = main.az;
+  view.pitch = Math.max(0.0, Math.min(0.25, Math.atan2(main.hs - main.d * main.d * CURV - vp.eye, main.d) * 0.6));
+  CUR.startPitch = view.pitch;
+  $('pl-name').textContent = def.name;
+  buildLabelEls(); updateProgress(); updateFlyUI();
+  hideLoader();
 }
 
 function showPlay() {
@@ -4961,9 +5018,12 @@ function goHome(selectNext) {
   play.classList.add('fade');
   refreshHome();
   const v = CUR && CUR.def;
+  Warm.job = null;                                         // this panorama's build is spent; the next postcard warms its own
   setTimeout(() => {
-    stopWorkers();
-    if (GLPano.ok) { GLPano.clearMesh(); GLPano.clearLines(); }
+    if (!Warm.job) {                                       // unless a postcard has already started warming the next one
+      stopWorkers();
+      if (GLPano.ok) { GLPano.clearMesh(); GLPano.clearLines(); }
+    }
     home.classList.remove('grade'); if (back) mapGradeTo(0, reduced ? 0 : 2400);   // colour returns with the flight, drawn by the map itself
     if (map && v) map.flyTo({ center: [v.lon, v.lat], zoom: 6.4, pitch: 30, bearing: 0, duration: reduced ? 0 : 3600, curve: 1.3, easing: glideIO });
     if (selectNext) setTimeout(() => selectVp(selectNext), reduced ? 0 : 1800);
@@ -5310,7 +5370,9 @@ function demProtocol() {
   if (demProtocol.done || !window.maplibregl || !maplibregl.addProtocol) return !!demProtocol.done; demProtocol.done = true;
   maplibregl.addProtocol('hdem', async (params, abort) => {
     const [z, x, y] = params.url.slice(7).split('/').map(Number);
-    const url = demLocal(z, x, y) ? `assets/dem/${z}/${x}/${y}.webp` : TILE_URLS[0].replace('{z}', z).replace('{x}', x).replace('{y}', y);
+    const local = demLocal(z, x, y), url = local ? `assets/dem/${z}/${x}/${y}.webp` : TILE_URLS[0].replace('{z}', z).replace('{x}', x).replace('{y}', y);
+    // tiles the panorama's warm build already fetched sit in the device store: the dive's close-up ground comes from there, at once
+    if (!local) { const store = await openTileStore(); if (store) { try { const hit = await store.match(url); if (hit) return { data: await hit.arrayBuffer() }; } catch (e) {} } }
     let r = await fetch(url, { signal: abort.signal });
     if (!r.ok && url.startsWith('assets/')) r = await fetch(TILE_URLS[0].replace('{z}', z).replace('{x}', x).replace('{y}', y), { signal: abort.signal });
     if (!r.ok) throw new Error('tile ' + r.status);
@@ -5544,6 +5606,7 @@ if (window.ENGINE_TERRA) {
   refreshHome();
 });
 window.__game = { VIEWPOINTS, get CUR() { return CUR; }, view, selectVp, enterViewpoint, showPlay, onViewChanged, goHome,
+  diveStats: () => window.__diveStats && window.__diveStats.last, warmState: () => (Warm.job ? { id: Warm.job.def.id, ready: !!Warm.job.S, ms: Warm.job.tReady ? Math.round(Warm.job.tReady - Warm.job.t0) : null } : null),
   ready: () => !!(CUR && (GLPano.ok ? GLPano.ready : (G && visibleReady(G)))),
   glActive: () => GLPano.ok && !!GLPano.mesh,
   glSetEdges: (on) => { GLPano.art.edges = !!on; },
@@ -6613,6 +6676,7 @@ let cardVp = null;
 function openCard(v) {
   const c = CARDS[v.id] || {}, m = mainPeak(v), card = $l('lp-card');
   cardVp = v;
+  if (!diving) warmViewpoint(v);                           // build the panorama now, while the postcard is read
   const img = $l('lp-img'); img.alt = `The view from ${v.name}`; img.src = c.img || '';
   img.onerror = () => { img.removeAttribute('src'); };
   const ph = $l('lp-photo'); ph.classList.remove('develop'); void ph.offsetWidth; ph.classList.add('develop');
@@ -6632,8 +6696,6 @@ function closeCard() { $l('lp-card').hidden = true; cardVp = null; document.body
 $l('lp-card-close').onclick = () => { closeCard(); selected = null; refreshHome(); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const smoother = (t) => t * t * t * (t * (t * 6 - 15) + 10);   // smootherstep: no jolt at either end of the pull
-const idle = (ms) => new Promise((res) => { let done = false; const fin = () => { if (!done) { done = true; res(); } };
-  map.once('idle', fin); setTimeout(fin, ms); });
 function camNow() { const c = map.getCenter(); return { center: [c.lng, c.lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() }; }
 function camLerp(a, b, t) {
   const c = (b.center.lng !== undefined) ? [b.center.lng, b.center.lat] : b.center;
@@ -6642,72 +6704,91 @@ function camLerp(a, b, t) {
     pitch: a.pitch + (b.pitch - a.pitch) * t, bearing: a.bearing + db * t };
 }
 let diving = false;
+// Dive in: one unbroken camera move from the map down to the summit, then the panorama sweeps in over the last of it.
+// The build was warmed while the postcard was open (warmViewpoint), so there is no loading screen. The move is driven
+// frame by frame along one path (u from 0 to 1) with a smooth speed: it starts at once with a gentle turn and lean toward
+// the peak, and if the build or the map engine isn't ready yet it eases to a stop at HOLD_U, a calm finished frame, then
+// carries on when everything is in. The path's end is the eye-level camera at the viewpoint, first estimated from the
+// postcard's own numbers and blended to the exact one when the build is in.
+const DIVE = { DUR: 7600, ACC: 2.2, HOLD_U: .12, PANO_U: .7, SWEEP_U: .8, SWEEP_MS: 2600, BLEND_MS: 1400 };
+// Hooks for the map engine (Terra). All optional, none needed by MapLibre:
+//  map.prepareDive(endCam) -> Promise   the dive holds at its calm opening pose until this resolves (at most 15 s)
+//  window events 'hs-dive' with detail { phase: 'start' | 'hold' | 'swoop' | 'land', id, end }
+function diveEvent(phase, v, end) { try { window.dispatchEvent(new CustomEvent('hs-dive', { detail: { phase, id: v.id, end: end || null } })); } catch (e) {} }
+function eyeCamAt(lon, lat, eye, heading, pitch) {
+  return map.calculateCameraOptionsFromCameraLngLatAltRotation([lon, lat], eye, heading * 180 / Math.PI, Math.max(30, Math.min(89, 90 + pitch * 180 / Math.PI)), 0);
+}
+// the copper route line belongs to the atlas: it thins away as the camera leaves the overview, and is back for the return
+let routeK = 1;
+function routeFade(k) { if (Math.abs(k - routeK) < .01 && k !== 0 && k !== 1) return; routeK = k; try { if (map && map.getLayer && map.getLayer('lp-route')) map.setPaintProperty('lp-route', 'line-opacity', .85 * k); } catch (e) {} }
+function camOf(c) { const ce = c.center.lng !== undefined ? [c.center.lng, c.center.lat] : c.center; return { center: [ce[0], ce[1]], zoom: c.zoom, pitch: c.pitch, bearing: c.bearing }; }
 async function diveInto(v) {
-  if (diving) return; diving = true;
-  const r = $l('lp-photo').getBoundingClientRect(), d = $l('lp-dive'), img = d.querySelector('img'), RMd = RM || reduced;
-  img.src = $l('lp-img').currentSrc || $l('lp-img').src || ''; img.style.transition = 'none'; img.style.transform = 'scale(1)';
-  $l('lp-dive-name').textContent = v.short; $l('lp-dive-st').textContent = 'Reading the terrain'; $l('lp-dive-bar').style.width = '0%';
-  d.hidden = false; d.style.opacity = 1; d.classList.remove('full');
-  Object.assign(d.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: '3px' });
+  if (diving) return; diving = Warm.diving = true;
+  const RMd = RM || reduced, home = $('home'), play = $('play');
   closeCard(); document.body.classList.add('lp-diving'); document.body.classList.remove('has-card');
   selected = v; refreshHome(); Sound.swell(.7);
-  await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
-  Object.assign(d.style, { left: '0px', top: '0px', width: innerWidth + 'px', height: innerHeight + 'px', borderRadius: '0px' }); d.classList.add('full');
-  // a slow, steady drift on the photograph for as long as the loading takes
-  setTimeout(() => { img.style.transition = 'transform 22s cubic-bezier(.3,.1,.3,1)'; img.style.transform = 'scale(1.16) translateY(-1.5%)'; }, 950);
-  const t0 = performance.now();
-  // mirror the game's own loader into the caption while the terrain streams in
-  let live = true; (function mirror() { if (!live) return; const lt = $('ld-text'), lf = $('ld-fill');
-    if (lt && lt.textContent) $l('lp-dive-st').textContent = lt.textContent.replace('Streaming terrain', 'Reading the terrain');
-    if (lf && lf.style.width) $l('lp-dive-bar').style.width = (parseFloat(lf.style.width) * .8) + '%'; requestAnimationFrame(mirror); })();
-  const ok = await enterViewpoint(v);
-  if (!ok) { live = false; d.hidden = true; document.body.classList.remove('lp-diving'); diving = false; return; }
-  hideLoader();
-  const home = $('home'), play = $('play');
-  if (!map || !GLPano.ok) {   // no map or no WebGL2: the old path
-    live = false; d.style.opacity = 0; setTimeout(() => { d.hidden = true; }, 1400); document.body.classList.remove('lp-diving'); diving = false;
-    return map ? playIntro() : showPlay();
+  const tTap = performance.now(); diveStats.last = { id: v.id, tap: tTap, warmAtTap: !!(Warm.job && Warm.job.def === v && Warm.job.S) };
+  const done = (ok) => { diving = Warm.diving = false; document.body.classList.remove('lp-diving'); diveStats.last.total = performance.now() - tTap; diveStats.last.ok = ok; };
+  const build = enterViewpoint(v);                         // finishes the warm build (or starts one) and commits it
+  if (!map || !GLPano.ok) {                                // no map or no WebGL2: wait, then the older reveal
+    const ok = await build; done(ok); if (ok) return map ? playIntro() : showPlay(); return;
   }
-  // set the panorama up for its sweep (transparent until then), and find the eye-level camera the pull ends on
-  intro = { stage: 'wait', gl: true }; GLPano.sweep = 0; GLPano.skyAlpha = 0;
-  play.classList.add('intro'); play.classList.remove('fade'); resizeCanvases();
-  view.pitch = -0.035; view.hfov = fovTarget = Math.max(0.7, Math.min(1.75, mapHfov())); needDraw = true;
-  const start = camNow(), end = eyeCamera(view.heading, view.pitch);
-  // pre-load the map along the whole flight, hidden behind the photograph, so nothing sharpens mid-pull
-  if (map.isTerra) {
-    // Terra's overview is a finished bundled picture — nothing streams along the flight to pre-warm, and the
-    // MapLibre loop below would wait out 8 idle timeouts (~20 s) because Terra fires idle synchronously. Instead
-    // suppress the streamed-detail patch + its mist, so the pull is one clean swoop over the overview with no
-    // pop-in and no "loading" mist; GLPano brings the close detail.
-    map.suppressDetail(true);
-    $l('lp-dive-bar').style.width = '98%';
-  } else if (!RMd) {
-    $l('lp-dive-st').textContent = 'Laying out the valleys';
-    const steps = [.25, .45, .6, .72, .82, .9, .96, 1];
-    for (let i = 0; i < steps.length; i++) { map.jumpTo(camLerp(start, end, smoother(steps[i]))); await idle(2600); $l('lp-dive-bar').style.width = (80 + 18 * (i + 1) / steps.length) + '%'; }
-    map.jumpTo(start); await idle(2000);
-  }
-  await waitFor(() => GLPano.ready, 6000);
-  const held = performance.now() - t0; if (!RMd && held < 2600) await sleep(2600 - held);
-  $l('lp-dive-bar').style.width = '100%'; $l('lp-dive-st').textContent = 'Into the range'; live = false;
-  if (!intro) { diving = false; return; }
-  // one continuous pull: the photograph dissolves as the camera starts, and the panorama sweeps in before it lands
-  const DUR = RMd ? 0 : 8200;
-  home.classList.add('grade', 'native'); mapGradeTo(1, 0);   // greyed in the map's own paint while the photograph still covers it
-  d.style.transition = 'opacity 1.6s ease'; d.style.opacity = 0;
-  map.easeTo({ ...end, duration: DUR, easing: smoother });
-  setTimeout(() => { d.hidden = true; d.style.transition = ''; img.style.transition = 'none'; img.style.transform = ''; document.body.classList.remove('lp-diving'); }, 1700);
-  await sleep(DUR * .8);
-  if (!intro) { diving = false; return; }
-  intro.stage = 'sweep'; intro.t0 = performance.now(); intro.dur = RMd ? 0 : 2600;
+  const W = cssSize().W, main = mainPeak(v), az0 = azDist(v.lat, v.lon, main[1], main[2])[0];
+  const pitch0 = -0.035, hfov = Math.max(0.7, Math.min(1.75, mapHfov()));
+  let endEst = null;
+  try { const g = map.queryTerrainElevation ? map.queryTerrainElevation([v.lon, v.lat]) : null;
+    endEst = camOf(eyeCamAt(v.lon, v.lat, (g > 0 ? g : 4500) + (v.eyeAdd || 2), az0, pitch0)); } catch (e) {}
+  const start = camOf(camNow());
+  if (!endEst) endEst = { ...start };
+  let end = endEst, endReal = null, tReal = 0, ready = false, engineReady = !map.prepareDive, held = false;
+  diveEvent('start', v, endEst);
+  build.then((ok) => {
+    if (!ok || !CUR || CUR.def !== v) return;
+    // the panorama, set up for its sweep (transparent until then); the path's end becomes the exact eye-level camera
+    intro = { stage: 'wait', gl: true }; GLPano.sweep = 0; GLPano.skyAlpha = 0;
+    play.classList.add('intro'); play.classList.remove('fade'); resizeCanvases();
+    view.pitch = pitch0; view.hfov = fovTarget = hfov; needDraw = true;
+    endReal = camOf(eyeCamera(view.heading, view.pitch)); tReal = performance.now();
+    if (map.prepareDive) Promise.race([Promise.resolve(map.prepareDive(endReal)).catch(() => {}), sleep(15000)]).then(() => { engineReady = true; });
+    ready = true; diveStats.last.built = performance.now() - tTap;
+  });
+  // the camera: a smooth speed along one path, braking to a stop wherever it has to wait
+  const T = DIVE.DUR / 1000, vNom = 1 / (T - DIVE.ACC), acc = vNom / DIVE.ACC;
+  let u = 0, vel = 0, last = performance.now(), sweepOn = false, graded = false, failed = false, lastU = -1, lastEnd = null;
+  build.then((ok) => { if (!ok) failed = true; });
+  await new Promise((resolve) => {
+    const frame = (now) => {
+      if (failed) return resolve();
+      const dt = Math.min(.25, (now - last) / 1000); last = now; diveStats.last.frames = (diveStats.last.frames || 0) + 1;
+      if (endReal && end !== endReal) { const k = Math.min(1, (now - tReal) / DIVE.BLEND_MS); end = k >= 1 ? endReal : camLerp(endEst, endReal, smoother(k)); }
+      const gate = !(ready && engineReady) ? DIVE.HOLD_U : !GLPano.ready ? DIVE.PANO_U : 1;
+      if (RMd) { if (gate >= 1) u = 1; }
+      else {
+        const want = Math.min(vNom, Math.sqrt(2 * acc * Math.max(0, gate - u)));
+        vel += Math.max(-acc * dt, Math.min(acc * dt, want - vel));
+        u = Math.min(gate, u + vel * dt);
+      }
+      if (gate < 1 && u >= gate - 1e-3 && vel < 1e-3 && !held) { held = true; diveStats.last.held = true; diveEvent('hold', v, end); }
+      if (u !== lastU || end !== lastEnd) { lastU = u; lastEnd = end; map.jumpTo(camLerp(start, end, u)); }   // held still: the map can sleep
+      if (routeK > 0) routeFade(1 - smoother(Math.min(1, u / .3)));
+      if (ready && !graded && u > 0) { graded = true; home.classList.add('grade', 'native'); mapGradeTo(1, RMd ? 0 : 2400); diveEvent('swoop', v, endReal); }
+      if (!sweepOn && intro && u >= DIVE.SWEEP_U) { sweepOn = true; intro.stage = 'sweep'; intro.t0 = now; intro.dur = RMd ? 0 : DIVE.SWEEP_MS; }
+      if (u >= 1 && (!intro || intro.done || !sweepOn)) return resolve();
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+  if (failed || !intro) { done(false); routeFade(1); return; }
   await waitFor(() => !intro || intro.done, 8000);
-  diving = false;
+  done(!!intro);
   if (!intro) return;
+  diveEvent('land', v, endReal);
   home.classList.add('fade');
   GLPano.sweep = null; intro = null; play.classList.remove('intro'); needDraw = true; viewMoved();
-  setTimeout(() => { home.classList.remove('grade', 'native'); home.classList.add('gone'); mapGradeTo(0, 0); }, 800);
+  setTimeout(() => { home.classList.remove('grade', 'native'); home.classList.add('gone'); mapGradeTo(0, 0); routeFade(1); }, 800);
   animateTo(view.heading, CUR.startPitch, 1800);
 }
+const diveStats = window.__diveStats = { last: null };
 $l('lp-dive-btn').onclick = () => { if (cardVp) diveInto(cardVp); };
 // share: each viewpoint has a static page (v/<id>/) whose link preview is that viewpoint's title card; it forwards to ?vp=<id>
 const shareUrl = (v) => new URL(v ? `v/${v.id}/` : './', location.href.split(/[?#]/)[0]).href;
