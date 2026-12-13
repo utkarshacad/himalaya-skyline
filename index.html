@@ -2689,7 +2689,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     // §13.7: drive the light-theme sky/sun/mist by the local hour; a fixed Summit Noir night in dark. applyMapTheme
     // calls this for Terra after it has set the base theme, so the hour palette overrides the static light sky.
     setDayNight(isLight){ this._light = isLight; clearInterval(this._todTimer); this._todTimer = null;
-      const gt = GL_THEMES[isLight ? 'light' : 'dark']; this._pano = { near: hex(gt.near), far: hex(gt.far) };   // §13.4 reuse the panorama's ink-wash / Summit-Noir range tones
+      const gt = isLight ? (GL_THEMES.dawn || GL_THEMES.light) : GL_THEMES.dark; this._pano = { near: hex(gt.near), far: hex(gt.far) };   // §13.4 blend the light close-up toward the panorama's DAWN look (PR 45) so the dive hand-off matches; dark stays Summit Noir
       if (isLight){ this._applyTod(); this._todTimer = setInterval(() => this._applyTod(), 60000); }   // step the sky forward through the day
       return this; }
     _todPalette(h){ h = ((h % 24) + 24) % 24; let i = 0; for (; i < TOD.length; i++){ const a = TOD[i], b = TOD[(i + 1) % TOD.length];
