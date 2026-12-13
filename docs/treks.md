@@ -13,7 +13,7 @@ assets/treks/pangarchulla/
   preview.html      review page: open it in a browser (needs relief.jpg next to it)
   flythrough.html   standalone 3D film (WebGL2): chase camera along the trail, stops with peak names
   heights-near.png  25 m height grid around the trek (Terrarium colour code, plain lon/lat grid)
-  heights-ridges.png HD only: 35 m patches (z12) on ridge tops within about 50 km; blue byte = quarter metres + blend weight
+  heights-ridges.png HD only: 25 m patches (z13) on ridge tops within about 50 km; blue byte = quarter metres + blend weight
   heights-far.png   90 m height grid (z11) for the outer ring
 tools/trek/
   pangarchulla.osm.json   bounding box + OSM way ids
@@ -69,10 +69,12 @@ Rebuild: `python3 tools/trek/build.py pangarchulla`. Re-fetch OSM only when the 
 ## The 3D fly-through page (until the engine can fly a trek)
 
 `flythrough.html` is a standalone stand-in, not engine code. Terra M2 (close-up terrain) is still a PR, so the film
-draws its own terrain from two baked height grids: a 25 m grid over the trek and a 90 m grid out to the far peaks. On HD devices, small 35 m patches sit on the ridge tops
-(cells within 300 m of the highest point in a 2 km square, 8x8-cell instanced blocks, about a quarter of the ring);
+draws its own terrain from two baked height grids: a 25 m grid over the trek and a 90 m grid out to the far peaks. On HD devices, small 25 m patches (16-bit quarter metres on the GPU) sit on the ridge tops
+(cells within 250 m of the highest point in a 2 km square, 8x8-cell instanced blocks, about a quarter of the ring);
 the far ring sinks under them and their edges ease back to the far heights, so valleys stay coarse and skylines sharp.
-HD = big screen on a fast or unknown link, or any device the browser reports on wifi/ethernet; never with Data Saver;
+HD is decided after the base grids load: never with Data Saver; yes if the browser reports wifi/ethernet; otherwise it
+times the base download (Safari has no network API) and needs >= 10 Mbit/s plus a strong GPU (big screen, or
+MAX_TEXTURE_SIZE >= 8192, e.g. recent iPhones). `__fly.net` shows the reading;
 `?hd=1` / `?hd=0` force it. The tier is fixed at load, so detail never pops in mid-film.
 It paints the ground the way the panorama does (`GL_THEMES` and `glsl-terrain-fs`/`glsl-edge-fs` in `index.html`):
 tone by distance, north-west light plus convexity, snow, valley mist, then crest and skyline lines found from jumps
