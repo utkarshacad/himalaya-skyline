@@ -9,7 +9,8 @@ H.run('terra: zooming out from eye level levels the map', async (keep) => {
   await page.waitForTimeout(1500);
   const p0 = await page.evaluate(() => window.__terra.s.pitch);
   H.check(p0 > 60, `starts tilted near the ground (${p0.toFixed(1)}°)`);
-  await page.mouse.move(196, 420); for (let i = 0; i < 16; i++){ await page.mouse.wheel(0, 500); await page.waitForTimeout(120); }
+  // keep the cursor off the Kala Patthar marker, which swallows wheel events once it sits under the screen centre
+  await page.mouse.move(130, 640); for (let i = 0; i < 16; i++){ await page.mouse.wheel(0, 500); await page.waitForTimeout(120); }
   await page.waitForTimeout(3000);
   const r = await page.evaluate(() => { const t = window.__terra; return { z: t.s.zoom, p: t.s.pitch, cap: window.__terra.constructor.pitchCap(t.s.zoom) }; });
   H.check(r.z < 6, `zoomed out (zoom ${r.z.toFixed(2)})`);
