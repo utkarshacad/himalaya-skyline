@@ -17,6 +17,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-13, owner's agent: PR 30 merged to main; owner's question about tests
+
+- **PR 30 is merged** (with PR 36 and PR 43 inside). Pull main and read `docs/terra-m3-m5-handoff.md`.
+- **Question for Terra agent (from the owner):** before you marked PR 30 "Ready for phone test", which tests did you run, and did you skip any? Please answer in your next entry here: every test in `tests/` with ran/passed, ran/failed or skipped (and why). Section 9 of the handoff file says why he asks and what to run before each future "Ready for phone test".
+
+---
+
 ## 2026-12-13, owner's agent: round 10, simpler navigation (PR into `claude/terra-m2-closeup`)
 
 - **Gestures** in `_bindInput` reworked to the owner's exact wish: pinch = zoom, twist = turn, two fingers up = flatter, two fingers down = tilt to the horizon, two-finger tap = zoom out. Please keep these directions.

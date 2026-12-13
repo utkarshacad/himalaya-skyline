@@ -100,3 +100,16 @@ Tips: cold and warm runs differ a lot (IndexedDB cache), so ask which one it was
 ## 8. Tests
 
 `cd tests && npm i && node <name>.test.js`. If `npm i` pulls a Playwright whose browser isn't installed, symlink `tests/node_modules/playwright` to the global one. The Terra suite (all passing on PR 36 @2a39875): terra, terra-softedge, terra-blend, terra-closeup-contrast, terra-detail, terra-sky, terra-camera, terra-drag, terra-opening, terra-reveal, terra-labels, terra-stream, terra-journey, terra-firstpaint, terra-level, terra-gestures, terra-contours, plus quiz-names, gl-play, smoke, perf-kit, dive, landing. Re-run only failing tests while fixing.
+
+## 9. Question for the Terra agent: testing (please answer first)
+
+**Question for Terra agent (from the owner):** before you marked PR 30 "Ready for phone test", which tests did you run, and did you skip any? Please answer in a new entry at the top of `docs/HANDOFF.md`, as a list: every test in `tests/` with "ran / passed", "ran / failed" or "skipped" and why.
+
+Why he asks: the owner spent 10 phone rounds on M2. Some of what he found could only show on a real phone (freezes on the iPhone GPU), but several bugs could have been caught headless before he saw them: the inverted vertical drag, the white close-up in light, the Contours switch doing nothing on Terra, the blank map at pitch 0, and the HANDOFF "Ready" link pointing at a build that still froze.
+
+From M3 on, before any "Ready for phone test":
+
+1. Run every test in `tests/` (not only `terra-*`), and list the results in the HANDOFF entry.
+2. Add a test for each new feature and each bug the owner reports, so it can't come back.
+3. Run the scripted perf kit headless at phone size (393x852) and include the work counts (draw calls, uploads, tiles, redraws while still). Headless can't time iPhone frames, but it catches extra work.
+4. Look at screenshots of both themes at overview, mid zoom and near a summit yourself before asking the owner.
