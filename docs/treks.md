@@ -11,12 +11,16 @@ assets/treks/pangarchulla/
   osm-ways.geojson  the OpenStreetMap ways the route uses (ODbL), the raw input
   relief.jpg        review picture only (not for the app)
   preview.html      review page: open it in a browser (needs relief.jpg next to it)
+  flythrough.html   standalone 3D film (WebGL2): chase camera along the trail, stops with peak names
+  heights-near.webp 25 m height grid around the trek (quarter metres; residual-coded lossless WebP, see save_res)
+  heights-ridges.webp HD only: 25 m patches (z13) on ridge tops within about 50 km; whole metres, blue = blend weight (16 levels)
+  heights-far.webp  90 m height grid (whole metres) (z11) for the outer ring
 tools/trek/
   pangarchulla.osm.json   bounding box + OSM way ids
   pangarchulla.trek.json  hand-written input: waypoints, days, story, peaks, film seconds
   fetch-osm.py            OSM ways -> osm-ways.geojson (needs pyarrow)
   build.py                -> route.geojson, trek.json, relief.jpg, preview.html (needs numpy, Pillow)
-  preview.template.html
+  preview.template.html, flythrough.template.html
 ```
 
 Rebuild: `python3 tools/trek/build.py pangarchulla`. Re-fetch OSM only when the trail changes:
@@ -49,7 +53,7 @@ Rebuild: `python3 tools/trek/build.py pangarchulla`. Re-fetch OSM only when the 
     tokens), `sleep_m`, `gain_m`, `rest_credit`, `notes`. Rules paraphrased from the CDC Yellow Book and WMS:
     first night not at 2,750 m or higher, and no more than +500 m a night above 3,000 m (more than +1,000 m is
     `danger`). A caution night followed by a night at the same height gets `rest_credit`.
-  - `holds[]`: where the camera stops. `at`, `kind`, `look_at` (peak id to face), `caption`, `lonlat`,
+  - `holds[]`: where the camera stops. `at`, `kind`, `look_at` (peak id to face, or null), `caption`, `lonlat`,
     `ground_m`, `skyline` (360 numbers: horizon height in degrees for each degree of azimuth, 0 = north,
     out to 60 km), `peaks[]` (`id`, `azimuth`, `distance_km`, `elevation_deg`, `clearance_deg`, `seen`:
     `clear` = well above the ridge in front, `edge` = less than 1° clear, `nearby` = only from a spot within
@@ -57,10 +61,34 @@ Rebuild: `python3 tools/trek/build.py pangarchulla`. Re-fetch OSM only when the 
   - `legs[]`: `frm`, `to`, `mode` (`walk`, `drive`), `source` (`osm`, `terrain`), `distance_m`. These match the
     features in `route.geojson` (same `day` and `leg`).
   - `film`: `seconds` for the chapter and a one-line `shot` note.
-- `peaks[]`: named peaks used for the stops (coordinates as in `index.html`'s viewpoint list).
+- `peaks[]`: named peaks used for the stops. Positions and heights come from `assets/data/peaks.json` where it has the peak (`db` names its id there), otherwise from the trek file.
 - `profile`: `points` = `[km, m, day]` along the walking legs only (drives would flatten the chart).
 - `film`: `target_seconds`, `credits_seconds`. The preview gives each stop fixed time (summit 8 s, pass 7 s,
   camp 3 s, town 4 s) and shares the rest of each chapter between its legs by distance (drives count 15 %).
+
+## The 3D fly-through page (until the engine can fly a trek)
+
+`flythrough.html` is a standalone stand-in, not engine code. Terra M2 (close-up terrain) is still a PR, so the film
+draws its own terrain from two baked height grids: a 25 m grid over the trek and a 90 m grid out to the far peaks. On HD devices, small 25 m patches (16-bit quarter metres on the GPU) sit on the ridge tops
+(cells within 250 m of the highest point in a 2 km square, 8x8-cell instanced blocks, about a quarter of the ring);
+the far ring sinks under them and their edges ease back to the far heights, so valleys stay coarse and skylines sharp.
+HD is decided after the base grids load: never with Data Saver; yes if the browser reports wifi/ethernet; otherwise it
+times the base download (Safari has no network API) and needs >= 10 Mbit/s plus a strong GPU (big screen, or
+MAX_TEXTURE_SIZE >= 8192, e.g. recent iPhones). `__fly.net` shows the reading;
+`?hd=1` / `?hd=0` force it. The tier is fixed at load, so detail never pops in mid-film.
+It paints the ground the way the panorama does (`GL_THEMES` and `glsl-terrain-fs`/`glsl-edge-fs` in `index.html`):
+tone by distance, north-west light plus convexity, snow, valley mist, then crest and skyline lines found from jumps
+in a distance target. Three looks, Ink & Mist, Dawn (tokens timeOfDay.dawn; layered haze, warm horizon band, alpenglow) and Summit Noir, Dawn by default (owner pick, 13 Dec), cycled by a round button top right (`?theme=light|dawn|dark`,
+remembered in `localStorage`). Seen from above, the ground is toned as if further off, so it reads like the
+panorama's middle distance. Flow lines are not ported yet. The camera is a critically damped spring (drift and
+settle, no bounce). `days[].light` is kept in the data but the page no longer changes the sky by chapter.
+
+- Travel: chase camera about 950 m behind and 270 m above the walker, looking a little ahead. Drives fly higher.
+- Stops: the eye stands at the camp, pass or summit and pans slowly across `look_at` (summit 150°). The visible
+  peaks from `holds[].peaks` fade in as slanted labels.
+- Controls: play or pause, drag the altitude strip, ← → for chapters, space. `?still` skips autoplay;
+  `?capture` stops the clock so a script can step it with `__fly.tick(dt)` (used to record the video).
+- `prefers-reduced-motion`: the camera jumps instead of gliding.
 
 ## For the engine (later)
 
