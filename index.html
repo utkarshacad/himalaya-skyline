@@ -1951,6 +1951,20 @@ uniform vec4 uMos; uniform float uSurOn;      // same uniforms as the VS
 uniform vec4 uTopoR;                        // the loader-contour overlay's box (mercator u0,v0,u1,v1): the canvas draws the lines inside it
 uniform float uTopoAmt, uDpr; uniform vec3 uTopoCol;
 float cline(float h, float fw, float lv, float wpx){ return clamp(wpx * 0.5 + 0.5 - abs(h - lv) / fw, 0.0, 1.0); }
+uniform sampler2D uHeight; uniform sampler2D uSur; uniform vec4 uSurR;
+float decH(sampler2D tx, vec2 t){ vec3 c = texture(tx, clamp(t, 0.0, 1.0)).rgb * 255.0; return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0; }
+// the contour height: the mosaic smoothed by a 3x3 gaussian tap 2.6 z7 pixels apart (the loader's sigma), the surround
+// past it, blended over the same thin band as the mesh (no seam); seas held at the flat water level
+float topoH(vec2 t){
+  vec2 r = vec2(3.4 / 2816.0, 3.4 / 1536.0);
+  float m = 0.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++){ float wgt = (i == 0 ? 2.0 : 1.0) * (j == 0 ? 2.0 : 1.0); m += wgt * decH(uHeight, t + vec2(float(i), float(j)) * r); }
+  m /= 16.0;
+  if (uSurOn < 0.5) return m;
+  vec2 wv = uMos.xy + t * uMos.zw, e2 = min(t, 1.0 - t);
+  float sur = decH(uSur, (wv - uSurR.xy) / uSurR.zw);
+  return max(mix(sur, m, smoothstep(0.0, 0.02, min(e2.x, e2.y))), -60.0);
+}
 uniform sampler2D uRamp;
 uniform vec2 uRes; uniform vec3 uTop, uHorizon;   // the sky behind, so the picture's border melts into it
 uniform vec2 uRampRange;
@@ -1980,26 +1994,21 @@ void main(){
     float g = vH / uContourInt, w = fwidth(g), f = abs(fract(g + 0.5) - 0.5);
     col = mix(col, uContourCol, (1.0 - smoothstep(0.0, max(w, 1e-4), f)) * uContourAmt);
   }
-  // the same contour lines continue outside the overlay's box, drawn on the GPU from the height mosaics (levels, weights
-  // and dots match the loader contours: index 1200/3000/5700, plain 400/1800/3600/5000, dotted 800/2400/4200, plus the coast)
-  if (uTopoAmt > 0.0 && uSurOn > 0.5) {
-    vec2 w = uMos.xy + vT * uMos.zw;
-    { float h = vH, fw = max(fwidth(h), 1e-3);   // a faint dotted 200 m line everywhere (the loader has none): the flat plains get a shape too
-      float dots = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / (3.4 * uDpr)));
-      col = mix(col, uTopoCol, cline(h, fw, 200.0, 0.8 * uDpr) * 0.4 * dots * uTopoAmt * (1.0 - smoothstep(40.0, 120.0, fw))); }
-    if (w.x < uTopoR.x || w.x > uTopoR.z || w.y < uTopoR.y || w.y > uTopoR.w) {
-      // the mesh-interpolated height: smooth and continuous across the mosaic edge (a per-pixel texture read is noisy
-      // in the far distance and jumps at the edge); lines fade where they would crowd closer than a few pixels
-      float h = vH, fw = max(fwidth(h), 1e-3), a = 0.0;
-      a = max(a, cline(h, fw, 1.0, 0.9 * uDpr) * 0.45);
-      a = max(a, max(cline(h, fw, 1200.0, mix(1.4, 1.2, bd) * uDpr), max(cline(h, fw, 3000.0, mix(1.4, 1.2, bd) * uDpr), cline(h, fw, 5700.0, mix(1.4, 1.2, bd) * uDpr))) * 0.85);
-      a = max(a, max(max(cline(h, fw, 400.0, 0.75 * uDpr), cline(h, fw, 1800.0, 0.75 * uDpr)), max(cline(h, fw, 3600.0, 0.75 * uDpr), cline(h, fw, 5000.0, 0.75 * uDpr))) * 0.5);
-      float dots = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / (3.4 * uDpr)));
-      a = max(a, max(cline(h, fw, 800.0, 0.8 * uDpr), max(cline(h, fw, 2400.0, 0.8 * uDpr), cline(h, fw, 4200.0, 0.8 * uDpr))) * 0.5 * dots);
-      // round 7 (owner): the lines past the overlay box must read as the same map, so they carry the overlay's weights
-      // (index 1.4 px at .85, plain .75 px at .5, dotted); only over the coarse z4 backdrop they are a touch lighter
-      col = mix(col, uTopoCol, a * uTopoAmt * mix(1.0, 0.8, bd) * (1.0 - smoothstep(40.0, 120.0, fw)));
-    }
+  // round 9 (owner: "make the map look unified like a single thing"): every contour line on the Terra map is drawn
+  // here, one way, everywhere: from the height smoothed the way the loader's contours were traced (a gaussian of
+  // ~2.6 z7 pixels, done as a 3x3 tap), read per pixel from the range's mosaic and, past it, from the surround.
+  // The canvas no longer strokes the lp-topo lines on Terra; that layer only gives these lines their colour, its
+  // visibility and its zoom fade (uTopoAmt). Weights match the loader: index 1200/3000/5700 at 1.4 px .85, plain
+  // 400/1800/3600/5000 at .75 px .5, dotted 800/2400/4200 at .8 px .5, the coast faint; lines fade where they crowd.
+  if (uTopoAmt > 0.0) {
+    float h = topoH(vT), fw = max(fwidth(h), 1e-3), a = 0.0;
+    float dots = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / (3.4 * uDpr)));
+    a = max(a, cline(h, fw, 1.0, 0.9 * uDpr) * 0.45);
+    a = max(a, max(cline(h, fw, 1200.0, 1.4 * uDpr), max(cline(h, fw, 3000.0, 1.4 * uDpr), cline(h, fw, 5700.0, 1.4 * uDpr))) * 0.85);
+    a = max(a, max(max(cline(h, fw, 400.0, 0.75 * uDpr), cline(h, fw, 1800.0, 0.75 * uDpr)), max(cline(h, fw, 3600.0, 0.75 * uDpr), cline(h, fw, 5000.0, 0.75 * uDpr))) * 0.5);
+    a = max(a, max(cline(h, fw, 800.0, 0.8 * uDpr), max(cline(h, fw, 2400.0, 0.8 * uDpr), cline(h, fw, 4200.0, 0.8 * uDpr))) * 0.5 * dots);
+    a = max(a, cline(h, fw, 200.0, 0.8 * uDpr) * 0.3 * dots);   // a faint dotted 200 m line, so the flat plains get a shape too
+    col = mix(col, uTopoCol, a * uTopoAmt * (1.0 - smoothstep(400.0, 1200.0, fw)));   // only where lines would fuse into a solid fill
   }
   float fog = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
   col = mix(col, uFog, fog * uFogAmt);
@@ -2899,6 +2908,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     _drawOverlay(){ const g = this.octx, dpr = this._dpr, W = this.overlay.width, H = this.overlay.height; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.scale(dpr, dpr);
       const zoom = this.s.zoom;
       for (const L of this._layers){ if (L.minzoom != null && zoom < L.minzoom) continue; if ((L.layout || {}).visibility === 'none') continue;
+        if (L.source === 'lp-topo') continue;   // round 9: the ground shader draws every contour line (one look everywhere)
         const src = this._sources[L.source]; if (!src || !src.data) continue;
         const feats = src.data.type === 'FeatureCollection' ? src.data.features : src.data.type === 'Feature' ? [src.data] : [];
         if (L.type === 'line'){ const col = this._ev(L.paint['line-color'], zoom), opac = L.paint['line-opacity'] != null ? this._ev(L.paint['line-opacity'], zoom) : 1;
@@ -2975,13 +2985,21 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     _bindInput(){ const el = this.canvas; const pts = new Map(); let drag = null, pinch = null, lastT = 0;
       el.style.touchAction = 'none'; el.style.cursor = 'grab';
       const screenMetres = () => 2 * Math.PI * R / (TILE * Math.pow(2, this.s.zoom));   // merc metres per css px
-      el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      el.addEventListener('pointerdown', (e) => { try { el.setPointerCapture(e.pointerId); } catch (err) {} pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
         this.stop(); if (pts.size === 1){ drag = { x: e.clientX, y: e.clientY, moved: false, t: performance.now() }; this.vel = { x: 0, y: 0, z: 0 }; }
-        if (pts.size === 2){ const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom: this.s.zoom }; }
+        if (pts.size === 2){ const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom: this.s.zoom, my: (a.y + b.y) / 2, mx: (a.x + b.x) / 2, ang: Math.atan2(b.y - a.y, b.x - a.x), pitch: this.t.pitch, bearing: this.t.bearing, mode: null }; drag = null; }
         el.style.cursor = 'grabbing'; });
       el.addEventListener('pointermove', (e) => { if (!pts.has(e.pointerId)) return; const prev = pts.get(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        if (pts.size === 2 && pinch){ const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-          const nz = clamp(pinch.zoom + Math.log2(d / Math.max(20, pinch.d)), this.minZoom, this.maxZoom); this._zoomTo((a.x + b.x) / 2, (a.y + b.y) / 2, nz, true); return; }
+        // two fingers, like Google Earth (owner, 13 Dec): slide both up or down to tilt the camera; pinch to zoom; twist
+        // to turn. The gesture picks its kind from the first ~12 px of movement and keeps it until the fingers lift
+        if (pts.size === 2 && pinch){ const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y), my = (a.y + b.y) / 2, mx = (a.x + b.x) / 2;
+          const dy = my - pinch.my, dd = d - pinch.d, da = Math.atan2(b.y - a.y, b.x - a.x) - pinch.ang, twist = Math.atan2(Math.sin(da), Math.cos(da));
+          if (!pinch.mode && (Math.abs(dy) > 12 || Math.abs(dd) > 12 || Math.abs(twist) > 0.12)) pinch.mode = Math.abs(dy) > Math.abs(dd) * 1.4 && Math.abs(twist) < 0.12 ? 'tilt' : 'zoom';
+          if (pinch.mode === 'tilt'){ this.t.pitch = clamp(pinch.pitch - dy * 0.35, 0, Terra.pitchCap(this.t.zoom)); this._needDraw = true; this._wake(); return; }
+          if (pinch.mode === 'zoom'){ const nz = clamp(pinch.zoom + Math.log2(d / Math.max(20, pinch.d)), this.minZoom, this.maxZoom);
+            if (Math.abs(twist) > 0.08 || pinch.turned){ pinch.turned = true; this.t.bearing = pinch.bearing - twist * 180 / Math.PI; }
+            this._zoomTo(mx, my, nz, true); }
+          return; }
         if (!drag) return;
         if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 4) drag.moved = true;
         // Drag the grabbed ground point to stay under the finger (unproject prev + current onto the target plane),
@@ -2993,7 +3011,9 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         this._needDraw = true; this._emit('move'); this._wake(); });
       const up = (e) => { if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId);
         if (pts.size < 2) pinch = null;
-        if (pts.size === 0){ el.style.cursor = 'grab'; if (drag && !drag.moved){ this._emit('click', { lngLat: { lng: this.unproject(e.clientX, e.clientY)[0], lat: this.unproject(e.clientX, e.clientY)[1] }, point: { x: e.clientX, y: e.clientY }, target: this }); }
+        if (pts.size === 0){ el.style.cursor = 'grab'; if (drag && !drag.moved){ const tnow = performance.now();
+            if (tnow - lastT < 320){ this._zoomTo(e.clientX, e.clientY, clamp(this.t.zoom + 1, this.minZoom, this.maxZoom), false); lastT = 0; } else lastT = tnow;   // double tap: zoom in there
+            this._emit('click', { lngLat: { lng: this.unproject(e.clientX, e.clientY)[0], lat: this.unproject(e.clientX, e.clientY)[1] }, point: { x: e.clientX, y: e.clientY }, target: this }); }
           else if (drag && (Math.abs(this.vel.x) > 20 || Math.abs(this.vel.y) > 20)){ this.coasting = true; this._wake(); }
           else { this._emit('moveend'); this._emit('idle'); } drag = null; } };
       el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
