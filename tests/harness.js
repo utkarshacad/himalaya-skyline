@@ -33,14 +33,19 @@ async function open(opts = {}) {
   const context = opts.context || await browser.newContext({ viewport: opts.viewport || { width: 1330, height: 640 }, deviceScaleFactor: opts.dpr || 1 });
   const page = await context.newPage();
   const errors = [], requests = [];
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  // noMap serves an empty MapLibre with no CORS header, so the integrity-checked load is refused: expected there, so it isn't counted
+  page.on('console', (m) => { if (m.type() === 'error' && !(opts.noMap && /integrity/.test(m.text()))) errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e && e.stack || e)));
+  // Content Security Policy violations count as console errors in every test
+  await page.exposeFunction('__cspViolation', (m) => errors.push('CSP: ' + m));
+  await page.addInitScript(() => document.addEventListener('securitypolicyviolation', (e) => window.__cspViolation(e.violatedDirective + ' blocked ' + e.blockedURI)));
   page.on('request', (r) => { if (/terrarium/.test(r.url())) requests.push(r.url()); });
   await page.route(/maplibre-gl@[^/]+\/dist\/(.+)$/, (route) => {
     const f = path.join(ML, route.request().url().match(/dist\/([^?]+)/)[1]);
     if (opts.noMap) return route.fulfill({ status: 200, contentType: 'text/javascript', body: '' });   // loads, defines nothing
     if (!fs.existsSync(f)) return route.fulfill({ status: 404, body: '' });
-    route.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'text/plain', body: fs.readFileSync(f) });
+    const body = opts.mapBody ? opts.mapBody(f, fs.readFileSync(f)) : fs.readFileSync(f);   // mapBody: a test can alter the served bytes
+    route.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'text/plain', headers: { 'access-control-allow-origin': '*' }, body });   // the CDNs send CORS headers (needed for SRI)
   });
   if (opts.blockTiles) await page.route(/terrarium/, (route) => (opts.blockTiles(route.request().url()) ? route.abort() : route.continue()));
   // the app is light-only now; keepTheme lets tests run the dark theme too
