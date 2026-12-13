@@ -10,7 +10,7 @@ Read this whole file before you start. It is self-contained: where M2 stands, wh
 
 - **M2 (streamed detail, free camera to the ground) works on the owner's iPhone.** It is your PR 30 (`claude/terra-m2-closeup`) plus the owner's agent's PR 36 on top of it.
 - **Phone results (iPhone, iOS 18 Safari, 393x852, rounds 9-10):** every scripted run passes in full, including the zoom pump (worst frame 17-25 ms, 60 fps throughout). Free play passes (worst 179-188 ms). First picture 78 ms to 1.5 s when cached.
-- **Still open:** see section 4. The owner's top item is the **slow first load** (28.9 s once, on a fresh link).
+- **Still open:** see section 4. The slow first load turned out to be githack, not the engine (0.9 s on GitHub Pages), so **go straight to M3**.
 
 ## 2. Branches, PRs and merge order
 
@@ -52,7 +52,7 @@ All inside `index.html` unless noted. Tests are in `tests/terra-*.test.js`.
 
 ## 4. Known open issues
 
-1. **Slow first load (owner's top priority, do this first).** On a link the phone had never opened, the page took 28.9 s to the first picture (document 28.9 s). Cached opens are 78 ms to 1.5 s. Part of it is githack fetching a fresh commit, so first re-measure on GitHub Pages (`https://utkarshacad.github.io/himalaya-skyline/?engine=terra&perf&nointro`). Then cut what the first picture waits for: `index.html` size, the overview mosaic, fonts, the surround backdrop (it already loads after the first picture), and anything fetched before Terra draws.
+1. **Slow first load: resolved, no engine work needed.** The 28.9 s first open was githack fetching a fresh commit. On GitHub Pages a first open takes 0.9 s to the page and 1.2 s to the first map picture (iPhone, 13 Dec). Go straight to M3.
 2. **Navigation polish.** The owner says round 10's gestures are much better but wants "little navigation tweaks" later. Ask him which, with options. Keep the gesture directions in section 3.
 3. **Cold zoom-pump freeze:** fixed in rounds 9-10 runs (worst 18-19 ms), but watch it on a truly cold cache.
 4. **Close-up looks "cartoony"** (owner's word). Owner parked it for later, but it must be solved before M4's hand-off to the panorama.
@@ -100,3 +100,16 @@ Tips: cold and warm runs differ a lot (IndexedDB cache), so ask which one it was
 ## 8. Tests
 
 `cd tests && npm i && node <name>.test.js`. If `npm i` pulls a Playwright whose browser isn't installed, symlink `tests/node_modules/playwright` to the global one. The Terra suite (all passing on PR 36 @2a39875): terra, terra-softedge, terra-blend, terra-closeup-contrast, terra-detail, terra-sky, terra-camera, terra-drag, terra-opening, terra-reveal, terra-labels, terra-stream, terra-journey, terra-firstpaint, terra-level, terra-gestures, terra-contours, plus quiz-names, gl-play, smoke, perf-kit, dive, landing. Re-run only failing tests while fixing.
+
+## 9. A question from the owner about testing (please answer first)
+
+**Question for Terra agent (from the owner):** M2 took about 10 phone rounds, and the owner would like to understand why, so the two of you can make M3 smoother. Was most of it the kind of thing only a real phone can show (iPhone GPU freezes, touch feel, slow networks), or were there tests that couldn't be run or were skipped along the way? Either answer is fine. Please reply in a new entry at the top of `docs/HANDOFF.md` with a short list: each test in `tests/` you ran before PR 30's "Ready for phone test" and its result, anything you didn't run and why, and which of the owner's findings you think only a phone could catch.
+
+For context, here is what came up on the phone: freezes when zooming in on the iPhone (phone-only), a white close-up in light, an inverted vertical drag, the Contours switch not changing Terra, and a blank map at pitch 0 (the last four might be catchable headless).
+
+A routine that could save phone rounds from M3 on, before each "Ready for phone test":
+
+1. Run every test in `tests/` (not only `terra-*`) and list the results in the HANDOFF entry.
+2. Add a test for each new feature and each bug the owner reports, so it can't come back.
+3. Run the scripted perf kit headless at phone size (393x852) and include the work counts (draw calls, uploads, tiles, redraws while still). Headless can't time iPhone frames, but it does catch extra work.
+4. Check screenshots of both themes at overview, mid zoom and near a summit before asking the owner.
