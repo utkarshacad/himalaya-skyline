@@ -3200,7 +3200,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
   // gestures can tilt at most 35° when zoomed out, opening up to 89° by zoom 7.5 (scripted flights are not limited)
   Terra.pitchCap = (z) => 35 + 54 * clamp((z - 5.5) / 2, 0, 1);
   Terra.closeLook = () => { const m = /[?&]close=(ink|paper|dawn)/.exec(location.search); return m ? m[1] : Terra.CLOSE_LOOK; };
-  Terra.CLOSE_LOOK = 'ink';   // light-theme close-up look (round 12): 'ink' (ink-wash, until round 11), 'paper' or 'dawn'
+  Terra.CLOSE_LOOK = 'dawn';  // light-theme close-up look (round 12, owner's pick 13 Dec: Dawn); 'ink' (ink-wash, until round 11) and 'paper' stay for &close=
   Terra.DETAIL_LEAN = 0.3;
   Terra.PATCH_CORE = 0.9;    // round 12: inside this fraction of the patch the overview mesh never hides the detail   // round 12: how far the detail patch leans from the look-at point toward the eye when tilted
   Terra.BACKDROP = 1.0; // §13 #5 + backdrop: the ground mesh extends this fraction of the mosaic past each side as a low misty field
