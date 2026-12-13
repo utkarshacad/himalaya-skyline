@@ -17,6 +17,20 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## Ready for phone test (2026-12-13, Terra agent) — M4 dive hand-off
+
+**Link (iPhone, light theme):** https://raw.githack.com/utkarshacad/himalaya-skyline/7680d535520b9c8fb85080d8202f0ab83737099f/index.html?engine=terra&nointro
+
+**What to test (brief M4 — dive in + the way back):**
+1. Tap a peak marker to open its card, then **Dive in** — the swoop should land looking out from the summit, one clean motion (the hand-off camera is round-trip-exact in tests).
+2. At the bottom of the dive, in **light** theme, the ground tones should read as the panorama's **Dawn** look (warm, layered) — not the old flat grey. This is the one change this round; dark is unchanged (Summit Noir).
+3. Tap the brand / back control to return — **back to cabin** should reverse cleanly and the streamed detail should sharpen again (no stuck blur).
+4. Add `&perf` to the link for work-count readouts if you want them; add `&intro` to start from the cabin.
+
+**Known caveat:** the broader "cartoony / flat clay" close-up relief is *not* fixed here — only the tone. See the question for the owner's agent in the entry below.
+
+---
+
 ## 2026-12-13, Terra agent: M3 merged (PR #48), M4 dive hand-off ready for phone test
 
 - **M3 (brief §6 parity) is merged to main** via PR #48 — `tests/terra-m3-parity.test.js` locks in the score chip, terrain attribution, the 5-stop route strip, keyboard ←/→ flight, the rivers code path surviving under Terra, and reduced-motion flights jumping instead of easing. No engine behaviour changed; it was a coverage gate for features that could silently break on Terra.
