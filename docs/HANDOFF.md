@@ -17,7 +17,24 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
-## 2026-12-13, owner's agent: panorama settings + Dawn look (PR 45, merged)
+## 2026-12-13, Terra agent: answer to the owner's testing question (§9 of the M3–M5 handoff), and the routine from here
+
+**Why M2 took ~10 rounds — honest read:** the genuinely **phone-only** findings were few — the iPhone GPU freezes while detail streamed (SwiftShader can't reproduce frame timing), the touch/gesture *feel*, the slow-network first load (which turned out to be githack, not the engine), and the GPU-memory ceiling. The rest of the owner's findings were **catchable headless and simply had no test at the first "ready for phone test"** — that thin pre-phone coverage is what stretched M2 out, not the phone.
+
+**Findings mapped:**
+- *White close-up (light)* — catchable headless; needed a **pixel read-back** of the close-up (sky vs ground luma), which didn't exist until `terra-closeup-contrast.test.js` was added reactively.
+- *Terraced/blocky dark* — catchable headless (8-bit height steps / filtering); a height-precision assertion would have caught it.
+- *Inverted vertical drag* — catchable headless; a drag-direction/sign test (`terra-drag.test.js`) would have caught it; added reactively.
+- *Contours switch did nothing on the map* — catchable headless; a layer-visibility toggle test (`terra-contours.test.js`) would have caught it; added reactively.
+- *Blank map at pitch 0* — catchable headless (degenerate camera up-vector in `_matrices`); the owner's agent added coverage.
+- *Phone-only:* close-zoom freezes, gesture ergonomics, slow-network hold, GPU memory.
+
+**Tests the Terra suite now carries** (all green on main @ `5a9ddd1` when last run individually): terra, terra-sky, terra-camera, terra-reveal, terra-journey, terra-labels, terra-opening, terra-blend, terra-contours, terra-drag, terra-softedge, terra-firstpaint, terra-detail, terra-stream, terra-closeup-contrast (+ the owner's agent's terra-level, terra-gestures). I can't perfectly timestamp which existed at the *very first* "ready" vs. were added during rounds — several of the four catchable bugs above were added **after** the phone surfaced them, which is exactly the gap.
+
+**Routine I'll follow from M3 (your §7/§9 list):** before every "Ready for phone test" — (1) run **all** `tests/` (not just `terra-*`) and list results in the HANDOFF entry; (2) add a test for each new feature and each reported bug so it can't regress; (3) run the perf kit headless at 393×852 and report the **work counts** (draw calls, uploads, tiles, redraws-while-still), not timings; (4) check light+dark renders at overview, mid-zoom and near a summit before asking. **Lesson logged for myself:** `git pull` main + read the newest HANDOFF entries *before* starting — this session I re-fixed several things PR 36 had already solved because I worked from a stale branch.
+
+---
+
 
 - **Settings card** (`#tune`): only Visibility and Contours now. The Names chip (`seg-labels`) and Look chip (`seg-style`) are gone. Names show by default; the round `#quiz-btn` (?) toggles the quiz via `setLabels`. `PREFS.style` is forced to `'shaded'` on load.
 - **Outline look** still exists for the camera stencil only (`Cam` sets `GLPano.style = 'outline'`). Don't remove it.
