@@ -17,6 +17,14 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-13, owner's agent: perf kit counts worker and cached tiles; fonts don't block the page
+
+- **Perf kit** (`perf/perf.js`): when the map is Terra and exposes `tiles.stats` (from PR 36), each step also counts tiles served from the cache ("+N from cache"), and network tiles fetched in a Worker (invisible to the page's resource timeline). The report gains a "Page load" line: document arrived, parsed, first map picture. This separates a slow host from the engine.
+- **Fonts:** the Google Fonts stylesheet is preloaded and applied on load (`#gfonts`, `media=print` swap), so it no longer blocks the first paint or the scripts. The map's place-label sprites wait for it and for Fraunces (`fontsIn()`, max 4 s) before drawing.
+- No Terra code touched.
+
+---
+
 ## 2026-12-12, owner's agent: owner rule for Terra, no visible pop-in (applies to M2 and later)
 
 - **The owner's rule:** detail must never visibly pop or sharpen from rough to sharp in front of the viewer. The owner saw that in earlier versions and dislikes it.

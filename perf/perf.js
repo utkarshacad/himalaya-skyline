@@ -151,16 +151,25 @@
   }, 250);
 
   // ---------------- recording ----------------
-  const newRec = (name, kind) => ({ name, kind, t0: now(), dts: [], drawn: 0, mapDraws: 0, maxDraws: 0, tiles: 0, longTasks: [] });
+  // tiles served from an engine's own cache (Terra's IndexedDB) make no network request, but they still decode and
+  // upload: count them too, from tiles.stats when the engine exposes it, so "0 tiles" can't hide that work
+  // A Terra build that fetches tiles in a Worker makes requests the page's resource timeline can't see: take its own
+  // network count (tiles.stats.net) then, whichever is larger.
+  const tstat = (k) => { const m = getMap(); return m && m.isTerra && m.tiles && m.tiles.stats ? m.tiles.stats[k] || 0 : null; };
+  const cacheHits = () => tstat('cache');
+  const newRec = (name, kind) => ({ name, kind, t0: now(), dts: [], drawn: 0, mapDraws: 0, maxDraws: 0, tiles: 0, cache0: cacheHits(), net0: tstat('net'), cached: null, longTasks: [] });
   function begin(name, kind) { end(); S.rec = newRec(name, kind); return S.rec; }
-  function end() { const r = S.rec; if (!r) return null; r.t1 = now(); S.rec = null; if (run) run.segs.push(r); return r; }
+  function end() { const r = S.rec; if (!r) return null; r.t1 = now(); const c = cacheHits(), n = tstat('net');
+    if (c != null && r.cache0 != null) r.cached = c - r.cache0;
+    if (n != null && r.net0 != null && n - r.net0 > r.tiles) r.tiles = n - r.net0;
+    S.rec = null; if (run) run.segs.push(r); return r; }
   const pct = (arr, p) => { if (!arr.length) return null; const a = arr.slice().sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(p / 100 * a.length))]; };
   function segStats(r) {
     const d = r.dts.slice(1);   // the first tick after a camera call can include the call itself; skip it
     const secs = (r.t1 - r.t0) / 1000;
     return { name: r.name, kind: r.kind, secs, frames: d.length, median: pct(d, 50), p95: pct(d, 95), worst: d.length ? Math.max(...d) : null,
       hitchPct: d.length ? 100 * d.filter(x => x > 50).length / d.length : null, fps: d.length / Math.max(0.001, d.reduce((s, x) => s + x, 0) / 1000),
-      drawsPerSec: r.drawn / Math.max(0.001, secs), drawsPerFrame: r.drawn ? r.mapDraws / r.drawn : 0, maxDraws: r.maxDraws, tiles: r.tiles,
+      drawsPerSec: r.drawn / Math.max(0.001, secs), drawsPerFrame: r.drawn ? r.mapDraws / r.drawn : 0, maxDraws: r.maxDraws, tiles: r.tiles, cached: r.cached,
       longTasks: r.longTasks.length, longest: r.longTasks.length ? Math.max(...r.longTasks) : 0, settle: r.settle, hidden: !!r.hidden };
   }
 
@@ -301,13 +310,13 @@
       const peakDraws = Math.max(0, ...f.map(x => x[2])), tm = tilesInMemory();
       this.live.innerHTML = `${engineName()} <b>${fps.toFixed(0)}</b> fps · p95 <b>${p95.toFixed(0)}</b> ms · draws <b>${drawn.toFixed(0)}</b>/s×<b>${peakDraws}</b>` +
         ` · GPU <b>${gpuMB().toFixed(0)}</b> MB` + (performance.memory && heapNow ? ` · JS <b>${heapNow.toFixed(0)}</b> MB` : '') +
-        ` · tiles <b>${S.tileReqs}</b>` + (tm != null ? ` (${tm} kept)` : '');
+        ` · tiles <b>${Math.max(S.tileReqs, tstat('net') || 0)}</b>` + (tm != null ? ` (${tm} kept)` : '');
     },
     report(res, dev, label) {
       const prev = loadHistory().find(h => h.engine === run.engine && h.kind === run.kind && h.when !== run.started);
       const rows = res.rows.map(r => { const p = prev && prev.rows && prev.rows.find(x => x[0] === r[0]);
         return `<tr><td>${r[0]}${p ? `<br><span style="opacity:.5">last time ${fmt(p[1], p[2])}</span>` : ''}</td><td class="v">${fmt(r[1], r[2])}</td><td class="t">${r[4]}</td><td class="m m-${r[3]}">${MARK[r[3]]}</td></tr>`; }).join('');
-      const segs = res.segs.map(s => `<tr><td>${s.name}${s.hidden ? ' (tab was hidden)' : ''}</td><td class="v">${s.kind === 'settle' ? fmt(s.settle, 'ms') : fmt(s.fps, '') + ' fps'}</td><td class="t">${s.kind === 'settle' ? '' : 'p95 ' + fmt(s.p95, 'ms')}</td><td class="t">${s.tiles} tiles</td></tr>`).join('');
+      const segs = res.segs.map(s => `<tr><td>${s.name}${s.hidden ? ' (tab was hidden)' : ''}</td><td class="v">${s.kind === 'settle' ? fmt(s.settle, 'ms') : fmt(s.fps, '') + ' fps'}</td><td class="t">${s.kind === 'settle' ? '' : 'p95 ' + fmt(s.p95, 'ms')}</td><td class="t">${s.tiles} tiles${s.cached ? ` +${s.cached} cached` : ""}</td></tr>`).join('');
       const eye = EYE.map(([k, t]) => `<label><input type="checkbox" data-eye="${k}"> <span>${t}</span></label>`).join('');
       this.card.innerHTML = `<div class="sheet"><h3>${run.engine} on this phone <span class="verdict v-${res.verdict}">${res.verdict === 'great' ? 'Great' : res.verdict === 'pass' ? 'Pass' : res.fails + ' to fix'}</span></h3>
         <div class="sub">${label} · bar: ${BAR.label} · ${dev.os} ${dev.browser} · ${dev.screen}</div>
@@ -325,13 +334,16 @@
         else if (b === 'share') { const t = text(); try { if (navigator.share) await navigator.share({ title: 'Himalaya Skyline phone test', text: t }); else { await navigator.clipboard.writeText(t); e.target.textContent = 'Copied'; } } catch (err) {} } });
     },
   };
+  // how long the page itself took to arrive and parse, so a slow host (e.g. a githack preview) shows apart from the engine
+  function pageLoad() { const n = performance.getEntriesByType && performance.getEntriesByType('navigation')[0]; if (!n) return 'Page load: n/a';
+    return `Page load: document ${fmt(n.responseEnd, 'ms')}, parsed ${fmt(n.domInteractive, 'ms')}, first map picture ${fmt(S.firstMapDraw, 'ms')}`; }
   function shareText(res, dev, label, eye, note) {
     const L = [`Himalaya Skyline phone test: ${run.engine}, ${res.verdict.toUpperCase()}${res.fails ? ` (${res.fails} to fix)` : ''}`,
       `${label} · bar: ${BAR.label} · ${new Date(run.started).toISOString().slice(0, 16).replace('T', ' ')} UTC`,
       `Phone: ${dev.os} · ${dev.browser} · ${dev.screen} · ${dev.cores} cores · RAM ${dev.ram} · GPU ${dev.gpu}`,
-      `Page: ${location.href}`, ''];
+      `Page: ${location.href}`, pageLoad(), ''];
     for (const r of res.rows) L.push(`${MARK[r[3]].padEnd(2)} ${r[0]}: ${fmt(r[1], r[2])} (target ${r[4]})`);
-    L.push('', 'Steps:'); for (const s of res.segs) L.push(`- ${s.name}: ` + (s.kind === 'settle' ? fmt(s.settle, 'ms') : `${fmt(s.fps, '')} fps, median ${fmt(s.median, 'ms')}, p95 ${fmt(s.p95, 'ms')}, worst ${fmt(s.worst, 'ms')}, ${s.tiles} tiles, ${fmt(s.drawsPerSec, '')} redraws/s`));
+    L.push('', 'Steps:'); for (const s of res.segs) L.push(`- ${s.name}: ` + (s.kind === 'settle' ? fmt(s.settle, 'ms') : `${fmt(s.fps, '')} fps, median ${fmt(s.median, 'ms')}, p95 ${fmt(s.p95, 'ms')}, worst ${fmt(s.worst, 'ms')}, ${s.tiles} tiles${s.cached ? ` (+${s.cached} from cache)` : ''}, ${fmt(s.drawsPerSec, '')} redraws/s`));
     L.push('', 'Eyes:'); for (const [k, v] of eye) L.push(`${v ? '✓' : '?'} ${EYE.find(x => x[0] === k)[1]}`);
     if (note && note.trim()) L.push('', 'Notes: ' + note.trim());
     return L.join('\n');
