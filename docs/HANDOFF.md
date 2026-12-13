@@ -26,6 +26,14 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-13, owner's agent: perf kit counts worker and cached tiles; fonts don't block the page
+
+- **Perf kit** (`perf/perf.js`): when the map is Terra and exposes `tiles.stats` (from PR 36), each step also counts tiles served from the cache ("+N from cache"), and network tiles fetched in a Worker (invisible to the page's resource timeline). The report gains a "Page load" line: document arrived, parsed, first map picture. This separates a slow host from the engine.
+- **Fonts:** the Google Fonts stylesheet is preloaded and applied on load (`#gfonts`, `media=print` swap), so it no longer blocks the first paint or the scripts. The map's place-label sprites wait for it and for Fraunces (`fontsIn()`, max 4 s) before drawing.
+- No Terra code touched.
+
+---
+
 ## 2026-12-13, owner's agent: why Terra freezes on the iPhone (diagnosis of `01c166b`, PR 30)
 
 - **Report:** `docs/perf-reports/2026-12-13-terra-diagnosis.md`. Diagnosis only; no Terra code touched. Round 3 on the phone: freezes of 1.2 to 5.1 s, first picture 10.2 s, dive 39 to 43 fps.
