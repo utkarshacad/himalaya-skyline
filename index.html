@@ -1968,6 +1968,22 @@ float topoH(vec2 t){
   float sur = decH(uSur, (wv - uSurR.xy) / uSurR.zw);
   return max(mix(sur, m, smoothstep(0.0, 0.02, min(e2.x, e2.y))), -60.0);
 }
+// round 11: the shading slope per pixel from the mosaic (the same height the mesh uses), not interpolated between
+// mesh vertices, so the far ranges don't show the mesh's flat triangles
+uniform vec2 uTexel; uniform float uExag;
+const float BKF = 1.0, PIF = 3.141592653589793, RF = 6378137.0;
+float groundH(vec2 t){
+  vec2 wv = uMos.xy + t * uMos.zw;
+  if (uSurOn > 0.5){ vec2 e2 = min(t, 1.0 - t); return max(mix(decH(uSur, (wv - uSurR.xy) / uSurR.zw), decH(uHeight, t), smoothstep(0.0, 0.02, min(e2.x, e2.y))), -60.0); }
+  vec2 o = max(-t, t - 1.0); return mix(decH(uHeight, t), 180.0, smoothstep(0.0, 0.03 / BKF, clamp(max(o.x, o.y) / BKF, 0.0, 1.0)));
+}
+vec3 pixN(vec3 fallback){
+  vec2 e = uTexel; float sec = cosh(PIF * (1.0 - 2.0 * (uMos.y + vT.y * uMos.w)));
+  float h0 = groundH(vT), hx = groundH(vT + vec2(e.x, 0.0)), hy = groundH(vT + vec2(0.0, e.y));
+  float mx = 2.0 * PIF * RF * e.x * uMos.z, my = 2.0 * PIF * RF * e.y * uMos.w;
+  vec3 n = normalize(vec3(-(hx - h0) * sec * uExag / mx, (hy - h0) * sec * uExag / my, 1.0));
+  return normalize(vec3(n.xy * 0.3, n.z + 1e-4));
+}
 uniform sampler2D uRamp;
 uniform vec2 uRes; uniform vec3 uTop, uHorizon;   // the sky behind, so the picture's border melts into it
 uniform vec2 uRampRange;
@@ -1982,7 +1998,8 @@ void main(){
   vec3 base = texture(uRamp, vec2(t, 0.5)).rgb;
   vec2 oo = max(-vT, vT - 1.0); float bd = smoothstep(0.0, 0.06, max(oo.x, oo.y));   // 0 on the range's own mosaic, 1 in the backdrop
   // round 7 (owner: one unified map): the backdrop's coarse z4 heights get most of the light-overview relief too (a little less, so they don't speckle)
-  float lum = clamp(0.5 + 0.5 * dot(normalize(vec3(vN.xy * mix(uRelief.x, 1.0 + (uRelief.x - 1.0) * 0.6, bd), vN.z)), normalize(uSun)), 0.0, 1.0);
+  vec3 nP = pixN(vN);
+  float lum = clamp(0.5 + 0.5 * dot(normalize(vec3(nP.xy * mix(uRelief.x, 1.0 + (uRelief.x - 1.0) * 0.6, bd), nP.z)), normalize(uSun)), 0.0, 1.0);
   // overview brightens + darkens (gentle); up close switch to darken-only so lit snow keeps its tone instead of blowing to flat white
   float relief = mix(1.0 - uShadeStr * 0.5 + uShadeStr * lum, 1.0 - uShadeStr * (1.0 - lum), max(uCloseness, uRelief.y));   // light overview: darken-only too, so paper stays paper and slopes read
   vec3 col = base * relief;                                      // relief that keeps the base hue
@@ -2042,7 +2059,7 @@ uniform vec2 uPatchC;                      // patch centre, web-mercator normali
 uniform vec2 uPatchH;                      // patch half-size, web-mercator normalised
 uniform vec2 uStep;                        // normal sample step in patch space
 uniform vec2 uOrigin; uniform mat4 uView, uProj; uniform float uExag, uDetailMix;
-out float vH; out vec3 vN; out float vDist; out float vDet;
+out float vH; out vec3 vN; out float vDist; out float vDet; out vec2 vW; out float vRim;
 const float R = 6378137.0, PI = 3.141592653589793;
 float ov(vec2 w){ vec3 c = texture(uHeight, (w - uMos.xy) / uMos.zw).rgb * 255.0; return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0; }
 float samp(vec2 w, float rim, out float det){
@@ -2068,15 +2085,35 @@ void main(){
   float a, b; vec3 e1 = world(w + vec2(uStep.x, 0.0), rim, a, b), n1 = world(w + vec2(0.0, uStep.y), rim, a, b);
   vec3 nrm = normalize(cross(e1 - p, p - n1)); nrm = nrm.z < 0.0 ? -nrm : nrm;
   vN = normalize(vec3(nrm.xy * mix(0.3, 0.72, det), nrm.z + 1e-4));   // slope morphs with detail so shading matches overview at det=0
-  vH = h; vDet = det;
+  vH = h; vDet = det; vW = w; vRim = rim;
   vec4 vp = uView * vec4(p, 1.0); vDist = length(vp.xyz);
   gl_Position = uProj * vp;
 }
 </script>
 <script id="glsl-terra-detail-fs" type="text/plain">#version 300 es
 precision highp float;
-in float vH; in vec3 vN; in float vDist; in float vDet;
+in float vH; in vec3 vN; in float vDist; in float vDet; in vec2 vW; in float vRim;
 uniform sampler2D uRamp; uniform vec2 uRampRange;
+// round 11 (owner: "zoomed-in mountains look like just triangles"): the slope for the shading is read per pixel from the
+// detail heights (one texel apart) instead of interpolated between mesh vertices ~200 m apart, so the light follows the
+// real ground and the mesh's flat triangles stop showing
+uniform sampler2D uHeight, uDetail; uniform vec4 uMos; uniform float uDetN, uDetailMix, uExag; uniform highp ivec2 uCell[25];
+const float R = 6378137.0, PI = 3.141592653589793;
+float ovF(vec2 w){ vec3 c = texture(uHeight, (w - uMos.xy) / uMos.zw).rgb * 255.0; return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0; }
+float sampF(vec2 w){
+  float o = ovF(w);
+  vec2 tp = w * uDetN, ti = floor(tp); ivec2 it = ivec2(ti), cc = ivec2(it.x % 5, it.y % 5);
+  float inside = uCell[cc.y * 5 + cc.x] == it ? 1.0 : 0.0;
+  vec2 uv = (vec2(cc) + clamp(tp - ti, 0.5 / 256.0, 255.5 / 256.0)) / 5.0;
+  vec3 c = texture(uDetail, uv).rgb * 255.0;
+  return mix(o, c.r * 256.0 + c.g + c.b / 256.0 - 32768.0, inside * uDetailMix * vRim);
+}
+vec3 pixN(){
+  float e = 1.0 / (uDetN * 256.0), sec = cosh(PI * (1.0 - 2.0 * vW.y)), m = 2.0 * PI * R * e;
+  float h0 = sampF(vW), hx = sampF(vW + vec2(e, 0.0)), hy = sampF(vW + vec2(0.0, e));
+  vec3 n = normalize(vec3(-(hx - h0) * sec * uExag / m, (hy - h0) * sec * uExag / m, 1.0));   // v grows south
+  return normalize(vec3(n.xy * mix(0.3, 0.72, vDet), n.z + 1e-4));
+}
 uniform vec3 uSun, uLit, uShade, uFog, uContourCol, uMistCol;
 uniform vec2 uFogRange;
 uniform float uShadeStr, uFogAmt, uGrade, uContourAmt, uContourInt, uMistAmt;
@@ -2086,7 +2123,8 @@ out vec4 o;
 void main(){
   float t = clamp((vH - uRampRange.x) / (uRampRange.y - uRampRange.x), 0.0, 1.0);
   vec3 base = texture(uRamp, vec2(t, 0.5)).rgb;
-  float lum = clamp(0.5 + 0.5 * dot(normalize(vec3(vN.xy * uRelief.x, vN.z)), normalize(uSun)), 0.0, 1.0);   // uRelief.x: steeper slopes for the light overview
+  vec3 nP = pixN();
+  float lum = clamp(0.5 + 0.5 * dot(normalize(vec3(nP.xy * uRelief.x, nP.z)), normalize(uSun)), 0.0, 1.0);   // uRelief.x: steeper slopes for the light overview
   float relief = mix(1.0 - uShadeStr * 0.5 + uShadeStr * lum, 1.0 - uShadeStr * (1.0 - lum), max(uCloseness, uRelief.y));   // light overview: darken-only too, so paper stays paper and slopes read
   vec3 col = base * relief;
   col = mix(col, uShade, (1.0 - lum) * uShadeDeep);
@@ -2457,7 +2495,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
       gl.bindVertexArray(null);
       // detail patch: a dense camera-centred grid in [-1,1], drawn over the overview for the close-up (M2)
-      const DG = this._dg = (window.TERRA_MESH && window.TERRA_MESH[2]) || 160; this.patchN = DG * DG * 6;
+      const DG = this._dg = (window.TERRA_MESH && window.TERRA_MESH[2]) || 224; this.patchN = DG * DG * 6;
       const pv = new Float32Array((DG + 1) * (DG + 1) * 2); let pk = 0;
       for (let j = 0; j <= DG; j++) for (let i = 0; i <= DG; i++){ pv[pk++] = i / DG * 2 - 1; pv[pk++] = j / DG * 2 - 1; }
       const pidx = new Uint32Array(DG * DG * 6); let pm = 0;
