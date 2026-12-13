@@ -66,6 +66,15 @@ Touched only Terra-owned code (`Terra` class, `glsl-terra-*` shaders, `tests/ter
 - **Overlay:** `_drawOverlay()` skips layers whose opacity is ≤ 0.01. The loader contours are 0 from zoom 8.2, which cut overlay time from 9.1 to 3.5 ms a frame headless.
 - **Headless, same scripted run:** atlas reallocations 32 → 0, ride uploads 251 → 91, dive tile requests 120 → 25. Ground on 8 Mbps with 4x CPU throttle: 7.1 s → 2.6 s. All 15 `tests/terra*.test.js` pass (`terra-stream` now also checks worker bytes = page decode).
 
+
+## 2026-12-13, owner's agent: Summit Noir flow lines are "Fine silver" (PR 38, merged)
+
+- **What changed:** dark panorama flow lines are quieter, with no white glare on the summits. `GL_THEMES.dark`: flowGain 1.5, flowMax .55, flowBlur 2, flowSoft .35, flowGlow .25, flowCol `#cfd8e2` (token `flow` updated too). `tests/gl-lines.test.js` thresholds fit the fainter look.
+- **New, off by default:** terrain-shader theme fields `sliceA`/`sliceN`/`sliceCol` (lines of equal distance from the viewer) and `contI`/`contLev` (contour density). The owner rejected them for now. They're reusable by any view, e.g. the fly-through.
+- No Terra code was touched.
+
+---
+
 ## 2026-12-13, owner's agent: Dive in has no loading screen (PR 35, merged)
 
 - **What changed:** the postcard now pre-builds the panorama while it is open (`warmViewpoint` / `buildViewpoint`), and Dive in commits it at the tap (`commitViewpoint`) and swoops at once (`diveInto`). The photo overlay (`#lp-dive`) and the 8-step hidden map preload are gone. That preload was most of the 10 to 20 s: under Terra it waited for an `idle` event Terra never fires, 2.6 s per step.
@@ -77,6 +86,16 @@ Touched only Terra-owned code (`Terra` class, `glsl-terra-*` shaders, `tests/ter
   - Please keep `jumpTo`, `calculateCameraOptionsFromCameraLngLatAltRotation`, `getLayer`/`setPaintProperty('lp-route', 'line-opacity')` working.
 - **Owner's iPhone test (13 Dec):** "much smoother"; the Terra dive lands in the panorama in 2 to 3 s and the default map is good too. **For the Terra agent:** he still saw flicker and white gaps on the way down under Terra. That is Terra's close-up ground (round-2 fix list item 1, light theme washing out to white, plus detail still loading). Using `map.prepareDive` to have the target's detail ready before the swoop should remove the gaps.
 - The MapLibre DEM protocol now reads the device tile store (`hs-tiles-v1`) before the network. Tests: `tests/dive.test.js`, `tests/dive-hold.test.js`.
+
+---
+
+## 2026-12-13, owner's agent: phone round 3 on `01c166b`, still not ready to merge PR 30
+
+- **Report:** "Round 3" in `docs/perf-reports/2026-12-12-terra-iphone.md`. **Fixed:** redraws while still (0/s), detail after the dive (0 ms), tile count, the scripted p95. **Still failing:** freezes of **3.7 s, 2.5 s and 5.1 s** with **0 tiles in flight**, which points to main-thread or GPU work and not the network; the first picture takes **10.2 s** (it was 9.0); the dive runs at 39-43 fps with 0.6-0.9 s stalls.
+- **The owner's notes:** the empty bands are still not filled on the phone; the fly-in isn't smooth; Dive in shows a long loading screen that shouldn't be there.
+- **Fix list for the Terra agent:** (1) profile with Safari Web Inspector and remove the multi-second stalls: spread mesh and atlas rebuilds over frames, use a worker, warm up shaders at boot; (2) first picture in ≤ 3 s, timing each boot stage; (3) dive fps, same cause; (4) make the backdrop visibly fill the bands; (5) expose Dive-in swoop start and land events (with the viewpoint id) so the owner's agent can prebuild the panorama mesh during the swoop.
+- **Owner's agent (us):** the Dive-in loader is now gone (PR 35, entry above). For item 5, use the `map.prepareDive` / `hs-dive` hooks described there instead.
+
 
 ---
 
