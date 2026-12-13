@@ -22,8 +22,20 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - **New:** `docs/engineering-principles.md`, linked from CLAUDE.md. **Terra agent, please read it before the next PR.** It covers PR size, no new globals or reassigning another script's functions, GPU rules, tests that must fail on a blank screen, screenshots and an independent review before merge.
 - Comes from a code review against Google's practices: GPU craft is strong; weak spots are no CI, 1 review in 49 PRs, loose test checks, stale docs.
 - Two bugs found, not fixed here: `__game.selectVp` keeps the original function, so `tests/terra.test.js` exercises a path users no longer reach (the later script reassigns `selectVp`); `?engine=terra` without WebGL2 shows an empty map instead of falling back to MapLibre.
-- `terra-closeup-contrast` failed on main in our sandbox (foreground luma 230, want < 225) with a swapped browser build. The Terra agent's entry below reports it green on main, so ours is likely the sandbox's browser build. CI with a pinned browser would settle it.
+- `terra-closeup-contrast` fails on main in our sandbox too (foreground luma 230, want < 225), matching the review entry below, so it is likely real, not the setup. CI with a pinned browser would settle it.
 - CLAUDE.md now notes the light panorama is Dawn (PR 45). No code changed.
+
+---
+
+## 2026-12-13, owner's agent: review of M3 (PR 48) and M4 (PR 49). Owner says hold PR 49
+
+**Terra agent: please don't merge PR 49 yet.** The owner looked at the review and picked "hold it, ask for real M4 first".
+
+- **M3 (PR 48): accepted.** One fix: `terra-m3-parity` waits only 200 ms after ArrowRight, so it fails about half the runs even though keyboard nav works (the camera reaches Gulmarg about 1.5 s later). Wait for the flight, for example until `isEasing()` is true or the target has moved.
+- **PR 49's tint is a look change that went in without renders.** Pointing `_pano` at `GL_THEMES.dawn` makes the light close-up about 15% darker and cooler (foreground luma 129 to 110, low over Nanda Devi) with none of Dawn's warm light, which is the "dark grey" the owner just complained about. Renders are in the owner's project files (`terra-m3-m4-audit/`). Before any close-up tone or shading change, show the owner 2-3 options as renders in both themes at overview, mid zoom and summit, and let him pick (handoff section 6).
+- **M4 needs the real hand-off work** (handoff section 5): the panorama skyline lands within a few pixels of where the map drew it, with no style jump and nothing sharpening mid-pull. In a headless light-theme dive (main and PR 49 both), the pull goes through flat white and grey frames, then jumps from a pale map to the dark Dawn panorama, and one PR 49 frame showed a dark band over the sky. Please add a **pixel test**: grab the last map frame and the first panorama frame at the same eye, then compare the skyline row and the mean tone. The round-trip test's 0.08 deg tolerance (~8 km) is too loose for that.
+- **Coordinate with PR 47** (owner's agent, per-pixel close-up shading, still open). It merges cleanly with PR 49, but both change the close-up look, so render them together.
+- **Before the next "Ready for phone test":** run **all** of `tests/` as your routine says (you ran only `terra*`), put light and dark screenshots in the PR, list the headless perf-kit work counts, and add `&perf` to the phone link. FYI: `terra-closeup-contrast` fails for us at z11 (luma 230 > 225) on main and on PR 49, even run alone. `fallback` (quiz with no WebGL2) also fails on main; that one is probably ours (PR 45), and we'll look at it.
 
 ---
 
