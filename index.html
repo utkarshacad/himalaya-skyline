@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Himalaya Skyline</title>
+<!-- round 7 (owner: the first open sat on a black screen): while the page loads, the light theme shows paper, not the dark ink -->
+<script>try { if ((JSON.parse(localStorage.getItem('himalaya-skyline-prefs') || '{}').theme || 'light') !== 'dark') document.documentElement.setAttribute('data-pre', 'light'); } catch (e) { document.documentElement.setAttribute('data-pre', 'light'); }</script>
+<style>html[data-pre=light], html[data-pre=light] body { background: #f6f3ec; }</style>
 <script>/* phone performance kit, only with ?perf (perf/perf.js, docs/phone-perf-checklist.md); must load before any WebGL context */ if (/[?&]perf(run|bar)?(=|&|$)/.test(location.search)) document.write('<script src="perf/perf.js"><\/script>');</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#232427">
@@ -1925,7 +1928,7 @@ vec3 world(vec2 t, out float hO, out float vO){
   if (uSurOn > 0.5) {   // the range's own mosaic inside, the surround outside, blended over a thin band inside the edge (no seam)
     vec2 e2 = min(t, 1.0 - t); float m = smoothstep(0.0, 0.02, min(e2.x, e2.y));
     h = max(mix(decodeS(vec2(wu, wv)), decode(t), m), -60.0);         // seas stay a flat, pale water level
-  } else h = mix(decode(t), 180.0, smoothstep(0.0, 1.0, skirt(t)));   // before the surround arrives: a low foothill base
+  } else h = mix(decode(t), 180.0, smoothstep(0.0, 0.03 / BK, skirt(t)));   // before the surround arrives: a flat foothill base just past the edge (round 7: the edge pixels smeared into streaks)
   float my = PI * (1.0 - 2.0 * wv), sec = cosh(my);
   hO = h; vO = wv;
   return vec3(R * (wu * 2.0 - 1.0) * PI - uOrigin.x, R * my - uOrigin.y, h * sec * uExag);
@@ -1961,11 +1964,10 @@ void main(){
   float t = clamp((vH - uRampRange.x) / (uRampRange.y - uRampRange.x), 0.0, 1.0);
   vec3 base = texture(uRamp, vec2(t, 0.5)).rgb;
   vec2 oo = max(-vT, vT - 1.0); float bd = smoothstep(0.0, 0.06, max(oo.x, oo.y));   // 0 on the range's own mosaic, 1 in the backdrop
-  // round 6 (owner: the top band looked distorted): the backdrop's coarse z4 heights get the plain gentle shading, not the light-overview boost
-  float lum = clamp(0.5 + 0.5 * dot(normalize(vec3(vN.xy * mix(uRelief.x, 1.0, bd), vN.z)), normalize(uSun)), 0.0, 1.0);
+  // round 7 (owner: one unified map): the backdrop's coarse z4 heights get most of the light-overview relief too (a little less, so they don't speckle)
+  float lum = clamp(0.5 + 0.5 * dot(normalize(vec3(vN.xy * mix(uRelief.x, 1.0 + (uRelief.x - 1.0) * 0.6, bd), vN.z)), normalize(uSun)), 0.0, 1.0);
   // overview brightens + darkens (gentle); up close switch to darken-only so lit snow keeps its tone instead of blowing to flat white
   float relief = mix(1.0 - uShadeStr * 0.5 + uShadeStr * lum, 1.0 - uShadeStr * (1.0 - lum), max(uCloseness, uRelief.y));   // light overview: darken-only too, so paper stays paper and slopes read
-  relief = mix(relief, 1.0 - 0.5 * uShadeStr * (1.0 - lum), bd * (1.0 - uCloseness));   // half the shading in the backdrop
   vec3 col = base * relief;                                      // relief that keeps the base hue
   col = mix(col, uShade, (1.0 - lum) * uShadeDeep);              // shadow colour in the lee (deeper up close)
   col = mix(col, uLit, smoothstep(0.7, 1.0, lum) * 0.12 * (1.0 - uCloseness));   // faint highlight only at overview (it would blow out up close)
@@ -1990,13 +1992,13 @@ void main(){
       // in the far distance and jumps at the edge); lines fade where they would crowd closer than a few pixels
       float h = vH, fw = max(fwidth(h), 1e-3), a = 0.0;
       a = max(a, cline(h, fw, 1.0, 0.9 * uDpr) * 0.45);
-      a = max(a, max(cline(h, fw, 1200.0, mix(1.0, 0.9, bd) * uDpr), max(cline(h, fw, 3000.0, mix(1.0, 0.9, bd) * uDpr), cline(h, fw, 5700.0, mix(1.0, 0.9, bd) * uDpr))) * 0.85);
+      a = max(a, max(cline(h, fw, 1200.0, mix(1.4, 1.2, bd) * uDpr), max(cline(h, fw, 3000.0, mix(1.4, 1.2, bd) * uDpr), cline(h, fw, 5700.0, mix(1.4, 1.2, bd) * uDpr))) * 0.85);
       a = max(a, max(max(cline(h, fw, 400.0, 0.75 * uDpr), cline(h, fw, 1800.0, 0.75 * uDpr)), max(cline(h, fw, 3600.0, 0.75 * uDpr), cline(h, fw, 5000.0, 0.75 * uDpr))) * 0.5);
       float dots = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / (3.4 * uDpr)));
       a = max(a, max(cline(h, fw, 800.0, 0.8 * uDpr), max(cline(h, fw, 2400.0, 0.8 * uDpr), cline(h, fw, 4200.0, 0.8 * uDpr))) * 0.5 * dots);
-      // round 6 (owner: the top band looked distorted): these lines come from the mesh heights, which are coarser than the
-      // overlay's, so they are drawn lighter and thinner than the overlay lines (the bold 1200 m line over the Tarim rim read as a glitch)
-      col = mix(col, uTopoCol, a * uTopoAmt * mix(0.6, 0.4, bd) * (1.0 - smoothstep(40.0, 120.0, fw)));
+      // round 7 (owner): the lines past the overlay box must read as the same map, so they carry the overlay's weights
+      // (index 1.4 px at .85, plain .75 px at .5, dotted); only over the coarse z4 backdrop they are a touch lighter
+      col = mix(col, uTopoCol, a * uTopoAmt * mix(1.0, 0.8, bd) * (1.0 - smoothstep(40.0, 120.0, fw)));
     }
   }
   float fog = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
@@ -2461,7 +2463,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     }
     _bindContext(){
       this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ready = false; });
-      this.canvas.addEventListener('webglcontextrestored', () => { try { this._initGL(); this.surTex = null; this._bands = null; this._fullMos = false; this._loadMosaic(true); this._needDraw = true; this._wake(); } catch (err) { console.error('Terra restore failed', err); } });
+      this.canvas.addEventListener('webglcontextrestored', () => { try { this._initGL(); this.surTex = null; this._surP = null; this._sur = null; this._bands = null; this._fullMos = false; this._loadMosaic(true); this._needDraw = true; this._wake(); } catch (err) { console.error('Terra restore failed', err); } });
     }
     // Overview mosaic (13 Dec diagnosis): the first picture uses a half-size copy (1.5 MB instead of 5.8 MB, nearest
     // so the Terrarium bytes stay exact), fetched in parallel with its JSON and decoded in the worker, which also
@@ -2501,7 +2503,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         if (!restore){ this._emit('style.load'); this._emit('load'); }
         this._settleCam(this.t); this._needDraw = true; this._wake();   // now the camera target can sit on the ground
         this._fullMos = false;
-        setTimeout(() => this._loadSurround(), 300);
+        if (!this._surP) this._surP = this._loadSurround();   // straight after the first picture (was 300 ms later), retried if it fails
         // full-size mosaic only on bigger screens, and only once the map has been still for 3 s: on the phone the
         // half picture plus the streamed detail tiles look the same, and the 5.8 MB decode + band uploads were the
         // likeliest cause of the 3.1 s freeze in round 4 ("Ride along the range")
@@ -2514,7 +2516,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         if (!this.gl || this.gl.isContextLost()) return; const z2 = 1 << meta.z;
         this.surTex = this.surTex || this.gl.createTexture(); this._texFrom(img, this.surTex, this.gl.LINEAR); if (img.bmp && img.bmp.close) img.bmp.close();
         this._sur = [meta.x0 / z2, meta.y0 / z2, (meta.x1 + 1 - meta.x0) / z2, (meta.y1 + 1 - meta.y0) / z2];
-        this._needDraw = true; this._wake(); } catch (e) { /* the backdrop keeps its plain foothill base */ } }
+        this._needDraw = true; this._wake(); } catch (e) { this._surP = null; this._surTry = (this._surTry || 0) + 1; if (this._surTry < 4) setTimeout(() => { if (!this._surP) this._surP = this._loadSurround(); }, 1500 * this._surTry); } }   // round 7: retry (a slow first open left the bands empty)
     // the full-size mosaic: decoded in the worker, then uploaded into a new texture in 128-row bands (about 1.4 MB
     // each) on frames when no flight is running, and swapped in when complete — never one big upload in one frame
     _idleUpgrade(){ if (!this.gl || this._fullMos || this._bands) return;
@@ -2738,6 +2740,10 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         for (const p of ['zoom', 'pitch', 'bearing']){ const d = this.t[p] - this.s[p]; if (Math.abs(d) > 1e-4){ this.s[p] += d * k; moving = true; this._needDraw = true; } else this.s[p] = this.t[p]; }
         for (const p of ['lon', 'lat']){ const d = this.t[p] - this.s[p]; if (Math.abs(d) > 1e-9){ this.s[p] += d * k; moving = true; this._needDraw = true; } else this.s[p] = this.t[p]; }
         if (moving) this._emit('move'); else if (this._wasMoving){ this._emit('moveend'); this._emit('idle'); } }
+      // round 7 (owner: after standing at eye level and zooming out, the map stayed tipped up like a strip at the horizon
+      // and there was no way back to looking down on it): zooming out levels the view to the tilt the zoom allows
+      // (Terra.pitchCap), on every path — springs, finger, and the coast after a pinch. Scripted flights are left alone
+      if (!this.anim){ const cap = Terra.pitchCap(this.s.zoom); if (this.s.pitch > cap + 0.05){ this.s.pitch += (cap - this.s.pitch) * (1 - Math.exp(-dt / 0.18)); this.t.pitch = Math.min(this.t.pitch, Terra.pitchCap(this.t.zoom), this.s.pitch); this._needDraw = true; moving = true; } }
       this._wasMoving = moving;
       if (this.ready && this.s.zoom > 9) this._settleCam(this.s);   // safety: the rendered eye never goes underground mid-pan/flight when low (only matters near the ground)
       // tile requests: while a scripted flight runs, only its landing tiles (asked for once, at the start, by _fly);
@@ -4757,6 +4763,7 @@ PREFS.ct = Object.assign({ dark: false, light: true }, PREFS.ct);
 segInit('seg-contours', contoursOn() ? 'on' : 'off', (v) => { PREFS.ct[PREFS.theme] = v === 'on'; savePrefs(); GLPano.art.contours = contoursOn(); applyMapContours(); needDraw = true; if (CUR && !flying) newGen(); });
 // the moon / sun button: one switch for the map, the panorama and the chrome
 function setAppTheme(v) {
+  document.documentElement.setAttribute('data-pre', v === 'dark' ? 'dark' : 'light');
   PREFS.theme = v; PREFS.themePicked = true; savePrefs();
   $('seg-theme')._paint && $('seg-theme')._paint(v);
   GLPano.setTheme(v); GLPano.art.contours = contoursOn(); $('seg-contours')._paint && $('seg-contours')._paint(contoursOn() ? 'on' : 'off');
