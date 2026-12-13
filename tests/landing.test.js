@@ -31,7 +31,15 @@ H.run('landing: night cabin → clouds → map → postcard → dive', async (ke
   await page.waitForTimeout(5200);
   H.check(await vis('#lp-coach'), 'a coach mark explains the map');
   await H.shot(page, 'landing-3-map');
-  await page.click('#lp-coach button'); await page.click('#lp-coach button');
+  // the card slides up (0.7 s CSS animation, restarted on each step); slow software GL on CI starves the frames Playwright
+  // needs to call the button stable, so wait for the animation to end, then click
+  const coachNext = async () => {
+    await page.waitForFunction(() => { const c = document.getElementById('lp-coach'); return c && c.getAnimations().every(a => a.playState !== 'running'); }, null, { timeout: 60000 });
+    await page.click('#lp-coach button', { timeout: 60000 });
+  };
+  await coachNext();
+  H.check(await page.evaluate(() => { const d = document.querySelectorAll('#lp-coach .dots i'); return d.length === 2 && d[1].classList.contains('on'); }), 'Next moves the coach mark to step 2');
+  await coachNext();
   H.check(!(await page.$('#lp-coach')), 'the coach marks close after two steps');
   // the wordmark takes you back to the window seat, and scrolling brings you down again
   await page.click('#home-brand');
