@@ -8,6 +8,10 @@ H.run('quiz-names: Quiz blanks names, Contours toggle works', async (keep) => {
   const { page, errors } = await H.open({ browser, theme: 'dark', noMap: true, viewport: { width: 1100, height: 560 },
     init: `try{localStorage.setItem('himalaya-skyline', JSON.stringify({score:20, solved:{pangarchulla:{Dunagiri:10, Changabang:10}}}));}catch(e){}` });
   await H.enter(page, 'pangarchulla');
+  // owner, 13 Dec: names show by default; the corner Quiz button starts the quiz
+  H.check(await page.evaluate(() => PREFS.labels === 'all' && !document.getElementById('quiz-btn').classList.contains('on')), 'names shown by default (All), quiz button off');
+  await page.evaluate(() => document.getElementById('quiz-btn').click());
+  H.check(await page.evaluate(() => PREFS.labels === 'quiz' && document.getElementById('quiz-btn').classList.contains('on')), 'quiz button starts the quiz');
   await page.evaluate(() => { const g = window.__game, p = g.CUR.peaks.find(q => q.name === 'Dunagiri'); g.view.heading = p.az + .12; g.onViewChanged(); });
   await page.waitForTimeout(1000);
   const tags = () => page.evaluate(() => [...document.querySelectorAll('.pk')].filter(e => !e.hidden).map(e => ({ t: e.textContent })));
@@ -25,6 +29,17 @@ H.run('quiz-names: Quiz blanks names, Contours toggle works', async (keep) => {
   const b = await lum();
   let diff = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) > 6) diff++;
   H.check(diff > 500, `contours on changes the terrain (${diff} px)`);
-  H.check(errors.length === 0, 'no console errors');
+  // light theme (Ink & Mist) too: it had no contour values, so the switch did nothing there (owner, round 5)
+  const L = await H.open({ browser, theme: 'light', noMap: true, viewport: { width: 1100, height: 560 } });
+  await H.enter(L.page, 'pangarchulla'); await L.page.waitForTimeout(1000);
+  const lum2 = async () => { const { PNG } = require('pngjs'); return PNG.sync.read(await L.page.screenshot({ clip: { x: 0, y: 300, width: 1100, height: 200 } })).data; };
+  await L.page.evaluate(() => document.querySelector('#seg-contours button[data-v=off]').click()); await L.page.waitForTimeout(1000);
+  const c = await lum2();
+  await L.page.evaluate(() => document.querySelector('#seg-contours button[data-v=on]').click()); await L.page.waitForTimeout(1500);
+  const d = await lum2(); await L.page.screenshot({ path: '/tmp/lon.png' });
+  let diff2 = 0; for (let i = 0; i < c.length; i += 4) if (Math.abs(c[i] - d[i]) > 6) diff2++;
+  H.check(diff2 > 500, `light: contours on changes the terrain (${diff2} px)`);
+  H.check(L.errors.length === 0, 'light: no console errors');
+  H.check(errors.length === 0, 'no console errors ' + errors.join(' | ').slice(0, 300));
   return browser;
 });

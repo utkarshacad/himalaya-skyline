@@ -18,6 +18,9 @@ H.run('perf-kit: off by default, scripted run on Terra and MapLibre', async (kee
     await page.waitForFunction(() => /fps/.test(document.querySelector('#hsperf .live').textContent), null, { timeout: 5000 });
     const live = await page.evaluate(() => document.querySelector('#hsperf .live').textContent);
     H.check(/fps/.test(live) && /GPU/.test(live), `${engine}: live readout shows (${live.trim().slice(0, 80)})`);
+    // the game's own .pill style (pale text, 30 px tall) must not leak in: round 5 the Free play button was invisible on the phone
+    const ink = await page.evaluate(() => ['.live', 'button[data-a=free]'].map(q => getComputedStyle(document.querySelector('#hsperf ' + q)).color));
+    H.check(ink.every(c => { const v = c.match(/\d+/g).map(Number); return v[0] + v[1] + v[2] < 300; }), `${engine}: readout and Free play are dark ink (${ink})`);
     await page.evaluate(() => { window.HSPerf.scripted(); });
     await page.waitForFunction(() => !!window.HSPerf.last, null, { timeout: 300000, polling: 1000 });
     const r = await page.evaluate(() => { const l = window.HSPerf.last; return { engine: l.engine, verdict: l.verdict, rows: l.rows, segs: l.segs.map(s => [s.name, s.frames, s.maxDraws, s.tiles, s.settle]), card: getComputedStyle(document.getElementById('hsperf-card')).display, gpu: window.HSPerf.gpuPeakMB(), draws: window.HSPerf.state.mapDraws }; });
