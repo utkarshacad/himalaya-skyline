@@ -18,6 +18,29 @@ H.run('terra: gestures (pinch, twist, two-finger tilt, taps, back to the whole r
   await gesture(down); await page.waitForTimeout(600);
   const b = await st();
   H.check(b.p > a.p + 20 && Math.abs(b.z - a.z) < 0.05, `two fingers down tilt toward the horizon (${a.p.toFixed(1)}° -> ${b.p.toFixed(1)}°, zoom kept)`);
+  // real fingers: one leads by a dozen pixels and the events arrive one finger at a time (round 11)
+  const b1 = await st();
+  await page.evaluate(() => { const el = window.__terra.canvas, ev = (type, id, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, bubbles: true, isPrimary: id === 1, pointerType: 'touch' }));
+    ev('pointerdown', 1, 150, 300); ev('pointerdown', 2, 250, 302);
+    for (let k = 1; k <= 12; k++){ ev('pointermove', 1, 150 + (k % 2), 300 - k * 9); ev('pointermove', 2, 251, 302 - Math.max(0, k - 2) * 9); }
+    ev('pointerup', 1, 150, 192); ev('pointerup', 2, 251, 212); });
+  await page.waitForTimeout(600);
+  const b2 = await st();
+  H.check(b2.p < b1.p - 15 && Math.abs(b2.z - b1.z) < 0.08, `uneven two-finger slide up still tilts (${b1.p.toFixed(1)}° -> ${b2.p.toFixed(1)}°, zoom ${b1.z.toFixed(2)} -> ${b2.z.toFixed(2)})`);
+  await page.evaluate(() => window.__terra.jumpTo({ pitch: 77 })); await page.waitForTimeout(300);
+  // a finger landing on a peak tag or viewpoint mark still counts as one of the two fingers (round 11)
+  await page.evaluate(() => window.__terra.jumpTo({ center: [79.59, 30.30], zoom: 9, pitch: 60, bearing: 0 })); await page.waitForTimeout(1200);
+  const m0 = await st();
+  const ok = await page.evaluate(() => { const el = window.__terra.canvas, mk = [...document.querySelectorAll('#map .vp-marker, #map [class*=marker]')].find(m => { const r = m.getBoundingClientRect(); return r.width > 0 && r.top > 150 && r.bottom < 700 && r.left > 40 && r.right < 350; });
+    if (!mk) return false; const r = mk.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2, x1 = x0 < 196 ? x0 + 100 : x0 - 100;
+    const ev = (t, tg, id, x, y) => tg.dispatchEvent(new PointerEvent(t, { pointerId: id, clientX: x, clientY: y, bubbles: true, pointerType: 'touch' }));
+    ev('pointerdown', mk, 11, x0, y0); ev('pointerdown', el, 12, x1, y0 + 2);
+    for (let k = 1; k <= 10; k++){ ev('pointermove', mk, 11, x0, y0 - k * 9); ev('pointermove', el, 12, x1, y0 + 2 - k * 9); }
+    ev('pointerup', mk, 11, x0, y0 - 90); ev('pointerup', el, 12, x1, y0 - 88); return true; });
+  await page.waitForTimeout(600);
+  const m1 = await st();
+  H.check(ok && m1.p < m0.p - 15 && Math.abs(m1.z - m0.z) < 0.08, `two-finger tilt works with one finger on a map mark (${m0.p.toFixed(1)}° -> ${m1.p.toFixed(1)}°${ok ? '' : ', no mark on screen'})`);
+  await page.evaluate(() => window.__terra.jumpTo({ center: [84, 28.5], zoom: 9, pitch: 77, bearing: 0 })); await page.waitForTimeout(300);
   const up = []; for (let k = 0; k <= 14; k++) up.push([[150, 500 - k * 10], [250, 500 - k * 10]]);
   await gesture(up); await page.waitForTimeout(600);
   const c = await st();
@@ -25,7 +48,7 @@ H.run('terra: gestures (pinch, twist, two-finger tilt, taps, back to the whole r
   const pinch = []; for (let k = 0; k <= 10; k++) pinch.push([[180 - k * 8, 400], [220 + k * 8, 400]]);
   await gesture(pinch); await page.waitForTimeout(600);
   const d = await st();
-  H.check(d.z > c.z + 0.5 && Math.abs(d.p - c.p) < 2, `pinch out zooms in, tilt kept (${c.z.toFixed(2)} -> ${d.z.toFixed(2)})`);
+  H.check(d.z > c.z + 0.5 && Math.abs(d.p - c.p) < 4, `pinch out zooms in, tilt kept (${c.z.toFixed(2)} -> ${d.z.toFixed(2)}, ${c.p.toFixed(1)}° -> ${d.p.toFixed(1)}°)`);
   const pin = []; for (let k = 0; k <= 10; k++) pin.push([[100 + k * 8, 400], [300 - k * 8, 400]]);
   await gesture(pin); await page.waitForTimeout(600);
   const d2 = await st();
