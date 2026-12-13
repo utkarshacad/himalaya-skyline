@@ -331,7 +331,8 @@ def lonlat_grid(z, W, S, E, N, step_m):
     fx = (X - x0)[None, :]; fy = (Y - y0)[:, None]
     a = g[y0][:, x0]; b = g[y0][:, x0 + 1]; c = g[y0 + 1][:, x0]; d = g[y0 + 1][:, x0 + 1]
     return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
-def save_heights(h, path):
+def save_heights(h, path, q=0):
+    if q: h = np.round(h / q) * q              # coarse rings: quarter metres, so the blue byte takes 4 values and the PNG packs smaller
     v = np.clip(h + 32768, 0, 65535.99)
     rgb = np.stack([np.floor(v / 256), np.floor(v) % 256, np.floor((v % 1) * 256)], -1).astype(np.uint8)
     Image.fromarray(rgb).save(path, optimize=True)
@@ -339,10 +340,11 @@ fly = cfg.get('flythrough')
 flymeta = None
 if fly:
     flymeta = {}
-    for name in ('near', 'far'):
+    for name in ('near', 'mid', 'far'):
+        if name not in fly: continue
         L = fly[name]
         h = lonlat_grid(L['zoom'], *L['bbox'], L['step_m'])
-        save_heights(h, os.path.join(outdir, f'heights-{name}.png'))
+        save_heights(h, os.path.join(outdir, f'heights-{name}.png'), 0 if name == 'near' else 0.25)
         flymeta[name] = {'bbox': L['bbox'], 'size': [h.shape[1], h.shape[0]], 'min': round(float(h.min())), 'max': round(float(h.max()))}
 
 tpl = open(os.path.join(here, 'preview.template.html')).read()

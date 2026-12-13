@@ -13,7 +13,8 @@ assets/treks/pangarchulla/
   preview.html      review page: open it in a browser (needs relief.jpg next to it)
   flythrough.html   standalone 3D film (WebGL2): chase camera along the trail, stops with peak names
   heights-near.png  25 m height grid around the trek (Terrarium colour code, plain lon/lat grid)
-  heights-far.png   90 m height grid (z11) for the ring of far peaks
+  heights-mid.png   40 m height grid (z12) for the big peaks within about 50 km
+  heights-far.png   90 m height grid (z11) for the outer ring
 tools/trek/
   pangarchulla.osm.json   bounding box + OSM way ids
   pangarchulla.trek.json  hand-written input: waypoints, days, story, peaks, film seconds
