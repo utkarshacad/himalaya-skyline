@@ -19,7 +19,7 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ## 2026-12-13, owner's agent: M3 to M5 handoff file
 
-- **Terra agent, start here:** read `docs/terra-m3-m5-handoff.md` before M3. It covers where M2 stands, what PR 36 changed on top of PR 30, the merge order (37 and 34 to main, 36 into `claude/terra-m2-closeup`, then 30 to main), open issues, M3-M5 scope, the owner's rules and the phone test loop.
+- **Terra agent, start here:** read `docs/terra-m3-m5-handoff.md` before M3. It covers where M2 stands, what PR 36 changed on top of PR 30, branch state (37 and 34 are merged to main; the owner had PR 36 merged into `claude/terra-m2-closeup`, so pull that branch first; PR 30 to main waits on the owner's OK), open issues, M3-M5 scope, the owner's rules and the phone test loop.
 - No code changed.
 
 ---
