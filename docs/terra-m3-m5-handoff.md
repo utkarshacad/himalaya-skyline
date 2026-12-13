@@ -9,25 +9,22 @@ Read this whole file before you start. It is self-contained: where M2 stands, wh
 ## 1. Where M2 stands (short version)
 
 - **M2 (streamed detail, free camera to the ground) works on the owner's iPhone.** It is your PR 30 (`claude/terra-m2-closeup`) plus the owner's agent's PR 36 on top of it.
-- **Phone results (iPhone, iOS 18 Safari, 393x852):** the scripted perf run passed in full on warm runs (worst frame 19-182 ms). Free play passes (worst 34-166 ms). First picture is about 2.3 s when cached.
-- **Still open:** see section 4. The biggest ones are a 1.2-2.5 s freeze the first time each zoom level is visited on a cold cache, and a slow first open through githack.
-- **The owner has not yet phone-tested the newest PR 36 build** (round 9, `2a39875`: one unified contour map plus Google Earth-style gestures). Expect one more feedback round on that.
+- **Phone results (iPhone, iOS 18 Safari, 393x852, rounds 9-10):** every scripted run passes in full, including the zoom pump (worst frame 17-25 ms, 60 fps throughout). Free play passes (worst 179-188 ms). First picture 78 ms to 1.5 s when cached.
+- **Still open:** see section 4. The owner's top item is the **slow first load** (28.9 s once, on a fresh link).
 
 ## 2. Branches, PRs and merge order
 
 | PR | Branch → base | What | State |
 |---|---|---|---|
-| 30 | `claude/terra-m2-closeup` → main | Your M2, now with PR 36 inside it | open |
-| 36 | `claude/terra-perf-fixes` → `claude/terra-m2-closeup` | Owner's agent's phone fixes on top of PR 30 (section 3), with main merged in | **merged into your branch** (owner asked for it, 13 Dec) |
-| 37 | `claude/perf-kit-fonts` → main | Perf kit fixes + non-blocking Google Fonts. Not Terra code. | merged |
+| 30 | `claude/terra-m2-closeup` → main | Your M2 with PR 36 and PR 43 inside | **merged to main** (owner's go, 13 Dec) |
+| 36 | `claude/terra-perf-fixes` → `claude/terra-m2-closeup` | Owner's agent's phone fixes (section 3) | merged into your branch |
+| 43 | `claude/terra-gestures` → `claude/terra-m2-closeup` | Round 10 gestures + back-to-range button | merged into your branch |
+| 37 | `claude/perf-kit-fonts` → main | Perf kit fixes + non-blocking Google Fonts | merged |
 | 34 | `claude/project-thread-d90kpb` → main | Diagnosis notes (`docs/perf-reports/2026-12-13-terra-diagnosis.md`) | merged |
 
-**Before you do anything: `git fetch` and `git pull` your `claude/terra-m2-closeup` branch.** The owner had his agent merge PR 36 into it (it had no commits of yours that PR 36 lacked, so nothing of yours was overwritten). If you have local commits that aren't pushed, pull first and merge; don't force-push over it.
+**Before you do anything: `git pull` main.** Everything is on main now. The owner had his agent merge PR 36 and PR 43 into your `claude/terra-m2-closeup` branch (you had no newer commits there, so nothing of yours was overwritten) and then PR 30 into main. If you have local unpushed commits on the old branch, merge main into them; don't force-push. Start M3 on a new branch from main.
 
-What's left:
-
-1. **PR 30 → main** once the owner OKs it (he may want one more phone check of the latest build first). Then start M3 from main.
-2. If `docs/HANDOFF.md` conflicts at any point, keep both sides (entries are independent).
+If `docs/HANDOFF.md` conflicts at any point, keep both sides (entries are independent).
 
 ## 3. What PR 36 changed on top of PR 30
 
@@ -55,13 +52,14 @@ All inside `index.html` unless noted. Tests are in `tests/terra-*.test.js`.
 
 ## 4. Known open issues
 
-1. **Cold zoom-pump freeze:** the first visit to each zoom level on a cold cache still freezes 1.2-2.5 s on the iPhone (warm runs pass). Likely the first ring allocation + first decode per level. Ideas: pre-warm the next level during the opening drift, smaller first upload, spread the decode over frames.
-2. **Slow first open via githack:** 8.7 s document, 10.7 s first picture once. Mostly the CDN. Re-measure on GitHub Pages after merge before optimising.
-3. **Close-up looks "cartoony"** (owner's word). Owner parked it for later, but it must be solved before M4's hand-off to the panorama.
-4. **5000 m plateau contours** are a bit busy on the Tibetan plateau.
-5. **Redraws while still** spiked to 44/s once right after a very fast load (not reproducible headless). Should be ≤2/s.
-6. **GPU memory estimate** peaked at 366 MB once (target ≤300).
-7. Pending owner answers (not your work): whether to remove the settings Names chips now that a quiz button exists.
+1. **Slow first load (owner's top priority, do this first).** On a link the phone had never opened, the page took 28.9 s to the first picture (document 28.9 s). Cached opens are 78 ms to 1.5 s. Part of it is githack fetching a fresh commit, so first re-measure on GitHub Pages (`https://utkarshacad.github.io/himalaya-skyline/?engine=terra&perf&nointro`). Then cut what the first picture waits for: `index.html` size, the overview mosaic, fonts, the surround backdrop (it already loads after the first picture), and anything fetched before Terra draws.
+2. **Navigation polish.** The owner says round 10's gestures are much better but wants "little navigation tweaks" later. Ask him which, with options. Keep the gesture directions in section 3.
+3. **Cold zoom-pump freeze:** fixed in rounds 9-10 runs (worst 18-19 ms), but watch it on a truly cold cache.
+4. **Close-up looks "cartoony"** (owner's word). Owner parked it for later, but it must be solved before M4's hand-off to the panorama.
+5. **5000 m plateau contours** are a bit busy on the Tibetan plateau.
+6. **Redraws while still** spiked to 44/s once right after a very fast load (not reproducible headless). Should be ≤2/s.
+7. **GPU memory estimate** peaked at 366 MB once (target ≤300).
+8. Pending owner answers (not your work): whether to remove the settings Names chips now that a quiz button exists.
 
 ## 5. M3 to M5 scope (from the brief)
 
