@@ -12,10 +12,12 @@ This file is meant to be followed **in order, with as little input from the owne
 1. `git pull` main. Read the files in section 2.
 2. Run the **whole** test suite on main and record the baseline (section 4).
 3. Ship four small fix PRs (section 5): flaky keyboard test, swallowed waits, Terra without WebGL2, the `__game.selectVp` hook.
-4. Close PR 49 as it is. Wait for the owner's close-up colour pick (PR 47) before you touch close-up tones (section 6).
+4. Close PR 49 as it is. **Don't start M4 until the owner's close-up colour pick (PR 47, `Terra.CLOSE_LOOK`) is merged** (section 6). The four fix PRs fill that wait.
 5. Build the **real M4**: a pixel test for the dive hand-off first, then renders for the owner to pick a transition look, then the hand-off itself, then the way back (section 7).
 6. Build **M5**: lazy MapLibre fallback, Terra as default, every acceptance check from the brief, side-by-side screenshots, reference images, phone perf pass, docs (section 8).
 7. Follow the rules in section 3 on **every** PR. Stop and ask only at the points in section 9.
+
+**Owner decisions already made (13 Dec), build to them:** PR 50's engineering rules are approved. **CI with a merge block is being added** by the owner's agent: once it is on main, no PR merges unless CI is green. **You keep merging your own PRs to main** (after green CI and an independent review); you don't need the owner's OK to merge. **No module split:** `index.html` stays one file. **The close-up colour is settled before M4.** **Phone tests are iPhone only** (the owner's), not your phones.
 
 ---
 
@@ -41,7 +43,8 @@ This file is meant to be followed **in order, with as little input from the owne
 
 **What the owner's side is changing right now (coordinate, don't collide):**
 - **PR 47** (`claude/terra-closeup-look`, owner's agent): per-pixel normals, sharper near ground (`gl_FragDepth` trick, `Terra.PATCH_CORE`, `Terra.DETAIL_LEAN`), MSAA, and a light close-up colour option `Terra.CLOSE_LOOK` = `'ink' | 'paper' | 'dawn'` (URL `&close=`). **The owner is picking A Ink / B Paper / C Dawn now.** It will merge with the chosen default. Until it does, don't change Terra close-up shading or tones.
-- **PR 50** (engineering principles, `docs/engineering-principles.md`): docs only, waiting on the owner. Its rules are already folded into section 3 below; follow them now.
+- **PR 50** (engineering principles, `docs/engineering-principles.md`): docs only, **approved by the owner**, being merged. Its rules are folded into section 3 below; follow them now.
+- **CI** (GitHub Actions running the tests on every PR, blocking the merge on any failure): the owner said yes; the owner's agent is building it. Watch HANDOFF for the entry that says it is live and how to run it.
 - **PR 42** (treks on the home map) and **PR 44** (docs) are owner-side and don't touch the engine.
 
 ---
@@ -51,7 +54,7 @@ This file is meant to be followed **in order, with as little input from the owne
 1. `CLAUDE.md` and `docs/CONTEXT.md` (owner preferences).
 2. The newest entries at the top of `docs/HANDOFF.md`, at least down to the "review of M3 (PR 48) and M4 (PR 49)" entry.
 3. This file, then `docs/terra-m3-m5-handoff.md` sections 3, 6, 7 (what PR 36 built, owner rules, phone loop).
-4. `docs/engineering-principles.md` if PR 50 has merged (otherwise section 3 here has the same rules).
+4. `docs/engineering-principles.md` (PR 50; section 3 here has the same rules).
 5. `docs/technical-design.md`: "Panorama renderer v3" (GLPano: how the panorama projects the skyline) and "Terra map engine".
 6. In `index.html`: `diveInto` (~6864) and its comment block (~6854), `Terra.prepareDive` (~2708), `GLPano` and `GL_THEMES`, `setDayNight`, the map creation at ~5552 (`window.ENGINE_TERRA ? new Terra(...) : new maplibregl.Map(...)`).
 7. Tests you will lean on: `tests/dive.test.js`, `tests/dive-hold.test.js`, `tests/terra-journey.test.js`, `tests/terra-blend.test.js`, `tests/terra-closeup-contrast.test.js`, `tests/harness.js`.
@@ -94,7 +97,8 @@ These come from the 13 Dec code-quality review (graded the GPU craft A-, but pro
 - Quiz: never show a peak's name or story before the player names it.
 
 **Before merge**
-- Paste into the PR: the exact test command, the commit, and the pass/fail list. (Once CI exists, CI must be green; "I ran it locally" won't count.)
+- **CI must be green before merge** once it is live (the owner approved a merge block). "I ran it locally" won't count. Until CI is live, paste the exact test command, the commit and the pass/fail list into the PR. If CI fails for a reason you think is the setup, say so plainly and fix or ask the owner's agent in HANDOFF; never skip or loosen a test to get green.
+- **You merge your own PRs** once CI is green and the review is done. No owner OK needed to merge (only for look choices, section 9).
 - **Independent review before merge:** a fresh Claude Code session that did not write the code (or the owner's agent, via a HANDOFF question) reviews the diff against the request and this section. Paste its verdict in the PR. Don't merge within minutes of opening with no review.
 - **After every merge, add a HANDOFF entry at the top** (template in section 10): what changed, which tests ran on which commit, what the other agent must not undo.
 
@@ -156,7 +160,7 @@ After each merge: HANDOFF entry.
 
 1. **Close PR 49** with a comment pointing to this file. Don't merge it, don't rebase it. Its test file (`tests/terra-m4-handoff.test.js`) can be reused in step 7 but must be tightened (see 7.1).
 2. **Don't change the close-up tone yourself.** The owner's agent's PR 47 adds `Terra.CLOSE_LOOK` (`ink`/`paper`/`dawn`) and the owner is choosing. Watch HANDOFF for the "PR 47 merged" entry, which will name the chosen default.
-3. Once PR 47 is on main: pull, re-run the full suite, and read how PR 47 picks near/far tones. Your M4 work builds on whatever look the owner chose. If PR 47 is still open when you finish section 5, start 7.1 (the test) anyway: it doesn't depend on the colour.
+3. **The owner decided the colour is settled before M4 starts.** Once PR 47 is on main with the chosen `Terra.CLOSE_LOOK` default: pull, re-run the full suite, and read how PR 47 picks near/far tones. All M4 work builds on that chosen look. If PR 47 is still open when you finish section 5, post in HANDOFF that you're waiting on it and stop; don't start M4 early.
 
 ---
 
@@ -214,7 +218,7 @@ The wordmark/back button reverses the pull: panorama → map at the same eye, th
 Separate PRs again, in this order.
 
 ### M5-A: structure check (decide, don't ask, unless it changes a rule)
-At each milestone ask "is this still the right structure?". Write a short note in HANDOFF: what in Terra's code is now hard to change, duplicated, or dead. Clean up only inside Terra-owned code (`Terra` class, `glsl-terra-*`, `tests/terra*`). Two choices are the **owner's** and are pending, so don't do them unless HANDOFF says he said yes: **CI with branch protection**, and **splitting `index.html` into native ES modules**. If you think either is needed for M5, ask once (section 9).
+At each milestone ask "is this still the right structure?". Write a short note in HANDOFF: what in Terra's code is now hard to change, duplicated, or dead. Clean up only inside Terra-owned code (`Terra` class, `glsl-terra-*`, `tests/terra*`). Already decided by the owner: **CI with a merge block: yes** (the owner's agent builds it; keep it green and add your new tests to it). **Splitting `index.html` into modules: no**, it stays one file; don't propose it again for M5.
 
 ### M5-B: MapLibre loads lazily, only as the fallback
 Today MapLibre's script loads on every page. Make it load only when needed (no WebGL2, Terra failed to start, or `?engine=maplibre`). Build on 5.3's `startMap()`. Tests: default page makes **no** request to the MapLibre CDN; no-WebGL2 page loads it and shows a non-blank map.
@@ -248,7 +252,7 @@ Make a table in the PR: criterion → the test or screenshot that proves it.
 3. From then on, any change to a reference image needs the owner's look and OK, noted in the PR.
 
 ### M5-F: phone perf pass with the owner
-Targets (`docs/phone-perf-checklist.md`): median frame ≤ 18 ms, p95 ≤ 33.4 ms, hitches ≤ 1%, worst freeze ≤ 200 ms, first picture ≤ 3 s, redraws while still ≤ 2/s, GPU ≤ 300 MB, tiles per cold run ≤ 300. Post "Ready for phone test" on the **default** page (no `?engine` needed) via Pages after merge, ask for one cold and one warm run, save each report as `docs/perf-reports/<date>-terra-default-<phone>.md` with a fix list of the ✗ lines, fix, repeat. Known watch items: redraws while still once spiked to 44/s after a very fast load; GPU estimate peaked at 366 MB once; 5000 m contours busy on the Tibetan plateau.
+Targets (`docs/phone-perf-checklist.md`): median frame ≤ 18 ms, p95 ≤ 33.4 ms, hitches ≤ 1%, worst freeze ≤ 200 ms, first picture ≤ 3 s, redraws while still ≤ 2/s, GPU ≤ 300 MB, tiles per cold run ≤ 300. Phone tests are on the **owner's iPhone only** (iOS Safari, 393×852); don't wait on other phones. Post "Ready for phone test" on the **default** page (no `?engine` needed) via Pages after merge, ask for one cold and one warm run, save each report as `docs/perf-reports/<date>-terra-default-<phone>.md` with a fix list of the ✗ lines, fix, repeat. Known watch items: redraws while still once spiked to 44/s after a very fast load; GPU estimate peaked at 366 MB once; 5000 m contours busy on the Tibetan plateau.
 
 ### M5-G: docs
 Update in the same PR series, not later: `docs/technical-design.md` ("Map engine": Terra is default, how the fallback works, the hand-off maths), `CLAUDE.md` (the "Home map engine" bullet, and the light panorama is now Dawn), `README.md` (how to run, test, perf kit), and a final HANDOFF entry "M5 done" listing every §11 proof.
@@ -262,7 +266,7 @@ Update in the same PR series, not later: `docs/technical-design.md` ("Map engine
 **Stop and ask** (post a "**Question for the owner:**" line in HANDOFF, with renders/options and your recommendation; keep working on anything that doesn't depend on the answer):
 1. **Any look change**: colour, tone, shading, line style, the dive transition (7.2), the side-by-sides (M5-E), changing a reference image.
 2. **Motion feel** that differs from §13.5 (pan half-life ~0.06 s, ~1 s coast, ~0.45 s zoom ease, no bounce, 8.2 s pull).
-3. **Scope or rule changes**: CI/branch protection, splitting `index.html`, removing MapLibre entirely, new libraries, going over the 6 MB budget, any new panel or button.
+3. **Scope or rule changes**: removing MapLibre entirely, new libraries, going over the 6 MB budget, any new panel or button.
 4. **Navigation tweaks** (he said he wants "little navigation tweaks" later: ask which, with options; never change the round-10 gesture directions on your own).
 5. **Phone tests**: when you need him to run the kit on his iPhone.
 6. You find you'd have to change owner's-agent code beyond `diveInto` (landing, cabin, `warmOpen`, `reveal`, `Cabin`, `Glide`, GLPano internals): say what and why in HANDOFF first.
@@ -324,9 +328,9 @@ Headless counts: <...>   Full suite: <pass/fail on sha>
 ```
 pull → read → full-suite baseline (HANDOFF)
 → 5.1 flaky keyboard test → 5.2 swallowed waits → 5.3 no-WebGL2 fallback → 5.4 selectVp hook
-→ close PR 49 → wait for PR 47 (close-up colour pick) → re-run suite
+→ close PR 49 → wait for PR 47 (close-up colour pick, required before M4) → re-run suite
 → 7.1 hand-off pixel test → 7.2 transition renders [ASK] → 7.3 hand-off → phone test → 7.4 way back → phone test → "M4 done"
 → M5-A structure note → M5-B lazy MapLibre → M5-C Terra default → M5-D acceptance table
 → M5-E side-by-sides [ASK] + reference images → M5-F phone perf rounds → M5-G docs → "M5 done"
 ```
-Every arrow is a PR with: full suite, screenshots if visual, independent review, HANDOFF entry.
+Every arrow is a PR with: full suite (green CI once live), screenshots if visual, independent review, then you merge, then a HANDOFF entry.
