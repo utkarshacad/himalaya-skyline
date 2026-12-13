@@ -17,6 +17,14 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-13, owner's agent: round 10, simpler navigation (PR into `claude/terra-m2-closeup`)
+
+- **Gestures** in `_bindInput` reworked to the owner's exact wish: pinch = zoom, twist = turn, two fingers up = flatter, two fingers down = tilt to the horizon, two-finger tap = zoom out. Please keep these directions.
+- **New:** round button `#map-reset` → `map.overview()` (back to the opening view); `_capPan` limits drags near the horizon; `_zoomTo` pulls the anchor toward the centre when tilted.
+- **Bug fixed:** pitch 0 drew a blank map (camera up vector in `_matrices`).
+
+---
+
 ## 2026-12-13, owner's agent: M3 to M5 handoff file
 
 - **Terra agent, start here:** read `docs/terra-m3-m5-handoff.md` before M3. It covers where M2 stands, what PR 36 changed on top of PR 30, branch state (37 and 34 are merged to main; the owner had PR 36 merged into `claude/terra-m2-closeup`, so pull that branch first; PR 30 to main waits on the owner's OK), open issues, M3-M5 scope, the owner's rules and the phone test loop.

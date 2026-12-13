@@ -276,7 +276,7 @@ body[data-theme=light] .brand span { color: #5b6370; }
 #home .bar *, #home .maplibregl-ctrl-group, #home .grid-panel, #home .card, #lp-route, #lp-card, #lp-shelf, #lp-coach, #lp-toast, .lp-chip, .lp-pop,
 #home .lp-icons .lp-round, #home .bar .chip { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 body:not([data-theme=dark]) #lp-route, body:not([data-theme=dark]) #home .maplibregl-ctrl-group, body:not([data-theme=dark]) .lp-chip,
-body:not([data-theme=dark]) #home .bar .chip, body:not([data-theme=dark]) #home .lp-icons .lp-round { background-color: rgba(247,244,238,.95); }
+body:not([data-theme=dark]) #home .bar .chip, body:not([data-theme=dark]) #home .lp-icons .lp-round, body:not([data-theme=dark]) #home #map-reset { background-color: rgba(247,244,238,.95); }
 .river-lbl { font: italic 600 11.5px/1 var(--f-ui); color: var(--river-tag); background: var(--river-tag-bg); padding: 3px 7px 4px; border-radius: 999px; white-space: nowrap; pointer-events: none; letter-spacing: .02em; }
 
 .card {
@@ -653,6 +653,8 @@ html[data-font=summit] { --lp-w-size: min(17vw, 29vh); --lp-w-m: 18vw; }
   border: 1px solid var(--lp-line); background: rgba(246,243,236,.82); color: var(--lp-ink); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   transition: transform .18s ease, background .2s ease; font: 600 15px/1 var(--f-serif); font-size-adjust: .5; }
 .lp-round:hover { transform: translateY(-2px); background: #fff9f0; }
+#map-reset { position: absolute; z-index: 20; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(var(--route-h, 84px) + 44px + env(safe-area-inset-bottom, 0px)); transition: opacity .6s ease, transform .18s ease; }
+#home.gone #map-reset, #home.fade #map-reset { opacity: 0; pointer-events: none; }
 .lp-round svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 
@@ -671,7 +673,7 @@ html[data-font=summit] { --lp-w-size: min(17vw, 29vh); --lp-w-m: 18vw; }
 body[data-theme=dark] #home { color-scheme: dark; --text: #e8ebef; --muted: #aab2bd; --lp-ink: #e8ebef; --lp-ink2: #b9c1cc; --lp-ink3: #8f98a5; --lp-line: rgba(232,235,239,.16); }
 body[data-theme=dark] #home #map { background: var(--c-paper); }
 body[data-theme=dark] #home .bar { background: linear-gradient(180deg, rgba(18,20,24,.92), rgba(18,20,24,0)); }
-body[data-theme=dark] #home .chip, body[data-theme=dark] #home .lp-chip, body[data-theme=dark] #home .lp-icons .lp-round,
+body[data-theme=dark] #home .chip, body[data-theme=dark] #home .lp-chip, body[data-theme=dark] #home .lp-icons .lp-round, body[data-theme=dark] #home #map-reset,
 body[data-theme=dark] #home .maplibregl-ctrl-group, body[data-theme=dark] #lp-route { background: var(--c-chrome); color: var(--lp-ink); border-color: var(--lp-line); }
 body[data-theme=dark] #home .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1) brightness(.92); }
 body[data-theme=dark] #home .lp-rt-arrow { background: rgba(232,235,239,.1); color: var(--lp-ink); border-color: var(--lp-line); }
@@ -901,6 +903,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DESIGN;
 <!-- ============ HOME: map ============ -->
 <section id="home" class="view">
   <div id="map" aria-label="Map of the Himalaya with viewpoints"></div>
+  <button class="lp-round" id="map-reset" type="button" hidden aria-label="Back to the whole range" title="Back to the whole range"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path d="M8 15l2.6-4 2 2.6L14.4 10 17 15z"/></svg></button>
   <div class="bar">
     <button class="brand lc-back" id="home-brand" type="button" title="Back to the window seat" aria-label="The Himalayan Range: back to the window seat">The Himalayan Range <span>choose the range you’d like to climb</span></button>
     <div class="spacer"></div>
@@ -2280,7 +2283,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
 
   class Terra {
     constructor(opts){
-      this.isTerra = true;
+      this.isTerra = true; this._openCam = { center: opts.center, zoom: opts.zoom, pitch: opts.pitch };
       const c = opts.center || [83, 30];
       this.s = { lon: c[0], lat: c[1], zoom: opts.zoom || 5, pitch: opts.pitch || 0, bearing: opts.bearing || 0 };
       this.t = { ...this.s }; this.vel = { x: 0, y: 0, z: 0 };     // metres/s pan + zoom/s coast
@@ -2568,7 +2571,9 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       const tgtZ = this.heightAt(s.lon, s.lat) * this._secAt(lat) * this.exag;
       const d = this._camDist(s.zoom, lat), pr = s.pitch * D2R, br = s.bearing * D2R;
       const cam = [-Math.sin(br) * d * Math.sin(pr), -Math.cos(br) * d * Math.sin(pr), tgtZ + d * Math.cos(pr)];
-      const view = M.look(cam, [0, 0, tgtZ], [0, 0, 1]);
+      // camera up = the view's 'forward' tipped up; [0,0,1] was parallel to the view at pitch 0 and the map went blank
+      // when two fingers flattened it fully (round 10)
+      const view = M.look(cam, [0, 0, tgtZ], [Math.sin(br) * Math.cos(pr), Math.cos(br) * Math.cos(pr), Math.sin(pr)]);
       const near = Math.max(50, d * 0.02), far = d * 3 + 3.0e6;
       const proj = M.persp(FOVY, this._W / this._H, near, far);
       return { view, proj, vp: M.mul(proj, view), origin, d, tgtZ };
@@ -2652,6 +2657,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     // ---------- getters the app uses ----------
     getCenter(){ return { lng: this.s.lon, lat: this.s.lat }; }
     getZoom(){ return this.s.zoom; } getPitch(){ return this.s.pitch; } getBearing(){ return this.s.bearing; }
+    // back to the map's opening view of the whole range, north up (the round "back to the whole range" button, round 10)
+    overview(dur){ const o = this._openCam || {}; return this.flyTo({ center: o.center || [83.2, 30.4], zoom: Math.max(this.minZoom, o.zoom != null ? o.zoom : 4.7), pitch: o.pitch != null ? o.pitch : 20, bearing: 0, duration: dur != null ? dur : 1400 }); }
     getMinZoom(){ return this.minZoom; } getMaxZoom(){ return this.maxZoom; }
     getVerticalFieldOfView(){ return FOVY / D2R; }
     isStyleLoaded(){ return true; } areTilesLoaded(){ return this.ready; }
@@ -2980,6 +2987,10 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       g.restore(); g.globalAlpha = 1; }
 
     // ---------- input ----------
+    // near the horizon one pixel covers kilometres, so a drag there flung the camera far away (owner got lost, round 10).
+    // Limit one move to what the same drag would do a little above the screen centre.
+    _capPan(ex, ny, px, py){ const mpp = 2 * Math.PI * R / (TILE * Math.pow(2, this.s.zoom)), lim = (Math.hypot(px, py) + 1) * mpp * 2.5, m = Math.hypot(ex, ny);
+      return m > lim ? [ex * lim / m, ny * lim / m] : [ex, ny]; }
     _panMetres(ex, ny){ const o = [mercX(this.s.lon) - ex, mercY(this.s.lat) - ny];
       this.s.lon = lonOf(o[0]); this.s.lat = latOf(o[1]); this._clampLL(this.s, this.s.zoom); }
     _bindInput(){ const el = this.canvas; const pts = new Map(); let drag = null, pinch = null, lastT = 0;
@@ -2987,17 +2998,34 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       const screenMetres = () => 2 * Math.PI * R / (TILE * Math.pow(2, this.s.zoom));   // merc metres per css px
       el.addEventListener('pointerdown', (e) => { try { el.setPointerCapture(e.pointerId); } catch (err) {} pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
         this.stop(); if (pts.size === 1){ drag = { x: e.clientX, y: e.clientY, moved: false, t: performance.now() }; this.vel = { x: 0, y: 0, z: 0 }; }
-        if (pts.size === 2){ const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom: this.s.zoom, my: (a.y + b.y) / 2, mx: (a.x + b.x) / 2, ang: Math.atan2(b.y - a.y, b.x - a.x), pitch: this.t.pitch, bearing: this.t.bearing, mode: null }; drag = null; }
+        if (pts.size === 2){ const ids = [...pts.keys()], a = pts.get(ids[0]), b = pts.get(ids[1]);
+          pinch = { ids, a0: { ...a }, b0: { ...b }, d: Math.hypot(a.x - b.x, a.y - b.y), zoom: this.s.zoom, my: (a.y + b.y) / 2, mx: (a.x + b.x) / 2, pm: [(a.x + b.x) / 2, (a.y + b.y) / 2],
+            ang: Math.atan2(b.y - a.y, b.x - a.x), pitch: this.t.pitch, bearing: this.t.bearing, mode: null, t0: performance.now(), moved: false }; drag = null; }
         el.style.cursor = 'grabbing'; });
       el.addEventListener('pointermove', (e) => { if (!pts.has(e.pointerId)) return; const prev = pts.get(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        // two fingers, like Google Earth (owner, 13 Dec): slide both up or down to tilt the camera; pinch to zoom; twist
-        // to turn. The gesture picks its kind from the first ~12 px of movement and keeps it until the fingers lift
-        if (pts.size === 2 && pinch){ const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y), my = (a.y + b.y) / 2, mx = (a.x + b.x) / 2;
-          const dy = my - pinch.my, dd = d - pinch.d, da = Math.atan2(b.y - a.y, b.x - a.x) - pinch.ang, twist = Math.atan2(Math.sin(da), Math.cos(da));
-          if (!pinch.mode && (Math.abs(dy) > 12 || Math.abs(dd) > 12 || Math.abs(twist) > 0.12)) pinch.mode = Math.abs(dy) > Math.abs(dd) * 1.4 && Math.abs(twist) < 0.12 ? 'tilt' : 'zoom';
-          if (pinch.mode === 'tilt'){ this.t.pitch = clamp(pinch.pitch - dy * 0.35, 0, Terra.pitchCap(this.t.zoom)); this._needDraw = true; this._wake(); return; }
-          if (pinch.mode === 'zoom'){ const nz = clamp(pinch.zoom + Math.log2(d / Math.max(20, pinch.d)), this.minZoom, this.maxZoom);
-            if (Math.abs(twist) > 0.08 || pinch.turned){ pinch.turned = true; this.t.bearing = pinch.bearing - twist * 180 / Math.PI; }
+        // Two fingers (owner, round 10): pinch = zoom, twist = turn, both fingers up = flatter (look straight down),
+        // both fingers down = tilt toward the horizon. Tilt is picked only when both fingers slide the same way side by
+        // side without spreading; everything else is pinch + twist + pan, which work together like a photo map.
+        if (pts.size === 2 && pinch){ const a = pts.get(pinch.ids[0]), b = pts.get(pinch.ids[1]); if (!a || !b) return;
+          const d = Math.hypot(a.x - b.x, a.y - b.y), my = (a.y + b.y) / 2, mx = (a.x + b.x) / 2;
+          const dya = a.y - pinch.a0.y, dyb = b.y - pinch.b0.y, dy = (dya + dyb) / 2, dd = d - pinch.d;
+          const da = Math.atan2(b.y - a.y, b.x - a.x) - pinch.ang, twist = Math.atan2(Math.sin(da), Math.cos(da));
+          const moveAmt = Math.max(Math.abs(dya), Math.abs(dyb), Math.abs(dd), Math.abs(twist) * pinch.d / 2, Math.abs(mx - pinch.mx));
+          if (moveAmt > 4) pinch.moved = true;
+          if (!pinch.mode && moveAmt > 10){
+            const side = Math.abs(Math.cos(pinch.ang)) > 0.64;   // fingers side by side (within ~50° of level)
+            const same = dya * dyb > 0 && Math.min(Math.abs(dya), Math.abs(dyb)) > 6;
+            pinch.mode = side && same && Math.abs(dd) < Math.abs(dy) * 0.6 && Math.abs(twist) < 0.15 ? 'tilt' : 'zoom';
+            Object.assign(pinch, { a0: { ...a }, b0: { ...b }, d, mx, my, pm: [mx, my], ang: Math.atan2(b.y - a.y, b.x - a.x), zoom: this.s.zoom, pitch: this.t.pitch, bearing: this.t.bearing }); return; }
+          if (pinch.mode === 'tilt'){ this.t.pitch = clamp(pinch.pitch + dy * 0.32, 0, Terra.pitchCap(this.t.zoom)); this._needDraw = true; this._emit('move'); this._wake(); return; }
+          if (pinch.mode === 'zoom'){
+            // pan with the fingers' midpoint, then zoom about it, then turn
+            const g0 = this.unproject(pinch.pm[0], pinch.pm[1]), g1 = this.unproject(mx, my), dpx = mx - pinch.pm[0], dpy = my - pinch.pm[1]; pinch.pm = [mx, my];
+            this._panMetres(...this._capPan(mercX(g1[0]) - mercX(g0[0]), mercY(g1[1]) - mercY(g0[1]), dpx, dpy));
+            Object.assign(this.t, { lon: this.s.lon, lat: this.s.lat });
+            const nz = clamp(pinch.zoom + Math.log2(d / Math.max(20, pinch.d)), this.minZoom, this.maxZoom);
+            if (Math.abs(twist) > 0.1 || pinch.turned){ if (!pinch.turned){ pinch.turned = true; pinch.tw0 = twist; }
+              this.t.bearing = this.s.bearing = pinch.bearing - (twist - pinch.tw0) * 180 / Math.PI; }
             this._zoomTo(mx, my, nz, true); }
           return; }
         if (!drag) return;
@@ -3005,11 +3033,13 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         // Drag the grabbed ground point to stay under the finger (unproject prev + current onto the target plane),
         // correct at every pitch and bearing — no vertical inversion at high pitch, no foreshortening fudge.
         const g0 = this.unproject(prev.x, prev.y), g1 = this.unproject(e.clientX, e.clientY);
-        const ex = mercX(g1[0]) - mercX(g0[0]), ny = mercY(g1[1]) - mercY(g0[1]);
+        const [ex, ny] = this._capPan(mercX(g1[0]) - mercX(g0[0]), mercY(g1[1]) - mercY(g0[1]), e.clientX - prev.x, e.clientY - prev.y);
         this._panMetres(ex, ny); Object.assign(this.t, { lon: this.s.lon, lat: this.s.lat });
         const now = performance.now(), dt = Math.max(8, now - (drag.t || now)); drag.t = now; this.vel.x = ex / dt * 1000 * 0.5 + this.vel.x * 0.5; this.vel.y = ny / dt * 1000 * 0.5 + this.vel.y * 0.5;
         this._needDraw = true; this._emit('move'); this._wake(); });
       const up = (e) => { if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId);
+        if (pinch && pts.size === 1){ if (!pinch.moved && performance.now() - pinch.t0 < 300){ this._zoomTo(this._W / 2, this._H / 2, clamp(this.t.zoom - 1, this.minZoom, this.maxZoom), false); pinch.tapped = true; }   // two-finger tap: zoom out
+          drag = null; }
         if (pts.size < 2) pinch = null;
         if (pts.size === 0){ el.style.cursor = 'grab'; if (drag && !drag.moved){ const tnow = performance.now();
             if (tnow - lastT < 320){ this._zoomTo(e.clientX, e.clientY, clamp(this.t.zoom + 1, this.minZoom, this.maxZoom), false); lastT = 0; } else lastT = tnow;   // double tap: zoom in there
@@ -3020,7 +3050,11 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       el.addEventListener('wheel', (e) => { e.preventDefault(); this.anim = null; this.coasting = false;
         const nz = clamp(this.t.zoom - e.deltaY * (e.deltaMode === 1 ? 0.08 : 0.0022), this.minZoom, this.maxZoom); this._zoomTo(e.clientX, e.clientY, nz, false); }, { passive: false });
     }
-    _zoomTo(px, py, nz, instant){ const anchor = this.unproject(px, py); const cz = instant ? this.s.zoom : this.t.zoom;
+    _zoomTo(px, py, nz, instant){
+      // tilted views: zoom about a point pulled toward the screen centre, so a pinch near the horizon doesn't swing the
+      // camera across the range (round 10)
+      const k = clamp((this.s.pitch - 30) / 35, 0, 1), W2 = this._W / 2, H2 = this._H / 2;
+      px += (W2 - px) * k; py += (H2 - py) * k; const anchor = this.unproject(px, py); const cz = instant ? this.s.zoom : this.t.zoom;
       const f = Math.pow(2, cz - nz);
       // keep the anchor under the cursor: shift centre by the ground offset change
       const o0 = [mercX(this.s.lon), mercY(this.s.lat)], an = [mercX(anchor[0]), mercY(anchor[1])], d = [an[0] - o0[0], an[1] - o0[1]];
@@ -5671,6 +5705,7 @@ setTimeout(() => setGrid(true), reduced ? 0 : 900);
 buildGrid();
 if (window.ENGINE_TERRA) {
   try { initMap(); } catch (e) { console.error(e); }
+  if (map && map.overview) { const rb = $('map-reset'); rb.hidden = false; rb.onclick = () => { if (typeof Glide !== 'undefined' && Glide.stop) Glide.stop(); map.overview(reduced ? 0 : 1400); try { Sound.tick(); } catch (e) {} }; }
   refreshHome();
 } else loadMapLibre().then((ok) => {
   if (ok) { try { initMap(); } catch (e) { console.error(e); } }

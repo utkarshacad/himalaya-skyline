@@ -49,7 +49,7 @@ All inside `index.html` unless noted. Tests are in `tests/terra-*.test.js`.
 - `uRelief`: darken-only normal shading for the light overview, toned down on the backdrop.
 - Map contours are on in light, off in dark, and **not** tied to the panorama's Contours switch (`mapContoursOn`).
 
-**Gestures (round 9, owner asked for Google Earth-style):** two fingers up/down tilts, pinch zooms, twist turns, double tap zooms in (`_bindInput`). `setPointerCapture` is wrapped in try.
+**Gestures (round 10, the owner's exact wish, keep them):** pinch out/in = zoom in/out; twist = turn (works together with the pinch); both fingers up = flatter, looking straight down; both fingers down = tilt toward the horizon (tilt is picked only when both fingers slide the same way side by side); double tap = zoom in; two-finger tap = zoom out. A drag near the horizon is capped (`_capPan`) so the camera can't be flung away, and a tilted pinch zooms about a point pulled toward the screen centre. A round button bottom-right (`#map-reset`, `map.overview()`) flies back to the opening view of the range. Also fixed: at pitch exactly 0 the camera's up vector was parallel to the view and the map went blank (`_matrices`). Test: `tests/terra-gestures.test.js`.
 
 **App changes that ride in PR 36:** the orange route line (`lp-route`) is hidden; peak names show by default with a corner quiz button (`#quiz-btn`); light panorama contours (`GL_THEMES.light.contA .45`); `setAppTheme` re-applies map contours; perf kit fixes from PR 37.
 
