@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pangarchulla fly-through</title>
+<link rel="preload" as="image" href="heights-near.webp"><link rel="preload" as="image" href="heights-far.webp">
+<script>try{if(localStorage.getItem('trek-hd')==='1'&&!sessionStorage.getItem('trek-lite')){var l=document.createElement('link');l.rel='preload';l.as='image';l.href='heights-ridges.webp';document.head.appendChild(l)}}catch(e){}</script>
 <meta name="claude:search" content="A 3D film of the six-day Pangarchulla trek in the Garhwal Himalaya. The camera follows the trail over real terrain in a pale ink-and-paper style, stops at each camp, the pass and the summit, and names the peaks in view. Play, pause, drag the altitude strip or step through days with the arrow keys.">
 <style>
   :root[data-theme=dark],:root[data-theme=dawn]{--paper:#121418;--paper-2:#1f232a;--ink:#e6e9ee;--ink-2:#a9b0ba;--ink-3:#7c838d;--copper:#cf8f66;--halo:rgba(11,13,17,.85);--chrome:rgba(18,20,24,.82);--line:rgba(230,233,238,.16)}
@@ -59,7 +61,10 @@
   :root[data-theme=dawn] header,:root[data-theme=dawn] #note,:root[data-theme=dawn] #theme,:root[data-theme=dawn] #labels{--ink:#2f3540;--ink-2:#5f6774;--ink-3:#5f6774;--halo:rgba(246,243,236,.55);--chrome:rgba(246,243,236,.55);--line:rgba(47,53,64,.14);color:var(--ink)}
   #err{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);max-width:min(420px,86vw);padding:18px 20px;border-radius:14px;background:var(--chrome);border:1px solid var(--line);color:var(--ink);font:15px/1.45 var(--sans);text-align:center;z-index:9}
   #err button{margin-top:10px;font:600 13px var(--sans);padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+  :root[data-theme=dawn] #cap{--chrome:rgba(47,53,64,.42)}
   :root[data-theme=dawn] .wp{--ink:#e6e9ee;--halo:rgba(11,13,17,.85)}
+  #poster{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;transition:opacity .9s cubic-bezier(.16,1,.3,1)}
+  #poster.gone{opacity:0}
   #load{margin-top:12px;width:140px;height:2px;background:var(--line);border-radius:2px;overflow:hidden;transition:opacity .8s}
   #load i{display:block;height:100%;width:8%;background:var(--copper);transition:width .6s cubic-bezier(.16,1,.3,1)}
   #load.done{opacity:0}
@@ -70,7 +75,8 @@
 </head>
 <body>
 <canvas id="gl"></canvas>
-<div id="labels"><div id="me"><b></b></div></div>
+<img id="poster" alt="" aria-hidden="true">
+<div id="labels"><div id="me" style="visibility:hidden"><b></b></div></div>
 <header><h1>PANGARCHULLA</h1><div id="sub"></div><div id="load"><i></i></div></header>
 <button id="theme" aria-label="Change the look"><svg viewBox="0 0 24 24"><path id="ti" d=""/></svg></button>
 <div id="note">Terrain: free Terrarium heights · trail: OpenStreetMap</div>
@@ -128,12 +134,17 @@ uniform sampler2D uH; uniform sampler2D uHF; uniform vec4 uBox; uniform vec4 uBo
 uniform float uMaxD, uFar, uLift;
 uniform vec3 uNear, uFarC, uGlow, uDeep, uMist, uHor, uSnow;
 uniform float uGlowK, uDeepK, uSun, uCurvK, uHaze, uMistK, uMistLo, uMistHi, uSnowK, uSnowLine;
-uniform vec3 uSunDir, uLit; uniform float uFlat, uHazeP, uAlpen;
+uniform vec3 uSunDir, uLit; uniform float uFlat, uHazeP, uAlpen, uDetail;
 in vec3 vW; in vec2 vUV;
 layout(location=0) out vec4 oCol; layout(location=1) out vec4 oDep;
 float hAt(sampler2D t,vec2 uv){ vec2 s=vec2(textureSize(t,0)); vec2 p=clamp(uv*(s-1.),vec2(0),s-1.001); ivec2 i=ivec2(floor(p)); vec2 f=fract(p);
   float a=texelFetch(t,i,0).r,b=texelFetch(t,i+ivec2(1,0),0).r,c=texelFetch(t,i+ivec2(0,1),0).r,d=texelFetch(t,i+ivec2(1,1),0).r;
   return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
+// close-up surface detail the 25-30 m height data can't carry: value-noise fBm, drawn only near the camera
+float hsh(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
+float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(hsh(i),hsh(i+vec2(1,0)),f.x),mix(hsh(i+vec2(0,1)),hsh(i+vec2(1,1)),f.x),f.y); }
+float fbm(vec2 p){ float a=.5,s=0.; for(int k=0;k<4;k++){ s+=a*vn(p); p=mat2(1.6,1.2,-1.2,1.6)*p; a*=.5; } return s; }
 vec4 encDepth(float d){ float v=floor(clamp(d/uFar,0.,1.)*16777214.);
   return vec4(floor(v/65536.),mod(floor(v/256.),256.),mod(v,256.),255.)/255.; }
 vec2 farUV(vec2 ll){ return vec2((ll.x-uBoxF.x)/(uBoxF.z-uBoxF.x),(uBoxF.w-ll.y)/(uBoxF.w-uBoxF.y)); }
@@ -147,12 +158,25 @@ void main(){
   float sh=dot(n,SUN)-SUN.z;
   float conv=(4.*h0-hl-hr-hu-hd)/(cell.x*cell.y)*35.;              // convex ridges > 0, gullies < 0
   float L=clamp(0.5+sh*1.4*uSun+tanh(conv*uCurvK)*0.45,0.,1.);
+  // detail near the camera: gullies streaked down the fall line, broken rock on steep ground, forest grain below
+  // the tree line. It only shades (no geometry), and fades out by ~9 km so distant ranges stay calm.
+  float vD0=length(vW-uEye), dk=uDetail*(1.-smoothstep(1200.,9000.,vD0));
+  float slope=length(n.xy)/max(n.z,.2), tex=0.;
+  if(dk>.01){
+    vec2 p=vec2(vW.x,-vW.z);
+    float gul=1.-abs(2.*fbm(p*vec2(1./30.,1./110.))-1.);                    // soft ridged runnels, mostly north-south
+    float rock=fbm(p/9.), grain=vn(p/3.5);
+    float steep=smoothstep(.45,1.1,slope), tree=(1.-smoothstep(3150.,3450.,vW.y))*(1.-steep);
+    tex=(gul-.55)*.35*smoothstep(.2,.7,slope)+(rock-.5)*.35*steep+(grain-.5)*.22*tree-(.08*tree*step(.62,grain));
+  }
   // seen from above (chase camera), the ground is shaded as if it were further off, so it reads like the panorama's mid-range
   float vD=length(vW-uEye), fd=clamp((vD+uLift)/uMaxD,0.,1.), fr=clamp(vD/uMaxD,0.,1.);
-  L=mix(L,.5,pow(fd,.8)*uFlat);                                    // far ranges flatten into layered silhouettes
+  L=mix(L,.5,pow(fr,.8)*uFlat);                                    // far ranges flatten into layered silhouettes (true distance, so the
+                                                                   // mountain under the chase camera keeps its relief)
   vec3 c=mix(uNear,uFarC,pow(fd,0.7));
   c=mix(c,uGlow,L*uGlowK*(1.-fd*.7));
   c=mix(c,uDeep,(1.-L)*uDeepK*(1.-fd));
+  c*=1.+tex*dk*.9;                                                  // the close-up detail, as light and shade on the ground colour
   c=mix(c,uHor,pow(fd,uHazeP)*uHaze);
   float sl=uSnowLine-450.*(L-.5)-260.*tanh(.6*conv);
   float snow=smoothstep(sl-300.,sl+1100.,vW.y)*(.55+.45*L)*(1.-.55*fd);
@@ -265,6 +289,7 @@ if(!gl){document.body.insertAdjacentHTML('beforeend','<p style="position:fixed;i
 // starts, so detail never pops in. Order: ?hd=1/0 forces it; Data Saver says no; a browser that reports wifi says
 // yes; otherwise the base grids' own download is timed (Safari has no network API) and HD needs >= 10 Mbit/s and a
 // strong GPU (big screen, or a phone whose GPU takes 8192 px textures, like recent iPhones).
+var DETAIL=+((/[?&]detail=([\d.]+)/.exec(location.search)||[])[1]||1);
 var HDQ=/[?&]hd=([01])/.exec(location.search), HD=false, NET={};
 function pickHD(bytes,ms){
   var c=navigator.connection||{}, big=Math.min(screen.width,screen.height)>=700&&!/Mobi|Android|iPhone/i.test(navigator.userAgent);
@@ -480,13 +505,13 @@ var THEMES={
   // Built from the owner's reference photos: ranges stack as flat layers that pale and cool with distance, no
   // outlines, warm band on the horizon, alpenglow on the high snow.
   dawn:{skyTop:'#bccae2',skyHor:'#f6dccb',near:'#2f3540',far:'#8f97b2',glow:'#a2acc7',deep:'#2f3540',mist:'#efe3dc',
-    glowK:.12,deepK:.45,sun:1,curvK:.3,haze:.85,hazeP:.75,flat:.85,mistK:.35,mistLo:120,mistHi:1100,line:'#f6dccb',skyA:.22,ridgeA:.1,
+    glowK:.3,deepK:.5,sun:1,curvK:.4,haze:.85,hazeP:.75,flat:.85,mistK:.35,mistLo:120,mistHi:1100,line:'#f6dccb',skyA:.22,ridgeA:.1,
     snow:'#dfe0e8',snowK:.3,snowLine:4900,lit:'#e9b9a0',alpen:.9,sunC:'#ffc79e',sunK:.55,sunAz:100,sunEl:8,
     maxC:1,trail:'#f6f3ec',copper:'#cf8f66'}};
 ['dark','light'].forEach(function(n){var t=THEMES[n];t.hazeP=1.6;t.flat=0;t.alpen=0;t.lit=t.glow;t.sunC=t.skyHor;t.sunK=0;t.sunAz=315;t.sunEl=40});
 function sunDir(t){var a=t.sunAz*Math.PI/180,e=t.sunEl*Math.PI/180;return [Math.sin(a)*Math.cos(e),Math.cos(a)*Math.cos(e),Math.sin(e)]}
 var theme=(/[?&]theme=(dark|light|dawn)/.exec(location.search)||[])[1]; try{theme=theme||localStorage.getItem('trek-theme')}catch(e){} theme=THEMES[theme]?theme:'dawn';   // Dawn is the default look (owner, 13 Dec)
-function setTheme(n){theme=n;document.documentElement.dataset.theme=n;try{localStorage.setItem('trek-theme',n)}catch(e){}need=true}
+function setTheme(n){if(theme&&n!==theme&&typeof dropPoster==='function')dropPoster();theme=n;document.documentElement.dataset.theme=n;try{localStorage.setItem('trek-theme',n)}catch(e){}need=true}
 var GL_FAR=300000, MAXD=90000;
 // off-screen pass: colour (alpha = light) + encoded distance, then the crest-line pass composites to the screen
 var fbo=null,fbo2,fw=0,fh=0,texC,texD,texO,rbD;
@@ -568,7 +593,7 @@ function tick(dt){
   gl.uniformMatrix4fv(U.uMVP,false,M); gl.uniform2f(U.uOrigin,lon0,lat0); gl.uniform2f(U.uK,KX,KY); gl.uniform3fv(U.uEye,cam.eye);
   gl.uniform1f(U.uMaxD,MAXD); gl.uniform1f(U.uLift,Math.max(0,Math.min(40000,(cam.eye[1]-groundW(cam.eye)-300)*14))); gl.uniform1f(U.uFar,GL_FAR);
   [['uNear','near'],['uFarC','far'],['uGlow','glow'],['uDeep','deep'],['uMist','mist'],['uHor','skyHor'],['uSnow','snow']].forEach(function(k){gl.uniform3fv(U[k[0]],hex(TH[k[1]]))});
-  gl.uniform3fv(U.uSunDir,sunDir(TH)); gl.uniform3fv(U.uLit,hex(TH.lit)); gl.uniform1f(U.uFlat,TH.flat); gl.uniform1f(U.uHazeP,TH.hazeP); gl.uniform1f(U.uAlpen,TH.alpen);
+  gl.uniform3fv(U.uSunDir,sunDir(TH)); gl.uniform3fv(U.uLit,hex(TH.lit)); gl.uniform1f(U.uFlat,TH.flat); gl.uniform1f(U.uHazeP,TH.hazeP); gl.uniform1f(U.uAlpen,TH.alpen); gl.uniform1f(U.uDetail,DETAIL);
   [['uGlowK','glowK'],['uDeepK','deepK'],['uSun','sun'],['uCurvK','curvK'],['uHaze','haze'],['uMistK','mistK'],['uMistLo','mistLo'],['uMistHi','mistHi'],['uSnowK','snowK'],['uSnowLine','snowLine']].forEach(function(k){gl.uniform1f(U[k[0]],TH[k[1]])});
   gl.uniform1i(U.uH,0); gl.uniform1i(U.uHF,1); gl.uniform1i(U.uSR,2); gl.uniform4fv(U.uBoxF,grids.far.box); }
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,grids.far.tex); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,RG?RG.ts:null); gl.activeTexture(gl.TEXTURE0);
@@ -629,6 +654,9 @@ $('cred').textContent=T.attribution+' '+T.disclaimer;
 window.__fly={tick:function(dt){need=true;tick(dt)},seek:seek,get t(){return t},tFilm:tFilm,tAll:tAll,days:T.days,tl:tl,ready:false,play:function(){if(!playing)$('play').click()}};
 resize();
 var tLoad=performance.now(), nBytes=0;
+(function(){var P=$('poster'); if(/[?&](capture|noposter)/.test(location.search)){P.remove();return}
+  P.onerror=function(){P.remove()}; P.src='poster-'+theme+'-'+(innerWidth<innerHeight?'tall':'wide')+'.webp'})();
+function dropPoster(){var P=$('poster'); if(!P) return; P.classList.add('gone'); setTimeout(function(){P.remove()},1000)}
 // plain image loads (the artifact page may block fetch); file sizes come baked in from the build for the speed reading
 function fetchImg(u,n){return loadImg(u).then(function(i){nBytes+=(HM[n]&&HM[n].bytes)||0;return i})}
 var nDone=0,nAll=LV.length;
@@ -648,7 +676,8 @@ pNear.then(function(){
   LV.forEach(function(n,i){makeGrid(n,im[i],N[n])}); buildTrail(); window.__fly.loadMs=Math.round(performance.now());
   // open high above the range; the spring brings the camera down onto Joshimath
   var s0=shot(0); cam.eye=V.add(s0.eye,[6000,14000,24000]); cam.at=s0.at; snap=false; need=true; window.__fly.ready=true;
-  if(!capture) requestAnimationFrame(frame);
+  if(!capture) requestAnimationFrame(function(n){frame(n);requestAnimationFrame(dropPoster)});
+  try{localStorage.setItem('trek-hd',HD?'1':'0')}catch(e){}
   if(!capture&&!/[?&]still/.test(location.search)&&!reduce) setTimeout(function(){if(!playing&&t===0)$('play').click()},900);
 });
 }
