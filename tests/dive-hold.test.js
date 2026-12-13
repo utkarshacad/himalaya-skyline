@@ -30,7 +30,7 @@ async function watchDive(page) {
 H.run('dive: tapped before the build is in → calm hold, then the swoop; home and dive again (Terra, phone)', async (keep) => {
   const { page, browser, errors } = await H.open({ theme: 'light', query: '?nointro&engine=terra', viewport: PHONE });
   keep(browser);
-  await page.waitForFunction(() => window.map && map.areTilesLoaded(), null, { timeout: 240000 }).catch(() => {});
+  await page.waitForFunction(() => window.map && map.areTilesLoaded(), null, { timeout: 240000 });
   await openCard(page, 'pangarchulla');
   const r = await watchDive(page);
   H.check(!r.loader && !r.overlay, 'no loading screen on an early tap');

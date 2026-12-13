@@ -9,7 +9,7 @@ H.run('terra: the cabin reveals the map within a few seconds (no long grey wait)
   const { page, browser, errors } = await H.open({ query: '?engine=terra&intro', theme: 'light' });
   keep(browser);
   // the cabin is shown with the intro; wait for Terra's overview to be ready underneath
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
   H.check(await page.evaluate(() => !document.getElementById('lp-cabin').hidden), 'cabin intro is showing');
 
   // the bug this guards: warmOpen fell into MapLibre's settle loop, waiting on map.once('idle') with 6 s timeouts.
@@ -19,7 +19,7 @@ H.run('terra: the cabin reveals the map within a few seconds (no long grey wait)
   const t0 = Date.now();
   await page.mouse.move(665, 320);
   for (let i = 0; i < 24; i++) { await page.mouse.wheel(0, 1600); await page.waitForTimeout(60); }
-  const parted = await page.waitForFunction(() => { const c = document.getElementById('lp-cabin'); return c.classList.contains('done') || c.hidden; }, { timeout: 20000 }).then(() => true).catch(() => false);
+  const parted = await page.waitForFunction(() => { const c = document.getElementById('lp-cabin'); return c.classList.contains('done') || c.hidden; }, null, { timeout: 20000 }).then(() => true).catch(() => false);
   const secs = (Date.now() - t0) / 1000;
   H.check(parted, 'clouds parted / cabin done');
   H.check(await page.evaluate(() => window.__idleWaits) === 0, `warmOpen took Terra's fast path (idle waits: ${await page.evaluate(() => window.__idleWaits)})`);

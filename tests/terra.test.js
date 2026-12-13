@@ -10,7 +10,7 @@ H.run('terra: overview renders, no maplibre, camera + project work', async (keep
   H.check(await page.evaluate(() => window.ENGINE_TERRA === true), 'ENGINE_TERRA flag is on');
   H.check(await page.evaluate(() => typeof maplibregl === 'undefined'), 'MapLibre was not loaded');
 
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
   H.check(true, 'Terra mosaic ready');
 
   // one finished picture from the bundle: the overview needs no terrarium tile requests
@@ -19,7 +19,7 @@ H.run('terra: overview renders, no maplibre, camera + project work', async (keep
   // force a synchronous draw (the engine sleeps when settled; no preserveDrawingBuffer) then sample the frame.
   // SwiftShader can drop the very first context on a cold launch; the engine self-restores, so allow one recovery.
   let lost = await page.evaluate(() => { const t = window.__terra; t._needDraw = true; t._mat = null; t._draw(); t._drawOverlay(); return t.gl.isContextLost(); });
-  if (lost) { await page.waitForFunction(() => window.__terra && window.__terra.ready && !window.__terra.gl.isContextLost(), { timeout: 10000 }).catch(() => {});
+  if (lost) { await page.waitForFunction(() => window.__terra && window.__terra.ready && !window.__terra.gl.isContextLost(), null, { timeout: 10000 });
     lost = await page.evaluate(() => { const t = window.__terra; t._needDraw = true; t._mat = null; t._draw(); t._drawOverlay(); return t.gl.isContextLost(); }); }
   H.check(!lost, 'GL context healthy after a draw (self-restored if the cold context dropped)');
   const pic = await H.pixels(page);

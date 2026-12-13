@@ -28,7 +28,7 @@ async function watchDive(page) {
 H.run('dive: warm postcard → instant swoop (MapLibre, phone)', async (keep) => {
   const { page, browser, errors } = await H.open({ theme: 'light', query: '?nointro', viewport: PHONE });
   keep(browser);
-  await page.waitForFunction(() => window.map && map.areTilesLoaded(), null, { timeout: 240000 }).catch(() => {});
+  await page.waitForFunction(() => window.map && map.areTilesLoaded(), null, { timeout: 240000 });
   await openCard(page, 'kalapatthar');
   await page.waitForFunction(() => { const w = window.__game.warmState(); return w && w.id === 'kalapatthar' && w.ready; }, null, { timeout: 240000, polling: 200 });
   H.check(await page.evaluate(() => !window.__game.CUR || window.__game.CUR.def.id !== 'kalapatthar'), 'the warm build waits unseen while the postcard is open');

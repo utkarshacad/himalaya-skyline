@@ -9,12 +9,12 @@ H.run('terra: first picture is the sky (before the mosaic) and the loop sleeps w
   const { page, browser, errors } = await H.open({ query: '?engine=terra', theme: 'light' });
   keep(browser);
   // the very first draw happened before ready (it was the sky), not after the whole mosaic chain
-  await page.waitForFunction(() => window.__terra && window.__terra._firstDrawReady !== undefined, { timeout: 15000 });
+  await page.waitForFunction(() => window.__terra && window.__terra._firstDrawReady !== undefined, null, { timeout: 15000 });
   const firstWasSky = await page.evaluate(() => window.__terra._firstDrawReady === false);
   H.check(firstWasSky, 'the first map picture is drawn before the mosaic is ready (sky-first, no blank wait)');
 
   // the ground still comes up
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
   H.check(true, 'the ground (mosaic) becomes ready');
 
   // settle on a still overview, then count draws over ~1.2 s: when nothing moves and tiles have arrived, the loop

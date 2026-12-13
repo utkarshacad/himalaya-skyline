@@ -7,7 +7,7 @@ const H = require('./harness');
 H.run('terra: opens on the window photo and drifts forward until the first input', async (keep) => {
   const { page, browser, errors } = await H.open({ query: '?engine=terra', theme: 'light' });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.ready && window.__landing && window.__landing.startCam, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.ready && window.__landing && window.__landing.startCam, null, { timeout: 30000 });
 
   // the chosen window view is one of the two per-photo cameras, near-horizontal over the range
   const view = await page.evaluate(() => window.__landing.windowView());
@@ -31,7 +31,7 @@ H.run('terra: opens on the window photo and drifts forward until the first input
 
   // the first input stops the drift (the real stop listener drift() put on the window)
   await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
-  const stopped = await page.waitForFunction(() => !window.__terra.isEasing(), { timeout: 3000 }).then(() => true).catch(() => false);
+  const stopped = await page.waitForFunction(() => !window.__terra.isEasing(), null, { timeout: 3000 }).then(() => true).catch(() => false);
   H.check(stopped, 'the first input stops the drift');
 
   H.check(await page.evaluate(() => !window.__terra.gl.isContextLost()), 'GL context healthy');
