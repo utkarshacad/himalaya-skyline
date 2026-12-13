@@ -8,6 +8,8 @@ H.run('gl-play: kausani', async (keep) => {
   await H.enter(page, 'kausani');
   H.check(await page.evaluate(() => window.__game.glActive()), 'GL panorama is active');
   await page.waitForTimeout(600);                                         // let the first settle read the depth grid
+  await page.evaluate(() => document.getElementById('quiz-btn').click());   // names show by default since 13 Dec; the corner button starts the quiz
+  await page.waitForTimeout(300);
 
   // ---- quiz: open the first "?", a wrong guess shakes, the right guess scores and shows the info bar
   const q = (await page.$$('#labels .q')).filter(Boolean);

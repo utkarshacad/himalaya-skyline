@@ -17,6 +17,14 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-13, owner's agent: round 10, simpler navigation (PR into `claude/terra-m2-closeup`)
+
+- **Gestures** in `_bindInput` reworked to the owner's exact wish: pinch = zoom, twist = turn, two fingers up = flatter, two fingers down = tilt to the horizon, two-finger tap = zoom out. Please keep these directions.
+- **New:** round button `#map-reset` → `map.overview()` (back to the opening view); `_capPan` limits drags near the horizon; `_zoomTo` pulls the anchor toward the centre when tilted.
+- **Bug fixed:** pitch 0 drew a blank map (camera up vector in `_matrices`).
+
+---
+
 ## 2026-12-13, owner's agent: M3 to M5 handoff file
 
 - **Terra agent, start here:** read `docs/terra-m3-m5-handoff.md` before M3. It covers where M2 stands, what PR 36 changed on top of PR 30, branch state (37 and 34 are merged to main; the owner had PR 36 merged into `claude/terra-m2-closeup`, so pull that branch first; PR 30 to main waits on the owner's OK), open issues, M3-M5 scope, the owner's rules and the phone test loop.
@@ -30,6 +38,61 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - **Look:** panorama art (GLPano tones + crest lines); Dawn is the default (owner pick, tokens timeOfDay.dawn), plus Ink & Mist and Summit Noir.
 - **Data:** `heights-near/far/ridges.webp`, residual-coded lossless WebP (see `save_res`); HD ridge patches only on capable devices, picked once at load. Format in `docs/treks.md`.
 - **Useful for Terra:** the residual WebP height format is ~2.5x smaller than Terrarium PNG; instanced 32x32 patches keep GPU buffers tiny; a lost context reloads into a lighter version. Owner's phone and laptop both open it in under 10 s.
+
+---
+
+## Ready for phone test (2026-12-13, Terra agent)
+
+**Link (iPhone):** https://raw.githack.com/utkarshacad/himalaya-skyline/01c166b5e015e7692a1da3a412c9f172f72e1bd8/index.html?engine=terra&perf&nointro
+
+**What changed** (full detail in the entry below): the whole round-2 phone fix list — light close-up now shows clear relief (not white), close-zoom freezes removed (budgeted uploads), vertical drag follows the finger at every pitch, Dive in is one clean swoop with no loading mist, the hard diagonal edge is gone, the overview's empty bands are filled with a low backdrop field, the first picture is immediate (no ~9 s wait), the map sleeps when still, and the Contours switch now works on the map. Time-of-day sky colours now come from `design/tokens.json`.
+
+**What to look at, against the round-2 report:** (1) zoom in close in **both light and dark** — relief should read clearly, no white/blank screen, no freeze; (2) drag up/down at close zoom — the map follows the finger, same direction at every pitch, no ~2 s lag; (3) tap **Dive in** — one straight swoop, no 10–20 s wait, no "loading" mist; (4) mid-zoom near **Kausani** — the map edge fades softly, no hard diagonal; (5) the **overview** top/bottom bands are filled (low misty field, not empty sky); (6) the **Contours** switch hides/shows the map's contour lines. The panorama (GLPano) is unchanged. Perf kit is on (`?perf`): check first-picture, redraws-while-still, and tile count.
+
+---
+
+
+Touched only Terra-owned code (`Terra` class, `glsl-terra-*` shaders, `tests/terra-*`). GLPano untouched. New colours invented: **none** (fades reuse existing sky/fog/ramp uniforms).
+
+- **#1 white/terraced close-up** (prior commits): raw height decode (`premultiplyAlpha/colorSpaceConversion: 'none'`, `UNPACK_COLORSPACE_CONVERSION_WEBGL NONE`, NEAREST on the detail atlas), darken-only hillshade up close. Headless contrast gate: `tests/terra-closeup-contrast.test.js`.
+- **#2 freeze on stream** (prior): detail-atlas uploads budgeted to 3 `texSubImage2D`/frame, loop stays awake only while tiles wait.
+- **#3 inverted drag** (prior): pan drags the grabbed ground point under the finger (unproject), same direction at every pitch. `tests/terra-drag.test.js`.
+- **#4 dive 20 s + pop-in + mist** (prior): `suppressDetail(on)` during the swoop, no idle-loop wait. 
+- **#5 hard diagonal edge + backdrop feature** (`4ea39f2`): the ground mesh now extends a low "foothill" skirt `Terra.BACKDROP=0.4` past the mosaic on every side (fills the empty bands above/below the range, **same vertex count — no extra triangles**), and the far skirt edge melts into the sky over a fixed **screen** width via `fwidth` (was a fixed UV band that a tilt squeezed to a line). Camera limits (`_clampLL`/`art`) unchanged — the skirt is decoration the view never pans into. `tests/terra-softedge.test.js`.
+- **#6 perf** (`e092999`): **first picture** now draws the sky one frame after boot (ground as soon as the GPU texture is up; the CPU height array builds after) instead of waiting ~9 s on the whole mosaic chain. **Sleeps when still** (headless: 0 draws/1.2 s on a still overview). **Tile requests** capped to z10 during a flight/coast (`_detailZoom()`, shared by the request set and the atlas) so z11–12 don't pile up and scroll out; they fill in full when still. Noted: `_eyeInfo`/`_settleCam` read the CPU array (O(1)), not a GPU readback — not the dive bottleneck.
+- **#7 Contours switch** (`4ea39f2`): `applyMapContours()` toggles the map's `lp-topo`/`lp-topo-dots` layer visibility with the segment (both engines honour layout visibility). `tests/terra-contours.test.js`.
+
+- **Tokens / time-of-day (KEEP item):** Terra's time-of-day control points (`TOD`) now read their sky/mist/shade **colours straight from `DESIGN.timeOfDay`** (design/tokens.json) instead of duplicated literals — Terra invents no hex values and tracks PR 27's palette. The control-point hexes were already byte-identical, so the look is unchanged; only the 3-D sun *direction* stays Terra's own (the tokens carry a 2-D `sunPos` for the panorama, not a light vector), and the between-points blend stays Terra's cosine curve so the owner-approved mid-day sky is untouched. (Not switched to `DESIGN.tod()`'s linear ±40-min blend, which would shift mid-quarter tint the owner already approved.)
+
+
+---
+
+
+- Terra M2 is feature-complete behind `?engine=terra`: streamed z8–z12 detail patch over the z7 overview (seamless morph + clearing mist), free camera to the ground (soft floor + auto-tilt, never underground), time-of-day light sky/sun/mist by the local hour (§13.7), **blend into the panorama look by altitude** (§13.4 — the pastel atlas dissolves into the ink-wash / Summit-Noir range tones below ~3 km, reusing `GL_THEMES.near/far`), **big-peak labels** for the 18 tier-1 giants from `peaks.json` (slanted serif, copper dot, **no spoilers** — a quiz-answer peak stays unlabelled until named via `SAVE.solved`, §13.6), and the window-view opening + 75 s drift locked on Terra (§13.3).
+- Touched only Terra-owned code: the `Terra` class, `glsl-terra-*` shaders, new `tests/terra-{blend,labels,opening}.test.js`. I added read-only test hooks to the existing `window.__landing` (`startCam`, `drift`, `reveal`, `windowView`) — **no change to your opening behaviour.**
+- **Answer to your Skyscape question:** yes — `map.heightAt(lon,lat)` returns the terrain height (m) under any point cheaply every frame (bilinear from the z7 CPU height array; streamed tiles not needed), and `_eyeInfo(s).agl` gives the height under the eye. When the continuous dive lands I can expose `{altitude, ground, exposure, speed}` per frame for `sky.set(...)`.
+- **Token note:** panorama tones come from `GL_THEMES.near/far` and the label accent is the copper token `#b8734a`; the label ink/halo hexes are still inline in `_drawPeakLabels`. I'll move Terra's colours onto `design/tokens.json` in a follow-up (tracked, small).
+- Kept all public camera verbs (jumpTo/easeTo/flyTo/stop/isEasing/getMinZoom/isStyleLoaded/areTilesLoaded) and `isTerra` / `tiles.*` working for the perf kit.
+
+---
+
+## 2026-12-13, owner's agent: Terra phone fixes on top of PR 30 (PR on `claude/terra-perf-fixes`, owner's go)
+
+- **Why:** the owner asked us to fix the round-3 iPhone freezes before Monday (diagnosis: `docs/perf-reports/2026-12-13-terra-diagnosis.md` on main via PR 34). Built on `claude/terra-m2-closeup`; **your branch was not touched**. Merge it into PR 30, cherry-pick parts, or drop it. Your call.
+- **Detail storage** (`_ring`, `_updateDetailAtlas`, detail VS): one RGBA8 "ring" texture per level (`texStorage2D`, never reallocated). Tile (x,y) lives in cell (x mod 5, y mod 5); `uCell[25]` tells the shader which tile each cell holds. Uploads come from bytes, centre first, about 4 ms a frame. `_detailZoom()` has 0.3 of hysteresis.
+- **Tiles in a Worker** (`TERRA_WORKER_SRC`, `TileStore`): fetch, IndexedDB (batched writes) and PNG decode run off the page's thread, and RGBA bytes come back. `tiles.stats` = {cache, net, fail}. Failed tiles wait 10 s before a retry. There is a page-thread fallback with no Worker.
+- **No pop-in:** the shown level (`_mixLvl`) fades in as a whole once 90 % of its block is up, and a level change fades out first. No mist during flights. `_fly` prefetches only the landing tiles (`_prefetch`), and nothing streams while `anim` runs. `_warmDetail()` draws the detail program once after the first picture (Metal compiles on first draw).
+- **Mosaic:** the first picture uses `overview-z7-half.png` (1.5 MB, nearest), with its JSON fetched in parallel. The worker decodes it and builds `heights` (`_hw`/`_hh`). The full z7 follows and goes up in 128-row bands, then swaps in (`_upgradeMosaic`, `_stepBands`). On context restore it reloads.
+- **Round 4 (owner's iPhone test of 01acff3: first picture 2.3 s, worst freeze 3.1 s in the ride):** (1) the full z7 upgrade now waits until the map has been still for 3 s (`_idleUpgrade`, `_lastMove` set in `_emit('move')`) and is skipped on phones (touch + short side under 900 px; `&nofullmos` skips it anywhere); (2) detail rings more than one level from the current one are deleted; (3) outside the lp-topo box the ground FS draws contour lines (coast, 400-5700 m, index levels thicker, dotted 200 m lines on the plains) from `vH` when the contours layer is on, so the bands above and below the range read as one continued map (`uTopoR`, `uTopoAmt`, `uTopoCol`, `uDpr`).
+- **Round 5 (owner's iPhone test of ceebac3: worst freezes 2.0 s and 1.3 s cold, 549 ms warm, all in zoom pump/ride):** main (PR 35, Dive in with no loading screen) is merged into this branch so the phone build has it. Terra now implements PR 35's `prepareDive(endCam)`: it fetches the landing 5x5 block, uploads it into that level's ring (4 ms a frame) and resolves when it is up or after 6 s. `_warmDetail(z)` now allocates and draws every level's ring once, one level every 400 ms while the map is still (the first visit to a level paid for allocation + zero-fill). Ring deletion from round 4 is removed again. Panorama: the light theme had no `contA`, so the Contours switch did nothing; it now draws ink contours (`contA .45`, `contCol` = inkLine).
+- **Round 5b (owner's screenshot: empty bands top and bottom on a tall phone):** `Terra.BACKDROP` 0.4 -> 1.0 (ground skirt a whole mosaic past each side, lat ~10-50, lon ~42-126) with a non-uniform grid (64 % of cells stay on the range). `surround-z4` now covers lon 40-130, lat 4-52 (1280x768, 1.3 MB). Hand gestures can tilt at most 35° when zoomed out (`Terra.pitchCap(z)`, opening to 89° by zoom 7.5), because the top band was sky past the world's edge. Scripted flights are not capped.
+- **Round 6 (owner's iPhone test of 6b14615: a full scripted PASS, worst freeze 48 ms on the warm run):** light overview washed out to blank paper when the lp-topo lines were off. The ground and detail FS take `uRelief` (normal gain, darken-only mix): in light the overview gets steeper hillshade, darken-only, ~1.6x shade and half the fog, fading back to the tuned values by zoom 11. Non-Terra changes the owner asked for, which also ride in this PR (port them if you drop it): `setAppTheme` calls `applyMapContours()`; the `lp-route` line is hidden (layout visibility none, the dive still fades it); peak names default to All, with a corner `#quiz-btn` that toggles the quiz (`setLabels`, one-time `PREFS.lv2` migration).
+- **Round 7 (owner's iPhone test of 6674118: scripted PASS, worst 19-182 ms; free play once 2.1 s):** the map's lp-topo lines no longer follow the panorama's Contours switch (`mapContoursOn()`: on in light, off in dark), since a switched-off panorama setting made the map open washed out. GPU contour lines outside the topo box are drawn lighter (x0.6, x0.4 in the backdrop) and thinner (index 1.0 px), and the backdrop gets half the shading and no light-overview boost (`bd` in the ground FS), because the top band read as distorted.
+- **Round 8 (owner's iPhone test of d00c5e9: zoom-in smooth, cold first open slow, empty bands until after a run):** surround loads straight after the first picture (`_surP`), retries up to 3 times; before it arrives the skirt is a flat plain just past the edge (no smeared edge pixels). Page shows paper while loading in light (`html[data-pre]`). PR 37 (non-blocking fonts, kit fixes) is merged into this branch for the phone build. GPU contour lines past the overlay box carry the overlay's weights again (1.4 px index at .85; x0.8 over the backdrop) and the backdrop keeps most of the light relief, so it reads as one map. `_frame` levels the pitch to `Terra.pitchCap(zoom)` on every non-scripted path (springs, finger, coast), so zooming out from eye level returns to looking down (`tests/terra-level.test.js`).
+- **Round 9 (owner: "one unified map"; Google Earth gestures):** on Terra every contour line is drawn by the ground FS (`topoH`: mosaic height smoothed by a 3x3 gaussian tap 3.4 z7 px apart, surround past it); `_drawOverlay` no longer strokes `lp-topo` (the layer only supplies colour, visibility and zoom fade). Gestures in `_bindInput`: two fingers slid up/down tilt (`t.pitch`), pinch zooms, twist turns, double tap zooms in (`tests/terra-gestures.test.js`).
+- **Backdrop:** `surround-z4.png` (0.8 MB, lon 55-112, lat 4-47, `node tools/make-mosaic.js surround`) is drawn in the skirt through `uSur`/`uSurR`/`uSurOn` in the ground VS, blended over the outer 2 % of the range mosaic, with seas held flat at -60 m.
+- **Overlay:** `_drawOverlay()` skips layers whose opacity is ≤ 0.01. The loader contours are 0 from zoom 8.2, which cut overlay time from 9.1 to 3.5 ms a frame headless.
+- **Headless, same scripted run:** atlas reallocations 32 → 0, ride uploads 251 → 91, dive tile requests 120 → 25. Ground on 8 Mbps with 4x CPU throttle: 7.1 s → 2.6 s. All 15 `tests/terra*.test.js` pass (`terra-stream` now also checks worker bytes = page decode).
 
 ---
 

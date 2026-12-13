@@ -1,0 +1,61 @@
+// Owner, round 10 (13 Dec): pinch in/out zooms out/in, twist turns, both fingers up = flatter (look down), both
+// fingers down = tilt toward the horizon. Double tap zooms in, two-finger tap zooms out, a round button goes back to
+// the whole range, and a drag near the horizon can't fling the camera away. Synthetic pointer events on the canvas.
+const H = require('./harness');
+H.run('terra: gestures (pinch, twist, two-finger tilt, taps, back to the whole range)', async (keep) => {
+  const { page, browser, errors } = await H.open({ query: '?engine=terra&nointro', theme: 'light', viewport: { width: 393, height: 852 } });
+  keep(browser);
+  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
+  await page.evaluate(() => window.__terra.jumpTo({ center: [84, 28.5], zoom: 9, pitch: 50, bearing: 0 }));
+  await page.waitForTimeout(800);
+  const gesture = (moves) => page.evaluate((moves) => { const el = window.__terra.canvas, ev = (type, id, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, bubbles: true, isPrimary: id === 1, pointerType: 'touch' }));
+    const [s1, s2] = moves[0]; ev('pointerdown', 1, ...s1); ev('pointerdown', 2, ...s2);
+    for (const [p1, p2] of moves.slice(1)){ ev('pointermove', 1, ...p1); ev('pointermove', 2, ...p2); }
+    const [e1, e2] = moves[moves.length - 1]; ev('pointerup', 1, ...e1); ev('pointerup', 2, ...e2); }, moves);
+  const st = () => page.evaluate(() => ({ p: window.__terra.t.pitch, z: window.__terra.t.zoom, b: window.__terra.t.bearing, lon: window.__terra.s.lon, lat: window.__terra.s.lat }));
+  const a = await st();
+  const down = []; for (let k = 0; k <= 10; k++) down.push([[150, 400 + k * 10], [250, 400 + k * 10]]);
+  await gesture(down); await page.waitForTimeout(600);
+  const b = await st();
+  H.check(b.p > a.p + 20 && Math.abs(b.z - a.z) < 0.05, `two fingers down tilt toward the horizon (${a.p.toFixed(1)}° -> ${b.p.toFixed(1)}°, zoom kept)`);
+  const up = []; for (let k = 0; k <= 14; k++) up.push([[150, 500 - k * 10], [250, 500 - k * 10]]);
+  await gesture(up); await page.waitForTimeout(600);
+  const c = await st();
+  H.check(c.p < b.p - 30, `two fingers up flatten the map (${b.p.toFixed(1)}° -> ${c.p.toFixed(1)}°)`);
+  const pinch = []; for (let k = 0; k <= 10; k++) pinch.push([[180 - k * 8, 400], [220 + k * 8, 400]]);
+  await gesture(pinch); await page.waitForTimeout(600);
+  const d = await st();
+  H.check(d.z > c.z + 0.5 && Math.abs(d.p - c.p) < 2, `pinch out zooms in, tilt kept (${c.z.toFixed(2)} -> ${d.z.toFixed(2)})`);
+  const pin = []; for (let k = 0; k <= 10; k++) pin.push([[100 + k * 8, 400], [300 - k * 8, 400]]);
+  await gesture(pin); await page.waitForTimeout(600);
+  const d2 = await st();
+  H.check(d2.z < d.z - 0.5, `pinch in zooms out (${d.z.toFixed(2)} -> ${d2.z.toFixed(2)})`);
+  const tw = []; for (let k = 0; k <= 10; k++){ const t = k * 0.06; tw.push([[200 - 80 * Math.cos(t), 420 - 80 * Math.sin(t)], [200 + 80 * Math.cos(t), 420 + 80 * Math.sin(t)]]); }
+  await gesture(tw); await page.waitForTimeout(600);
+  const d3 = await st(), db = ((d3.b - d2.b + 540) % 360) - 180;
+  H.check(Math.abs(db) > 15 && Math.abs(d3.z - d2.z) < 0.15, `twist turns the map (${db.toFixed(1)}°, zoom ~kept)`);
+  await page.evaluate(() => { const el = window.__terra.canvas, ev = (t) => el.dispatchEvent(new PointerEvent(t, { pointerId: 5, clientX: 196, clientY: 420, bubbles: true, isPrimary: true, pointerType: 'touch' })); ev('pointerdown'); ev('pointerup'); ev('pointerdown'); ev('pointerup'); });
+  await page.waitForTimeout(600);
+  const e = await st();
+  H.check(e.z > d3.z + 0.8, `double tap zooms in (${d3.z.toFixed(2)} -> ${e.z.toFixed(2)})`);
+  await gesture([[[150, 400], [250, 400]], [[150, 400], [250, 400]]]); await page.waitForTimeout(700);
+  const f = await st();
+  H.check(f.z < e.z - 0.8, `two-finger tap zooms out (${e.z.toFixed(2)} -> ${f.z.toFixed(2)})`);
+  // a drag along the top of a steeply tilted view stays bounded
+  await page.evaluate(() => window.__terra.jumpTo({ center: [86.9, 27.9], zoom: 10, pitch: 80, bearing: 0 })); await page.waitForTimeout(500);
+  const g0 = await st();
+  await page.evaluate(() => { const el = window.__terra.canvas, ev = (t, y) => el.dispatchEvent(new PointerEvent(t, { pointerId: 7, clientX: 196, clientY: y, bubbles: true, isPrimary: true, pointerType: 'touch' }));
+    ev('pointerdown', 120); for (let k = 1; k <= 8; k++) ev('pointermove', 120 + k * 5); });   // finger still down: no coast (synthetic events have no real timing)
+  const g1 = await st(), km = Math.hypot((g1.lon - g0.lon) * 111 * Math.cos(g0.lat * Math.PI / 180), (g1.lat - g0.lat) * 111);
+  H.check(km < 12, `40 px drag near the horizon moves the camera ${km.toFixed(1)} km (bounded)`);
+  await page.evaluate(() => window.__terra.canvas.dispatchEvent(new PointerEvent('pointerup', { pointerId: 7, clientX: 196, clientY: 160, bubbles: true, pointerType: 'touch' })));
+  await page.click('#map-reset'); await page.waitForTimeout(2200);
+  const h = await st();
+  H.check(Math.abs(h.z - 4.7) < 0.3 && Math.abs(h.p - 20) < 1 && Math.abs(((h.b + 540) % 360) - 180) < 0.5, `the round button flies back to the opening view of the range (zoom ${h.z.toFixed(2)}, pitch ${h.p.toFixed(1)}°)`);
+  // fully flat (pitch 0) still draws the map: the camera's up vector used to be parallel to the view there
+  await page.evaluate(() => window.__terra.jumpTo({ center: [83.2, 30.4], zoom: 5, pitch: 0, bearing: 0 })); await page.waitForTimeout(1500);
+  const ys = await page.evaluate(() => [window.__terra.project([83.2, 28.5]).y, window.__terra.project([83.2, 32]).y]);
+  H.check(ys[0] - ys[1] > 100, `flat map is drawn properly: 3.5° of latitude spans ${Math.round(ys[0] - ys[1])} px (was squashed to a line)`);
+  H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+  return browser;
+});
