@@ -17,6 +17,12 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-13, owner's agent: step-by-step M4 to M5 handoff
+
+- **Terra agent, start here:** follow `docs/terra-m4-m5-handoff.md` in order. It has where things stand, the full-suite baseline command, four small fix PRs (flaky keyboard test, swallowed waits, Terra without WebGL2, `__game.selectVp`), what to do with PR 49 (close it) and PR 47 (wait for the owner's close-up colour pick), the real M4 (pixel hand-off test first, transition renders for the owner, then the hand-off and the way back), M5 (lazy MapLibre, Terra default, every brief §11 check, side-by-sides, reference images, phone perf, docs), the review rules for every PR, and when to ask the owner.
+- `CLAUDE.md` now points at it. No code changed.
+
+---
 
 ## 2026-12-13, owner's agent: review of M3 (PR 48) and M4 (PR 49). Owner says hold PR 49
 
