@@ -58,6 +58,10 @@
   #credits h2{font:400 34px/1.1 var(--serif);color:var(--ink);margin:0 0 10px;letter-spacing:.06em}
   #theme{position:fixed;right:18px;top:16px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--chrome);cursor:pointer;display:grid;place-items:center}
   #theme svg{width:20px;height:20px;fill:var(--ink)}
+  #back{position:fixed;left:18px;top:16px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--chrome);color:var(--ink);cursor:pointer;display:none;place-items:center;z-index:3}
+  #back svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}
+  :root.from-map #back{display:grid} :root.from-map header{left:76px}
+  :root[data-theme=dawn] #back{--ink:#2f3540;--line:rgba(47,53,64,.14);--chrome:rgba(246,243,236,.55)}
   :root[data-theme=dawn] header,:root[data-theme=dawn] #note,:root[data-theme=dawn] #theme,:root[data-theme=dawn] #labels{--ink:#2f3540;--ink-2:#5f6774;--ink-3:#5f6774;--halo:rgba(246,243,236,.55);--chrome:rgba(246,243,236,.55);--line:rgba(47,53,64,.14);color:var(--ink)}
   #err{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);max-width:min(420px,86vw);padding:18px 20px;border-radius:14px;background:var(--chrome);border:1px solid var(--line);color:var(--ink);font:15px/1.45 var(--sans);text-align:center;z-index:9}
   #err button{margin-top:10px;font:600 13px var(--sans);padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
@@ -78,6 +82,7 @@
 <img id="poster" alt="" aria-hidden="true">
 <div id="labels"><div id="me" style="visibility:hidden"><b></b></div></div>
 <header><h1>PANGARCHULLA</h1><div id="sub"></div><div id="load"><i></i></div></header>
+<button id="back" aria-label="Back to the map" title="Back to the map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg></button>
 <button id="theme" aria-label="Change the look"><svg viewBox="0 0 24 24"><path id="ti" d=""/></svg></button>
 <div id="note">Terrain: free Terrarium heights · trail: OpenStreetMap</div>
 <div id="cap"></div>
@@ -656,6 +661,11 @@ resize();
 var tLoad=performance.now(), nBytes=0;
 (function(){var P=$('poster'); if(/[?&](capture|noposter)/.test(location.search)){P.remove();return}
   P.onerror=function(){P.remove()}; P.src='poster-'+theme+'-'+(innerWidth<innerHeight?'tall':'wide')+'.webp'})();
+// opened from the game's map (?from=map): a round map button goes back. The browser usually still holds the map page as it was,
+// so history.back() returns to the same camera; otherwise the map opens on this trek's postcard.
+(function(){ if(!/[?&]from=map/.test(location.search)) return; document.documentElement.classList.add('from-map');
+  $('back').onclick=function(){ var r=document.referrer||''; if(history.length>1&&r.indexOf(location.origin)===0&&r.indexOf('/treks/')<0){history.back();return}
+    location.href='../../../?trek='+encodeURIComponent((T&&T.id)||'')+'&nointro'; } })();
 function dropPoster(){var P=$('poster'); if(!P) return; P.classList.add('gone'); setTimeout(function(){P.remove()},1000)}
 // plain image loads (the artifact page may block fetch); file sizes come baked in from the build for the speed reading
 function fetchImg(u,n){return loadImg(u).then(function(i){nBytes+=(HM[n]&&HM[n].bytes)||0;return i})}
