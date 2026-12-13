@@ -197,11 +197,11 @@ An original, dependency-free WebGL2 terrain engine for the home map, inline in `
 - **Ground.** A uniform grid mesh (640×300 quads, override with `window.TERRA_MESH`), built once. The vertex shader samples the height texture (centre + east + north forward differences) for a gentle low-exaggeration normal; every view change is a uniform, nothing re-meshes. The fragment shader reads an elevation→colour ramp texture, adds soft hillshade, shadow/highlight tints, optional contours, distance fog, and a `grade` grey-film uniform.
 - **Sky.** A full-screen triangle with a two-colour vertical gradient (`uTop`/`uHorizon`), drawn first with depth off.
 - **Overlay.** Route, contours, rivers and place labels are drawn on a 2D canvas on top, projecting coordinates to the terrain each frame; a small expression evaluator handles the style's `interpolate`/`get`/`case`/`match`.
-- **Themes** are the same two as the panorama — light **Ink & Mist** (warm paper, pale ink-wash ranges, fine ink lines) and dark **Summit Noir** (charcoal ground, white ridge lines) — carried entirely as ramp/hillshade/sky/grade uniforms, so a theme or grade change never re-renders on a worker.
+- **Themes** are the same two as the app — light **Ink & Mist** (warm paper, pale ink-wash ranges, fine ink lines) and dark **Summit Noir** (charcoal ground, white ridge lines); since PR 45 the light *panorama* uses the Dawn palette (`GL_THEMES.dawn`) — carried entirely as ramp/hillshade/sky/grade uniforms, so a theme or grade change never re-renders on a worker.
 - **Camera.** A spring camera (half-life exponential smoothing) follows wheel/drag and `easeTo/flyTo` targets; panning, zoom and fly height never touch a worker.
 - **Framing (Dec 2026 fix).** The camera never shows past the bundled picture (`this.art`, taken from the mosaic's json). `_fitLimits()` (on every resize) sets `minZoom` so the range just fills the screen (landscape: whole width and height, with `Terra.NORTH` extra room for the tilted top; portrait: the range's length ×1.6 closer), and `_clampLL()` stops the centre where an edge would reach the screen border. Every move path (`jumpTo`, `easeTo/flyTo`, wheel `_zoomTo`, drag/coast `_panMetres`) goes through it. The ground shader fades the last 7 % (east/west) and 12 % (north/south) of the picture into the sky colour, so where an edge does show (a tall phone, steep pitch) it melts instead of ending in a hard rectangle. Before this, the cloud scroll on the landing zoomed the hidden map out to `minZoom` 3.6 around the cursor, leaving a small rectangle slid into a corner. `jumpTo` and zero-duration `easeTo` now also wake the draw loop.
 - **Context loss.** `_initGL` creates every GL object fresh (programs, VAOs, buffers, height texture **and the ramp texture**), so on `webglcontextrestored` it rebuilds the lot; readiness is tied to the CPU height array. (The ramp texture is kept across frames, so `_initGL` nulls its stale handle first — otherwise it would be reused from the dead context and sample black.)
-- **Scope.** This is M0 (overview picture + camera + MapLibre-verb adapter) and M1 (themes, overlays, markers). M2 — streamed z8-z12 detail, a free camera to ground, and the blend into the panorama — is not built yet. Tests: `tests/terra.test.js`.
+- **Scope.** M0 (overview picture + camera + MapLibre-verb adapter), M1 (themes, overlays, markers), M2 (streamed z8-z12 detail, free camera down to the ground, phone gestures) and M3 (app features on Terra: score, attribution, keyboard, rivers) are built. M4 (the hand-off into the panorama) and M5 (Terra as the default) are next: see `docs/terra-m4-m5-handoff.md`. Tests: `tests/terra*.test.js`.
 
 
 ## Phone performance kit (`?perf`, December 2026)
@@ -249,10 +249,11 @@ A window seat over the range, then a scroll down through the clouds onto the map
 
 Progress (solved peaks with points, total score, and marks) is kept in `localStorage` under the key `himalaya-skyline`. Display preferences (theme, visibility, label mode, contours) are under `himalaya-skyline-prefs`; the lettering choice is `himalaya-skyline-font` and the coach marks flag `himalaya-skyline-coached`. The sound choice lasts for the browser session (`sessionStorage`). Reads and writes are wrapped in try/catch.
 
-## Testing done
+## Testing
 
-- **Headless Chrome with synthetic terrain** (puppeteer, tile requests intercepted): full flow tested (home → fly in → panorama → guess → reveal → fact card → drag) with no console errors.
-- **Real terrain in the user's browser:**
+- **Automated:** 46 headless Chromium tests in `tests/` (software WebGL through SwiftShader, real Terrarium tiles). `cd tests && npm i && npm test` runs them all and prints a pass/fail table. CI (`.github/workflows/tests.yml`) runs every test on each PR in parallel shards and uploads the screenshots; `main` only accepts a merge when the **All tests** check is green. See `tests/README.md` and the test rules in `docs/engineering-principles.md`.
+- **Timing:** software WebGL on a shared CI machine is 2-4x slower than a dev machine and varies run to run, so tests assert counts and states (draw calls, uploads, which code path ran), not times. Smoothness is judged on a real iPhone with the `?perf` kit.
+- **Real terrain checks** (November 2026, still valid):
   - Nanda Devi decodes at **7,798 m** at z11 (true 7,816 m).
   - The Kausani skyline correctly shows Trisul, Nanda Devi, Nanda Devi East, Nanda Kot and Panchachuli.
   - Traced rivers sit in the valleys.
@@ -265,12 +266,3 @@ Progress (solved peaks with points, total score, and marks) is kept in `localSto
 | Pangarchulla | 4,549 m | any | about 4,558 m (true 4,575–4,590) |
 | Tiger Hill | 2,474 m | 300 m | 2,554 m (true 2,567) |
 | Kausani | 1,703 m | 900 m | 1,878 m (ridge ≈ 1,890) |
-
-- **Not yet tested:** the complete game end to end on real terrain.
-
-## Known limitations
-
-- Some peak coordinates are approximate. Snapping can land on a neighbouring summit, especially for Ghori Parbat, Pandim, Nanda Ghunti and Amarnath Peak. Verify against OSM or PeakVisor.
-- Far peaks use z9 terrain (about 270 m), which rounds summits down by up to a couple of hundred metres. Positions are still right.
-- The game needs internet. It can't run as a claude.ai artifact, because the CSP blocks outside tile servers.
-- The theme follows PeakFinder from memory and screenshots and needs tuning.
