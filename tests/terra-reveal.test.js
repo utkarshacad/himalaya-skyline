@@ -12,6 +12,9 @@ H.run('terra: the cabin reveals the map within a few seconds (no long grey wait)
   await page.waitForFunction(() => window.__terra && window.__terra.ready, { timeout: 30000 });
   H.check(await page.evaluate(() => !document.getElementById('lp-cabin').hidden), 'cabin intro is showing');
 
+  // the bug this guards: warmOpen fell into MapLibre's settle loop, waiting on map.once('idle') with 6 s timeouts.
+  // Count those waits directly (a structural check that doesn't depend on how fast the machine is)
+  await page.evaluate(() => { window.__idleWaits = 0; const o = map.once.bind(map); map.once = (ev, f) => { if (ev === 'idle') window.__idleWaits++; return o(ev, f); }; });
   // scroll to the bottom of the virtual scroll to ask the clouds to part, then time how long until they do
   const t0 = Date.now();
   await page.mouse.move(665, 320);
@@ -19,7 +22,9 @@ H.run('terra: the cabin reveals the map within a few seconds (no long grey wait)
   const parted = await page.waitForFunction(() => { const c = document.getElementById('lp-cabin'); return c.classList.contains('done') || c.hidden; }, { timeout: 20000 }).then(() => true).catch(() => false);
   const secs = (Date.now() - t0) / 1000;
   H.check(parted, 'clouds parted / cabin done');
-  H.check(parted && secs < 10, `revealed in ${secs.toFixed(1)}s (was ~17-30s before the warmOpen fix)`);
+  H.check(await page.evaluate(() => window.__idleWaits) === 0, `warmOpen took Terra's fast path (idle waits: ${await page.evaluate(() => window.__idleWaits)})`);
+  // wall-clock backstop: the bug took 17-30 s; ~8 s here, ~14 s on a shared CI runner with software GL
+  H.check(parted && secs < 16, `revealed in ${secs.toFixed(1)}s (was ~17-30s before the warmOpen fix)`);
 
   // and the map underneath is a complete overview (relief), not grey
   await page.waitForTimeout(500);

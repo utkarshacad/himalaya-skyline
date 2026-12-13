@@ -21,7 +21,8 @@ async function watchDive(page) {
       const d = window.__game.diveStats(); if (!(d && d.total && d.tap > W.t0)) requestAnimationFrame(tick);
     })();
   });
-  await page.click('#lp-dive-btn');
+  // software GL on a shared CI runner can keep the main thread busy for a while after a dive (other waits here allow 240 s)
+  await page.click('#lp-dive-btn', { timeout: 120000 });
   await page.waitForFunction(() => { const d = window.__game.diveStats(); return d && d.total && d.tap > window.__W.t0; }, null, { timeout: 240000, polling: 200 });
   return page.evaluate(() => ({ ...window.__W, stats: window.__game.diveStats(), ready: window.__game.ready(), intro: document.getElementById('play').classList.contains('intro') }));
 }
