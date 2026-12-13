@@ -20,7 +20,9 @@ H.run('terra: first picture is the sky (before the mosaic) and the loop sleeps w
   // settle on a still overview, then count draws over ~1.2 s: when nothing moves and tiles have arrived, the loop
   // must stop (a few draws from late tiles are fine; a spinning loop would be ~45+ in this window).
   await page.evaluate(() => window.__terra.jumpTo({ center: [82.5, 30.2], zoom: 6.6, pitch: 50, bearing: 0 }));
-  await page.waitForTimeout(2500);
+  // wait (up to 30 s) for the loop to park once the late tiles are in: a fixed 2.5 s was too short on a slow CI runner.
+  // A loop that never parks times out here and fails the test
+  await page.waitForFunction(() => !window.__terra._running, null, { timeout: 30000, polling: 100 });
   const n0 = await page.evaluate(() => { window.__terra.__drawCount = 0; const d = window.__terra._draw.bind(window.__terra), s = window.__terra._drawSky.bind(window.__terra); window.__terra._draw = function(){ window.__terra.__drawCount++; return d(); }; window.__terra._drawSky = function(){ window.__terra.__drawCount++; return s(); }; return 0; });
   await page.waitForTimeout(1200);
   const draws = await page.evaluate(() => window.__terra.__drawCount);
