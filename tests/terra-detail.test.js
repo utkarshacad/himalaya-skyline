@@ -34,7 +34,8 @@ H.run('terra: M2 detail patch sharpens the close-up as tiles land, off at overvi
 
   // zoom back out to the overview: the detail patch eases off
   await page.evaluate(() => window.__terra.jumpTo({ center: [83.2, 30.4], zoom: 5, pitch: 20, bearing: 0 }));
-  const off = await page.waitForFunction(() => window.__terra._detailMix < 0.1, null, { timeout: 8000 }).then(() => true).catch(() => false);
+  // the ease is per-frame (dt is capped), so slow software GL on CI needs many seconds; wait for the state, not a clock
+  const off = await page.waitForFunction(() => window.__terra._detailMix < 0.1, null, { timeout: 60000 }).then(() => true).catch(() => false);
   H.check(off, 'detail patch eases off at overview zoom (mix ' + (await page.evaluate(() => window.__terra._detailMix.toFixed(2))) + ')');
 
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 4).join(' | ') : ''));
