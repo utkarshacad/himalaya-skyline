@@ -331,6 +331,16 @@ def lonlat_grid(z, W, S, E, N, step_m):
     fx = (X - x0)[None, :]; fy = (Y - y0)[:, None]
     a = g[y0][:, x0]; b = g[y0][:, x0 + 1]; c = g[y0 + 1][:, x0]; d = g[y0 + 1][:, x0 + 1]
     return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
+def save_res(hint, path, extra=None):
+    """Heights as integer steps, stored as the residual of a plane predictor (left + up - up-left), zigzagged into
+    16 bits (R = high byte, G = low byte; B = extra, 0..255) and saved as lossless WebP. 2.5-3x smaller than the
+    Terrarium PNG; the page rebuilds the grid in one pass."""
+    h = hint.astype(np.int64)
+    p = np.zeros_like(h); p[1:, 1:] = h[1:, :-1] + h[:-1, 1:] - h[:-1, :-1]; p[0, 1:] = h[0, :-1]; p[1:, 0] = h[:-1, 0]
+    r = h - p; z = np.where(r >= 0, 2 * r, -2 * r - 1)
+    assert z.max() < 65536, 'residual too large'
+    b = np.zeros(h.shape, np.uint8) if extra is None else extra.astype(np.uint8)
+    Image.fromarray(np.stack([(z >> 8).astype(np.uint8), (z & 255).astype(np.uint8), b], -1)).save(path, 'WEBP', lossless=True, quality=100, method=6)
 def save_heights(h, path, q=0):
     if q: h = np.round(h / q) * q              # coarse rings: quarter metres, so the blue byte takes 4 values and the PNG packs smaller
     v = np.clip(h + 32768, 0, 65535.99)
@@ -365,15 +375,12 @@ def ridge_patches(L, near_bbox, path):
     for j, i in zip(*np.nonzero(sel)): cells[j * B:(j + 1) * B + 1, i * B:(i + 1) * B + 1] = 1
     s = np.clip(_blur(_slide(cells, 9, np.min), 9), 0, 1) * cells      # 0 at a patch edge, 1 about 9 cells in
     keep = _slide(cells, 5, np.max) > 0
-    hq = np.where(keep, np.round(h / .25) * .25, 0)
-    v = np.clip(hq + 32768, 0, 65535.75)
-    b = (np.round((v % 1) * 4).astype(int) % 4) * 64 + np.round(s * 63).astype(int)
-    rgb = np.stack([np.floor(v / 256), np.floor(v) % 256, b], -1).astype(np.uint8)
-    Image.fromarray(rgb).save(path, optimize=True)
+    hm = np.where(keep, np.round(h), 0)                    # whole metres; blend weight 0..255 in blue
+    save_res(hm, path, np.round(s * 15) * 17)          # 16 levels are plenty and pack far smaller
     bits = np.packbits(sel.ravel().astype(np.uint8))
     import base64
     print('ridges', nx, ny, 'blocks', int(sel.sum()), 'of', sel.size, 'ridge cells %.2f' % ridge.mean(), file=sys.stderr)
-    return {'bytes': os.path.getsize(path), 'bbox': L['bbox'], 'size': [nx, ny], 'block': B, 'blocks': [bx, by], 'sel': base64.b64encode(bits.tobytes()).decode()}
+    return {'bytes': os.path.getsize(path), 'unit': 1.0, 'bbox': L['bbox'], 'size': [nx, ny], 'block': B, 'blocks': [bx, by], 'sel': base64.b64encode(bits.tobytes()).decode()}
 fly = cfg.get('flythrough')
 flymeta = None
 if fly:
@@ -381,11 +388,12 @@ if fly:
     for name in ('near', 'far'):
         L = fly[name]
         h = lonlat_grid(L['zoom'], *L['bbox'], L['step_m'])
-        save_heights(h, os.path.join(outdir, f'heights-{name}.png'), 0 if name == 'near' else 0.25)
+        unit = .25 if name == 'near' else 1.0        # the near grid keeps quarter metres for its 25 m shading
+        save_res(np.round(h / unit), os.path.join(outdir, f'heights-{name}.webp'))
         flymeta[name] = {'bbox': L['bbox'], 'size': [h.shape[1], h.shape[0]], 'min': round(float(h.min())), 'max': round(float(h.max()))}
-        flymeta[name]['bytes'] = os.path.getsize(os.path.join(outdir, f'heights-{name}.png'))
+        flymeta[name]['bytes'] = os.path.getsize(os.path.join(outdir, f'heights-{name}.webp')); flymeta[name]['unit'] = unit
     if 'ridges' in fly:
-        flymeta['ridges'] = ridge_patches(fly['ridges'], fly['near']['bbox'], os.path.join(outdir, 'heights-ridges.png'))
+        flymeta['ridges'] = ridge_patches(fly['ridges'], fly['near']['bbox'], os.path.join(outdir, 'heights-ridges.webp'))
 
 tpl = open(os.path.join(here, 'preview.template.html')).read()
 html = (tpl.replace('/*TREK*/null', json.dumps(out, ensure_ascii=False, separators=(',', ':')))

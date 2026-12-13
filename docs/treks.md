@@ -12,9 +12,9 @@ assets/treks/pangarchulla/
   relief.jpg        review picture only (not for the app)
   preview.html      review page: open it in a browser (needs relief.jpg next to it)
   flythrough.html   standalone 3D film (WebGL2): chase camera along the trail, stops with peak names
-  heights-near.png  25 m height grid around the trek (Terrarium colour code, plain lon/lat grid)
-  heights-ridges.png HD only: 25 m patches (z13) on ridge tops within about 50 km; blue byte = quarter metres + blend weight
-  heights-far.png   90 m height grid (z11) for the outer ring
+  heights-near.webp 25 m height grid around the trek (quarter metres; residual-coded lossless WebP, see save_res)
+  heights-ridges.webp HD only: 25 m patches (z13) on ridge tops within about 50 km; whole metres, blue = blend weight (16 levels)
+  heights-far.webp  90 m height grid (whole metres) (z11) for the outer ring
 tools/trek/
   pangarchulla.osm.json   bounding box + OSM way ids
   pangarchulla.trek.json  hand-written input: waypoints, days, story, peaks, film seconds

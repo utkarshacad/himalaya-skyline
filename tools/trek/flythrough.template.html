@@ -59,6 +59,10 @@
   :root[data-theme=dawn] header,:root[data-theme=dawn] #note,:root[data-theme=dawn] #theme,:root[data-theme=dawn] #labels{--ink:#2f3540;--ink-2:#5f6774;--ink-3:#5f6774;--halo:rgba(246,243,236,.55);--chrome:rgba(246,243,236,.55);--line:rgba(47,53,64,.14);color:var(--ink)}
   #err{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);max-width:min(420px,86vw);padding:18px 20px;border-radius:14px;background:var(--chrome);border:1px solid var(--line);color:var(--ink);font:15px/1.45 var(--sans);text-align:center;z-index:9}
   #err button{margin-top:10px;font:600 13px var(--sans);padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+  :root[data-theme=dawn] .wp{--ink:#e6e9ee;--halo:rgba(11,13,17,.85)}
+  #load{margin-top:12px;width:140px;height:2px;background:var(--line);border-radius:2px;overflow:hidden;transition:opacity .8s}
+  #load i{display:block;height:100%;width:8%;background:var(--copper);transition:width .6s cubic-bezier(.16,1,.3,1)}
+  #load.done{opacity:0}
   #note{position:fixed;right:76px;top:30px;font-size:11.5px;color:var(--ink-3);text-align:right;text-shadow:0 0 6px var(--halo);pointer-events:none}
   @media (max-width:640px){#cap{bottom:90px}#cap .t{font-size:24px}#cap .s{font-size:15px}h1{font-size:22px}#note{display:none}#day{display:none}}
   @media (prefers-reduced-motion:reduce){.pk,.wp,#cap,#credits{transition:none}}
@@ -67,7 +71,7 @@
 <body>
 <canvas id="gl"></canvas>
 <div id="labels"><div id="me"><b></b></div></div>
-<header><h1>PANGARCHULLA</h1><div id="sub"></div></header>
+<header><h1>PANGARCHULLA</h1><div id="sub"></div><div id="load"><i></i></div></header>
 <button id="theme" aria-label="Change the look"><svg viewBox="0 0 24 24"><path id="ti" d=""/></svg></button>
 <div id="note">Terrain: free Terrarium heights · trail: OpenStreetMap</div>
 <div id="cap"></div>
@@ -251,7 +255,9 @@ addEventListener('unhandledrejection',function(e){oops('The 3D view stopped: '+(
 var LITE=false; try{LITE=sessionStorage.getItem('trek-lite')==='1'}catch(e){}
 var cv=$('gl'), gl=cv.getContext("webgl2",{antialias:false,depth:true,alpha:false,powerPreference:'high-performance'});
 if(!gl) oops('This browser could not start WebGL2, which the 3D view needs.');
-cv.addEventListener('webglcontextlost',function(e){e.preventDefault();oops('Your device ran out of graphics memory. Reload for a lighter version.',true)});
+cv.addEventListener('webglcontextlost',function(e){e.preventDefault();
+  if(!LITE){try{sessionStorage.setItem('trek-lite','1')}catch(x){} oops('Switching to a lighter version for this device…',true); setTimeout(function(){location.reload()},1200)}
+  else oops('The graphics on this device stopped. Reload to try again.')});
 if(!gl){document.body.insertAdjacentHTML('beforeend','<p style="position:fixed;inset:40% 0;text-align:center">This film needs WebGL2.</p>');throw new Error('no webgl2')}
 // HD ridges only where the device can take the extra ~4 MB and ~1.5 M triangles: big screens on a fast or
 // unknown link, phones only on wifi (where the browser says so), never with Data Saver. ?hd=1 / ?hd=0 overrides.
@@ -262,8 +268,9 @@ if(!gl){document.body.insertAdjacentHTML('beforeend','<p style="position:fixed;i
 var HDQ=/[?&]hd=([01])/.exec(location.search), HD=false, NET={};
 function pickHD(bytes,ms){
   var c=navigator.connection||{}, big=Math.min(screen.width,screen.height)>=700&&!/Mobi|Android|iPhone/i.test(navigator.userAgent);
-  var gpu=big||gl.getParameter(gl.MAX_TEXTURE_SIZE)>=8192, mbps=bytes*8/Math.max(ms,1)/1000;
-  NET={mbps:Math.round(mbps*10)/10,gpu:gpu,type:c.type||'',saveData:!!c.saveData};
+  var ri=gl.getExtension('WEBGL_debug_renderer_info'), rn=ri?String(gl.getParameter(ri.UNMASKED_RENDERER_WEBGL)):'';
+  var gpu=(big||gl.getParameter(gl.MAX_TEXTURE_SIZE)>=8192)&&!/Intel.*\b(U?HD) Graphics|SwiftShader|llvmpipe|Mali-[GT][1-5]\d\b|Adreno.*\b[3-5]\d\d\b/i.test(rn), mbps=bytes*8/Math.max(ms,1)/1000;
+  NET={mbps:Math.round(mbps*10)/10,gpu:gpu,renderer:rn,type:c.type||'',saveData:!!c.saveData};
   if(!HM.ridges) return NET.why='no data',false;
   if(LITE&&!HDQ) return NET.why='lite',false;
   if(HDQ) return NET.why='forced',HDQ[1]==='1';
@@ -308,10 +315,16 @@ function mesh(w,h,stride){   // instanced: a QPxQP patch (16-bit indices) placed
   gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(1,1);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,patchIB);gl.bindVertexArray(null);return {va:va,count:patchN,n:bx*by,patch:P}}
 gl.bindAttribLocation(PG.p,0,'aUV');gl.bindAttribLocation(PG.p,1,'aB');gl.linkProgram(PG.p);PG=(function(){var u={},n=gl.getProgramParameter(PG.p,gl.ACTIVE_UNIFORMS);for(var i=0;i<n;i++){var a=gl.getActiveUniform(PG.p,i);u[a.name]=gl.getUniformLocation(PG.p,a.name)}return {p:PG.p,u:u}})();
-function makeGrid(name,img,n){
+// heights-*.webp: zigzagged residual of a plane predictor in R,G (16 bits); B carries an extra byte (ridge blend)
+function decodeRes(img){
   var c=document.createElement('canvas');c.width=img.width;c.height=img.height;var x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);
-  var d=x.getImageData(0,0,c.width,c.height).data,h=new Float32Array(c.width*c.height);
-  for(var i=0;i<h.length;i++)h[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;
+  var W=c.width,H=c.height,d=x.getImageData(0,0,W,H).data,v=new Int32Array(W*H),b=new Uint8Array(W*H);
+  for(var y=0,i=0;y<H;y++)for(var xx=0;xx<W;xx++,i++){var z=d[i*4]*256+d[i*4+1],r=(z&1)?-((z+1)>>1):(z>>1),p;
+    p=y?(xx?v[i-1]+v[i-W]-v[i-W-1]:v[i-W]):(xx?v[i-1]:0);v[i]=p+r;b[i]=d[i*4+2]}
+  return {w:W,h:H,v:v,b:b}}
+function makeGrid(name,img,n){
+  var R=decodeRes(img),u=HM[name].unit||1,c={width:R.w,height:R.h},h=new Float32Array(R.w*R.h);
+  for(var i=0;i<h.length;i++)h[i]=R.v[i]*u;
   var t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,c.width,c.height,0,gl.RED,gl.FLOAT,h);
   [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER].forEach(function(p){gl.texParameteri(gl.TEXTURE_2D,p,gl.NEAREST)});
@@ -320,9 +333,8 @@ function makeGrid(name,img,n){
 }
 var RG=null;
 function makeRidges(img){
-  var M=HM.ridges, c=document.createElement('canvas');c.width=img.width;c.height=img.height;var x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);
-  var d=x.getImageData(0,0,c.width,c.height).data,n=c.width*c.height,h=new Uint16Array(n),sw=new Uint8Array(n);
-  for(var i=0;i<n;i++){var b=d[i*4+2];h[i]=Math.max(0,(d[i*4]*256+d[i*4+1]-32768)*4+(b>>6));sw[i]=Math.round((b&63)*255/63)}
+  var M=HM.ridges, R=decodeRes(img), c={width:R.w,height:R.h}, n=R.w*R.h, h=new Uint16Array(n), sw=R.b;
+  for(var i=0;i<n;i++)h[i]=Math.max(0,R.v[i]*4);      // quarter metres for the 16-bit texture
   function tex(fmt,f,ty,data,filt){var t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,fmt,c.width,c.height,0,f,ty,data);
     [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER].forEach(function(p){gl.texParameteri(gl.TEXTURE_2D,p,filt)});[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(function(p){gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE)});return t}
   var th=tex(gl.R16UI,gl.RED_INTEGER,gl.UNSIGNED_SHORT,h,gl.NEAREST), ts=tex(gl.R8,gl.RED,gl.UNSIGNED_BYTE,sw,gl.LINEAR);
@@ -521,14 +533,18 @@ function setHead(k){var x=px(k);head.setAttribute('x1',x);head.setAttribute('x2'
 var t=0, playing=false, last=0, need=true, sky=null, snap=true, reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 gl.bindAttribLocation(PS.p,0,'aP'); gl.bindAttribLocation(PE.p,0,'aP'); gl.linkProgram(PE.p); PE=(function(){var u={},n=gl.getProgramParameter(PE.p,gl.ACTIVE_UNIFORMS);for(var i=0;i<n;i++){var a=gl.getActiveUniform(PE.p,i);u[a.name]=gl.getUniformLocation(PE.p,a.name)}return {p:PE.p,u:u}})(); var skyVA=gl.createVertexArray(); gl.bindVertexArray(skyVA); var sb=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,sb);
 gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0); gl.bindVertexArray(null);
-function resize(){var d=Math.min(LITE?1:2,Math.sqrt(5e6/(innerWidth*innerHeight)),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)/innerWidth);
+var SCALE=LITE?1:2;
+function resize(){var d=Math.min(SCALE,Math.sqrt(3.5e6/(innerWidth*innerHeight)),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)/innerWidth);
   // up to 2x and let the browser scale down (smooth lines on 1x screens), but capped so the off-screen targets stay ~80 MB
   cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d);need=true}
 addEventListener('resize',resize);
 
 var capture=/[?&]capture/.test(location.search);
+var ft=[];
 function frame(now){
   var dt=Math.min(.1,(now-(last||now))/1000); last=now; tick(dt); if(!capture) requestAnimationFrame(frame);
+  // slow device: draw fewer pixels (2x -> 1.65x -> 1.3x -> 1x) until frames come in under ~40 ms
+  if(playing&&dt>0){ft.push(dt); if(ft.length>=40){ft.sort(); var med=ft[20]; ft=[]; if(med>.04&&SCALE>1){SCALE=Math.max(1,SCALE-.35);resize()}}}
 }
 function tick(dt){
   if(playing){t+=dt; if(t>=tAll){t=tAll;playing=false;setIcon()}}
@@ -615,10 +631,16 @@ resize();
 var tLoad=performance.now(), nBytes=0;
 // plain image loads (the artifact page may block fetch); file sizes come baked in from the build for the speed reading
 function fetchImg(u,n){return loadImg(u).then(function(i){nBytes+=(HM[n]&&HM[n].bytes)||0;return i})}
-Promise.all(LV.map(function(n){return fetchImg('heights-'+n+'.png',n)})).then(function(im){
-  HD=pickHD(nBytes,performance.now()-tLoad);
-  return HD?fetchImg('heights-ridges.png','ridges').then(function(r){return im.concat([r])},function(){return im}):im;
-}).then(function(im){
+var nDone=0,nAll=LV.length;
+function progress1(){nDone++;var e=$('load');if(e)e.firstChild.style.width=Math.round(nDone/nAll*100)+'%'}
+var pNear=fetchImg('heights-near.webp','near'), pFar=fetchImg('heights-far.webp','far');
+pNear.then(progress1); pFar.then(progress1);
+pNear.then(function(){
+  HD=pickHD(HM.near.bytes,performance.now()-tLoad);
+  if(HD){nAll++; var pr=fetchImg('heights-ridges.webp','ridges'); pr.then(progress1,progress1); return pr.catch(function(){return null})}
+  return null;
+}).then(function(rid){return Promise.all(LV.map(function(n){return n==='near'?pNear:pFar})).then(function(im){return rid?im.concat([rid]):im})}).then(function(im){
+  var le=$('load'); if(le){le.classList.add('done'); setTimeout(function(){le.remove()},900)}
   if(HD&&im[LV.length]) makeRidges(im[LV.length]); else HD=false; window.__fly.hd=HD; window.__fly.net=NET;
   // mesh density: close to one vertex per height sample on desktop, lighter on phones
   // texels per vertex: the near grid at full 25 m; the far ring at 180 m (its skylines come from the ridge patches in HD)
