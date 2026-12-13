@@ -1,0 +1,62 @@
+# Runs every headless test on each pull request and each push to main.
+# Branch protection on main requires the "All tests" check, so a red run blocks the merge.
+# Screenshots from tests/out/ are uploaded on every run (pass or fail) so a person can look at them.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests (shard ${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - run: npm ci
+      - name: Cache Playwright browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('tests/package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - name: Run tests
+        run: node run-all.js --shard=${{ matrix.shard }}/4
+      - name: Upload screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-shard-${{ matrix.shard }}
+          path: tests/out/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  all:
+    # One check name for branch protection, green only when every shard passed.
+    name: All tests
+    if: ${{ always() }}
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          if [ "${{ needs.test.result }}" != "success" ]; then echo "Some tests failed: open the shard jobs above."; exit 1; fi
+          echo "All tests passed."

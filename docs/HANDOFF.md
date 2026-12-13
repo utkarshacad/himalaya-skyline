@@ -17,6 +17,14 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-13, owner's agent: CI (owner's decision)
+
+- **New:** `.github/workflows/tests.yml` runs **every** test on each PR and push to `main`, in 4 shards, and uploads `tests/out/` screenshots. `main` requires the **All tests** check, so a red run blocks the merge. This replaces "I ran the tests" claims in HANDOFF: link the CI run instead.
+- **New:** `tests/run-all.js` (now `npm test`): runs all tests without stopping at the first failure, prints a pass/fail table, `--shard=i/n`, name filters (`node run-all.js terra`).
+- Tests that are red on `main` when CI starts must be fixed, not skipped (see `docs/engineering-principles.md`).
+
+---
+
 ## 2026-12-13, owner's agent: engineering principles (docs only)
 
 - **New:** `docs/engineering-principles.md`, linked from CLAUDE.md. **Terra agent, please read it before the next PR.** It covers PR size, no new globals or reassigning another script's functions, GPU rules, tests that must fail on a blank screen, screenshots and an independent review before merge.
