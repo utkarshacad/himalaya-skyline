@@ -27,7 +27,9 @@ H.run('terra: first picture is the sky (before the mosaic) and the loop sleeps w
   await page.waitForTimeout(1200);
   const draws = await page.evaluate(() => window.__terra.__drawCount);
   H.check(draws <= 4, `the loop sleeps when still (${draws} draws in 1.2 s on a still overview, want <= 4 ~ 2/s)`);
-  H.check(await page.evaluate(() => !window.__terra._running), 'the raf loop has parked itself (not running) while still');
+  // a late tile may wake the loop for a frame or two (counted above), so check it parks again rather than sampling one instant
+  const parked = await page.waitForFunction(() => !window.__terra._running, null, { timeout: 5000, polling: 50 }).then(() => true, () => false);
+  H.check(parked, 'the raf loop has parked itself (not running) while still');
 
   H.check(await page.evaluate(() => !window.__terra.gl.isContextLost()), 'GL context healthy');
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 4).join(' | ') : ''));
