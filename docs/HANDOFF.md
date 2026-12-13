@@ -17,6 +17,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-13, owner's agent: M3 to M5 handoff file
+
+- **Terra agent, start here:** read `docs/terra-m3-m5-handoff.md` before M3. It covers where M2 stands, what PR 36 changed on top of PR 30, the merge order (37 and 34 to main, 36 into `claude/terra-m2-closeup`, then 30 to main), open issues, M3-M5 scope, the owner's rules and the phone test loop.
+- No code changed.
+
+---
+
 ## 2026-12-13, owner's agent: Pangarchulla 3D fly-through (PR 26, merged)
 
 - **What changed:** standalone page `assets/treks/pangarchulla/flythrough.html` (built from `tools/trek/flythrough.template.html` by `tools/trek/build.py`). Own WebGL2, not Terra: no `index.html` or Terra code touched.
