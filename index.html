@@ -2384,7 +2384,9 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       this.tiles.onready = () => { this._needDraw = true; this._wake(); };
       this._streamDetail = this._demTiles && this._demTiles.length > 0;
       this._buildAttrib(opts.attribution);
+      const tSet = performance.now(); this.startedAt = tSet;
       this._initGL();
+      this.setupMs = performance.now() - tSet;   // GPU program build + meshes; the perf kit's load line shows it
       this._bindContext();
       this._bindInput();
       this._ro = new ResizeObserver(() => this._resize()); this._ro.observe(host);
