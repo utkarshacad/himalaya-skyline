@@ -373,7 +373,7 @@ def ridge_patches(L, near_bbox, path):
     bits = np.packbits(sel.ravel().astype(np.uint8))
     import base64
     print('ridges', nx, ny, 'blocks', int(sel.sum()), 'of', sel.size, 'ridge cells %.2f' % ridge.mean(), file=sys.stderr)
-    return {'bbox': L['bbox'], 'size': [nx, ny], 'block': B, 'blocks': [bx, by], 'sel': base64.b64encode(bits.tobytes()).decode()}
+    return {'bytes': os.path.getsize(path), 'bbox': L['bbox'], 'size': [nx, ny], 'block': B, 'blocks': [bx, by], 'sel': base64.b64encode(bits.tobytes()).decode()}
 fly = cfg.get('flythrough')
 flymeta = None
 if fly:
@@ -383,6 +383,7 @@ if fly:
         h = lonlat_grid(L['zoom'], *L['bbox'], L['step_m'])
         save_heights(h, os.path.join(outdir, f'heights-{name}.png'), 0 if name == 'near' else 0.25)
         flymeta[name] = {'bbox': L['bbox'], 'size': [h.shape[1], h.shape[0]], 'min': round(float(h.min())), 'max': round(float(h.max()))}
+        flymeta[name]['bytes'] = os.path.getsize(os.path.join(outdir, f'heights-{name}.png'))
     if 'ridges' in fly:
         flymeta['ridges'] = ridge_patches(fly['ridges'], fly['near']['bbox'], os.path.join(outdir, 'heights-ridges.png'))
 

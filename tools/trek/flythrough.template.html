@@ -57,6 +57,8 @@
   #theme{position:fixed;right:18px;top:16px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--chrome);cursor:pointer;display:grid;place-items:center}
   #theme svg{width:20px;height:20px;fill:var(--ink)}
   :root[data-theme=dawn] header,:root[data-theme=dawn] #note,:root[data-theme=dawn] #theme,:root[data-theme=dawn] #labels{--ink:#2f3540;--ink-2:#5f6774;--ink-3:#5f6774;--halo:rgba(246,243,236,.55);--chrome:rgba(246,243,236,.55);--line:rgba(47,53,64,.14);color:var(--ink)}
+  #err{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);max-width:min(420px,86vw);padding:18px 20px;border-radius:14px;background:var(--chrome);border:1px solid var(--line);color:var(--ink);font:15px/1.45 var(--sans);text-align:center;z-index:9}
+  #err button{margin-top:10px;font:600 13px var(--sans);padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
   #note{position:fixed;right:76px;top:30px;font-size:11.5px;color:var(--ink-3);text-align:right;text-shadow:0 0 6px var(--halo);pointer-events:none}
   @media (max-width:640px){#cap{bottom:90px}#cap .t{font-size:24px}#cap .s{font-size:15px}h1{font-size:22px}#note{display:none}#day{display:none}}
   @media (prefers-reduced-motion:reduce){.pk,.wp,#cap,#credits{transition:none}}
@@ -81,17 +83,18 @@ precision highp float; precision highp sampler2D;
 uniform sampler2D uH; uniform vec4 uBox; uniform vec2 uOrigin; uniform vec2 uK; uniform mat4 uMVP;
 uniform float uSink; uniform vec4 uHole;
 uniform sampler2D uSR; uniform vec4 uBoxR; uniform float uSinkR;
-in vec2 aUV; out vec3 vW; out vec2 vUV;
+in vec2 aUV; in vec2 aB; uniform float uPatch; out vec3 vW; out vec2 vUV;
 float hAt(vec2 uv){ vec2 s=vec2(textureSize(uH,0)); vec2 p=clamp(uv*(s-1.),vec2(0),s-1.001); ivec2 i=ivec2(floor(p)); vec2 f=fract(p);
   float a=texelFetch(uH,i,0).r,b=texelFetch(uH,i+ivec2(1,0),0).r,c=texelFetch(uH,i+ivec2(0,1),0).r,d=texelFetch(uH,i+ivec2(1,1),0).r;
   return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
 void main(){
-  vec2 ll=vec2(mix(uBox.x,uBox.z,aUV.x),mix(uBox.w,uBox.y,aUV.y));
-  float h=hAt(aUV);
+  vec2 sz=vec2(textureSize(uH,0)), uv=min((aB+aUV)*uPatch/(sz-1.),vec2(1.));   // one small patch, repeated per block
+  vec2 ll=vec2(mix(uBox.x,uBox.z,uv.x),mix(uBox.w,uBox.y,uv.y));
+  float h=hAt(uv);
   if(uSink>0. && ll.x>uHole.x && ll.x<uHole.z && ll.y>uHole.y && ll.y<uHole.w) h-=uSink;
   if(uSinkR>0. && ll.x>uBoxR.x && ll.x<uBoxR.z && ll.y>uBoxR.y && ll.y<uBoxR.w)
     h-=uSinkR*texture(uSR,vec2((ll.x-uBoxR.x)/(uBoxR.z-uBoxR.x),(uBoxR.w-ll.y)/(uBoxR.w-uBoxR.y))).r;
-  vW=vec3((ll.x-uOrigin.x)*uK.x,h,-(ll.y-uOrigin.y)*uK.y); vUV=aUV;
+  vW=vec3((ll.x-uOrigin.x)*uK.x,h,-(ll.y-uOrigin.y)*uK.y); vUV=uv;
   gl_Position=uMVP*vec4(vW,1.);
 }</script>
 <script type="text/plain" id="vs-ridge">#version 300 es
@@ -238,7 +241,17 @@ void main(){
 var T=/*TREK*/null, R=/*ROUTE*/null, HM=/*HEIGHTS*/null, TOD=/*TOD*/null;
 {
 var $=function(id){return document.getElementById(id)};
-var cv=$('gl'), gl=cv.getContext("webgl2",{antialias:false,depth:true,alpha:false});
+// if anything stops the 3D view, say so on screen instead of leaving a blank page; a lost GPU context (usually
+// graphics memory) reloads into a lighter version: no HD ridges, 1x drawing
+function oops(msg,lite){ if($('err')) return; var d=document.createElement('div'); d.id='err';
+  d.innerHTML='<p></p><button>Reload</button>'; d.firstChild.textContent=msg; document.body.appendChild(d);
+  d.lastChild.onclick=function(){try{if(lite)sessionStorage.setItem('trek-lite','1')}catch(e){}location.reload()} }
+addEventListener('error',function(e){oops('The 3D view stopped: '+(e.message||'unknown error'))});
+addEventListener('unhandledrejection',function(e){oops('The 3D view stopped: '+((e.reason&&e.reason.message)||e.reason||'unknown error'))});
+var LITE=false; try{LITE=sessionStorage.getItem('trek-lite')==='1'}catch(e){}
+var cv=$('gl'), gl=cv.getContext("webgl2",{antialias:false,depth:true,alpha:false,powerPreference:'high-performance'});
+if(!gl) oops('This browser could not start WebGL2, which the 3D view needs.');
+cv.addEventListener('webglcontextlost',function(e){e.preventDefault();oops('Your device ran out of graphics memory. Reload for a lighter version.',true)});
 if(!gl){document.body.insertAdjacentHTML('beforeend','<p style="position:fixed;inset:40% 0;text-align:center">This film needs WebGL2.</p>');throw new Error('no webgl2')}
 // HD ridges only where the device can take the extra ~4 MB and ~1.5 M triangles: big screens on a fast or
 // unknown link, phones only on wifi (where the browser says so), never with Data Saver. ?hd=1 / ?hd=0 overrides.
@@ -252,6 +265,7 @@ function pickHD(bytes,ms){
   var gpu=big||gl.getParameter(gl.MAX_TEXTURE_SIZE)>=8192, mbps=bytes*8/Math.max(ms,1)/1000;
   NET={mbps:Math.round(mbps*10)/10,gpu:gpu,type:c.type||'',saveData:!!c.saveData};
   if(!HM.ridges) return NET.why='no data',false;
+  if(LITE&&!HDQ) return NET.why='lite',false;
   if(HDQ) return NET.why='forced',HDQ[1]==='1';
   if(c.saveData) return NET.why='data saver',false;
   if(!gpu) return NET.why='gpu',false;
@@ -282,12 +296,18 @@ var PG=prog('vs-ground','fs-ground'), PR=null, PS=prog('vs-sky','fs-sky'), PT=pr
 // ---------- height grids (Terrarium colours -> metres) ----------
 var grids={};
 function loadImg(src){return new Promise(function(res,rej){var i=new Image();i.onload=function(){res(i)};i.onerror=rej;i.src=src})}
-function mesh(n){var uv=new Float32Array((n+1)*(n+1)*2),k=0;for(var y=0;y<=n;y++)for(var x=0;x<=n;x++){uv[k++]=x/n;uv[k++]=y/n}
-  var idx=new Uint32Array(n*n*6);k=0;for(var y=0;y<n;y++)for(var x=0;x<n;x++){var a=y*(n+1)+x,b=a+1,c=a+n+1,d=c+1;idx.set([a,c,b,b,c,d],k);k+=6}
-  var va=gl.createVertexArray();gl.bindVertexArray(va);var b1=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b1);gl.bufferData(gl.ARRAY_BUFFER,uv,gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);var b2=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b2);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
-  gl.bindVertexArray(null);return {va:va,count:idx.length}}
-gl.bindAttribLocation(PG.p,0,'aUV');gl.linkProgram(PG.p);PG=(function(){var u={},n=gl.getProgramParameter(PG.p,gl.ACTIVE_UNIFORMS);for(var i=0;i<n;i++){var a=gl.getActiveUniform(PG.p,i);u[a.name]=gl.getUniformLocation(PG.p,a.name)}return {p:PG.p,u:u}})();
+var QP=32, patchVB=null, patchIB=null, patchN=0;
+function mesh(w,h,stride){   // instanced: a QPxQP patch (16-bit indices) placed once per block of QP*stride texels
+  if(!patchVB){var uv=[],idx=[];for(var y=0;y<=QP;y++)for(var x=0;x<=QP;x++)uv.push(x/QP,y/QP);
+    for(y=0;y<QP;y++)for(x=0;x<QP;x++){var a=y*(QP+1)+x;idx.push(a,a+QP+1,a+1,a+1,a+QP+1,a+QP+2)}
+    patchVB=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,patchVB);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(uv),gl.STATIC_DRAW);
+    patchIB=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,patchIB);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);patchN=idx.length}
+  var P=QP*stride, bx=Math.ceil((w-1)/P), by=Math.ceil((h-1)/P), inst=[];for(var j=0;j<by;j++)for(var i=0;i<bx;i++)inst.push(i,j);
+  var va=gl.createVertexArray();gl.bindVertexArray(va);gl.bindBuffer(gl.ARRAY_BUFFER,patchVB);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  var ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ib);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(inst),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(1,1);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,patchIB);gl.bindVertexArray(null);return {va:va,count:patchN,n:bx*by,patch:P}}
+gl.bindAttribLocation(PG.p,0,'aUV');gl.bindAttribLocation(PG.p,1,'aB');gl.linkProgram(PG.p);PG=(function(){var u={},n=gl.getProgramParameter(PG.p,gl.ACTIVE_UNIFORMS);for(var i=0;i<n;i++){var a=gl.getActiveUniform(PG.p,i);u[a.name]=gl.getUniformLocation(PG.p,a.name)}return {p:PG.p,u:u}})();
 function makeGrid(name,img,n){
   var c=document.createElement('canvas');c.width=img.width;c.height=img.height;var x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);
   var d=x.getImageData(0,0,c.width,c.height).data,h=new Float32Array(c.width*c.height);
@@ -296,7 +316,7 @@ function makeGrid(name,img,n){
   gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,c.width,c.height,0,gl.RED,gl.FLOAT,h);
   [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER].forEach(function(p){gl.texParameteri(gl.TEXTURE_2D,p,gl.NEAREST)});
   [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(function(p){gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE)});
-  grids[name]={h:h,w:c.width,hgt:c.height,box:HM[name].bbox,tex:t,mesh:mesh(n)};
+  grids[name]={h:h,w:c.width,hgt:c.height,box:HM[name].bbox,tex:t,mesh:mesh(c.width,c.height,n)};
 }
 var RG=null;
 function makeRidges(img){
@@ -501,7 +521,8 @@ function setHead(k){var x=px(k);head.setAttribute('x1',x);head.setAttribute('x2'
 var t=0, playing=false, last=0, need=true, sky=null, snap=true, reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 gl.bindAttribLocation(PS.p,0,'aP'); gl.bindAttribLocation(PE.p,0,'aP'); gl.linkProgram(PE.p); PE=(function(){var u={},n=gl.getProgramParameter(PE.p,gl.ACTIVE_UNIFORMS);for(var i=0;i<n;i++){var a=gl.getActiveUniform(PE.p,i);u[a.name]=gl.getUniformLocation(PE.p,a.name)}return {p:PE.p,u:u}})(); var skyVA=gl.createVertexArray(); gl.bindVertexArray(skyVA); var sb=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,sb);
 gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0); gl.bindVertexArray(null);
-function resize(){var d=2; // always draw at 2x and let the browser scale down: smooth skylines and crest lines on 1x screens too
+function resize(){var d=Math.min(LITE?1:2,Math.sqrt(5e6/(innerWidth*innerHeight)),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)/innerWidth);
+  // up to 2x and let the browser scale down (smooth lines on 1x screens), but capped so the off-screen targets stay ~80 MB
   cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d);need=true}
 addEventListener('resize',resize);
 
@@ -540,7 +561,7 @@ function tick(dt){
   LV.forEach(function(n,i){var g=grids[n], f=LV[i+1]?grids[LV[i+1]].box:null; gl.bindTexture(gl.TEXTURE_2D,g.tex); gl.uniform4fv(U.uBox,g.box);
     gl.uniform1f(U.uSink,f?(n==='far'?250:150):0); if(f) gl.uniform4f(U.uHole,f[0]+.01,f[1]+.01,f[2]-.01,f[3]-.01);
     gl.uniform1f(U.uSinkR,RG&&n==='far'?250:0);
-    gl.bindVertexArray(g.mesh.va); gl.drawElements(gl.TRIANGLES,g.mesh.count,gl.UNSIGNED_INT,0);
+    gl.uniform1f(U.uPatch,g.mesh.patch); gl.bindVertexArray(g.mesh.va); gl.drawElementsInstanced(gl.TRIANGLES,g.mesh.count,gl.UNSIGNED_SHORT,0,g.mesh.n);
     if(RG&&n==='far'){ gl.useProgram(PR.p); common(PR.u); gl.uniform4fv(PR.u.uBox,RG.box); gl.uniform1f(PR.u.uBlock,RG.block); gl.bindTexture(gl.TEXTURE_2D,RG.th);
       gl.bindVertexArray(RG.va); gl.drawElementsInstanced(gl.TRIANGLES,RG.count,gl.UNSIGNED_SHORT,0,RG.n); gl.useProgram(PG.p); }});
   // crest lines from the distance target, composited into the second target
@@ -592,14 +613,16 @@ $('cred').textContent=T.attribution+' '+T.disclaimer;
 window.__fly={tick:function(dt){need=true;tick(dt)},seek:seek,get t(){return t},tFilm:tFilm,tAll:tAll,days:T.days,tl:tl,ready:false,play:function(){if(!playing)$('play').click()}};
 resize();
 var tLoad=performance.now(), nBytes=0;
-function fetchImg(u){return fetch(u).then(function(r){if(!r.ok)throw new Error(u);return r.blob()}).then(function(b){nBytes+=b.size;return loadImg(URL.createObjectURL(b))})}
-Promise.all(LV.map(function(n){return fetchImg('heights-'+n+'.png')})).then(function(im){
+// plain image loads (the artifact page may block fetch); file sizes come baked in from the build for the speed reading
+function fetchImg(u,n){return loadImg(u).then(function(i){nBytes+=(HM[n]&&HM[n].bytes)||0;return i})}
+Promise.all(LV.map(function(n){return fetchImg('heights-'+n+'.png',n)})).then(function(im){
   HD=pickHD(nBytes,performance.now()-tLoad);
-  return HD?fetchImg('heights-ridges.png').then(function(r){return im.concat([r])},function(){return im}):im;
+  return HD?fetchImg('heights-ridges.png','ridges').then(function(r){return im.concat([r])},function(){return im}):im;
 }).then(function(im){
   if(HD&&im[LV.length]) makeRidges(im[LV.length]); else HD=false; window.__fly.hd=HD; window.__fly.net=NET;
   // mesh density: close to one vertex per height sample on desktop, lighter on phones
-  var small=Math.min(innerWidth,innerHeight)<700, N={far:small?600:1000,mid:small?900:1700,near:small?560:760};
+  // texels per vertex: the near grid at full 25 m; the far ring at 180 m (its skylines come from the ridge patches in HD)
+  var small=Math.min(innerWidth,innerHeight)<700, N={far:(HD||small)?2:1,mid:2,near:1};
   LV.forEach(function(n,i){makeGrid(n,im[i],N[n])}); buildTrail(); window.__fly.loadMs=Math.round(performance.now());
   // open high above the range; the spring brings the camera down onto Joshimath
   var s0=shot(0); cam.eye=V.add(s0.eye,[6000,14000,24000]); cam.at=s0.at; snap=false; need=true; window.__fly.ready=true;
