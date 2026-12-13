@@ -6,8 +6,11 @@
 // (no tile-by-tile patchwork). RGB is kept byte-exact, so the Terrarium height
 // encoding (h = R*256 + G + B/256 - 32768) survives intact.
 //
-// Usage:  node tools/make-mosaic.js [zoom]
-// Output: assets/terrain/overview-z<zoom>.png  and  .json (bounds + tile extents)
+// Usage:  node tools/make-mosaic.js [zoom]      -> assets/terrain/overview-z<zoom>.png + .json (bounds + tile extents)
+//         node tools/make-mosaic.js half        -> overview-z7-half.png + .json: every second texel of the z7 mosaic
+//                                                  (nearest, so Terrarium bytes stay exact); the small first picture
+//         node tools/make-mosaic.js surround [z] -> surround-z<z>.png + .json (default z4): coarse heights for the whole
+//                                                  camera box (lon 55-112E, lat 4-47N), drawn as the backdrop around the range
 //
 // Dependency-free: a minimal PNG decoder/encoder on Node's built-in zlib.
 
@@ -15,9 +18,11 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const Z = parseInt(process.argv[2] || '7', 10);
+const MODE = process.argv[2] === 'half' ? 'half' : process.argv[2] === 'surround' ? 'surround' : 'overview';
+const Z = MODE === 'surround' ? parseInt(process.argv[3] || '4', 10) : parseInt(MODE === 'half' ? '7' : (process.argv[2] || '7'), 10);
 // The camera region (decision 1 in the brief): lon 70-98E, lat 25-38N covers the whole arc.
-const LON0 = 70, LON1 = 98, LAT0 = 25, LAT1 = 38;
+// The surround covers the whole camera box (Terra maxBounds) so the backdrop shows real ground all around.
+const [LON0, LON1, LAT0, LAT1] = MODE === 'surround' ? [55, 112, 4, 47] : [70, 98, 25, 38];
 const HOSTS = [
   'https://s3.amazonaws.com/elevation-tiles-prod/terrarium',
   'https://elevation-tiles-prod.s3.amazonaws.com/terrarium',
@@ -94,6 +99,19 @@ async function fetchTile(z, x, y) {
   throw new Error(`tile ${z}/${x}/${y} failed`);
 }
 
+function half() {
+  const dir = path.join(__dirname, '..', 'assets', 'terrain');
+  const meta = JSON.parse(fs.readFileSync(path.join(dir, 'overview-z7.json'), 'utf8'));
+  const { w, h, rgb } = decodePNG(fs.readFileSync(path.join(dir, 'overview-z7.png')));
+  const W = w >> 1, H = h >> 1, out = Buffer.alloc(W * H * 3);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) rgb.copy(out, (y * W + x) * 3, ((y * 2) * w + x * 2) * 3, ((y * 2) * w + x * 2) * 3 + 3);
+  const png = encodePNG(W, H, out), p = path.join(dir, 'overview-z7-half.png');
+  fs.writeFileSync(p, png);
+  fs.writeFileSync(path.join(dir, 'overview-z7-half.json'), JSON.stringify({ ...meta, width: W, height: H, scale: 0.5, generated: new Date().toISOString().slice(0, 10) }, null, 2));
+  console.log(`wrote ${p}  ${W}x${H}  (${(png.length / 1048576).toFixed(2)} MB)`);
+}
+
+if (MODE === 'half') { half(); return; }
 (async () => {
   const x0 = Math.floor(lon2tx(LON0, Z)), x1 = Math.floor(lon2tx(LON1, Z));
   const y0 = Math.floor(lat2ty(LAT1, Z)), y1 = Math.floor(lat2ty(LAT0, Z));   // y grows south
@@ -114,9 +132,9 @@ async function fetchTile(z, x, y) {
   const outDir = path.join(__dirname, '..', 'assets', 'terrain');
   fs.mkdirSync(outDir, { recursive: true });
   const png = encodePNG(W, H, mosaic);
-  const pngPath = path.join(outDir, `overview-z${Z}.png`);
+  const name = MODE === 'surround' ? `surround-z${Z}` : `overview-z${Z}`, pngPath = path.join(outDir, name + '.png');
   fs.writeFileSync(pngPath, png);
   const meta = { z: Z, x0, x1, y0, y1, width: W, height: H, lon: [LON0, LON1], lat: [LAT0, LAT1], encoding: 'terrarium', generated: new Date().toISOString().slice(0, 10) };
-  fs.writeFileSync(path.join(outDir, `overview-z${Z}.json`), JSON.stringify(meta, null, 2));
+  fs.writeFileSync(path.join(outDir, name + '.json'), JSON.stringify(meta, null, 2));
   console.log(`wrote ${pngPath}  (${(png.length / 1048576).toFixed(2)} MB)`);
 })().catch(e => { console.error('\n' + e.message); process.exit(1); });

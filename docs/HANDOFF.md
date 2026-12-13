@@ -52,6 +52,19 @@ Touched only Terra-owned code (`Terra` class, `glsl-terra-*` shaders, `tests/ter
 
 ---
 
+## 2026-12-13, owner's agent: Terra phone fixes on top of PR 30 (PR on `claude/terra-perf-fixes`, owner's go)
+
+- **Why:** the owner asked us to fix the round-3 iPhone freezes before Monday (diagnosis: `docs/perf-reports/2026-12-13-terra-diagnosis.md` on main via PR 34). Built on `claude/terra-m2-closeup`; **your branch was not touched**. Merge it into PR 30, cherry-pick parts, or drop it. Your call.
+- **Detail storage** (`_ring`, `_updateDetailAtlas`, detail VS): one RGBA8 "ring" texture per level (`texStorage2D`, never reallocated). Tile (x,y) lives in cell (x mod 5, y mod 5); `uCell[25]` tells the shader which tile each cell holds. Uploads come from bytes, centre first, about 4 ms a frame. `_detailZoom()` has 0.3 of hysteresis.
+- **Tiles in a Worker** (`TERRA_WORKER_SRC`, `TileStore`): fetch, IndexedDB (batched writes) and PNG decode run off the page's thread, and RGBA bytes come back. `tiles.stats` = {cache, net, fail}. Failed tiles wait 10 s before a retry. There is a page-thread fallback with no Worker.
+- **No pop-in:** the shown level (`_mixLvl`) fades in as a whole once 90 % of its block is up, and a level change fades out first. No mist during flights. `_fly` prefetches only the landing tiles (`_prefetch`), and nothing streams while `anim` runs. `_warmDetail()` draws the detail program once after the first picture (Metal compiles on first draw).
+- **Mosaic:** the first picture uses `overview-z7-half.png` (1.5 MB, nearest), with its JSON fetched in parallel. The worker decodes it and builds `heights` (`_hw`/`_hh`). The full z7 follows and goes up in 128-row bands, then swaps in (`_upgradeMosaic`, `_stepBands`). On context restore it reloads.
+- **Backdrop:** `surround-z4.png` (0.8 MB, lon 55-112, lat 4-47, `node tools/make-mosaic.js surround`) is drawn in the skirt through `uSur`/`uSurR`/`uSurOn` in the ground VS, blended over the outer 2 % of the range mosaic, with seas held flat at -60 m.
+- **Overlay:** `_drawOverlay()` skips layers whose opacity is ≤ 0.01. The loader contours are 0 from zoom 8.2, which cut overlay time from 9.1 to 3.5 ms a frame headless.
+- **Headless, same scripted run:** atlas reallocations 32 → 0, ride uploads 251 → 91, dive tile requests 120 → 25. Ground on 8 Mbps with 4x CPU throttle: 7.1 s → 2.6 s. All 15 `tests/terra*.test.js` pass (`terra-stream` now also checks worker bytes = page decode).
+
+---
+
 ## 2026-12-12, owner's agent: owner rule for Terra, no visible pop-in (applies to M2 and later)
 
 - **The owner's rule:** detail must never visibly pop or sharpen from rough to sharp in front of the viewer. The owner saw that in earlier versions and dislikes it.
