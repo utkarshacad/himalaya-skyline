@@ -966,7 +966,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DESIGN;
   <div class="corner c-bl">
  <button class="rb" id="quiz-btn" aria-label="Start the quiz" aria-pressed="false" title="Quiz: hide the names and guess the peaks"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.8v.4"/><circle cx="12" cy="16.9" r=".6" fill="currentColor"/></svg></button>
  <button class="rb" id="cam-btn" aria-label="Camera stencil" title="Camera: line the outline up with the real mountains"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z"/><path d="M6.5 16.5l3.2-3.8 2.2 2.2 2.4-3.1 3.2 4.7" stroke-width="1.6"/></svg></button>
-    <button class="rb" id="tune-btn" aria-label="Sliders" title="Visibility, theme and labels"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg></button>
+    <button class="rb" id="tune-btn" aria-label="Sliders" title="Visibility and contours"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg></button>
   </div>
 
   <div class="corner c-br">
@@ -990,8 +990,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DESIGN;
       <div class="t-lab"><span>Visibility</span><b id="vis-val">150 km</b></div>
       <input type="range" id="vis" min="20" max="230" step="5" value="150" aria-label="Visibility range in kilometres">
     </div>
-    <div class="t-row"><span class="t-lab"><span>Names</span></span><div class="chips" id="seg-labels"><button data-v="quiz">Quiz</button><button data-v="all">All</button><button data-v="marked">Marked</button></div></div>
-    <div class="t-row"><span class="t-lab"><span>Look</span></span><div class="chips" id="seg-style"><button data-v="shaded">Shaded</button><button data-v="outline">Outline</button></div></div>
     <div class="t-row"><span class="t-lab"><span>Contours</span></span><div class="chips" id="seg-contours"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
     <div class="t-foot" hidden><span class="t-lab"><span>Theme</span></span>
       <div class="switch" id="seg-theme">
@@ -3302,6 +3300,12 @@ let needDraw = false, settleT = null, miniOn = false, scopeOn = false, tuneOn = 
 let PREFS = { theme: 'light', style: 'shaded', vis: 150, labels: 'all', ct: { dark: false, light: true } };
 try { Object.assign(PREFS, JSON.parse(localStorage.getItem('himalaya-skyline-prefs') || '{}')); } catch (e) {}
 if (!PREFS.keepTheme && !PREFS.themePicked) PREFS.theme = 'light';   // light by default (owner, Dec 2026); dark only when picked with the moon button
+// owner, 13 Dec: the settings keep only Visibility and Contours. The panorama is always Shaded (the outline lives on only
+// as the copper skyline over the camera, see Cam); names are shown or quizzed with the round ? button, so the old
+// "Marked" choice falls back to All.
+PREFS.style = 'shaded';
+if (PREFS.labels !== 'quiz') PREFS.labels = 'all';
+PREFS.lastNames = 'all';
 const contoursOn = () => !!(PREFS.ct || {})[PREFS.theme];
 // The Contours switch also governs the map's topo (loader-contour) lines, on Terra and MapLibre alike — the owner
 // saw it do nothing on the map. lp-topo/lp-topo-dots honour layout visibility in both engines.
@@ -4805,12 +4809,10 @@ $('vis').addEventListener('input', () => {
   clearTimeout(visT); visT = setTimeout(() => { if (CUR && !flying) { newGen(); updateLabels(); } }, 160);
 });
 segInit('seg-theme', PREFS.theme, (v) => setAppTheme(v));
-segInit('seg-style', PREFS.style, (v) => { PREFS.style = v; savePrefs(); GLPano.style = v; document.body.dataset.style = v; needDraw = true; });
 // owner, 13 Dec: peaks start named (All); the quiz is a round button in the corner that hides the names, tap again to show them
 if (!PREFS.lv2) { PREFS.labels = 'all'; PREFS.lv2 = 1; savePrefs(); }   // one-time move off the old Quiz default
 function paintQuizBtn() { const b = $('quiz-btn'), on = PREFS.labels === 'quiz'; if (!b) return; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'End the quiz and show the names' : 'Start the quiz'); }
-function setLabels(v) { if (v !== 'quiz') PREFS.lastNames = v; PREFS.labels = v; savePrefs(); needDraw = true; paintQuizBtn(); $('seg-labels')._paint && $('seg-labels')._paint(v); }
-segInit('seg-labels', PREFS.labels, (v) => setLabels(v));
+function setLabels(v) { if (v !== 'quiz') PREFS.lastNames = v; PREFS.labels = v; savePrefs(); needDraw = true; paintQuizBtn(); }
 $('quiz-btn').onclick = () => { setLabels(PREFS.labels === 'quiz' ? (PREFS.lastNames || 'all') : 'quiz'); try { Sound.tick(); } catch (e) {} };
 paintQuizBtn();
 PREFS.ct = Object.assign({ dark: false, light: true }, PREFS.ct);

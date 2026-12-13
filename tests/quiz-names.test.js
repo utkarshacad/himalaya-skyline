@@ -19,9 +19,10 @@ H.run('quiz-names: Quiz blanks names, Contours toggle works', async (keep) => {
   H.check(t.length >= 2 && t.every(x => !/[A-Za-z0-9]/.test(x.t)), `quiz: no names shown (${JSON.stringify(t.map(x => x.t))})`);
   const dashes = await page.evaluate(() => [...document.querySelectorAll('.pk.blank')].filter(e => !e.hidden).map(e => e.querySelectorAll('.lb i').length));
   H.check(dashes.includes(8) && dashes.includes(10), `quiz: one dash per letter (${dashes})`);
-  await page.evaluate(() => document.querySelector('#seg-labels button[data-v=all]').click()); await page.waitForTimeout(600);
+  H.check(await page.evaluate(() => !document.getElementById('seg-labels')), 'no Names switch in the settings (the ? button does it)');
+  await page.evaluate(() => document.getElementById('quiz-btn').click()); await page.waitForTimeout(600);
   t = await tags();
-  H.check(t.some(x => x.t.includes('Dunagiri')) && t.length >= 2, 'all: names shown again');
+  H.check(t.some(x => x.t.includes('Dunagiri')) && t.length >= 2, '? again: names shown again');
 
   const lum = async () => { const { PNG } = require('pngjs'); const png = PNG.sync.read(await page.screenshot({ clip: { x: 0, y: 300, width: 1100, height: 200 } })); return png.data; };
   const a = await lum();

@@ -135,7 +135,7 @@ PeakFinder's look is not sunlight: ridges and spurs glow, faces and gullies sink
   - map / back;
   - compass rose, which toggles the mini-map;
   - fly-up chevrons;
-  - sliders (visibility 20–230 km, theme, peak names Quiz/All/Marked, contours);
+  - sliders (visibility 20–230 km, contours; owner, 13 Dec: the Names and Look switches were removed, names are shown by default and the round ? button starts the quiz);
   - zoom;
   - telescope.
 - A thin degree ruler runs along the bottom.
@@ -238,7 +238,7 @@ A window seat over the range, then a scroll down through the clouds onto the map
 
 ## Outline look and camera stencil (December 2026)
 
-- **Outline look** (`PREFS.style`, settings card "Look: Shaded / Outline", both themes). Two full-screen passes after the terrain pass. `glsl-crest-fs` classifies each pixel once from the distance target: R = skyline (terrain with sky above or beside it), G = inner crest strength (vertical and side depth jumps; ridges within a few px under the skyline dropped), B = range focus, `smoothstep(OUTLINE_FOCUS)` of the crest point's height. `glsl-outline-fs` widens that map to a soft ~1.5 css px line with at most 7×7 reads of one texture (the first version re-derived every crest per neighbour, about 4× slower: 659 → 157 ms a frame in software GL). Paper: copper skyline, ink ranges, foothills faded to `OUTLINE_LOW`. Camera: copper skyline and only the highest crests (focus > 0.75), foothills hidden. Flow lines and snow are off in this look.
+- **Outline look** (`GLPano.style = 'outline'`; since 13 Dec only the camera stencil uses it, the panorama itself is always Shaded and the settings no longer offer a Look switch). Two full-screen passes after the terrain pass. `glsl-crest-fs` classifies each pixel once from the distance target: R = skyline (terrain with sky above or beside it), G = inner crest strength (vertical and side depth jumps; ridges within a few px under the skyline dropped), B = range focus, `smoothstep(OUTLINE_FOCUS)` of the crest point's height. `glsl-outline-fs` widens that map to a soft ~1.5 css px line with at most 7×7 reads of one texture (the first version re-derived every crest per neighbour, about 4× slower: 659 → 157 ms a frame in software GL). Paper: copper skyline, ink ranges, foothills faded to `OUTLINE_LOW`. Camera: copper skyline and only the highest crests (focus > 0.75), foothills hidden. Flow lines and snow are off in this look.
 - **Camera stencil** (`Cam`, the camera button in the bottom-left corner). The camera stream is a texture the same compose pass samples: each buffer pixel's (azimuth, altitude) is turned into the rectilinear lens' tangent coordinates (pitched and rolled), so the outline matches the photo across the whole frame and not only in the middle. The view's width is set so the camera image covers the screen; the lens' long-side field of view (default 67°) is what a pinch calibrates.
 - Pose: W3C `deviceorientation` (camera looks along −z of R = Rz(α)Rx(β)Ry(γ)); `deviceorientationabsolute` on Android, `webkitCompassHeading` learns the iOS offset. A one-finger drag adds a heading/pitch correction; the correction and lens width are kept in `localStorage['himalaya-skyline-cam']`. Lock stops drags from changing it.
 - GPS: inside the Himalaya and more than ~1 km from the current spot, the outline is rebuilt at the GPS position (`def.here`), labelled with every listed peak within 230 km. Flow tracing is skipped for these spots. Outside the Himalaya or without a fix, the current viewpoint stays.
