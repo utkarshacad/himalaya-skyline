@@ -974,7 +974,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DESIGN;
   <div class="corner c-bl">
  <button class="rb" id="quiz-btn" aria-label="Start the quiz" aria-pressed="false" title="Quiz: hide the names and guess the peaks"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.8v.4"/><circle cx="12" cy="16.9" r=".6" fill="currentColor"/></svg></button>
  <button class="rb" id="cam-btn" aria-label="Camera stencil" title="Camera: line the outline up with the real mountains"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z"/><path d="M6.5 16.5l3.2-3.8 2.2 2.2 2.4-3.1 3.2 4.7" stroke-width="1.6"/></svg></button>
-    <button class="rb" id="tune-btn" aria-label="Sliders" title="Visibility, theme and labels"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg></button>
+    <button class="rb" id="tune-btn" aria-label="Sliders" title="Visibility and contours"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg></button>
   </div>
 
   <div class="corner c-br">
@@ -998,8 +998,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DESIGN;
       <div class="t-lab"><span>Visibility</span><b id="vis-val">150 km</b></div>
       <input type="range" id="vis" min="20" max="230" step="5" value="150" aria-label="Visibility range in kilometres">
     </div>
-    <div class="t-row"><span class="t-lab"><span>Names</span></span><div class="chips" id="seg-labels"><button data-v="quiz">Quiz</button><button data-v="all">All</button><button data-v="marked">Marked</button></div></div>
-    <div class="t-row"><span class="t-lab"><span>Look</span></span><div class="chips" id="seg-style"><button data-v="shaded">Shaded</button><button data-v="outline">Outline</button></div></div>
     <div class="t-row"><span class="t-lab"><span>Contours</span></span><div class="chips" id="seg-contours"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
     <div class="t-foot" hidden><span class="t-lab"><span>Theme</span></span>
       <div class="switch" id="seg-theme">
@@ -1647,6 +1645,7 @@ uniform float uMaxD, uFar;
 uniform vec3 uNear, uFarC, uGlow, uDeep, uMist, uHor, uSnow;
 uniform float uGlowK, uDeepK, uSun, uCurvK, uHaze, uMistK, uMistLo, uMistHi, uSnowK, uSnowLine, uContA, uContI, uContLev, uSliceA, uSliceN;
 uniform vec3 uContCol, uSliceCol;
+uniform vec3 uSunDir, uLit; uniform float uFlat, uHazeP, uAlpen;   // Dawn / Dusk look (from the trek fly-through)
 layout(location = 0) out vec4 oCol;
 layout(location = 1) out vec4 oDep;
 vec4 encDepth(float d) {
@@ -1657,17 +1656,20 @@ void main() {
   if (vBehind > 0.0 || vAttr.w < -32000.0 || vD > uMaxD) discard;
   float fd = clamp(vD / uMaxD, 0.0, 1.0);
   vec3 n = normalize(vec3(vAttr.x, vAttr.y, sqrt(max(0.0, 1.0 - vAttr.x * vAttr.x - vAttr.y * vAttr.y))));
-  const vec3 SUN = vec3(-0.5417, 0.5417, 0.6428);      // north-west, 40° up
+  vec3 SUN = uSunDir;                                   // Ink & Mist / Summit Noir: north-west, 40° up
   float sh = dot(n, SUN) - SUN.z;
   float L = clamp(0.5 + sh * 1.4 * uSun + tanh(vAttr.z * uCurvK) * 0.45, 0.0, 1.0);
+  L = mix(L, 0.5, pow(fd, 0.8) * uFlat);                // far ranges flatten into layered silhouettes
   vec3 c = mix(uNear, uFarC, pow(fd, 0.7));
   c = mix(c, uGlow, L * uGlowK * (1.0 - fd * 0.7));
   c = mix(c, uDeep, (1.0 - L) * uDeepK * (1.0 - fd));
-  c = mix(c, uHor, pow(fd, 1.6) * uHaze);
+  c = mix(c, uHor, pow(fd, uHazeP) * uHaze);
   // snow tone: the snowline dips on lit, convex ground and pulls back in shadow and in gullies
   float sl = uSnowLine - 450.0 * (L - 0.5) - 260.0 * tanh(0.6 * vAttr.z);
   float snow = smoothstep(sl - 300.0, sl + 1100.0, vH) * (0.55 + 0.45 * L) * (1.0 - 0.55 * fd);
   c = mix(c, uSnow, snow * uSnowK);
+  // alpenglow: high faces turned to a low sun catch warm light; the shadow side stays cool
+  c = mix(c, uLit, uAlpen * smoothstep(sl - 900.0, sl + 900.0, vH) * clamp(sh * 2.2 + 0.35, 0.0, 1.0) * (1.0 - 0.5 * fd));
   // mist pools above the local valley floor (not at an absolute height), and thickens with distance
   float sm1 = smoothstep(uMistLo, uMistHi, vH - vFloor);
   float pool = 1.0 - sm1;
@@ -1705,8 +1707,8 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
 <script id="glsl-sky-fs" type="text/plain">#version 300 es
 precision highp float;
 in vec2 vUv;
-uniform float uPitch, uPpr, uH, uGroundAlt, uFar;
-uniform vec3 uSkyTop, uSkyHor, uNear;
+uniform float uPitch, uPpr, uH, uGroundAlt, uFar, uHeading, uW, uSunK, uSunAz;
+uniform vec3 uSkyTop, uSkyHor, uNear, uSunC;
 layout(location = 0) out vec4 oCol;
 layout(location = 1) out vec4 oDep;
 void main() {
@@ -1718,7 +1720,12 @@ void main() {
     return;
   }
   float t = pow(smoothstep(-0.02, 0.26, alt), 0.8);
-  oCol = vec4(mix(uSkyHor, uSkyTop, t), 1.0);
+  vec3 c = mix(uSkyHor, uSkyTop, t);
+  if (uSunK > 0.0) {                                    // warm band on the horizon, strongest toward the low sun
+    float az = uHeading + (vUv.x - 0.5) * uW / uPpr, el = max(alt, 0.0);
+    c = mix(c, uSunC, uSunK * exp(-el * 9.0) * (0.3 + 0.7 * pow(max(cos(az - uSunAz), 0.0), 5.0)));
+  }
+  oCol = vec4(c, 1.0);
   oDep = vec4(1.0);                                     // sky: the largest encoded distance
 }
 </script>
@@ -3402,6 +3409,12 @@ let needDraw = false, settleT = null, miniOn = false, scopeOn = false, tuneOn = 
 let PREFS = { theme: 'light', style: 'shaded', vis: 150, labels: 'all', ct: { dark: false, light: true } };
 try { Object.assign(PREFS, JSON.parse(localStorage.getItem('himalaya-skyline-prefs') || '{}')); } catch (e) {}
 if (!PREFS.keepTheme && !PREFS.themePicked) PREFS.theme = 'light';   // light by default (owner, Dec 2026); dark only when picked with the moon button
+// owner, 13 Dec: the settings keep only Visibility and Contours. The panorama is always Shaded (the outline lives on only
+// as the copper skyline over the camera, see Cam); names are shown or quizzed with the round ? button, so the old
+// "Marked" choice falls back to All.
+PREFS.style = 'shaded';
+if (PREFS.labels !== 'quiz') PREFS.labels = 'all';
+PREFS.lastNames = 'all';
 const contoursOn = () => !!(PREFS.ct || {})[PREFS.theme];
 // The Contours switch also governs the map's topo (loader-contour) lines, on Terra and MapLibre alike — the owner
 // saw it do nothing on the map. lp-topo/lp-topo-dots honour layout visibility in both engines.
@@ -3775,6 +3788,20 @@ const GL_THEMES = {
           // height contours in fine ink when the Contours setting is on (round 5: light had none, so the switch did nothing)
           contA: .45, contCol: '#22211f',
           paper: '#f6f3ec', paperFar: '#eeeae1', inkLine: '#22211f', skyLine: '#a5623b' },
+  // Dawn: the trek fly-through's default look (owner, 13 Dec; tools/trek/flythrough.template.html THEMES.dawn), from
+  // design/tokens.json timeOfDay.dawn. Ranges stack as flat layers that pale and cool with distance, no outlines, a
+  // warm band on the horizon toward the low sun, alpenglow on the high snow.
+  dawn: { skyTop: '#bccae2', skyHor: '#f6dccb', near: '#2f3540', far: '#8f97b2', glow: '#a2acc7', deep: '#2f3540', mist: '#efe3dc',
+          glowK: .12, deepK: .45, sun: 1, curvK: .3, haze: .85, hazeP: .75, flat: .85, mistK: .35, mistLo: 120, mistHi: 1100, line: '#f6dccb', skyA: .22, ridgeA: .1,
+          snow: '#dfe0e8', snowK: .3, snowLine: 4900, lit: '#e9b9a0', alpen: .9, sunC: '#ffc79e', sunK: .55, sunAz: 100, sunEl: 8, maxC: 1,
+          contA: .3, contCol: '#2f3540',
+          paper: '#f6dccb', paperFar: '#efe3dc', inkLine: '#2f3540', skyLine: '#a5623b' },
+  // Dusk: the same layered look with tokens timeOfDay.dusk (lilac sky, peach horizon, sun low in the west)
+  dusk: { skyTop: '#b9b2d2', skyHor: '#f7cdb2', near: '#2f3540', far: '#7f7f9e', glow: '#a2acc7', deep: '#2f3540', mist: '#eedad0',
+          glowK: .12, deepK: .45, sun: 1, curvK: .3, haze: .85, hazeP: .75, flat: .85, mistK: .35, mistLo: 120, mistHi: 1100, line: '#f7cdb2', skyA: .22, ridgeA: .1,
+          snow: '#dfe0e8', snowK: .3, snowLine: 4900, lit: '#e3a587', alpen: .9, sunC: '#ffb07c', sunK: .6, sunAz: 255, sunEl: 6, maxC: 1,
+          contA: .3, contCol: '#2f3540',
+          paper: '#f7cdb2', paperFar: '#eedad0', inkLine: '#2f3540', skyLine: '#a5623b' },
 };
 // Design tokens (owner, 12 Dec 2026): in the light theme the map's sky follows the viewer's clock (four quarters:
 // night, dawn, day, dusk). The panorama keeps plain paper unless timeOfDay.reach.panorama is set. DESIGN comes from design/tokens.json.
@@ -3855,8 +3882,12 @@ const GLPano = (() => {
   P.clearMesh = () => { P.ready = false; P.mesh = null; if (vao && gl) gl.deleteVertexArray(vao); for (const b of P._bufs || []) gl.deleteBuffer(b); P._bufs = []; vao = null; nIdx = 0; };
   // every colour of a theme as a Float32Array, prepared once (nothing is converted per frame)
   P.setTheme = (name) => {
+    // owner, 13 Dec: the light panorama is drawn in the Dawn look (the fly-through's palette); the chrome stays Ink & Mist
+    if (name === 'light' && !P.inkMist) name = 'dawn';
     const t = glTheme(name); theme = { name: GL_THEMES[name] ? name : 'dark' };
     for (const k in t) theme[k] = typeof t[k] === 'string' ? new Float32Array(rgb(t[k])) : t[k];
+    const az = (t.sunAz != null ? t.sunAz : 315) * Math.PI / 180, el = (t.sunEl != null ? t.sunEl : 40) * Math.PI / 180;
+    theme.sunDir = new Float32Array([Math.sin(az) * Math.cos(el), Math.cos(az) * Math.cos(el), Math.sin(el)]);
     stats.themeBuilds = (stats.themeBuilds || 0) + 1;
   };
   // the drawing buffer: css size × min(dpr, 2), capped at 4.2 M pixels
@@ -3979,6 +4010,8 @@ const GLPano = (() => {
     gl.useProgram(progSky.p); const us = progSky.u;
     gl.uniform1f(us.uPitch, v.pitch); gl.uniform1f(us.uPpr, ppr); gl.uniform1f(us.uH, v.H);
     gl.uniform3fv(us.uSkyTop, T.skyTop); gl.uniform3fv(us.uSkyHor, T.skyHor); gl.uniform3fv(us.uNear, T.near);
+    gl.uniform1f(us.uHeading, v.heading); gl.uniform1f(us.uW, v.W); gl.uniform1f(us.uSunK, T.sunK || 0); gl.uniform1f(us.uSunAz, (T.sunAz != null ? T.sunAz : 315) * Math.PI / 180);
+    gl.uniform3fv(us.uSunC, T.sunC || T.skyHor);
     gl.uniform1f(us.uFar, GL_FAR); gl.uniform1f(us.uGroundAlt, v.ground == null ? -10 : Math.atan2(v.ground - v.eye, 12) + 0.004);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     // terrain
@@ -3994,6 +4027,7 @@ const GLPano = (() => {
       gl.uniform1f(u.uContA, P.art.contours ? (T.contA || 0) : 0); if (T.contCol) gl.uniform3fv(u.uContCol, T.contCol);
       gl.uniform1f(u.uContI, T.contI || 50); gl.uniform1f(u.uContLev, T.contLev != null ? T.contLev : 4);
       gl.uniform1f(u.uSliceA, P.style !== 'outline' ? (T.sliceA || 0) : 0); gl.uniform1f(u.uSliceN, T.sliceN || 20); gl.uniform3fv(u.uSliceCol, T.sliceCol || T.line);
+      gl.uniform3fv(u.uSunDir, T.sunDir); gl.uniform3fv(u.uLit, T.lit || T.glow); gl.uniform1f(u.uFlat, T.flat || 0); gl.uniform1f(u.uHazeP, T.hazeP || 1.6); gl.uniform1f(u.uAlpen, T.alpen || 0);
       gl.uniform1f(u.uHaze, T.haze); gl.uniform1f(u.uMistK, T.mistK); gl.uniform1f(u.uMistLo, T.mistLo); gl.uniform1f(u.uMistHi, T.mistHi);
       // only the columns in view (x depends on azimuth alone), plus a margin; two ranges across the seam
       gl.bindVertexArray(vao);
@@ -4905,12 +4939,10 @@ $('vis').addEventListener('input', () => {
   clearTimeout(visT); visT = setTimeout(() => { if (CUR && !flying) { newGen(); updateLabels(); } }, 160);
 });
 segInit('seg-theme', PREFS.theme, (v) => setAppTheme(v));
-segInit('seg-style', PREFS.style, (v) => { PREFS.style = v; savePrefs(); GLPano.style = v; document.body.dataset.style = v; needDraw = true; });
 // owner, 13 Dec: peaks start named (All); the quiz is a round button in the corner that hides the names, tap again to show them
 if (!PREFS.lv2) { PREFS.labels = 'all'; PREFS.lv2 = 1; savePrefs(); }   // one-time move off the old Quiz default
 function paintQuizBtn() { const b = $('quiz-btn'), on = PREFS.labels === 'quiz'; if (!b) return; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'End the quiz and show the names' : 'Start the quiz'); }
-function setLabels(v) { if (v !== 'quiz') PREFS.lastNames = v; PREFS.labels = v; savePrefs(); needDraw = true; paintQuizBtn(); $('seg-labels')._paint && $('seg-labels')._paint(v); }
-segInit('seg-labels', PREFS.labels, (v) => setLabels(v));
+function setLabels(v) { if (v !== 'quiz') PREFS.lastNames = v; PREFS.labels = v; savePrefs(); needDraw = true; paintQuizBtn(); }
 $('quiz-btn').onclick = () => { setLabels(PREFS.labels === 'quiz' ? (PREFS.lastNames || 'all') : 'quiz'); try { Sound.tick(); } catch (e) {} };
 paintQuizBtn();
 PREFS.ct = Object.assign({ dark: false, light: true }, PREFS.ct);

@@ -17,6 +17,15 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-13, owner's agent: panorama settings + Dawn look (PR 45, merged)
+
+- **Settings card** (`#tune`): only Visibility and Contours now. The Names chip (`seg-labels`) and Look chip (`seg-style`) are gone. Names show by default; the round `#quiz-btn` (?) toggles the quiz via `setLabels`. `PREFS.style` is forced to `'shaded'` on load.
+- **Outline look** still exists for the camera stencil only (`Cam` sets `GLPano.style = 'outline'`). Don't remove it.
+- **Dawn look (owner's pick):** in the light theme the panorama (GLPano) draws `GL_THEMES.dawn`, the fly-through's palette (layered haze ranges, warm horizon band, alpenglow). `P.setTheme('light')` maps to `dawn`; the chrome stays Ink & Mist. New terrain uniforms `uSunDir uLit uFlat uHazeP uAlpen`, sky uniforms `uSunK uSunAz uSunC uHeading uW`; defaults keep Summit Noir unchanged. `GL_THEMES.dusk` exists but is unused.
+- **Terra:** not touched. Terra reads `GL_THEMES.light` (near/far) for its ground tones and that entry is unchanged, so nothing moves on the map. If Terra's close-up should blend into the panorama look (brief §13.4), it should now blend toward `GL_THEMES.dawn` in light mode.
+
+---
+
 ## 2026-12-13, owner's agent: round 10, simpler navigation (PR into `claude/terra-m2-closeup`)
 
 - **Gestures** in `_bindInput` reworked to the owner's exact wish: pinch = zoom, twist = turn, two fingers up = flatter, two fingers down = tilt to the horizon, two-finger tap = zoom out. Please keep these directions.
