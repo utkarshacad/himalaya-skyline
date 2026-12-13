@@ -50,9 +50,11 @@ async function journey(theme) {
   // wheel zooms, then (zoomed past the full-range overview, which locks panning by design — #18) a drag pans the centre
   await reset();
   const z0 = await page.evaluate(() => window.__terra.s.zoom);
-  await page.mouse.move(640, 320); await page.mouse.wheel(0, -600); await page.waitForTimeout(600);
+  await page.mouse.move(640, 320); await page.mouse.wheel(0, -600);
+  // the drawn zoom eases toward the wheel's target; wait for it (a fixed 600 ms was too short at CI frame rates)
+  const zoomed = await page.waitForFunction((z0) => window.__terra.s.zoom > z0 + 0.3, z0, { timeout: 15000, polling: 50 }).then(() => true, () => false);
   const z1 = await page.evaluate(() => window.__terra.s.zoom);
-  H.check(z1 > z0 + 0.3, `wheel zoomed (${z0.toFixed(2)} -> ${z1.toFixed(2)})`);
+  H.check(zoomed && z1 > z0 + 0.3, `wheel zoomed (${z0.toFixed(2)} -> ${z1.toFixed(2)})`);
   const lon0 = await page.evaluate(() => window.__terra.s.lon);
   await page.mouse.move(640, 320); await page.mouse.down(); await page.mouse.move(880, 360, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(300);
   const lon1 = await page.evaluate(() => window.__terra.s.lon);

@@ -23,11 +23,11 @@ H.run('landing: night cabin → clouds → map → postcard → dive', async (ke
   await page.keyboard.press('End');
   await page.waitForFunction(() => document.getElementById('lp-cabin').hidden, null, { timeout: 60000 });
   H.check(true, 'the clouds part and the cabin gives way to the map');
-  // the map is up under the parted clouds: a tap ends the opening drift (which keeps asking for new tiles; a CI runner
-  // never had them all in within 10 min while it ran), then every tile of the still view must arrive
+  // the map is up under the parted clouds with the app's own layers. This does not wait for every tile: with software
+  // GL a CI runner never had them all in (10 min while drifting, 5 min after a tap), and nothing below needs them.
+  // The landing-3-map screenshot may therefore be partly drawn on CI.
   await page.waitForFunction(() => map && !!map.getLayer('lp-route'), null, { timeout: 120000 });
   await page.mouse.click(5, 450);
-  await page.waitForFunction(() => map.areTilesLoaded(), null, { timeout: 300000 });
   await page.waitForTimeout(5200);
   H.check(await vis('#lp-coach'), 'a coach mark explains the map');
   await H.shot(page, 'landing-3-map');

@@ -16,7 +16,8 @@ async function watchDive(page) {
     (function tick() {
       if (!document.getElementById('loader').hidden) W.loader = true;
       if (document.getElementById('lp-dive')) W.overlay = true;
-      if (W.firstMove == null && (Math.abs(map.getZoom() - z0) > 1e-4 || Math.abs(map.getPitch() - p0) > 1e-3)) W.firstMove = Math.round(performance.now() - W.t0);
+      const tapped = (window.__game.diveStats() || {}).tap > W.t0; if (tapped && W.firstMove == null) W.framesAfterTap = (W.framesAfterTap || 0) + 1;
+      if (W.firstMove == null && (Math.abs(map.getZoom() - z0) > 1e-4 || Math.abs(map.getPitch() - p0) > 1e-3)) { W.firstMove = Math.round(performance.now() - W.t0); W.firstMoveFrame = W.framesAfterTap || 0; }
       const d = window.__game.diveStats(); if (!(d && d.total && d.tap > W.t0)) requestAnimationFrame(tick);
     })();
   });
@@ -36,7 +37,8 @@ H.run('dive: warm postcard → instant swoop (MapLibre, phone)', async (keep) =>
   const r = await watchDive(page);
   H.check(!r.loader && !r.overlay, 'no loading screen at any point of the dive');
   H.check(r.stats.warmAtTap && r.stats.built < 200, `the tap commits the warm build at once (${Math.round(r.stats.built)} ms)`);
-  H.check(r.firstMove != null && r.firstMove < 1500, `the camera starts moving right after the tap (${r.firstMove} ms, software GL)`);
+  // counted in frames, not ms: a CI runner's software GL can take over a second per frame
+  H.check(r.firstMove != null && r.firstMoveFrame <= 6, `the camera starts moving within 6 frames of the tap (0.1 s at 60 Hz) (frame ${r.firstMoveFrame}, ${r.firstMove} ms, software GL)`);
   H.check(!r.stats.held, 'a warm dive never holds');
   H.check(r.phases.map(p => p[0]).join() === 'start,swoop,land', 'dive events: ' + r.phases.map(p => p.join('@')).join(' '));
   H.check(r.ready && !r.intro && r.stats.ok, `the dive ends in the finished panorama (${(r.stats.total / 1000).toFixed(1)} s, ${r.stats.frames} frames)`);
