@@ -17,18 +17,17 @@ Read this whole file before you start. It is self-contained: where M2 stands, wh
 
 | PR | Branch → base | What | State |
 |---|---|---|---|
-| 30 | `claude/terra-m2-closeup` → main | Your M2 | open |
-| 36 | `claude/terra-perf-fixes` → `claude/terra-m2-closeup` | Owner's agent's phone fixes on top of PR 30 (section 3). Main and PR 37 are already merged into it, so it is the complete phone build. | open |
-| 37 | `claude/perf-kit-fonts` → main | Perf kit fixes + non-blocking Google Fonts. Not Terra code. | open |
-| 34 | `claude/project-thread-d90kpb` → main | Diagnosis notes only (`docs/perf-reports/2026-12-13-terra-diagnosis.md`) | open |
+| 30 | `claude/terra-m2-closeup` → main | Your M2, now with PR 36 inside it | open |
+| 36 | `claude/terra-perf-fixes` → `claude/terra-m2-closeup` | Owner's agent's phone fixes on top of PR 30 (section 3), with main merged in | **merged into your branch** (owner asked for it, 13 Dec) |
+| 37 | `claude/perf-kit-fonts` → main | Perf kit fixes + non-blocking Google Fonts. Not Terra code. | merged |
+| 34 | `claude/project-thread-d90kpb` → main | Diagnosis notes (`docs/perf-reports/2026-12-13-terra-diagnosis.md`) | merged |
 
-The owner's agent never pushed to your branch. Suggested order:
+**Before you do anything: `git fetch` and `git pull` your `claude/terra-m2-closeup` branch.** The owner had his agent merge PR 36 into it (it had no commits of yours that PR 36 lacked, so nothing of yours was overwritten). If you have local commits that aren't pushed, pull first and merge; don't force-push over it.
 
-1. **PR 37 → main** and **PR 34 → main** (docs/kit only; the owner says go).
-2. **PR 36 → `claude/terra-m2-closeup`.** You merge it into your branch (or cherry-pick if you prefer). It is the reviewed phone build, so please don't drop parts of it without telling the owner.
-3. **PR 30 → main.** Then start M3 from main.
+What's left:
 
-Expect conflicts only in `docs/HANDOFF.md`. Keep both sides (entries are independent).
+1. **PR 30 → main** once the owner OKs it (he may want one more phone check of the latest build first). Then start M3 from main.
+2. If `docs/HANDOFF.md` conflicts at any point, keep both sides (entries are independent).
 
 ## 3. What PR 36 changed on top of PR 30
 
