@@ -151,16 +151,25 @@
   }, 250);
 
   // ---------------- recording ----------------
-  const newRec = (name, kind) => ({ name, kind, t0: now(), dts: [], drawn: 0, mapDraws: 0, maxDraws: 0, tiles: 0, longTasks: [] });
+  // tiles served from an engine's own cache (Terra's IndexedDB) make no network request, but they still decode and
+  // upload: count them too, from tiles.stats when the engine exposes it, so "0 tiles" can't hide that work
+  // A Terra build that fetches tiles in a Worker makes requests the page's resource timeline can't see: take its own
+  // network count (tiles.stats.net) then, whichever is larger.
+  const tstat = (k) => { const m = getMap(); return m && m.isTerra && m.tiles && m.tiles.stats ? m.tiles.stats[k] || 0 : null; };
+  const cacheHits = () => tstat('cache');
+  const newRec = (name, kind) => ({ name, kind, t0: now(), dts: [], drawn: 0, mapDraws: 0, maxDraws: 0, tiles: 0, cache0: cacheHits(), net0: tstat('net'), cached: null, longTasks: [] });
   function begin(name, kind) { end(); S.rec = newRec(name, kind); return S.rec; }
-  function end() { const r = S.rec; if (!r) return null; r.t1 = now(); S.rec = null; if (run) run.segs.push(r); return r; }
+  function end() { const r = S.rec; if (!r) return null; r.t1 = now(); const c = cacheHits(), n = tstat('net');
+    if (c != null && r.cache0 != null) r.cached = c - r.cache0;
+    if (n != null && r.net0 != null && n - r.net0 > r.tiles) r.tiles = n - r.net0;
+    S.rec = null; if (run) run.segs.push(r); return r; }
   const pct = (arr, p) => { if (!arr.length) return null; const a = arr.slice().sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(p / 100 * a.length))]; };
   function segStats(r) {
     const d = r.dts.slice(1);   // the first tick after a camera call can include the call itself; skip it
     const secs = (r.t1 - r.t0) / 1000;
     return { name: r.name, kind: r.kind, secs, frames: d.length, median: pct(d, 50), p95: pct(d, 95), worst: d.length ? Math.max(...d) : null,
       hitchPct: d.length ? 100 * d.filter(x => x > 50).length / d.length : null, fps: d.length / Math.max(0.001, d.reduce((s, x) => s + x, 0) / 1000),
-      drawsPerSec: r.drawn / Math.max(0.001, secs), drawsPerFrame: r.drawn ? r.mapDraws / r.drawn : 0, maxDraws: r.maxDraws, tiles: r.tiles,
+      drawsPerSec: r.drawn / Math.max(0.001, secs), drawsPerFrame: r.drawn ? r.mapDraws / r.drawn : 0, maxDraws: r.maxDraws, tiles: r.tiles, cached: r.cached,
       longTasks: r.longTasks.length, longest: r.longTasks.length ? Math.max(...r.longTasks) : 0, settle: r.settle, hidden: !!r.hidden };
   }
 
@@ -239,11 +248,11 @@
   // ---------------- UI ----------------
   const CSS = `
   #hsperf { position: fixed; z-index: 2147483000; left: 50%; transform: translateX(-50%); top: calc(8px + env(safe-area-inset-top, 0px)); font: 500 11px/1.35 "JetBrains Mono", ui-monospace, monospace; color: #2b2a28; -webkit-user-select: none; user-select: none; }
-  #hsperf .pill { display: flex; align-items: center; gap: 8px; background: rgba(246,243,236,.92); border: 1px solid rgba(43,42,40,.18); border-radius: 18px; padding: 4px 6px 4px 12px; box-shadow: 0 2px 10px rgba(0,0,0,.12); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); white-space: nowrap; }
+  #hsperf .pill { color: #2b2a28; font-size: inherit; height: auto; display: flex; align-items: center; gap: 8px; background: rgba(246,243,236,.92); border: 1px solid rgba(43,42,40,.18); border-radius: 18px; padding: 4px 6px 4px 12px; box-shadow: 0 2px 10px rgba(0,0,0,.12); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); white-space: nowrap; }
   #hsperf .pill.min { padding: 0; border-radius: 50%; }
   #hsperf { width: max-content; max-width: calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
   #hsperf .live { white-space: normal; min-width: 0; flex: 1 1 auto; }
-  @media (max-width: 560px) { #hsperf { font-size: 10px; } #hsperf .pill { flex-wrap: wrap; justify-content: center; row-gap: 4px; border-radius: 14px; padding: 5px 8px; } #hsperf .live { flex-basis: 100%; text-align: center; } #hsperf button { padding: 3px 9px; } }
+  @media (max-width: 560px) { #hsperf { font-size: 10px; top: calc(100px + env(safe-area-inset-top, 0px)); }   /* below the game's corner buttons (owner, 13 Dec): they stay tappable during a run */ #hsperf .pill { flex-wrap: wrap; justify-content: center; row-gap: 4px; border-radius: 14px; padding: 5px 8px; } #hsperf .live { flex-basis: 100%; text-align: center; } #hsperf button { padding: 3px 9px; } }
   #hsperf .live b { font-weight: 500; color: #b8734a; }
   #hsperf button { font: inherit; color: inherit; background: none; border: 1px solid rgba(43,42,40,.25); border-radius: 14px; padding: 4px 10px; cursor: pointer; }
   #hsperf button.go { background: #b8734a; border-color: #b8734a; color: #fff; }
@@ -265,6 +274,12 @@
   #hsperf-card .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 10px; }
   #hsperf-card button { font: 500 12.5px/1 system-ui, sans-serif; padding: 9px 14px; border-radius: 18px; border: 1px solid rgba(43,42,40,.25); background: none; color: inherit; cursor: pointer; }
   #hsperf-card button.go { background: #b8734a; border-color: #b8734a; color: #fff; }
+  /* round 7 (owner): on the iPhone the report overflowed and the eye checks rendered huge (Safari's text autosizing).
+     Fixed sizes, a smaller type on phones, and the buttons stay pinned at the bottom of the sheet */
+  #hsperf, #hsperf-card { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  @media (max-width: 560px) { #hsperf-card .sheet { font-size: 10.5px; padding: 12px 12px 0; max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); }
+    #hsperf-card td { padding: 3px 2px; } #hsperf-card label { padding: 2px 0; } #hsperf-card button { padding: 8px 12px; font-size: 11.5px; }
+    #hsperf-card .row { position: sticky; bottom: 0; background: #f6f3ec; padding: 8px 0 10px; margin-top: 6px; } }
   #hsperf-card textarea { width: 100%; box-sizing: border-box; min-height: 54px; font: inherit; border: 1px solid rgba(43,42,40,.2); border-radius: 8px; background: #fffdf8; padding: 6px; }
   `;
   const EYE = [
@@ -301,13 +316,13 @@
       const peakDraws = Math.max(0, ...f.map(x => x[2])), tm = tilesInMemory();
       this.live.innerHTML = `${engineName()} <b>${fps.toFixed(0)}</b> fps · p95 <b>${p95.toFixed(0)}</b> ms · draws <b>${drawn.toFixed(0)}</b>/s×<b>${peakDraws}</b>` +
         ` · GPU <b>${gpuMB().toFixed(0)}</b> MB` + (performance.memory && heapNow ? ` · JS <b>${heapNow.toFixed(0)}</b> MB` : '') +
-        ` · tiles <b>${S.tileReqs}</b>` + (tm != null ? ` (${tm} kept)` : '');
+        ` · tiles <b>${Math.max(S.tileReqs, tstat('net') || 0)}</b>` + (tm != null ? ` (${tm} kept)` : '');
     },
     report(res, dev, label) {
       const prev = loadHistory().find(h => h.engine === run.engine && h.kind === run.kind && h.when !== run.started);
       const rows = res.rows.map(r => { const p = prev && prev.rows && prev.rows.find(x => x[0] === r[0]);
         return `<tr><td>${r[0]}${p ? `<br><span style="opacity:.5">last time ${fmt(p[1], p[2])}</span>` : ''}</td><td class="v">${fmt(r[1], r[2])}</td><td class="t">${r[4]}</td><td class="m m-${r[3]}">${MARK[r[3]]}</td></tr>`; }).join('');
-      const segs = res.segs.map(s => `<tr><td>${s.name}${s.hidden ? ' (tab was hidden)' : ''}</td><td class="v">${s.kind === 'settle' ? fmt(s.settle, 'ms') : fmt(s.fps, '') + ' fps'}</td><td class="t">${s.kind === 'settle' ? '' : 'p95 ' + fmt(s.p95, 'ms')}</td><td class="t">${s.tiles} tiles</td></tr>`).join('');
+      const segs = res.segs.map(s => `<tr><td>${s.name}${s.hidden ? ' (tab was hidden)' : ''}</td><td class="v">${s.kind === 'settle' ? fmt(s.settle, 'ms') : fmt(s.fps, '') + ' fps'}</td><td class="t">${s.kind === 'settle' ? '' : 'p95 ' + fmt(s.p95, 'ms')}</td><td class="t">${s.tiles} tiles${s.cached ? ` +${s.cached} cached` : ""}</td></tr>`).join('');
       const eye = EYE.map(([k, t]) => `<label><input type="checkbox" data-eye="${k}"> <span>${t}</span></label>`).join('');
       this.card.innerHTML = `<div class="sheet"><h3>${run.engine} on this phone <span class="verdict v-${res.verdict}">${res.verdict === 'great' ? 'Great' : res.verdict === 'pass' ? 'Pass' : res.fails + ' to fix'}</span></h3>
         <div class="sub">${label} · bar: ${BAR.label} · ${dev.os} ${dev.browser} · ${dev.screen}</div>
@@ -325,13 +340,16 @@
         else if (b === 'share') { const t = text(); try { if (navigator.share) await navigator.share({ title: 'Himalaya Skyline phone test', text: t }); else { await navigator.clipboard.writeText(t); e.target.textContent = 'Copied'; } } catch (err) {} } });
     },
   };
+  // how long the page itself took to arrive and parse, so a slow host (e.g. a githack preview) shows apart from the engine
+  function pageLoad() { const n = performance.getEntriesByType && performance.getEntriesByType('navigation')[0]; if (!n) return 'Page load: n/a';
+    return `Page load: document ${fmt(n.responseEnd, 'ms')}, parsed ${fmt(n.domInteractive, 'ms')}, first map picture ${fmt(S.firstMapDraw, 'ms')}`; }
   function shareText(res, dev, label, eye, note) {
     const L = [`Himalaya Skyline phone test: ${run.engine}, ${res.verdict.toUpperCase()}${res.fails ? ` (${res.fails} to fix)` : ''}`,
       `${label} · bar: ${BAR.label} · ${new Date(run.started).toISOString().slice(0, 16).replace('T', ' ')} UTC`,
       `Phone: ${dev.os} · ${dev.browser} · ${dev.screen} · ${dev.cores} cores · RAM ${dev.ram} · GPU ${dev.gpu}`,
-      `Page: ${location.href}`, ''];
+      `Page: ${location.href}`, pageLoad(), ''];
     for (const r of res.rows) L.push(`${MARK[r[3]].padEnd(2)} ${r[0]}: ${fmt(r[1], r[2])} (target ${r[4]})`);
-    L.push('', 'Steps:'); for (const s of res.segs) L.push(`- ${s.name}: ` + (s.kind === 'settle' ? fmt(s.settle, 'ms') : `${fmt(s.fps, '')} fps, median ${fmt(s.median, 'ms')}, p95 ${fmt(s.p95, 'ms')}, worst ${fmt(s.worst, 'ms')}, ${s.tiles} tiles, ${fmt(s.drawsPerSec, '')} redraws/s`));
+    L.push('', 'Steps:'); for (const s of res.segs) L.push(`- ${s.name}: ` + (s.kind === 'settle' ? fmt(s.settle, 'ms') : `${fmt(s.fps, '')} fps, median ${fmt(s.median, 'ms')}, p95 ${fmt(s.p95, 'ms')}, worst ${fmt(s.worst, 'ms')}, ${s.tiles} tiles${s.cached ? ` (+${s.cached} from cache)` : ''}, ${fmt(s.drawsPerSec, '')} redraws/s`));
     L.push('', 'Eyes:'); for (const [k, v] of eye) L.push(`${v ? '✓' : '?'} ${EYE.find(x => x[0] === k)[1]}`);
     if (note && note.trim()) L.push('', 'Notes: ' + note.trim());
     return L.join('\n');
