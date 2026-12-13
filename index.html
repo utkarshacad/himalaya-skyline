@@ -1950,6 +1950,10 @@ void main(){
 <script id="glsl-terra-ground-fs" type="text/plain">#version 300 es
 precision highp float;
 in float vH; in float vV; in vec3 vN; in float vDist; in vec2 vT;
+uniform vec4 uMos; uniform float uSurOn;      // same uniforms as the VS
+uniform vec4 uTopoR;                        // the loader-contour overlay's box (mercator u0,v0,u1,v1): the canvas draws the lines inside it
+uniform float uTopoAmt, uDpr; uniform vec3 uTopoCol;
+float cline(float h, float fw, float lv, float wpx){ return clamp(wpx * 0.5 + 0.5 - abs(h - lv) / fw, 0.0, 1.0); }
 uniform sampler2D uRamp;
 uniform vec2 uRes; uniform vec3 uTop, uHorizon;   // the sky behind, so the picture's border melts into it
 uniform vec2 uRampRange;
@@ -1976,6 +1980,25 @@ void main(){
   if (uContourAmt > 0.0) {
     float g = vH / uContourInt, w = fwidth(g), f = abs(fract(g + 0.5) - 0.5);
     col = mix(col, uContourCol, (1.0 - smoothstep(0.0, max(w, 1e-4), f)) * uContourAmt);
+  }
+  // the same contour lines continue outside the overlay's box, drawn on the GPU from the height mosaics (levels, weights
+  // and dots match the loader contours: index 1200/3000/5700, plain 400/1800/3600/5000, dotted 800/2400/4200, plus the coast)
+  if (uTopoAmt > 0.0 && uSurOn > 0.5) {
+    vec2 w = uMos.xy + vT * uMos.zw;
+    { float h = vH, fw = max(fwidth(h), 1e-3);   // a faint dotted 200 m line everywhere (the loader has none): the flat plains get a shape too
+      float dots = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / (3.4 * uDpr)));
+      col = mix(col, uTopoCol, cline(h, fw, 200.0, 0.8 * uDpr) * 0.4 * dots * uTopoAmt * (1.0 - smoothstep(40.0, 120.0, fw))); }
+    if (w.x < uTopoR.x || w.x > uTopoR.z || w.y < uTopoR.y || w.y > uTopoR.w) {
+      // the mesh-interpolated height: smooth and continuous across the mosaic edge (a per-pixel texture read is noisy
+      // in the far distance and jumps at the edge); lines fade where they would crowd closer than a few pixels
+      float h = vH, fw = max(fwidth(h), 1e-3), a = 0.0;
+      a = max(a, cline(h, fw, 1.0, 0.9 * uDpr) * 0.45);
+      a = max(a, max(cline(h, fw, 1200.0, 1.4 * uDpr), max(cline(h, fw, 3000.0, 1.4 * uDpr), cline(h, fw, 5700.0, 1.4 * uDpr))) * 0.85);
+      a = max(a, max(max(cline(h, fw, 400.0, 0.75 * uDpr), cline(h, fw, 1800.0, 0.75 * uDpr)), max(cline(h, fw, 3600.0, 0.75 * uDpr), cline(h, fw, 5000.0, 0.75 * uDpr))) * 0.5);
+      float dots = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / (3.4 * uDpr)));
+      a = max(a, max(cline(h, fw, 800.0, 0.8 * uDpr), max(cline(h, fw, 2400.0, 0.8 * uDpr), cline(h, fw, 4200.0, 0.8 * uDpr))) * 0.5 * dots);
+      col = mix(col, uTopoCol, a * uTopoAmt * (1.0 - smoothstep(40.0, 120.0, fw)));
+    }
   }
   float fog = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
   col = mix(col, uFog, fog * uFogAmt);
@@ -2367,6 +2390,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
           r.cells[ci] = key; r.cellXY[ci * 2] = x; r.cellXY[ci * 2 + 1] = y; loaded++; ups++; this._needDraw = true;
         } catch (e) {} }
       this._det = { z: TZ, ring: r, loaded, total: total || 1 };
+      for (const k in this._rings){ const z = +k; if (Math.abs(z - TZ) > 1 && z !== this._mixLvl){ gl.deleteTexture(this._rings[k].tex); delete this._rings[k]; } }   // keep this level ±1 only
       if (pending){ this._needDraw = true; this._wake(); }
     }
     _buildRamp(){ const gl = this.gl; if (!gl) return; const N = 256, data = new Uint8Array(N * 4), [lo, hi] = this.ramp.range, st = this.ramp.stops;
@@ -2392,7 +2416,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       this.pGround = this._prog(this._src('glsl-terra-ground-vs'), this._src('glsl-terra-ground-fs'));
       this.pSky = this._prog(this._src('glsl-terra-sky-vs'), this._src('glsl-terra-sky-fs'));
       this.pDetail = this._prog(this._src('glsl-terra-detail-vs'), this._src('glsl-terra-detail-fs'));
-      this.uG = {}; for (const n of ['uHeight', 'uSur', 'uSurR', 'uSurOn', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
+      this.uG = {}; for (const n of ['uHeight', 'uSur', 'uSurR', 'uSurOn', 'uTopoR', 'uTopoAmt', 'uTopoCol', 'uDpr', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
       this.uD = {}; for (const n of ['uHeight', 'uDetail', 'uMos', 'uDetN', 'uCell', 'uPatchC', 'uPatchH', 'uStep', 'uOrigin', 'uView', 'uProj', 'uExag', 'uDetailMix', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uMistCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uMistAmt', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness']) this.uD[n] = gl.getUniformLocation(this.pDetail, n);
       this.uS = {}; for (const n of ['uRes', 'uTop', 'uHorizon']) this.uS[n] = gl.getUniformLocation(this.pSky, n);
       // fullscreen triangle for the sky
@@ -2476,7 +2500,11 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         this._settleCam(this.t); this._needDraw = true; this._wake();   // now the camera target can sit on the ground
         this._fullMos = false;
         setTimeout(() => this._loadSurround(), 300);
-        setTimeout(() => this._upgradeMosaic(), 1500);
+        // full-size mosaic only on bigger screens, and only once the map has been still for 3 s: on the phone the
+        // half picture plus the streamed detail tiles look the same, and the 5.8 MB decode + band uploads were the
+        // likeliest cause of the 3.1 s freeze in round 4 ("Ride along the range")
+        const phone = (navigator.maxTouchPoints || 0) > 0 && Math.min(screen.width, screen.height) < 900;
+        if (!phone && !/[?&]nofullmos/.test(location.search)) this._idleUpgrade();
       } catch (e) { console.error('Terra mosaic load failed', e); }
     }
     async _loadSurround(){ try {
@@ -2487,6 +2515,9 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         this._needDraw = true; this._wake(); } catch (e) { /* the backdrop keeps its plain foothill base */ } }
     // the full-size mosaic: decoded in the worker, then uploaded into a new texture in 128-row bands (about 1.4 MB
     // each) on frames when no flight is running, and swapped in when complete — never one big upload in one frame
+    _idleUpgrade(){ if (!this.gl || this._fullMos || this._bands) return;
+      const still = performance.now() - (this._lastMove || 0) > 3000 && !this.anim;
+      if (still) this._upgradeMosaic(); else setTimeout(() => this._idleUpgrade(), 1000); }
     async _upgradeMosaic(){ try {
         const img = await this._mosaicPixels('assets/terrain/overview-z7.png', true);
         if (!img.px || !this.gl || this.gl.isContextLost()) return;   // only the worker path upgrades (the half picture is fine on its own)
@@ -2616,7 +2647,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     on(type, cb){ (this.ev[type] || (this.ev[type] = [])).push(cb); return this; }
     once(type, cb){ const w = (...a) => { this.off(type, w); cb(...a); }; return this.on(type, w); }
     off(type, cb){ if (this.ev[type]) this.ev[type] = this.ev[type].filter(f => f !== cb); return this; }
-    _emit(type, e){ (this.ev[type] || []).slice().forEach(cb => { try { cb(e || { type, target: this }); } catch (err) { console.error(err); } }); }
+    _emit(type, e){ if (type === 'move') this._lastMove = performance.now(); (this.ev[type] || []).slice().forEach(cb => { try { cb(e || { type, target: this }); } catch (err) { console.error(err); } }); }
 
     // ---------- style verbs (theme, overlays) ----------
     setPaintProperty(id, prop, val){
@@ -2647,7 +2678,12 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     // over the finished overview — no detail "popping" from rough to sharp, no "loading" mist. GLPano brings the close detail.
     suppressDetail(on){ this._diveMode = !!on; this._needDraw = true; this._wake(); return this; }
     setTerrain(){ return this; } setFog(){ return this; }
-    addSource(id, def){ this._sources[id] = { data: def.data, type: def.type }; this._needDraw = true; return this; }
+    addSource(id, def){ this._sources[id] = { data: def.data, type: def.type }; this._needDraw = true;
+      if (id === 'lp-topo' && def.data && def.data.features){ let a = 1, b = 1, c = 0, d = 0;   // the overlay contours' box, in web-mercator 0..1
+        for (const f of def.data.features) for (const p of (f.geometry && f.geometry.coordinates) || []){ const u = (p[0] + 180) / 360, v = (1 - Math.asinh(Math.tan(p[1] * D2R)) / Math.PI) / 2;
+          if (u < a) a = u; if (u > c) c = u; if (v < b) b = v; if (v > d) d = v; }
+        if (c > a) this._topoBox = [a, b, c, d]; }
+      return this; }
     getSource(id){ const self = this, s = this._sources[id]; return s ? { setData(d){ s.data = d; self._needDraw = true; } } : undefined; }
     addLayer(def, before){ const L = { id: def.id, type: def.type, source: def.source, filter: def.filter, layout: def.layout || {}, paint: def.paint || {}, minzoom: def.minzoom };
       const bi = before ? this._layers.findIndex(l => l.id === before) : -1; if (bi >= 0) this._layers.splice(bi, 0, L); else this._layers.push(L); this._needDraw = true; return this; }
@@ -2755,6 +2791,12 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.surTex || null); gl.uniform1i(this.uG.uSur, 3);
       gl.uniform1f(this.uG.uSurOn, this.surTex && this._sur ? 1 : 0); if (this._sur) gl.uniform4f(this.uG.uSurR, this._sur[0], this._sur[1], this._sur[2], this._sur[3]);
       gl.uniform2f(this.uG.uTexel, 1 / this.mos.width, 1 / this.mos.height);
+      // the loader contours continue past their box on the GPU, following the overlay layer's colour, visibility and zoom fade
+      { const tl = this._layers.find(l => l.id === 'lp-topo'), tb = this._topoBox;
+        const on = tl && tb && (tl.layout || {}).visibility !== 'none', z = this.s.zoom;
+        const fade = z <= 3.5 ? 1 : z <= 6.5 ? 1 - 0.25 * (z - 3.5) / 3 : z <= 8.2 ? 0.75 * (1 - (z - 6.5) / 1.7) : 0;
+        gl.uniform1f(this.uG.uTopoAmt, on ? fade : 0); gl.uniform1f(this.uG.uDpr, this._dpr || 1);
+        if (on){ const c = this._ev(tl.paint['line-color'], z); gl.uniform3fv(this.uG.uTopoCol, hex(typeof c === 'string' ? c : '#544840')); gl.uniform4fv(this.uG.uTopoR, tb); } }
       gl.uniform2f(this.uG.uStep, 1 / this._gw, 1 / this._gh);
       gl.uniform4f(this.uG.uMos, this.mosU0, this.mosV0, this.mosUspan, this.mosVspan);
       gl.uniform2f(this.uG.uOrigin, mt.origin[0], mt.origin[1]);
