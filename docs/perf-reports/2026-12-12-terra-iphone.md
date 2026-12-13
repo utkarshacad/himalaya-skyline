@@ -54,6 +54,39 @@ The owner played again on the finished-M2 build (`?engine=terra&nointro`, dark t
 - **Dive in takes 10 to 20 s** to settle.
 - **Light-theme screenshots:** `round2-light-blank.jpg`, where the whole map area is flat pale grey with nothing drawn, and `round2-light-washout-kausani.jpg`, near Kausani at a mid zoom. In that one the relief is almost pure white with only faint shading, and the map ends in a hard diagonal edge at the bottom, against the soft-edges rule.
 
+## Round 3 (13 Dec, 2:03-2:10 AM IST): fixed build `01c166b` (PR 30 "Ready for phone test")
+
+Two scripted runs and one free play on the same iPhone in Safari.
+
+| Line | Run 1 (cold) | Run 2 (warm) | Free play | vs 12 Dec |
+|---|---|---|---|---|
+| Median frame | 17 ms ✓ | 17 ms ✓ | 17 ms ✓ | same |
+| p95 frame | 21 ms ✓ | 19 ms ✓✓ | 38 ms ✗ | better in scripted runs |
+| Hitches > 50 ms | 2.3 % ✗ | 2.5 % ✗ | 3.4 % ✗ | about the same |
+| Longest freeze | **3.7 s** ✗ (zoom pump) | 1.2 s ✗ (ride) | **5.1 s** ✗ | worse |
+| First picture | **10.2 s** ✗ | 10.2 s ✗ | – | worse (was 9.0 s) |
+| Detail after dive | 0 ms ✓✓ | 0 ms ✓✓ | – | fixed |
+| Redraws while still | 0/s ✓✓ | 0/s ✓✓ | – | fixed (was 45/s) |
+| Tile requests | 0 ✓✓ | 1 ✓✓ | 188 ✓ | fixed |
+| GPU memory | 81 MB ✓✓ | 81 MB ✓✓ | 81 MB ✓✓ | up from 42 MB, fine |
+
+Steps: dive to Everest 39-43 fps (worst 606-861 ms); ride along the range worst 2.5 s / 1.2 s; zoom pump worst 3.7 s (run 1) / 160 ms (run 2). Free play ran at 32.8 fps overall with a 5.1 s freeze. The "eyes" boxes weren't answered.
+
+**What this says:** freezes of 1 to 5 s happen with **0 tiles in flight**, so they are not the network. They are main-thread or GPU work done in one go: probably rebuilding the detail patch mesh or atlas, re-centring it, or compiling or linking a shader on first use (Safari compiles lazily). The first picture also got slower (10.2 s) despite the "sky-first" change, so something blocks before the first frame (a synchronous mosaic decode, the CPU height array, shader compile, or waiting on fonts or the intro code under `&nointro`).
+
+**The owner's notes:**
+- **The empty map bands are still not filled.** The backdrop skirt (`Terra.BACKDROP` 0.4) isn't visible on the phone's overview.
+- **The fly-in is still not smooth.**
+- **Dive in brings up a loading screen that takes a long time and maybe shouldn't be there at all.** Per the no pop-in rule, Dive in should be one swoop. Note for both agents: that loader ("Building the terrain mesh", the viewpoint postcard) is the **panorama's** mesh build (`GLPano`, owner's-agent code), not Terra. The owner's agent will look at prebuilding the panorama mesh during the Terra swoop so the loader never shows.
+
+### Fix list, round 3 (Terra agent)
+
+1. **Kill the multi-second freezes** (3.7 s zoom pump, 2.5 s ride, 5.1 s free play) with no tiles loading. Profile in Safari's Web Inspector (Timelines, JavaScript and Rendering) on the iPhone. Spread any mesh or atlas rebuild over frames, build meshes in a worker, and warm up every shader program at boot (draw once offscreen) so Safari doesn't compile mid-flight.
+2. **First picture in ≤ 3 s** (now 10.2 s). Log `performance.now()` at each boot stage and find what blocks the first frame. Show the overview texture before any CPU work.
+3. **Dive smoothness:** 39-43 fps with 0.6-0.9 s stalls. Same cause as 1.
+4. **The backdrop isn't visible on the phone.** The owner still sees empty bands above and below the range on the overview. Make the continued map clearly visible there, in the same style, with zoom still limited to the Himalaya.
+5. Hand over a Dive-in hook for the owner's agent: an event or promise when the swoop starts (with the target viewpoint) and when it lands, so the panorama can be prebuilt during the swoop and the loader removed.
+
 ## Run 1 (cold)
 
 ```
