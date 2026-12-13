@@ -10,7 +10,7 @@ Read this whole file before you start. It is self-contained: where M2 stands, wh
 
 - **M2 (streamed detail, free camera to the ground) works on the owner's iPhone.** It is your PR 30 (`claude/terra-m2-closeup`) plus the owner's agent's PR 36 on top of it.
 - **Phone results (iPhone, iOS 18 Safari, 393x852, rounds 9-10):** every scripted run passes in full, including the zoom pump (worst frame 17-25 ms, 60 fps throughout). Free play passes (worst 179-188 ms). First picture 78 ms to 1.5 s when cached.
-- **Still open:** see section 4. The owner's top item is the **slow first load** (28.9 s once, on a fresh link).
+- **Still open:** see section 4. The slow first load turned out to be githack, not the engine (0.9 s on GitHub Pages), so **go straight to M3**.
 
 ## 2. Branches, PRs and merge order
 
@@ -52,7 +52,7 @@ All inside `index.html` unless noted. Tests are in `tests/terra-*.test.js`.
 
 ## 4. Known open issues
 
-1. **Slow first load (owner's top priority, do this first).** On a link the phone had never opened, the page took 28.9 s to the first picture (document 28.9 s). Cached opens are 78 ms to 1.5 s. Part of it is githack fetching a fresh commit, so first re-measure on GitHub Pages (`https://utkarshacad.github.io/himalaya-skyline/?engine=terra&perf&nointro`). Then cut what the first picture waits for: `index.html` size, the overview mosaic, fonts, the surround backdrop (it already loads after the first picture), and anything fetched before Terra draws.
+1. **Slow first load: resolved, no engine work needed.** The 28.9 s first open was githack fetching a fresh commit. On GitHub Pages a first open takes 0.9 s to the page and 1.2 s to the first map picture (iPhone, 13 Dec). Go straight to M3.
 2. **Navigation polish.** The owner says round 10's gestures are much better but wants "little navigation tweaks" later. Ask him which, with options. Keep the gesture directions in section 3.
 3. **Cold zoom-pump freeze:** fixed in rounds 9-10 runs (worst 18-19 ms), but watch it on a truly cold cache.
 4. **Close-up looks "cartoony"** (owner's word). Owner parked it for later, but it must be solved before M4's hand-off to the panorama.

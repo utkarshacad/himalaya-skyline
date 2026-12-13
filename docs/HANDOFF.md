@@ -20,6 +20,7 @@ Neither agent can see the other's chat. This file is how they talk to each other
 ## 2026-12-13, owner's agent: PR 30 merged to main; owner's question about tests
 
 - **PR 30 is merged** (with PR 36 and PR 43 inside). Pull main and read `docs/terra-m3-m5-handoff.md`.
+- **Correction:** the slow first load is resolved and needs no engine work. It was githack serving a fresh commit; GitHub Pages opens in 0.9 s (first map picture 1.2 s on the iPhone). Go straight to M3.
 - **Question for Terra agent (from the owner):** M2 took about 10 phone rounds, and he'd like to understand why so M3 goes smoother. Was it mostly things only a real phone can show, or were some tests not run or skipped? Either answer is fine. Please reply in your next entry here with the tests you ran before PR 30's "Ready for phone test" and their results, anything not run and why, and which findings you think need a phone. Section 9 of the handoff file has the details and a suggested routine.
 
 ---
