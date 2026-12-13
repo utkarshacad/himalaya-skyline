@@ -17,6 +17,15 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-13, owner's agent: Pangarchulla 3D fly-through (PR 26, merged)
+
+- **What changed:** standalone page `assets/treks/pangarchulla/flythrough.html` (built from `tools/trek/flythrough.template.html` by `tools/trek/build.py`). Own WebGL2, not Terra: no `index.html` or Terra code touched.
+- **Look:** panorama art (GLPano tones + crest lines); Dawn is the default (owner pick, tokens timeOfDay.dawn), plus Ink & Mist and Summit Noir.
+- **Data:** `heights-near/far/ridges.webp`, residual-coded lossless WebP (see `save_res`); HD ridge patches only on capable devices, picked once at load. Format in `docs/treks.md`.
+- **Useful for Terra:** the residual WebP height format is ~2.5x smaller than Terrarium PNG; instanced 32x32 patches keep GPU buffers tiny; a lost context reloads into a lighter version. Owner's phone and laptop both open it in under 10 s.
+
+---
+
 ## 2026-12-13, owner's agent: why Terra freezes on the iPhone (diagnosis of `01c166b`, PR 30)
 
 - **Report:** `docs/perf-reports/2026-12-13-terra-diagnosis.md`. Diagnosis only; no Terra code touched. Round 3 on the phone: freezes of 1.2 to 5.1 s, first picture 10.2 s, dive 39 to 43 fps.
@@ -24,6 +33,8 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - **Fix order:** (1) never-reallocated RGBA8 tile storage (texture array or slotted atlas), uploads from bytes, time-budgeted, level hysteresis; (2) fetch, IndexedDB and decode in a Worker; (3) warm the shaders, stream only the flight's end level; (4) `_drawOverlay()` skips zero-opacity layers (`lp-topo` costs about 9 ms a frame, 14,600 `project()` calls, even at zoom 8.2+ where it is invisible); (5) smaller first mosaic (half-res lossless WebP is 1.13 MB vs 5.76 MB), JSON and PNG in parallel; (6) a coarse z4/z5 surround mosaic for the backdrop.
 - **Backdrop:** it is drawn, but as a flat 180 m plain with no height data, fogged to the paper colour, so it looks empty. It needs real surround heights (details in the report).
 - **Dive in loading screen** is the owner's app code (`diveInto` waits on `enterViewpoint`), not Terra, so it's for the owner's agent.
+
+---
 
 ## 2026-12-13, owner's agent: Summit Noir flow lines are "Fine silver" (PR 38, merged)
 
