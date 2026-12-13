@@ -121,6 +121,38 @@ void main(){
   float gr=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;   // a little paper grain
   o=vec4(fin+gr*.025,1.);
 }</script>
+<script type="text/plain" id="vs-trail">#version 300 es
+precision highp float; precision highp sampler2D;
+uniform mat4 uMVP; uniform vec2 uRes; uniform sampler2D uH; uniform vec4 uBox; uniform vec2 uOrigin; uniform vec2 uK;
+uniform float uDay; uniform float uLeg; uniform float uL; uniform float uPx;
+in vec3 aPos; in vec3 aPrev; in vec3 aNext; in float aSide; in vec3 aMeta;   // meta: day, leg index, metres along the leg
+out float vSide; out float vDone; out float vW; out float vDash;
+float hAt(vec2 uv){ vec2 s=vec2(textureSize(uH,0)); vec2 p=clamp(uv*(s-1.),vec2(0),s-1.001); ivec2 i=ivec2(floor(p)); vec2 f=fract(p);
+  float a=texelFetch(uH,i,0).r,b=texelFetch(uH,i+ivec2(1,0),0).r,c=texelFetch(uH,i+ivec2(0,1),0).r,d=texelFetch(uH,i+ivec2(1,1),0).r;
+  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
+vec3 lift(vec3 p){ vec2 ll=vec2(p.x/uK.x+uOrigin.x,-p.z/uK.y+uOrigin.y); vec2 uv=vec2((ll.x-uBox.x)/(uBox.z-uBox.x),(uBox.w-ll.y)/(uBox.w-uBox.y));
+  return vec3(p.x,hAt(uv)+6.,p.z); }
+vec2 scr(vec4 c){ return c.xy/max(c.w,1.)*.5*uRes; }
+void main(){
+  vec4 c=uMVP*vec4(lift(aPos),1.), cp=uMVP*vec4(lift(aPrev),1.), cn=uMVP*vec4(lift(aNext),1.);
+  vec2 d=scr(cn)-scr(cp); d=length(d)>1e-4?normalize(d):vec2(1,0);
+  bool done=aMeta.x==uDay&&(aMeta.y<uLeg||(aMeta.y==uLeg&&aMeta.z<=uL));
+  float w=(done?3.6:1.7)*uPx+1.5*uPx;            // pixels, plus room for the soft edge
+  c.xy+=vec2(-d.y,d.x)*aSide*w*.5/(.5*uRes)*c.w;
+  c.z-=.0006*c.w;                                 // sit on the ground, never sink into it
+  gl_Position=c; vSide=aSide; vDone=done?1.:0.; vW=w; vDash=aMeta.z;
+}</script>
+<script type="text/plain" id="fs-trail">#version 300 es
+precision highp float;
+uniform vec3 uInk; uniform vec3 uCopper; uniform float uPx; uniform float uTerrain;
+in float vSide; in float vDone; in float vW; in float vDash; out vec4 o;
+void main(){
+  float a=1.-smoothstep(1.-1.6*uPx/vW,1.,abs(vSide));            // crisp 1.5 px anti-aliased edge
+  vec3 c=vDone>.5?uCopper:uInk;
+  float alpha=vDone>.5?1.:.5;
+  if(uTerrain>.5&&vDone<.5&&fract(vDash/36.)>.55) discard;           // the traced summit climb is dashed
+  o=vec4(c,a*alpha);
+}</script>
 <script type="text/plain" id="vs-sky">#version 300 es
 in vec2 aP; out vec2 vP; void main(){ vP=aP; gl_Position=vec4(aP,.9999,1.); }</script>
 <script type="text/plain" id="fs-sky">#version 300 es
@@ -157,7 +189,7 @@ function prog(vs,fs){var p=gl.createProgram();[[gl.VERTEX_SHADER,vs],[gl.FRAGMEN
   if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh)});gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   var u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(var i=0;i<n;i++){var a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name)}return {p:p,u:u}}
-var PG=prog('vs-ground','fs-ground'), PS=prog('vs-sky','fs-sky');
+var PG=prog('vs-ground','fs-ground'), PS=prog('vs-sky','fs-sky'), PT=prog('vs-trail','fs-trail');
 
 // ---------- height grids (Terrarium colours -> metres) ----------
 var grids={};
@@ -187,23 +219,32 @@ function ground(lon,lat){
 }
 function groundW(p){return ground(p[0]/KX+lon0,-p[2]/KY+lat0)}
 
-// ---------- route texture: R = all legs, G = today's legs ----------
-var rc=document.createElement('canvas'), RW=4096; rc.width=RW; rc.height=Math.round(RW*(NB[3]-NB[1])*KY/((NB[2]-NB[0])*KX));
-var rx=rc.getContext('2d'), rtex=gl.createTexture(), rDay=-1;
-function rpx(c){return [(c[0]-NB[0])/(NB[2]-NB[0])*RW,(NB[3]-c[1])/(NB[3]-NB[1])*rc.height]}
-function drawRoute(day){
-  if(day===rDay) return; rDay=day; rx.clearRect(0,0,RW,rc.height); rx.lineCap='round'; rx.lineJoin='round';
-  rx.globalCompositeOperation='lighter';
-  [[0,'#ff0000',1.4],[1,'#00ff00',2.1]].forEach(function(pass){
-    R.features.forEach(function(f){ if(f.properties.mode!=='walk'||(pass[0]&&f.properties.day!==day)) return;
-      rx.strokeStyle=pass[1]; rx.lineWidth=pass[2]; rx.setLineDash(f.properties.source==='terrain'?[7,6]:[]); rx.beginPath();
-      f.geometry.coordinates.forEach(function(c,i){var p=rpx(c);i?rx.lineTo(p[0],p[1]):rx.moveTo(p[0],p[1])}); rx.stroke();});
+// ---------- the trail as real geometry: a ribbon a fixed number of pixels wide, sharp at any distance ----------
+var trails=[];
+// corner-cutting keeps the line silky without moving it off the path (ends stay put)
+function chaikin(p){ if(p.length<3) return p; var o=[p[0]];
+  for(var i=0;i<p.length-1;i++){var a=p[i],b=p[i+1]; o.push(V.add(V.mul(a,.75),V.mul(b,.25)),V.add(V.mul(a,.25),V.mul(b,.75)))}
+  o.push(p[p.length-1]); return o }
+function buildTrail(){
+  ['osm','terrain'].forEach(function(src){
+    var P=[],Q=[],N=[],SD=[],MT=[],idx=[],v=0;
+    R.features.forEach(function(f,fi){ if(f.properties.mode!=='walk'||f.properties.source!==src) return;
+      var pts=chaikin(chaikin(f.geometry.coordinates.map(function(c){return W(c[0],c[1],c[2])}))), L=0;
+      for(var i=0;i<pts.length;i++){ if(i) L+=V.len(V.sub(pts[i],pts[i-1]));
+        var pr=pts[Math.max(0,i-1)], nx=pts[Math.min(pts.length-1,i+1)];
+        for(var k=0;k<2;k++){P.push.apply(P,pts[i]);Q.push.apply(Q,pr);N.push.apply(N,nx);SD.push(k?1:-1);MT.push(f.properties.day,fi,L)}
+        if(i){var o=v-2;idx.push(o,o+1,v,o+1,v+1,v)} v+=2; } });
+    var va=gl.createVertexArray(); gl.bindVertexArray(va);
+    [[P,3,'aPos'],[Q,3,'aPrev'],[N,3,'aNext'],[SD,1,'aSide'],[MT,3,'aMeta']].forEach(function(d){var loc=gl.getAttribLocation(PT.p,d[2]); if(loc<0)return;
+      var bf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,bf); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d[0]),gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,d[1],gl.FLOAT,false,0,0)});
+    var ib=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(idx),gl.STATIC_DRAW);
+    gl.bindVertexArray(null); trails.push({va:va,count:idx.length,terrain:src==='terrain'});
   });
-  gl.bindTexture(gl.TEXTURE_2D,rtex); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,rc);
-  gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-  [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(function(p){gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE)});
-  need=true;
 }
+// how far the walker has come today: last leg reached and metres along it
+function progress(t){ var s=null; for(var i=0;i<tl.length;i++){ if(tl[i].t0>t) break; if(tl[i].type==='move'&&tl[i].walk) s=tl[i] }
+  if(!s) return [-1,-1]; var fi=R.features.indexOf(s.f), u=Math.min(1,(t-s.t0)/(s.dur||1));
+  return [fi, t<s.t0+s.dur? ease(u)*s.cum[s.cum.length-1] : 1e9]; }
 
 // ---------- timeline (same rules as preview.html) ----------
 var HOLD={summit:9,pass:7,camp:4,town:5};
@@ -330,7 +371,7 @@ function tick(dt){
   var moving=playing||V.len(cam.ve)>.5||V.len(cam.va)>.5;
   if(!moving&&!need) return;
   need=false;
-  drawRoute(day.day); caption(day); setHead(S.km); var fin=t>=tFilm+.5; $('credits').classList.toggle('on',fin); $('cap').style.visibility=fin?'hidden':''; LB.style.opacity=fin?0:1;
+  caption(day); setHead(S.km); var fin=t>=tFilm+.5; $('credits').classList.toggle('on',fin); $('cap').style.visibility=fin?'hidden':''; LB.style.opacity=fin?0:1;
   var pal=palette(day,S.mode==='end'?1:u);
   var asp=cv.width/cv.height, Pm=persp((asp<1?62:46)*Math.PI/180,asp,8,260000), Vm=look(cam.eye,cam.at), M=mmul(Pm,Vm);
   gl.viewport(0,0,cv.width,cv.height); gl.enable(gl.DEPTH_TEST); gl.clearColor(pal.mist[0],pal.mist[1],pal.mist[2],1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -342,10 +383,19 @@ function tick(dt){
   gl.useProgram(PG.p); var U=PG.u;
   gl.uniformMatrix4fv(U.uMVP,false,M); gl.uniform2f(U.uOrigin,lon0,lat0); gl.uniform2f(U.uK,KX,KY); gl.uniform3fv(U.uEye,cam.eye); gl.uniform3fv(U.uSun,pal.dir);
   gl.uniform3fv(U.uLit,pal.lit); gl.uniform3fv(U.uShade,pal.shade); gl.uniform3fv(U.uMist,pal.mist); gl.uniform3fv(U.uSnow,hex('#f6f3ec')); gl.uniform3fv(U.uInk,hex('#2f3540')); gl.uniform3fv(U.uCopper,hex('#b8734a'));
-  gl.uniform1i(U.uH,0); gl.uniform1i(U.uRoute,1); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,rtex); gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1i(U.uH,0);
   ['far','near'].forEach(function(n){var g=grids[n]; gl.bindTexture(gl.TEXTURE_2D,g.tex); gl.uniform4fv(U.uBox,g.box);
-    gl.uniform1f(U.uSink,n==='far'?250:0); gl.uniform4f(U.uHole,NB[0]+.01,NB[1]+.01,NB[2]-.01,NB[3]-.01); gl.uniform1f(U.uRouteOn,n==='near'?1:0);
+    gl.uniform1f(U.uSink,n==='far'?250:0); gl.uniform4f(U.uHole,NB[0]+.01,NB[1]+.01,NB[2]-.01,NB[3]-.01); gl.uniform1f(U.uRouteOn,0);
     gl.bindVertexArray(g.mesh.va); gl.drawElements(gl.TRIANGLES,g.mesh.count,gl.UNSIGNED_INT,0)});
+  // the trail on top, anti-aliased
+  var pr=progress(Math.min(t,tFilm)), px=cv.width/innerWidth;
+  gl.useProgram(PT.p); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  gl.uniformMatrix4fv(PT.u.uMVP,false,M); gl.uniform2f(PT.u.uRes,cv.width,cv.height); gl.uniform1f(PT.u.uPx,px);
+  gl.uniform1i(PT.u.uH,0); gl.bindTexture(gl.TEXTURE_2D,grids.near.tex); gl.uniform4fv(PT.u.uBox,grids.near.box); gl.uniform2f(PT.u.uOrigin,lon0,lat0); gl.uniform2f(PT.u.uK,KX,KY);
+  gl.uniform1f(PT.u.uDay,S.mode==='end'?-1:day.day); gl.uniform1f(PT.u.uLeg,pr[0]); gl.uniform1f(PT.u.uL,pr[1]);
+  gl.uniform3fv(PT.u.uInk,hex('#2f3540')); gl.uniform3fv(PT.u.uCopper,hex('#b8734a'));
+  trails.forEach(function(tr){gl.uniform1f(PT.u.uTerrain,tr.terrain?1:0); gl.bindVertexArray(tr.va); gl.drawElements(gl.TRIANGLES,tr.count,gl.UNSIGNED_INT,0)});
+  gl.disable(gl.BLEND); gl.depthMask(true);
   gl.bindVertexArray(null);
   // labels: peaks only while stopped at a hold, camps always
   var on=S.mode==='hold'&&S.s.h?S.s.h:null, vis={}; if(on)on.peaks.forEach(function(v){vis[v.id]=v});
@@ -353,7 +403,7 @@ function tick(dt){
     el.className='pk on'+(p.id===on.look_at?' main':'')+(v.seen!=='clear'?' edge':''); place(el,proj(M,W(p.lonlat[0],p.lonlat[1],p.ele)))});
   Object.keys(wpEl).forEach(function(id){var w=WPS[id], q=proj(M,W(w.lonlat[0],w.lonlat[1],ground(w.lonlat[0],w.lonlat[1])+4)), d=q&&V.len(V.sub(W(w.lonlat[0],w.lonlat[1],0),[cam.eye[0],0,cam.eye[2]]));
     wpEl[id].classList.toggle('on',!!q&&d>250&&d<16000&&!(on&&on.at===id)); place(wpEl[id],q)});
-  var mq=S.mode==='end'?null:proj(M,V.add(S.p,[0,3,0])); $('me').style.visibility=(mq&&!(on&&on.kind!=='town'))?'':'hidden'; if(mq)place($('me'),mq);
+  var mq=S.mode==='end'?null:proj(M,[S.p[0],Math.max(S.p[1],groundW(S.p))+9,S.p[2]]); $('me').style.visibility=(mq&&!(on&&on.kind!=='town'))?'':'hidden'; if(mq)place($('me'),mq);
 }
 function setIcon(){$('pi').setAttribute('d',playing?'M3 2h3.5v12H3zM9.5 2H13v12H9.5z':'M3 1.5v13l11-6.5z');$('play').setAttribute('aria-label',playing?'Pause':'Play')}
 $('play').onclick=function(){playing=!playing;if(playing&&t>=tAll){t=0;snap=true}setIcon();need=true};
@@ -372,7 +422,7 @@ $('cred').textContent=T.attribution+' '+T.disclaimer;
 window.__fly={tick:function(dt){need=true;tick(dt)},seek:seek,get t(){return t},tFilm:tFilm,tAll:tAll,days:T.days,tl:tl,ready:false,play:function(){if(!playing)$('play').click()}};
 resize();
 Promise.all([loadImg('heights-near.png'),loadImg('heights-far.png')]).then(function(im){
-  makeGrid('near',im[0],640); makeGrid('far',im[1],320); drawRoute(1);
+  makeGrid('near',im[0],640); makeGrid('far',im[1],320); buildTrail();
   // open high above the range; the spring brings the camera down onto Joshimath
   var s0=shot(0); cam.eye=V.add(s0.eye,[6000,14000,24000]); cam.at=s0.at; snap=false; need=true; window.__fly.ready=true;
   if(!capture) requestAnimationFrame(frame);
