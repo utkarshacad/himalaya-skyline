@@ -17,6 +17,14 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-13, owner's agent: Summit Noir flow lines are "Fine silver" (PR 38, merged)
+
+- **What changed:** dark panorama flow lines are quieter, with no white glare on the summits. `GL_THEMES.dark`: flowGain 1.5, flowMax .55, flowBlur 2, flowSoft .35, flowGlow .25, flowCol `#cfd8e2` (token `flow` updated too). `tests/gl-lines.test.js` thresholds fit the fainter look.
+- **New, off by default:** terrain-shader theme fields `sliceA`/`sliceN`/`sliceCol` (lines of equal distance from the viewer) and `contI`/`contLev` (contour density). The owner rejected them for now. They're reusable by any view, e.g. the fly-through.
+- No Terra code was touched.
+
+---
+
 ## 2026-12-13, owner's agent: Dive in has no loading screen (PR 35, merged)
 
 - **What changed:** the postcard now pre-builds the panorama while it is open (`warmViewpoint` / `buildViewpoint`), and Dive in commits it at the tap (`commitViewpoint`) and swoops at once (`diveInto`). The photo overlay (`#lp-dive`) and the 8-step hidden map preload are gone. That preload was most of the 10 to 20 s: under Terra it waited for an `idle` event Terra never fires, 2.6 s per step.
