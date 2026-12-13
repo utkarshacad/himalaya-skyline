@@ -336,16 +336,55 @@ def save_heights(h, path, q=0):
     v = np.clip(h + 32768, 0, 65535.99)
     rgb = np.stack([np.floor(v / 256), np.floor(v) % 256, np.floor((v % 1) * 256)], -1).astype(np.uint8)
     Image.fromarray(rgb).save(path, optimize=True)
+def _slide(h, w, f):
+    from numpy.lib.stride_tricks import sliding_window_view as sw
+    p = np.pad(h, ((w // 2, w // 2), (0, 0)), mode='edge'); r = f(sw(p, w, axis=0), -1)
+    p = np.pad(r, ((0, 0), (w // 2, w // 2)), mode='edge'); return f(sw(p, w, axis=1), -1)
+def _blur(h, w):
+    return _slide(h, w, np.mean)
+def ridge_patches(L, near_bbox, path):
+    """HD ridge patches: a fine grid kept only in blocks that hold ridge tops (within top_m of the highest
+    point in a window_m square). Everything else stays 0, so the PNG packs small. The blue byte carries the
+    height's quarter metres in its top 2 bits and a 0..63 blend weight s in its low 6 bits: the far ring sinks
+    by s under a patch, and the patch eases from the far heights to its own over s 0.55..1 at its edges."""
+    h = lonlat_grid(L['zoom'], *L['bbox'], L['step_m'])
+    ny, nx = h.shape; B = L['block']
+    win = int(L['window_m'] / L['step_m']) | 1
+    ridge = h >= _slide(h, win, np.max) - L['top_m']
+    bx, by = (nx - 1) // B, (ny - 1) // B
+    W, S, E, N = L['bbox']; nW, nS, nE, nN = near_bbox
+    sel = np.zeros((by, bx), bool)
+    for j in range(by):
+        for i in range(bx):
+            if not ridge[j * B:(j + 1) * B + 1, i * B:(i + 1) * B + 1].any(): continue
+            lo0 = W + (E - W) * i * B / (nx - 1); lo1 = W + (E - W) * (i + 1) * B / (nx - 1)
+            la1 = N - (N - S) * j * B / (ny - 1); la0 = N - (N - S) * (j + 1) * B / (ny - 1)
+            if lo1 > nW and lo0 < nE and la1 > nS and la0 < nN: continue     # the 25 m near grid already covers it
+            sel[j, i] = True
+    cells = np.zeros((ny, nx)); 
+    for j, i in zip(*np.nonzero(sel)): cells[j * B:(j + 1) * B + 1, i * B:(i + 1) * B + 1] = 1
+    s = np.clip(_blur(_slide(cells, 9, np.min), 9), 0, 1) * cells      # 0 at a patch edge, 1 about 9 cells in
+    keep = _slide(cells, 5, np.max) > 0
+    hq = np.where(keep, np.round(h / .25) * .25, 0)
+    v = np.clip(hq + 32768, 0, 65535.75)
+    b = (np.round((v % 1) * 4).astype(int) % 4) * 64 + np.round(s * 63).astype(int)
+    rgb = np.stack([np.floor(v / 256), np.floor(v) % 256, b], -1).astype(np.uint8)
+    Image.fromarray(rgb).save(path, optimize=True)
+    bits = np.packbits(sel.ravel().astype(np.uint8))
+    import base64
+    print('ridges', nx, ny, 'blocks', int(sel.sum()), 'of', sel.size, 'ridge cells %.2f' % ridge.mean(), file=sys.stderr)
+    return {'bbox': L['bbox'], 'size': [nx, ny], 'block': B, 'blocks': [bx, by], 'sel': base64.b64encode(bits.tobytes()).decode()}
 fly = cfg.get('flythrough')
 flymeta = None
 if fly:
     flymeta = {}
-    for name in ('near', 'mid', 'far'):
-        if name not in fly: continue
+    for name in ('near', 'far'):
         L = fly[name]
         h = lonlat_grid(L['zoom'], *L['bbox'], L['step_m'])
         save_heights(h, os.path.join(outdir, f'heights-{name}.png'), 0 if name == 'near' else 0.25)
         flymeta[name] = {'bbox': L['bbox'], 'size': [h.shape[1], h.shape[0]], 'min': round(float(h.min())), 'max': round(float(h.max()))}
+    if 'ridges' in fly:
+        flymeta['ridges'] = ridge_patches(fly['ridges'], fly['near']['bbox'], os.path.join(outdir, 'heights-ridges.png'))
 
 tpl = open(os.path.join(here, 'preview.template.html')).read()
 html = (tpl.replace('/*TREK*/null', json.dumps(out, ensure_ascii=False, separators=(',', ':')))

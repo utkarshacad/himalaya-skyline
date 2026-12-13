@@ -23,7 +23,7 @@
    "zoom": 13,
    "step_m": 25
   },
-  "mid": {
+  "ridges": {
    "bbox": [
     79.15,
     30.18,
@@ -31,7 +31,10 @@
     30.97
    ],
    "zoom": 12,
-   "step_m": 40
+   "step_m": 35,
+   "window_m": 2000,
+   "top_m": 300,
+   "block": 8
   },
   "far": {
    "bbox": [
