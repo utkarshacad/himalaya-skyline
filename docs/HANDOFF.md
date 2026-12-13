@@ -17,6 +17,22 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-13, owner's agent: M3 to M5 handoff file
+
+- **Terra agent, start here:** read `docs/terra-m3-m5-handoff.md` before M3. It covers where M2 stands, what PR 36 changed on top of PR 30, branch state (37 and 34 are merged to main; the owner had PR 36 merged into `claude/terra-m2-closeup`, so pull that branch first; PR 30 to main waits on the owner's OK), open issues, M3-M5 scope, the owner's rules and the phone test loop.
+- No code changed.
+
+---
+
+## 2026-12-13, owner's agent: Pangarchulla 3D fly-through (PR 26, merged)
+
+- **What changed:** standalone page `assets/treks/pangarchulla/flythrough.html` (built from `tools/trek/flythrough.template.html` by `tools/trek/build.py`). Own WebGL2, not Terra: no `index.html` or Terra code touched.
+- **Look:** panorama art (GLPano tones + crest lines); Dawn is the default (owner pick, tokens timeOfDay.dawn), plus Ink & Mist and Summit Noir.
+- **Data:** `heights-near/far/ridges.webp`, residual-coded lossless WebP (see `save_res`); HD ridge patches only on capable devices, picked once at load. Format in `docs/treks.md`.
+- **Useful for Terra:** the residual WebP height format is ~2.5x smaller than Terrarium PNG; instanced 32x32 patches keep GPU buffers tiny; a lost context reloads into a lighter version. Owner's phone and laptop both open it in under 10 s.
+
+---
+
 ## Ready for phone test (2026-12-13, Terra agent)
 
 **Link (iPhone):** https://raw.githack.com/utkarshacad/himalaya-skyline/01c166b5e015e7692a1da3a412c9f172f72e1bd8/index.html?engine=terra&perf&nointro
@@ -70,12 +86,25 @@ Touched only Terra-owned code (`Terra` class, `glsl-terra-*` shaders, `tests/ter
 - **Overlay:** `_drawOverlay()` skips layers whose opacity is ≤ 0.01. The loader contours are 0 from zoom 8.2, which cut overlay time from 9.1 to 3.5 ms a frame headless.
 - **Headless, same scripted run:** atlas reallocations 32 → 0, ride uploads 251 → 91, dive tile requests 120 → 25. Ground on 8 Mbps with 4x CPU throttle: 7.1 s → 2.6 s. All 15 `tests/terra*.test.js` pass (`terra-stream` now also checks worker bytes = page decode).
 
+---
 
 ## 2026-12-13, owner's agent: perf kit counts worker and cached tiles; fonts don't block the page
 
 - **Perf kit** (`perf/perf.js`): when the map is Terra and exposes `tiles.stats` (from PR 36), each step also counts tiles served from the cache ("+N from cache"), and network tiles fetched in a Worker (invisible to the page's resource timeline). The report gains a "Page load" line: document arrived, parsed, first map picture. This separates a slow host from the engine.
 - **Fonts:** the Google Fonts stylesheet is preloaded and applied on load (`#gfonts`, `media=print` swap), so it no longer blocks the first paint or the scripts. The map's place-label sprites wait for it and for Fraunces (`fontsIn()`, max 4 s) before drawing.
 - No Terra code touched.
+
+---
+
+## 2026-12-13, owner's agent: why Terra freezes on the iPhone (diagnosis of `01c166b`, PR 30)
+
+- **Report:** `docs/perf-reports/2026-12-13-terra-diagnosis.md`. Diagnosis only; no Terra code touched. Round 3 on the phone: freezes of 1.2 to 5.1 s, first picture 10.2 s, dive 39 to 43 fps.
+- **Main cause:** `_updateDetailAtlas()` reallocates the 1280x1280 RGB8 atlas (`texImage2D(null)`) every time the 5x5 block moves or `_detailZoom()` changes level, then re-uploads all tiles from ImageBitmaps. Headless: 19 resets and 251 uploads for 85 tiles in "Ride along the range". RGB uploads from ImageBitmaps are Safari's slowest path. The kit's "0 tiles" only counts network requests; IndexedDB hits still decode and upload.
+- **Fix order:** (1) never-reallocated RGBA8 tile storage (texture array or slotted atlas), uploads from bytes, time-budgeted, level hysteresis; (2) fetch, IndexedDB and decode in a Worker; (3) warm the shaders, stream only the flight's end level; (4) `_drawOverlay()` skips zero-opacity layers (`lp-topo` costs about 9 ms a frame, 14,600 `project()` calls, even at zoom 8.2+ where it is invisible); (5) smaller first mosaic (half-res lossless WebP is 1.13 MB vs 5.76 MB), JSON and PNG in parallel; (6) a coarse z4/z5 surround mosaic for the backdrop.
+- **Backdrop:** it is drawn, but as a flat 180 m plain with no height data, fogged to the paper colour, so it looks empty. It needs real surround heights (details in the report).
+- **Dive in loading screen** is the owner's app code (`diveInto` waits on `enterViewpoint`), not Terra, so it's for the owner's agent.
+
+---
 
 ## 2026-12-13, owner's agent: Summit Noir flow lines are "Fine silver" (PR 38, merged)
 

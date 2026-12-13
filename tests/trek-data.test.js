@@ -49,7 +49,7 @@ H.run('trek data: pangarchulla', async (keep) => {
   const summit = trek.days[4].holds[0];
   for (const id of ['nanda-devi', 'dronagiri', 'hathi-parbat', 'neelkanth']) H.check(summit.peaks.some((v) => v.id === id), `summit sees ${id}`);
   H.check(trek.days.flatMap((d) => d.holds).every((h) => h.skyline.length === 360), 'every hold has a 360-step skyline');
-  H.check(trek.days.flatMap((d) => d.holds).every((h) => h.peaks.some((v) => v.id === h.look_at)), 'each hold looks at a peak that is in view');
+  H.check(trek.days.flatMap((d) => d.holds).every((h) => h.look_at === null || h.peaks.some((v) => v.id === h.look_at)), 'each hold looks at a peak that is in view (or at nothing)');
 
   // credits and safety text
   H.check(/OpenStreetMap/.test(trek.attribution) && /ODbL/.test(trek.attribution) && /OpenStreetMap/.test(route.attribution), 'OSM / ODbL credit present');
@@ -71,5 +71,18 @@ H.run('trek data: pangarchulla', async (keep) => {
   H.check(/Day 3/i.test(await page.textContent('#chapter')), 'arrow keys step through the chapters');
   fs.mkdirSync(H.OUT, { recursive: true });
   await page.screenshot({ path: path.join(H.OUT, 'trek-preview.png') });
+
+  // 3D fly-through page: loads its two height grids, renders, and the summit stop names the big peaks
+  const fly = await browser.newPage({ viewport: { width: 1100, height: 680 } });
+  const ferr = []; fly.on('pageerror', (e) => ferr.push(e.message)); fly.on('console', (m) => m.type() === 'error' && ferr.push(m.text()));
+  await fly.goto(base + 'assets/treks/pangarchulla/flythrough.html?capture&still');
+  await fly.waitForFunction(() => window.__fly && window.__fly.ready, { timeout: 60000 });
+  const tSummit = await fly.evaluate(() => { const s = __fly.tl.find((s) => s.type === 'hold' && s.h.at === 'pangarchulla'); __fly.seek(s.t0 + 4, true); __fly.tick(1 / 30); return s.t0; });
+  H.check(ferr.length === 0, 'fly-through renders without errors' + (ferr.length ? ': ' + ferr[0] : ''));
+  const shown = await fly.evaluate(() => [...document.querySelectorAll('.pk.on span')].map((e) => e.textContent));
+  H.check(shown.includes('Nanda Devi') && shown.length >= 8, `summit stop names the peaks (${shown.length}: ${shown.slice(0, 4).join(', ')}...)`);
+  const total = await fly.evaluate(() => __fly.tAll);
+  H.check(tSummit > 0 && total >= 60 && total <= 100, `film runs ${Math.round(total)} s`);
+  await fly.screenshot({ path: path.join(H.OUT, 'trek-flythrough-summit.png') });
   return browser;
 });

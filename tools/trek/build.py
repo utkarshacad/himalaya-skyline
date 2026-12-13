@@ -30,7 +30,11 @@ def tile(z, x, y):
     if k not in _tiles:
         p = f'{CACHE}/{z}_{x}_{y}.png'
         if not os.path.exists(p):
-            urllib.request.urlretrieve(f'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png', p)
+            for k in range(4):   # the tile host sometimes cuts a transfer short
+                try:
+                    urllib.request.urlretrieve(f'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png', p + '.part'); os.replace(p + '.part', p); break
+                except Exception:
+                    if k == 3: raise
         a = np.asarray(Image.open(p).convert('RGB')).astype(np.float64)
         _tiles[k] = a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
     return _tiles[k]
@@ -161,7 +165,15 @@ for day in cfg['days']:
                          pts=pts, h=hs, d=np.array(d), up=float(dh[dh > 0].sum()), down=float(-dh[dh < 0].sum())))
 
 # ---------- visibility of named peaks ----------
+# summit positions and heights come from the shared peak database where it has the peak (id or `db` id)
 peaks = cfg['peaks']
+dbp = os.path.join(root, 'assets', 'data', 'peaks.json')
+if os.path.exists(dbp):
+    raw = json.load(open(dbp)); db = {q['id']: q for q in (raw['peaks'] if isinstance(raw, dict) else raw)}
+    for pk in peaks:
+        q = db.get(pk.get('db', pk['id']))
+        if q:
+            pk['lonlat'] = [q['lon'], q['lat']]; pk['ele'] = q['height']; pk['source'] = 'assets/data/peaks.json'
 VZ = 11
 lons = [p['lonlat'][0] for p in peaks] + [w['lonlat'][0] for w in cfg['waypoints']]
 lats = [p['lonlat'][1] for p in peaks] + [w['lonlat'][1] for w in cfg['waypoints']]
@@ -305,11 +317,96 @@ img = np.where(c[..., None], img * .82, img)
 Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(os.path.join(outdir, 'relief.jpg'), quality=80, optimize=True, progressive=True)
 meta = {'bbox_px': [X0, Y0], 'zoom': z, 'size': [g.shape[1], g.shape[0]], 'm_per_px': round(cell, 3)}
 
+# ---------- height grids for the 3D fly-through (plain lon/lat grids, Terrarium colour code) ----------
+def lonlat_grid(z, W, S, E, N, step_m):
+    lat0 = (S + N) / 2
+    nx = int((E - W) * 111320 * math.cos(math.radians(lat0)) / step_m) + 1
+    ny = int((N - S) * 110574 / step_m) + 1
+    g, gX0, gY0 = grid(z, W - .01, S - .01, E + .01, N + .01)
+    lons = np.linspace(W, E, nx); lats = np.linspace(N, S, ny)
+    n = 2 ** z * 256
+    X = (lons + 180) / 360 * n - gX0 - .5
+    r = np.radians(lats); Y = (1 - np.log(np.tan(r) + 1 / np.cos(r)) / math.pi) / 2 * n - gY0 - .5
+    x0 = np.clip(np.floor(X).astype(int), 0, g.shape[1] - 2); y0 = np.clip(np.floor(Y).astype(int), 0, g.shape[0] - 2)
+    fx = (X - x0)[None, :]; fy = (Y - y0)[:, None]
+    a = g[y0][:, x0]; b = g[y0][:, x0 + 1]; c = g[y0 + 1][:, x0]; d = g[y0 + 1][:, x0 + 1]
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
+def save_res(hint, path, extra=None):
+    """Heights as integer steps, stored as the residual of a plane predictor (left + up - up-left), zigzagged into
+    16 bits (R = high byte, G = low byte; B = extra, 0..255) and saved as lossless WebP. 2.5-3x smaller than the
+    Terrarium PNG; the page rebuilds the grid in one pass."""
+    h = hint.astype(np.int64)
+    p = np.zeros_like(h); p[1:, 1:] = h[1:, :-1] + h[:-1, 1:] - h[:-1, :-1]; p[0, 1:] = h[0, :-1]; p[1:, 0] = h[:-1, 0]
+    r = h - p; z = np.where(r >= 0, 2 * r, -2 * r - 1)
+    assert z.max() < 65536, 'residual too large'
+    b = np.zeros(h.shape, np.uint8) if extra is None else extra.astype(np.uint8)
+    Image.fromarray(np.stack([(z >> 8).astype(np.uint8), (z & 255).astype(np.uint8), b], -1)).save(path, 'WEBP', lossless=True, quality=100, method=6)
+def save_heights(h, path, q=0):
+    if q: h = np.round(h / q) * q              # coarse rings: quarter metres, so the blue byte takes 4 values and the PNG packs smaller
+    v = np.clip(h + 32768, 0, 65535.99)
+    rgb = np.stack([np.floor(v / 256), np.floor(v) % 256, np.floor((v % 1) * 256)], -1).astype(np.uint8)
+    Image.fromarray(rgb).save(path, optimize=True)
+def _slide(h, w, f):
+    from numpy.lib.stride_tricks import sliding_window_view as sw
+    p = np.pad(h, ((w // 2, w // 2), (0, 0)), mode='edge'); r = f(sw(p, w, axis=0), -1)
+    p = np.pad(r, ((0, 0), (w // 2, w // 2)), mode='edge'); return f(sw(p, w, axis=1), -1)
+def _blur(h, w):
+    return _slide(h, w, np.mean)
+def ridge_patches(L, near_bbox, path):
+    """HD ridge patches: a fine grid kept only in blocks that hold ridge tops (within top_m of the highest
+    point in a window_m square). Everything else stays 0, so the PNG packs small. The blue byte carries the
+    height's quarter metres in its top 2 bits and a 0..63 blend weight s in its low 6 bits: the far ring sinks
+    by s under a patch, and the patch eases from the far heights to its own over s 0.55..1 at its edges."""
+    h = lonlat_grid(L['zoom'], *L['bbox'], L['step_m'])
+    ny, nx = h.shape; B = L['block']
+    win = int(L['window_m'] / L['step_m']) | 1
+    ridge = h >= _slide(h, win, np.max) - L['top_m']
+    bx, by = (nx - 1) // B, (ny - 1) // B
+    W, S, E, N = L['bbox']; nW, nS, nE, nN = near_bbox
+    sel = np.zeros((by, bx), bool)
+    for j in range(by):
+        for i in range(bx):
+            if not ridge[j * B:(j + 1) * B + 1, i * B:(i + 1) * B + 1].any(): continue
+            lo0 = W + (E - W) * i * B / (nx - 1); lo1 = W + (E - W) * (i + 1) * B / (nx - 1)
+            la1 = N - (N - S) * j * B / (ny - 1); la0 = N - (N - S) * (j + 1) * B / (ny - 1)
+            if lo1 > nW and lo0 < nE and la1 > nS and la0 < nN: continue     # the 25 m near grid already covers it
+            sel[j, i] = True
+    cells = np.zeros((ny, nx)); 
+    for j, i in zip(*np.nonzero(sel)): cells[j * B:(j + 1) * B + 1, i * B:(i + 1) * B + 1] = 1
+    s = np.clip(_blur(_slide(cells, 9, np.min), 9), 0, 1) * cells      # 0 at a patch edge, 1 about 9 cells in
+    keep = _slide(cells, 5, np.max) > 0
+    hm = np.where(keep, np.round(h), 0)                    # whole metres; blend weight 0..255 in blue
+    save_res(hm, path, np.round(s * 15) * 17)          # 16 levels are plenty and pack far smaller
+    bits = np.packbits(sel.ravel().astype(np.uint8))
+    import base64
+    print('ridges', nx, ny, 'blocks', int(sel.sum()), 'of', sel.size, 'ridge cells %.2f' % ridge.mean(), file=sys.stderr)
+    return {'bytes': os.path.getsize(path), 'unit': 1.0, 'bbox': L['bbox'], 'size': [nx, ny], 'block': B, 'blocks': [bx, by], 'sel': base64.b64encode(bits.tobytes()).decode()}
+fly = cfg.get('flythrough')
+flymeta = None
+if fly:
+    flymeta = {}
+    for name in ('near', 'far'):
+        L = fly[name]
+        h = lonlat_grid(L['zoom'], *L['bbox'], L['step_m'])
+        unit = .25 if name == 'near' else 1.0        # the near grid keeps quarter metres for its 25 m shading
+        save_res(np.round(h / unit), os.path.join(outdir, f'heights-{name}.webp'))
+        flymeta[name] = {'bbox': L['bbox'], 'size': [h.shape[1], h.shape[0]], 'min': round(float(h.min())), 'max': round(float(h.max()))}
+        flymeta[name]['bytes'] = os.path.getsize(os.path.join(outdir, f'heights-{name}.webp')); flymeta[name]['unit'] = unit
+    if 'ridges' in fly:
+        flymeta['ridges'] = ridge_patches(fly['ridges'], fly['near']['bbox'], os.path.join(outdir, 'heights-ridges.webp'))
+
 tpl = open(os.path.join(here, 'preview.template.html')).read()
 html = (tpl.replace('/*TREK*/null', json.dumps(out, ensure_ascii=False, separators=(',', ':')))
            .replace('/*ROUTE*/null', json.dumps(route, separators=(',', ':')))
            .replace('/*RELIEF*/null', json.dumps(meta)))
 open(os.path.join(outdir, 'preview.html'), 'w').write(html)
+if fly:
+    tpl = open(os.path.join(here, 'flythrough.template.html')).read()
+    html = (tpl.replace('/*TREK*/null', json.dumps(out, ensure_ascii=False, separators=(',', ':')))
+               .replace('/*ROUTE*/null', json.dumps(route, separators=(',', ':')))
+               .replace('/*HEIGHTS*/null', json.dumps(flymeta))
+               .replace('/*TOD*/null', json.dumps(json.load(open(os.path.join(root, 'design', 'tokens.json')))['color']['timeOfDay'])))
+    open(os.path.join(outdir, 'flythrough.html'), 'w').write(html)
 print('legs', len(legs), 'walk km', out['totals'], file=sys.stderr)
 for d in days_out:
     print(d['day'], d['title'], d['walk_km'], 'km', '+%d' % d['ascent_m'], (d['acclimatisation'] or {}).get('level'),
