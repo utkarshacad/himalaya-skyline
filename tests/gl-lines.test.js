@@ -21,7 +21,8 @@ H.run('gl-lines: flow lines on the GPU', async (keep) => {
   await art(page, { edges: false });
   const { cap } = await capAndFlank(page, 'Dunagiri');
   const dc = await capDelta(page, cap);
-  H.check(dc >= 30, `flow lines brighten Dunagiri's cap by ${dc.toFixed(0)} (≥ 30)`);
+  // "Fine silver" (owner, 13 Dec 2026) is a quiet look: the lines lift the cap by about 13, not 30+ as the icy look did
+  H.check(dc >= 8, `flow lines brighten Dunagiri's cap by ${dc.toFixed(0)} (≥ 8)`);
 
   // no hard white anywhere on the terrain, with outlines on
   await art(page, { edges: true });
@@ -78,7 +79,7 @@ H.run('gl-lines: flow lines on the GPU', async (keep) => {
   await page.waitForFunction(() => Math.abs(window.__game.eyeOff - 3000) < 1, null, { timeout: 180000 });
   const { cap: cap2 } = await capAndFlank(page, 'Dunagiri');
   const df = await capDelta(page, cap2);
-  H.check(df >= 15 && await counters(page) === c0, `at +3,000 m the cap still has lines (+${df.toFixed(0)}), nothing re-traced`);
+  H.check(df >= 5 && await counters(page) === c0, `at +3,000 m the cap still has lines (+${df.toFixed(0)}), nothing re-traced`);
   await page.evaluate(() => window.__game.setEyeOffset(0));
   await page.waitForFunction(() => window.__game.eyeOff === 0, null, { timeout: 180000 });
 
@@ -113,7 +114,7 @@ H.run('gl-lines: flow lines on the GPU', async (keep) => {
   await art(page, { edges: false });
   const { cap: cb } = await capAndFlank(page, 'Dunagiri');
   const db = await capDelta(page, cb);
-  H.check(db >= 20, `8-bit lines still brighten the cap (+${db.toFixed(0)})`);
+  H.check(db >= 7, `8-bit lines still brighten the cap (+${db.toFixed(0)})`);
   H.check(errors.length === 0, '8-bit: no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close();
 
