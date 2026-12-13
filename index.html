@@ -2018,10 +2018,16 @@ uniform vec2 uRampRange;
 uniform vec3 uSun, uLit, uShade, uFog, uContourCol;
 uniform vec2 uFogRange;
 uniform float uShadeStr, uFogAmt, uGrade, uContourAmt, uContourInt;
-uniform float uPano; uniform vec3 uPanoNear, uPanoFar;          // §13.4 blend into the panorama look near the ground
+uniform float uPano, uPanoLitK; uniform vec3 uPanoNear, uPanoFar, uPanoLit;          // §13.4 blend into the panorama look near the ground
 uniform float uShadeDeep, uCloseness; uniform vec2 uRelief;                          // §13 shadow depth + how "close-up" we are (0 overview .. 1 on the ground)
 out vec4 o;
+// round 12 (owner: near hills dark and blobby): inside the close-up detail patch the coarse overview mesh rode above the
+// fine valleys and hid them, so the near ground showed big smooth lumps. There the overview is pushed to the back of the
+// depth range: the patch always wins, and the overview still fills any sliver the patch leaves (no holes).
+uniform vec4 uPatchR;                       // detail patch core (mercator u0,v0,u1,v1); u1 <= u0 when there is none
 void main(){
+  { vec2 wq = uMos.xy + vT * uMos.zw;
+    gl_FragDepth = (uPatchR.z > uPatchR.x && all(greaterThan(wq, uPatchR.xy)) && all(lessThan(wq, uPatchR.zw))) ? 0.99999 : gl_FragCoord.z; }
   float t = clamp((vH - uRampRange.x) / (uRampRange.y - uRampRange.x), 0.0, 1.0);
   vec3 base = texture(uRamp, vec2(t, 0.5)).rgb;
   vec2 oo = max(-vT, vT - 1.0); float bd = smoothstep(0.0, 0.06, max(oo.x, oo.y));   // 0 on the range's own mosaic, 1 in the backdrop
@@ -2038,6 +2044,7 @@ void main(){
   if (uPano > 0.0) {                                             // dissolve the pastel elevation atlas into the ink-wash / Summit-Noir distance tones
     float wash = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
     vec3 pano = mix(uPanoNear, uPanoFar, wash) * relief;
+    pano = mix(pano, uPanoLit, smoothstep(0.45, 1.0, lum) * uPanoLitK * (1.0 - 0.6 * wash));   // round 12: sunlit faces catch light, so near hills keep their shape
     col = mix(col, pano, uPano);
   }
   if (uContourAmt > 0.0) {
@@ -2155,7 +2162,7 @@ vec3 pixN(){
 uniform vec3 uSun, uLit, uShade, uFog, uContourCol, uMistCol;
 uniform vec2 uFogRange;
 uniform float uShadeStr, uFogAmt, uGrade, uContourAmt, uContourInt, uMistAmt;
-uniform float uPano; uniform vec3 uPanoNear, uPanoFar;          // §13.4 blend into the panorama look near the ground
+uniform float uPano, uPanoLitK; uniform vec3 uPanoNear, uPanoFar, uPanoLit;          // §13.4 blend into the panorama look near the ground
 uniform float uShadeDeep, uCloseness; uniform vec2 uRelief;
 out vec4 o;
 void main(){
@@ -2171,6 +2178,7 @@ void main(){
   if (uPano > 0.0) {
     float wash = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
     vec3 pano = mix(uPanoNear, uPanoFar, wash) * relief;
+    pano = mix(pano, uPanoLit, smoothstep(0.45, 1.0, lum) * uPanoLitK * (1.0 - 0.6 * wash));   // round 12: sunlit faces catch light, so near hills keep their shape
     col = mix(col, pano, uPano);
   }
   if (uContourAmt > 0.0) { float g = vH / uContourInt, w = fwidth(g), f = abs(fract(g + 0.5) - 0.5);
@@ -2438,7 +2446,14 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     _detailZoom(){ const z = this.s.zoom; let L = this._lvl;
       if (L == null || Math.abs(z - L) > 0.8) L = Math.round(z);
       L = clamp(L, 8, this._demMaxzoom || 12); this._lvl = L; return L; }
-    _detailTiles(s, z){ s = s || this.s; z = z || this._detailZoom(); const n = 1 << z;
+    // round 12 (owner: near hills dark and blobby): when tilted, the eye sits 2-3 detail tiles behind the point it looks
+    // at, so the near ground (the bottom of the screen) fell outside the detail patch and showed the coarse overview.
+    // The patch and its tiles now lean from the look-at point toward the eye, so the ground nearest the viewer is sharp.
+    _detailC(s){ s = s || this.s; const lean = Terra.DETAIL_LEAN * clamp((s.pitch - 30) / 40, 0, 1);
+      if (!(lean > 0)) return { lon: s.lon, lat: s.lat };
+      const e = this._eyeInfo({ lon: s.lon, lat: s.lat, zoom: s.zoom, pitch: s.pitch, bearing: s.bearing || 0 });
+      return { lon: s.lon + (e.elon - s.lon) * lean, lat: s.lat + (e.elat - s.lat) * lean }; }
+    _detailTiles(s, z){ s = this._detailC(s || this.s); z = z || this._detailZoom(); const n = 1 << z;
       const cx = (s.lon + 180) / 360 * n, cy = (1 - Math.asinh(Math.tan(s.lat * D2R)) / Math.PI) / 2 * n;
       const list = [], rad = 2;   // a 5x5 block around the centre (refined once the LOD renderer drives the set)
       for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++){ const x = Math.floor(cx) + dx, y = Math.floor(cy) + dy;
@@ -2463,8 +2478,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       return (this._rings[z] = r); }
     _updateDetailAtlas(){
       if (!this._streamDetail || !this.ready || !this.gl) return;
-      const gl = this.gl, TZ = this._detailZoom(), n = 1 << TZ, RAD = 2, N = 5, TS = 256, r = this._ring(TZ);
-      const cx = (this.s.lon + 180) / 360 * n, cy = (1 - Math.asinh(Math.tan(this.s.lat * D2R)) / Math.PI) / 2 * n;
+      const gl = this.gl, TZ = this._detailZoom(), n = 1 << TZ, RAD = 2, N = 5, TS = 256, r = this._ring(TZ), dc = this._detailC();
+      const cx = (dc.lon + 180) / 360 * n, cy = (1 - Math.asinh(Math.tan(dc.lat * D2R)) / Math.PI) / 2 * n;
       const fx = Math.floor(cx), fy = Math.floor(cy);
       gl.bindTexture(gl.TEXTURE_2D, r.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
@@ -2498,7 +2513,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; }
     _src(id){ return document.getElementById(id).textContent; }
     _initGL(){
-      const gl = this.canvas.getContext('webgl2', { antialias: false, depth: true, powerPreference: 'high-performance' });
+      const gl = this.canvas.getContext('webgl2', { antialias: !/[?&]noaa(&|$)/.test(location.search), depth: true, powerPreference: 'high-performance' });
       this.gl = gl; if (!gl) throw new Error('no webgl2');
       // a restore hands us a brand-new context: every GL object below is created fresh, so drop the
       // stale handles from the dead context (the ramp texture is kept across frames and must be rebuilt).
@@ -2506,8 +2521,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       this.pGround = this._prog(this._src('glsl-terra-ground-vs'), this._src('glsl-terra-ground-fs'));
       this.pSky = this._prog(this._src('glsl-terra-sky-vs'), this._src('glsl-terra-sky-fs'));
       this.pDetail = this._prog(this._src('glsl-terra-detail-vs'), this._src('glsl-terra-detail-fs'));
-      this.uG = {}; for (const n of ['uHeight', 'uHF', 'uHFOn', 'uPixN', 'uSur', 'uSurR', 'uSurOn', 'uTopoR', 'uTopoAmt', 'uTopoCol', 'uDpr', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
-      this.uD = {}; for (const n of ['uHeight', 'uHF', 'uHFOn', 'uDetail', 'uMos', 'uDetN', 'uCell', 'uPatchC', 'uPatchH', 'uStep', 'uOrigin', 'uView', 'uProj', 'uExag', 'uDetailMix', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uMistCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uMistAmt', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief']) this.uD[n] = gl.getUniformLocation(this.pDetail, n);
+      this.uG = {}; for (const n of ['uHeight', 'uHF', 'uHFOn', 'uPixN', 'uPatchR', 'uPanoLit', 'uPanoLitK', 'uSur', 'uSurR', 'uSurOn', 'uTopoR', 'uTopoAmt', 'uTopoCol', 'uDpr', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
+      this.uD = {}; for (const n of ['uHeight', 'uHF', 'uHFOn', 'uPanoLit', 'uPanoLitK', 'uDetail', 'uMos', 'uDetN', 'uCell', 'uPatchC', 'uPatchH', 'uStep', 'uOrigin', 'uView', 'uProj', 'uExag', 'uDetailMix', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uMistCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uMistAmt', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief']) this.uD[n] = gl.getUniformLocation(this.pDetail, n);
       this.uS = {}; for (const n of ['uRes', 'uTop', 'uHorizon']) this.uS[n] = gl.getUniformLocation(this.pSky, n);
       // fullscreen triangle for the sky
       this.skyVAO = gl.createVertexArray(); gl.bindVertexArray(this.skyVAO);
@@ -2770,7 +2785,11 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     // §13.7: drive the light-theme sky/sun/mist by the local hour; a fixed Summit Noir night in dark. applyMapTheme
     // calls this for Terra after it has set the base theme, so the hour palette overrides the static light sky.
     setDayNight(isLight){ this._light = isLight; clearInterval(this._todTimer); this._todTimer = null;
-      const gt = GL_THEMES[isLight ? 'light' : 'dark']; this._pano = { near: hex(gt.near), far: hex(gt.far) };   // §13.4 reuse the panorama's ink-wash / Summit-Noir range tones
+      const gt = GL_THEMES[isLight ? 'light' : 'dark']; this._pano = { near: hex(gt.near), far: hex(gt.far), lit: hex(gt.near), litK: 0, blend: 1, boost: 0 };
+      // round 12 (owner: near hills dark and blobby): the light close-up look, picked from renders; &close=ink|paper|dawn to compare
+      if (isLight){ const L = Terra.closeLook(), d = GL_THEMES.dawn;
+        if (L === 'paper') Object.assign(this._pano, { blend: 0, boost: 1.5 });
+        else if (L === 'dawn') this._pano = { near: hex(d.near), far: hex(d.far), lit: hex(d.lit), litK: 0.35, blend: 1, boost: 1.5 }; }   // §13.4 reuse the panorama's ink-wash / Summit-Noir range tones
       if (isLight){ this._applyTod(); this._todTimer = setInterval(() => this._applyTod(), 60000); }   // step the sky forward through the day
       return this; }
     _todPalette(h){ h = ((h % 24) + 24) % 24; let i = 0; for (; i < TOD.length; i++){ const a = TOD[i], b = TOD[(i + 1) % TOD.length];
@@ -2787,7 +2806,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     // Dive in hook (PR 35): fetch the landing block at the tap, upload it into that level's ring a few tiles a frame,
     // and resolve once it is up (or after 6 s), so the swoop starts with its detail already on the GPU
     prepareDive(end){ const c = end && end.center; if (!c || !this._streamDetail || !this.ready) return Promise.resolve();
-      const s = { lon: Array.isArray(c) ? c[0] : c.lng, lat: Array.isArray(c) ? c[1] : c.lat, zoom: end.zoom };
+      const s = { lon: Array.isArray(c) ? c[0] : c.lng, lat: Array.isArray(c) ? c[1] : c.lat, zoom: end.zoom, pitch: end.pitch || 0, bearing: end.bearing || 0 };
       const L = clamp(Math.round(s.zoom), 8, this._demMaxzoom || 12), list = this._detailTiles(s, L), N = 5, TS = 256;
       this.tiles.want(list); const r = this._ring(L), t0 = performance.now();
       return new Promise((resolve) => { const step = () => { const gl = this.gl; if (!gl || gl.isContextLost()) return resolve();
@@ -2908,7 +2927,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     _draw(){ const gl = this.gl, mt = this._mat = this._matrices();
       // §13.4 blend into the panorama look as the eye nears the ground: pastel atlas above ~25 km, full ink-wash / Summit Noir below ~3 km (smoothstep on log-altitude).
       // Only at detail zooms — above zoom 9 the eye is always far (blend 0), and skipping _eyeInfo keeps the cabin-intro draw light.
-      if (this.ready && this.s.zoom > 9){ const eagl = Math.max(1, this._eyeInfo(this.s).agl), pt = clamp((Math.log(25000) - Math.log(eagl)) / (Math.log(25000) - Math.log(3000)), 0, 1); this._panoBlend = pt * pt * (3 - 2 * pt); }
+      if (this.ready && this.s.zoom > 9){ const eagl = Math.max(1, this._eyeInfo(this.s).agl), pt = clamp((Math.log(25000) - Math.log(eagl)) / (Math.log(25000) - Math.log(3000)), 0, 1); this._panoBlend = pt * pt * (3 - 2 * pt) * (this._pano.blend == null ? 1 : this._pano.blend); }
       else this._panoBlend = 0;
       // §13 close-up relief: the overview keeps the theme's gentle hillshade, but up close the mountains need real
       // modelling or snow heights wash out to flat white. Ramp the shading strength + shadow depth up with zoom.
@@ -2949,17 +2968,21 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       gl.uniform3fv(this.uG.uFog, this._fog || this.sky.horizon); gl.uniform3fv(this.uG.uContourCol, this.contour.col);
       gl.uniform2f(this.uG.uFogRange, mt.d * 0.55, mt.d * 2.6);
       gl.uniform1f(this.uG.uShadeStr, shadeStr); gl.uniform1f(this.uG.uFogAmt, fogAmt);
-      gl.uniform1f(this.uG.uShadeDeep, shadeDeep); gl.uniform1f(this.uG.uCloseness, closeness); gl.uniform2f(this.uG.uRelief, 1 + 2.5 * lit, lit);
+      gl.uniform1f(this.uG.uShadeDeep, shadeDeep); gl.uniform1f(this.uG.uCloseness, closeness); gl.uniform2f(this.uG.uRelief, 1 + 2.5 * lit + (this._pano.boost || 0) * closeness, lit);
       gl.uniform1f(this.uG.uGrade, this.grade);
       const cz = this.s.zoom, cAmt = this.contour.amt * clamp((8.2 - cz) / 1.7, 0, 1);
       gl.uniform1f(this.uG.uContourAmt, cAmt); gl.uniform1f(this.uG.uContourInt, this.contour.int);
-      gl.uniform1f(this.uG.uPano, this._panoBlend); gl.uniform3fv(this.uG.uPanoNear, this._pano.near); gl.uniform3fv(this.uG.uPanoFar, this._pano.far);
+      gl.uniform1f(this.uG.uPano, this._panoBlend); gl.uniform3fv(this.uG.uPanoNear, this._pano.near); gl.uniform3fv(this.uG.uPanoFar, this._pano.far); gl.uniform3fv(this.uG.uPanoLit, this._pano.lit || this._pano.near); gl.uniform1f(this.uG.uPanoLitK, this._pano.litK || 0);
+      { const sh = this._rings && this._rings[this._mixLvl];
+        if (this._det && sh && this._detailMix > 0.01){ const ph = 2.1 / (1 << sh.z) * Terra.PATCH_CORE, dc = this._detailC(), wu = (dc.lon + 180) / 360, wv = (1 - Math.asinh(Math.tan(dc.lat * D2R)) / Math.PI) / 2;
+          gl.uniform4f(this.uG.uPatchR, wu - ph, wv - ph, wu + ph, wv + ph); }
+        else gl.uniform4f(this.uG.uPatchR, 0, 0, 0, 0); }
       gl.drawElements(gl.TRIANGLES, this.meshN, gl.UNSIGNED_INT, 0);
       // ---- M2 close-up: the detail patch over the overview (ease state is maintained in _frame) ----
       const shown = this._rings && this._rings[this._mixLvl];
       if (this._det && shown && this._detailMix > 0.01){
         const TZ = shown.z, n = 1 << TZ, RAD = 2.1, ph = RAD / n;
-        const wu = (this.s.lon + 180) / 360, wv = (1 - Math.asinh(Math.tan(this.s.lat * D2R)) / Math.PI) / 2;
+        const dc = this._detailC(), wu = (dc.lon + 180) / 360, wv = (1 - Math.asinh(Math.tan(dc.lat * D2R)) / Math.PI) / 2;
         gl.useProgram(this.pDetail); gl.bindVertexArray(this.patchVAO);
         gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -1); gl.depthFunc(gl.LEQUAL);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.heightTex); gl.uniform1i(this.uD.uHeight, 0);
@@ -2979,9 +3002,9 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         gl.uniform3fv(this.uD.uMistCol, this._mistCol || this.sky.horizon);
         gl.uniform2f(this.uD.uFogRange, mt.d * 0.55, mt.d * 2.6);
         gl.uniform1f(this.uD.uShadeStr, shadeStr); gl.uniform1f(this.uD.uFogAmt, fogAmt); gl.uniform1f(this.uD.uGrade, this.grade);
-        gl.uniform1f(this.uD.uShadeDeep, shadeDeep); gl.uniform1f(this.uD.uCloseness, closeness); gl.uniform2f(this.uD.uRelief, 1 + 2.5 * lit, lit);
+        gl.uniform1f(this.uD.uShadeDeep, shadeDeep); gl.uniform1f(this.uD.uCloseness, closeness); gl.uniform2f(this.uD.uRelief, 1 + 2.5 * lit + (this._pano.boost || 0) * closeness, lit);
         gl.uniform1f(this.uD.uContourAmt, cAmt); gl.uniform1f(this.uD.uContourInt, this.contour.int); gl.uniform1f(this.uD.uMistAmt, this._mistAmt);
-        gl.uniform1f(this.uD.uPano, this._panoBlend); gl.uniform3fv(this.uD.uPanoNear, this._pano.near); gl.uniform3fv(this.uD.uPanoFar, this._pano.far);
+        gl.uniform1f(this.uD.uPano, this._panoBlend); gl.uniform3fv(this.uD.uPanoNear, this._pano.near); gl.uniform3fv(this.uD.uPanoFar, this._pano.far); gl.uniform3fv(this.uD.uPanoLit, this._pano.lit || this._pano.near); gl.uniform1f(this.uD.uPanoLitK, this._pano.litK || 0);
         gl.drawElements(gl.TRIANGLES, this.patchN, gl.UNSIGNED_INT, 0);
         gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthFunc(gl.LESS);
       }
@@ -3176,6 +3199,10 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
   // round 5 (owner): tilting the zoomed-out map showed the sky above the world's edge as an empty band. Hand
   // gestures can tilt at most 35° when zoomed out, opening up to 89° by zoom 7.5 (scripted flights are not limited)
   Terra.pitchCap = (z) => 35 + 54 * clamp((z - 5.5) / 2, 0, 1);
+  Terra.closeLook = () => { const m = /[?&]close=(ink|paper|dawn)/.exec(location.search); return m ? m[1] : Terra.CLOSE_LOOK; };
+  Terra.CLOSE_LOOK = 'ink';   // light-theme close-up look (round 12): 'ink' (ink-wash, until round 11), 'paper' or 'dawn'
+  Terra.DETAIL_LEAN = 0.3;
+  Terra.PATCH_CORE = 0.9;    // round 12: inside this fraction of the patch the overview mesh never hides the detail   // round 12: how far the detail patch leans from the look-at point toward the eye when tilted
   Terra.BACKDROP = 1.0; // §13 #5 + backdrop: the ground mesh extends this fraction of the mosaic past each side as a low misty field
   window.Terra = Terra;
 })();
