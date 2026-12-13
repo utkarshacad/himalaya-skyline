@@ -7076,7 +7076,7 @@ async function diveInto(v) {
         vel += Math.max(-acc * dt, Math.min(acc * dt, want - vel));
         u = Math.min(gate, u + vel * dt);
       }
-      if (gate < 1 && u >= gate - 1e-3 && vel < 1e-3 && !held) { held = true; diveStats.last.held = true; diveEvent('hold', v, end); }
+      if (gate < 1 && u >= gate - 1e-3 && vel < 1e-3 && !held) { held = true; diveStats.last.held = true; diveStats.last.holdReason = !ready ? 'build' : !engineReady ? 'engine' : 'pano'; diveEvent('hold', v, end); }
       if (u !== lastU || end !== lastEnd) { lastU = u; lastEnd = end; map.jumpTo(camLerp(start, end, u)); }   // held still: the map can sleep
       if (routeK > 0) routeFade(1 - smoother(Math.min(1, u / .3)));
       if (ready && !graded && u > 0) { graded = true; home.classList.add('grade', 'native'); mapGradeTo(1, RMd ? 0 : 2400); diveEvent('swoop', v, endReal); }

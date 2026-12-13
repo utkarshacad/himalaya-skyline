@@ -44,11 +44,10 @@ H.run('dive: tapped before the build is in → calm hold, then the swoop; home a
   await openCard(page, 'kausani');
   await page.waitForFunction(() => { const w = window.__game.warmState(); return w && w.id === 'kausani' && w.ready; }, null, { timeout: 240000, polling: 200 });
   const r2 = await watchDive(page);
-  // deterministic part: the build was already warm at the tap and no loader showed. Whether the camera still has to
-  // pause for the GPU upload depends on machine speed (software GL on a shared CI runner is 2-4x slower), so the hold
-  // is reported, not asserted; judge it on a real phone with ?perf
-  H.check(r2.stats.warmAtTap && !r2.loader, `after going home, the next postcard is warm at the tap and dives with no loader (warmAtTap ${r2.stats.warmAtTap}, loader ${!!r2.loader})`);
-  console.log(`  info second dive ${r2.stats.held ? 'paused for the GPU' : 'had no hold'}: ${r2.phases.map(p => p.join('@')).join(' ')}`);
+  // a warm postcard must never wait for its build. The camera may still pause for the engine's detail tiles or the GPU
+  // upload of the panorama: that depends on machine speed (software GL on a CI runner is 2-4x slower), so it is reported
+  H.check(r2.stats.warmAtTap && !r2.loader && r2.stats.holdReason !== 'build', `after going home, the next postcard is warm and its dive never waits for the build (warmAtTap ${r2.stats.warmAtTap}, hold ${r2.stats.held ? 'for ' + r2.stats.holdReason : 'none'}, loader ${!!r2.loader})`);
+  console.log(`  info second dive: ${r2.phases.map(p => p.join('@')).join(' ')}`);
   H.check(r2.ready && (await page.evaluate(() => window.__game.CUR.def.id)) === 'kausani', 'the second dive lands in Kausani\'s panorama');
   await H.shot(page, 'dive-2-kausani');
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
