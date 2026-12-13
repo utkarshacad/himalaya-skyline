@@ -69,6 +69,12 @@ Touched only Terra-owned code (`Terra` class, `glsl-terra-*` shaders, `tests/ter
 - **Headless, same scripted run:** atlas reallocations 32 → 0, ride uploads 251 → 91, dive tile requests 120 → 25. Ground on 8 Mbps with 4x CPU throttle: 7.1 s → 2.6 s. All 15 `tests/terra*.test.js` pass (`terra-stream` now also checks worker bytes = page decode).
 
 
+## 2026-12-13, owner's agent: perf kit counts worker and cached tiles; fonts don't block the page
+
+- **Perf kit** (`perf/perf.js`): when the map is Terra and exposes `tiles.stats` (from PR 36), each step also counts tiles served from the cache ("+N from cache"), and network tiles fetched in a Worker (invisible to the page's resource timeline). The report gains a "Page load" line: document arrived, parsed, first map picture. This separates a slow host from the engine.
+- **Fonts:** the Google Fonts stylesheet is preloaded and applied on load (`#gfonts`, `media=print` swap), so it no longer blocks the first paint or the scripts. The map's place-label sprites wait for it and for Fraunces (`fontsIn()`, max 4 s) before drawing.
+- No Terra code touched.
+
 ## 2026-12-13, owner's agent: Summit Noir flow lines are "Fine silver" (PR 38, merged)
 
 - **What changed:** dark panorama flow lines are quieter, with no white glare on the summits. `GL_THEMES.dark`: flowGain 1.5, flowMax .55, flowBlur 2, flowSoft .35, flowGlow .25, flowCol `#cfd8e2` (token `flow` updated too). `tests/gl-lines.test.js` thresholds fit the fainter look.
