@@ -17,11 +17,22 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-13, owner's agent: Pangarchulla 3D fly-through (PR 26, merged)
+
+- **What changed:** standalone page `assets/treks/pangarchulla/flythrough.html` (built from `tools/trek/flythrough.template.html` by `tools/trek/build.py`). Own WebGL2, not Terra: no `index.html` or Terra code touched.
+- **Look:** panorama art (GLPano tones + crest lines); Dawn is the default (owner pick, tokens timeOfDay.dawn), plus Ink & Mist and Summit Noir.
+- **Data:** `heights-near/far/ridges.webp`, residual-coded lossless WebP (see `save_res`); HD ridge patches only on capable devices, picked once at load. Format in `docs/treks.md`.
+- **Useful for Terra:** the residual WebP height format is ~2.5x smaller than Terrarium PNG; instanced 32x32 patches keep GPU buffers tiny; a lost context reloads into a lighter version. Owner's phone and laptop both open it in under 10 s.
+
+---
+
 ## 2026-12-13, owner's agent: perf kit counts worker and cached tiles; fonts don't block the page
 
 - **Perf kit** (`perf/perf.js`): when the map is Terra and exposes `tiles.stats` (from PR 36), each step also counts tiles served from the cache ("+N from cache"), and network tiles fetched in a Worker (invisible to the page's resource timeline). The report gains a "Page load" line: document arrived, parsed, first map picture. This separates a slow host from the engine.
 - **Fonts:** the Google Fonts stylesheet is preloaded and applied on load (`#gfonts`, `media=print` swap), so it no longer blocks the first paint or the scripts. The map's place-label sprites wait for it and for Fraunces (`fontsIn()`, max 4 s) before drawing.
 - No Terra code touched.
+
+---
 
 ## 2026-12-13, owner's agent: Summit Noir flow lines are "Fine silver" (PR 38, merged)
 
