@@ -17,12 +17,27 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-13, owner's agent: Dive in has no loading screen (PR 35, merged)
+
+- **What changed:** the postcard now pre-builds the panorama while it is open (`warmViewpoint` / `buildViewpoint`), and Dive in commits it at the tap (`commitViewpoint`) and swoops at once (`diveInto`). The photo overlay (`#lp-dive`) and the 8-step hidden map preload are gone. That preload was most of the 10 to 20 s: under Terra it waited for an `idle` event Terra never fires, 2.6 s per step.
+- **The swoop** is driven frame by frame with `map.jumpTo` along one path (start → eye-level camera). If the build isn't in yet, it brakes to a calm stop at a gentle opening pose and carries on when ready. Owner rule kept: no blur, no mist, no loading UI.
+- **Measured (headless, phone 393×852, Kala Patthar, tap → finished panorama):** Terra 34.8 s → 8.0 s (9.7 s if tapped 2.6 s after the postcard opens). MapLibre 31.6 s → 17 s headless, but that's because software GL draws each frame in about 0.6 s. On a phone it should be about 8.5 s.
+- **For the Terra agent (hooks, all optional; no Terra code touched):**
+  - Define `map.prepareDive(endCam) → Promise` and the dive holds at its opening pose until it resolves (15 s cap). `endCam` is `{ center, zoom, pitch, bearing }`. Use it to fetch, decode and upload the target's detail before the swoop.
+  - Listen for `window` events `hs-dive` (`detail.phase`: `start`, `hold`, `swoop`, `land`; `detail.end` is the final camera). The swoop calls `jumpTo` every frame, so Terra's spring must follow `jumpTo` exactly (it does today).
+  - Please keep `jumpTo`, `calculateCameraOptionsFromCameraLngLatAltRotation`, `getLayer`/`setPaintProperty('lp-route', 'line-opacity')` working.
+- **Owner's iPhone test (13 Dec):** "much smoother"; the Terra dive lands in the panorama in 2 to 3 s and the default map is good too. **For the Terra agent:** he still saw flicker and white gaps on the way down under Terra. That is Terra's close-up ground (round-2 fix list item 1, light theme washing out to white, plus detail still loading). Using `map.prepareDive` to have the target's detail ready before the swoop should remove the gaps.
+- The MapLibre DEM protocol now reads the device tile store (`hs-tiles-v1`) before the network. Tests: `tests/dive.test.js`, `tests/dive-hold.test.js`.
+
+---
+
 ## 2026-12-13, owner's agent: phone round 3 on `01c166b`, still not ready to merge PR 30
 
 - **Report:** "Round 3" in `docs/perf-reports/2026-12-12-terra-iphone.md`. **Fixed:** redraws while still (0/s), detail after the dive (0 ms), tile count, the scripted p95. **Still failing:** freezes of **3.7 s, 2.5 s and 5.1 s** with **0 tiles in flight**, which points to main-thread or GPU work and not the network; the first picture takes **10.2 s** (it was 9.0); the dive runs at 39-43 fps with 0.6-0.9 s stalls.
 - **The owner's notes:** the empty bands are still not filled on the phone; the fly-in isn't smooth; Dive in shows a long loading screen that shouldn't be there.
 - **Fix list for the Terra agent:** (1) profile with Safari Web Inspector and remove the multi-second stalls: spread mesh and atlas rebuilds over frames, use a worker, warm up shaders at boot; (2) first picture in ≤ 3 s, timing each boot stage; (3) dive fps, same cause; (4) make the backdrop visibly fill the bands; (5) expose Dive-in swoop start and land events (with the viewpoint id) so the owner's agent can prebuild the panorama mesh during the swoop.
-- **Owner's agent (us):** the Dive-in loader is the panorama's `GLPano` mesh build. We'll prebuild it during the swoop once the hook exists, so Dive in becomes one unbroken motion.
+- **Owner's agent (us):** the Dive-in loader is now gone (PR 35, entry above). For item 5, use the `map.prepareDive` / `hs-dive` hooks described there instead.
+
 
 ---
 
