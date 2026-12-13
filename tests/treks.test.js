@@ -14,18 +14,18 @@ H.run('treks: button, trails switch, trek postcard, ?trek= link, fly into the fi
     const chip = await page.evaluate(() => { const c = document.getElementById('lp-treks-chip'); return c && { text: c.textContent.trim(), vis: c.getBoundingClientRect().width > 0 }; });
     H.check(chip && chip.text === 'Treks' && chip.vis, 'a visible "Treks" button sits in the top bar');
     const vis0 = await page.evaluate(() => [map.getLayoutProperty ? map.getLayoutProperty('hs-treks', 'visibility') : map.getLayer('hs-treks').layout.visibility,
-      document.querySelector('.trek-marker').classList.contains('off')]);
-    H.check(vis0[0] === 'none' && vis0[1], 'trails are off by default (no line, no trailhead badge)');
+      !document.querySelector('.trek-marker')]);
+    H.check(vis0[0] === 'none' && vis0[1], 'trails are off by default, and the map has no extra trek badge (owner: only the mountain pin)');
     await page.click('#lp-treks-chip');
     H.check(await page.evaluate(() => !document.getElementById('lp-treks').hidden && document.querySelectorAll('#lp-treks .tk').length >= 1), 'the Treks list opens with Pangarchulla');
     await H.shot(page, `treks-list-${eng}`);
     await page.click('#lp-treks [role=switch]');
     await page.waitForFunction(() => { const s = map.getSource('hs-treks'); const L = map.getLayer('hs-treks');
       const v = map.getLayoutProperty ? map.getLayoutProperty('hs-treks', 'visibility') : L.layout.visibility; return v === 'visible'; }, null, { timeout: 10000 });
-    H.check(await page.evaluate(() => localStorage.getItem('hs-trails') === '1' && !document.querySelector('.trek-marker').classList.contains('off')
-      && document.querySelector('#lp-treks [role=switch]').getAttribute('aria-checked') === 'true'), 'the switch shows the trails and the trailhead badge, and is remembered');
+    H.check(await page.evaluate(() => localStorage.getItem('hs-trails') === '1'
+      && document.querySelector('#lp-treks [role=switch]').getAttribute('aria-checked') === 'true'), 'the switch shows the trails and is remembered');
     await page.click('#lp-treks [role=switch]');
-    H.check(await page.evaluate(() => localStorage.getItem('hs-trails') === '0' && document.querySelector('.trek-marker').classList.contains('off')), 'switching it off hides them again');
+    H.check(await page.evaluate(() => localStorage.getItem('hs-trails') === '0' && (map.getLayoutProperty ? map.getLayoutProperty('hs-treks', 'visibility') : map.getLayer('hs-treks').layout.visibility) === 'none'), 'switching it off hides them again');
     // the trek postcard, from the list
     await page.click('#lp-treks .tk');
     await page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 5000 });

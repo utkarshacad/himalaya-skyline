@@ -892,19 +892,6 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
 #lp-treks .tk-sw button[aria-checked=true] { background: var(--lp-copper); }
 #lp-treks .tk-sw button[aria-checked=true] i { transform: translateX(16px); }
 #lp-treks .tk-sw button:focus-visible { outline: 2px solid var(--lp-copper); outline-offset: 2px; }
-.trek-marker { cursor: pointer; pointer-events: auto; }
-.trek-marker.off { visibility: hidden; pointer-events: none; }
-.trek-marker .tm-in { display: flex; align-items: center; gap: 6px; transform: translate(calc(50% - 13px), 22px); transition: opacity .5s ease; }
-.trek-marker .tm-dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(251,249,244,.95); color: var(--lp-copper, #b8734a);
-  border: 1px solid rgba(184,115,74,.55); box-shadow: 0 4px 12px rgba(47,53,64,.16); transition: transform .2s ease; }
-.trek-marker .tm-dot svg { width: 17px; height: 17px; }
-.trek-marker .tm-nm { font: italic 600 12.5px/1 var(--f-serif); color: var(--lp-ink, #2f3540); white-space: nowrap; font-size-adjust: .5;
-  text-shadow: 0 0 3px rgba(246,243,236,.95), 0 0 8px rgba(246,243,236,.9); opacity: 0; transition: opacity .25s ease; }
-.trek-marker:hover .tm-nm, .trek-marker:focus-visible .tm-nm, .trek-marker.sel .tm-nm { opacity: 1; }
-.trek-marker:hover .tm-dot, .trek-marker.sel .tm-dot { transform: scale(1.12); border-color: var(--lp-copper, #b8734a); }
-body[data-theme=dark] .trek-marker .tm-dot { background: rgba(28,35,45,.92); color: #cf8f66; }
-body[data-theme=dark] .trek-marker .tm-nm { color: #e6e9ee; text-shadow: 0 0 3px rgba(11,13,17,.9), 0 0 8px rgba(11,13,17,.85); }
-#home.gone .trek-marker, #home.fade .trek-marker, body.lp-diving .trek-marker { opacity: 0; pointer-events: none; }
 #lp-card.trek .lp-photo img { filter: none; transform: scale(1.02); }
 #lp-card.trek .lp-photo::after { opacity: .25; }
 #lp-card.trek .lp-card-goal svg { width: 30px; height: 30px; color: var(--lp-copper); }
@@ -919,6 +906,25 @@ body[data-theme=dark] .trek-marker .tm-nm { color: #e6e9ee; text-shadow: 0 0 3px
   #home .bar { grid-template-areas: "brand treks icons" "brand badge score"; }
   #home .bar #lp-treks-chip { grid-area: treks; justify-self: end; padding-right: 12px; }
   #home .bar .lp-icons { grid-area: icons; }
+  /* owner, 13 Dec: a smaller postcard on the phone map, so the map stays in view */
+  #lp-card { left: 50%; right: auto; width: min(330px, calc(100vw - 40px)); transform: translateX(-50%) rotate(-.8deg); padding: 8px 8px 11px; }
+  @keyframes lpPop { from { opacity: 0; transform: translate(-50%, 30px) rotate(-4deg) scale(.92); } }
+  #lp-card .lp-photo { aspect-ratio: 2.4 / 1; }
+  #lp-card .lp-stamp { width: 50px; height: 54px; right: 7px; top: 7px; }
+  #lp-card .lp-stamp b { font-size: 14px; }
+  #lp-card .lp-stamp small { font-size: 7px; }
+  #lp-card .lp-card-body { padding: 9px 4px 0; }
+  #lp-card .lp-card-tag { font-size: 9px; }
+  #lp-card h2 { font-size: 25px; margin-top: 5px; }
+  #lp-card .lp-card-meta { font-size: 12px; margin-top: 5px; }
+  #lp-card .lp-card-goal { margin-top: 8px; padding: 6px 9px; font-size: 11.5px; gap: 8px; }
+  #lp-card .lp-card-goal svg { width: 24px; height: 24px; }
+  #lp-card .lp-card-trek { margin-top: 6px; font-size: 11.5px; padding: 4px 10px 4px 7px; }
+  #lp-card .lp-card-trek svg { width: 16px; height: 16px; }
+  #lp-card .lp-card-row { margin-top: 9px; gap: 8px; }
+  #lp-card .lp-card-row .lp-btn { padding: 9px 15px; font-size: 13px; }
+  #lp-card .lp-card-row .lp-share { width: 34px; height: 34px; }
+  #lp-card .lp-credit { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { #trek-veil { transition-duration: .4s; } }
 </style>
@@ -7032,7 +7038,7 @@ function trekCardMode(t, v) {
 const TREK_SVG = '<svg class="trek-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5c3.4 0 4-4 7.2-4s3.4 2.6 6.3.4" stroke-dasharray="0.1 3"/><path d="M12.6 12.4 16.8 5l4.2 7.4z" fill="currentColor" stroke-width="1.2"/><path d="M16.8 5V2.4l2.4 1-2.4 1" stroke-width="1.3"/></svg>';
 const Treks = (() => {
   let on = false; try { on = localStorage.getItem('hs-trails') === '1'; } catch (e) {}
-  let focused = null, data = null, loading = null; const marks = {};
+  let focused = null, data = null, loading = null;
   const posterOf = (t) => { let th = PREFS.theme === 'dark' ? 'dark' : null; try { th = th || localStorage.getItem('trek-theme'); } catch (e) {}
     th = ['dark', 'light', 'dawn'].includes(th) ? th : 'dawn'; return { th, src: `${t.dir}poster-${th}-${innerWidth < innerHeight ? 'tall' : 'wide'}.webp` }; };
   // the walking legs of every trek, fetched only when a trail is first shown
@@ -7051,7 +7057,6 @@ const Treks = (() => {
     map.setPaintProperty('hs-treks', 'line-opacity', focused ? ['interpolate', ['linear'], ['zoom'], 5, .5, 8, .95] : ['interpolate', ['linear'], ['zoom'], 6, 0, 7.5, .7]);
     map.setPaintProperty('hs-treks', 'line-width', ['interpolate', ['linear'], ['zoom'], 6, 1.4, 12, focused ? 3.4 : 2.4]);
     map.setPaintProperty('hs-treks-road', 'line-color', ink());
-    for (const t of TREKS) if (marks[t.id]) { marks[t.id].classList.toggle('off', !on && focused !== t); marks[t.id].classList.toggle('sel', focused === t); }
   }
   function addLayers() {
     if (map.getSource('hs-treks')) return paint();
@@ -7060,16 +7065,6 @@ const Treks = (() => {
       paint: { 'line-color': ink(), 'line-width': 1.3, 'line-dasharray': [.2, 2.4], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 8, 0, 10, .45] } });
     map.addLayer({ id: 'hs-treks', type: 'line', source: 'hs-treks', filter: ['==', ['get', 'walk'], 1], layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'none' },
       paint: { 'line-color': ink(), 'line-width': 2, 'line-opacity': .6 } });
-    const Mk = map.isTerra ? Terra.Marker : maplibregl.Marker;
-    for (const t of TREKS) {   // a small trailhead badge, tucked under the viewpoint pin it leads to
-      const el = document.createElement('div'); el.className = 'trek-marker off';
-      el.innerHTML = `<div class="tm-in"><span class="tm-dot">${TREK_SVG}</span><span class="tm-nm">${t.name} trek</span></div>`;
-      el.setAttribute('role', 'button'); el.tabIndex = 0; el.setAttribute('aria-label', `${t.name} trek: open its postcard`);
-      el.addEventListener('click', (e) => { e.stopPropagation(); open(t); });
-      el.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(t); });
-      const end = t.vp && VIEWPOINTS.find(v => v.id === t.vp);   // under the viewpoint pin the trek climbs to (or at its trailhead)
-      new Mk({ element: el }).setLngLat(end ? [end.lon, end.lat] : t.start).addTo(map); marks[t.id] = el;
-    }
     paint();
   }
   function ready() {

@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pangarchulla fly-through</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Forum&display=swap" media="print" onload="this.media='all'">
 <link rel="preload" as="image" href="heights-near.webp"><link rel="preload" as="image" href="heights-far.webp">
 <script>try{if(localStorage.getItem('trek-hd')==='1'&&!sessionStorage.getItem('trek-lite')){var l=document.createElement('link');l.rel='preload';l.as='image';l.href='heights-ridges.webp';document.head.appendChild(l)}}catch(e){}</script>
 <meta name="claude:search" content="A 3D film of the six-day Pangarchulla trek in the Garhwal Himalaya. The camera follows the trail over real terrain in a pale ink-and-paper style, stops at each camp, the pass and the summit, and names the peaks in view. Play, pause, drag the altitude strip or step through days with the arrow keys.">
@@ -32,13 +34,15 @@
   header{position:fixed;left:22px;top:18px;pointer-events:none}
   h1{margin:0;font:400 28px/1 var(--serif);letter-spacing:.08em;text-shadow:0 0 8px var(--halo)}
   header div{font-size:12.5px;color:var(--ink-2);letter-spacing:.04em;margin-top:4px;text-shadow:0 0 6px var(--halo)}
-  #cap::before{content:'';position:absolute;inset:-60px -90px -40px -80px;z-index:-1;background:radial-gradient(closest-side,var(--chrome),transparent)}
-  #cap{position:fixed;left:22px;bottom:96px;isolation:isolate;max-width:min(460px,calc(100vw - 44px));pointer-events:none;transition:opacity .8s cubic-bezier(.16,1,.3,1)}
-  #cap .n{font:600 11px var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--copper);text-shadow:0 0 6px var(--halo)}
-  #cap .t{font:400 30px/1.1 var(--serif);margin:2px 0 6px;text-shadow:0 0 10px var(--halo)}
-  #cap .s{font:16.5px/1.5 var(--serif);text-shadow:0 0 6px var(--halo),0 0 12px var(--halo)}
-  #cap .a{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12px;color:var(--ink-2);text-shadow:0 0 6px var(--halo)}
-  #cap .a i{width:9px;height:9px;border-radius:50%;flex:none}
+  /* the day's caption: small and quiet, a line of type set over the film (owner, 13 Dec: the old one sat too big) */
+  #cap::before{content:'';position:absolute;inset:-46px -70px -34px -64px;z-index:-1;background:radial-gradient(closest-side,var(--chrome),transparent)}
+  #cap{position:fixed;left:24px;bottom:94px;isolation:isolate;max-width:min(340px,calc(100vw - 48px));pointer-events:none;transition:opacity .8s cubic-bezier(.16,1,.3,1);
+    --cap:"Cormorant Garamond","Cormorant",Georgia,serif}
+  #cap .n{font:600 9.5px/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--copper);text-shadow:0 0 6px var(--halo)}
+  #cap .t{font:italic 500 23px/1.05 var(--cap);letter-spacing:.01em;margin:7px 0 7px;text-shadow:0 0 10px var(--halo)}
+  #cap .s{font:500 14.5px/1.5 var(--cap);opacity:.92;text-shadow:0 0 6px var(--halo),0 0 12px var(--halo)}
+  #cap .a{display:flex;gap:7px;align-items:center;margin-top:9px;font:500 10.5px/1 var(--sans);letter-spacing:.04em;color:var(--ink-2);text-shadow:0 0 6px var(--halo)}
+  #cap .a i{width:7px;height:7px;border-radius:50%;flex:none}
   #bar{position:fixed;left:16px;right:16px;bottom:16px;height:62px;display:flex;gap:12px;align-items:center;
     background:var(--chrome);border:1px solid var(--line);border-radius:31px;padding:0 16px 0 9px}
   button{font:inherit;color:inherit}
@@ -82,7 +86,7 @@
   #load i{display:block;height:100%;width:8%;background:var(--copper);transition:width .6s cubic-bezier(.16,1,.3,1)}
   #load.done{opacity:0}
   #note{position:fixed;right:76px;top:30px;font-size:11.5px;color:var(--ink-3);text-align:right;text-shadow:0 0 6px var(--halo);pointer-events:none}
-  @media (max-width:640px){#cap{bottom:90px}#cap .t{font-size:24px}#cap .s{font-size:15px}h1{font-size:22px}#note{display:none}#day{display:none}}
+  @media (max-width:640px){#cap{bottom:88px;left:18px;max-width:calc(100vw - 36px)}#cap .t{font-size:19px;margin:5px 0}#cap .s{font-size:13px;line-height:1.45}h1{font-size:22px}#note{display:none}#day{display:none}}
   @media (prefers-reduced-motion:reduce){.pk,.wp,#cap,#credits{transition:none}}
 </style>
 </head>
