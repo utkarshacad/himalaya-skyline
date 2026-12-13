@@ -1,0 +1,33 @@
+// Terra fix #6 (§13 perf): the first map picture took ~9 s (cold AND warm) because the first draw waited for the
+// whole mosaic chain — PNG decode + the CPU height array — before anything appeared. Now Terra draws the sky at
+// once (one frame after boot, before the mosaic is up) so there is an immediate picture, and the ground draws as
+// soon as the GPU texture is uploaded (the CPU height array is built afterward). The map must also go to sleep
+// when nothing is moving and everything has arrived (battery / redraws-while-still).
+const H = require('./harness');
+
+H.run('terra: first picture is the sky (before the mosaic) and the loop sleeps when still', async (keep) => {
+  const { page, browser, errors } = await H.open({ query: '?engine=terra', theme: 'light' });
+  keep(browser);
+  // the very first draw happened before ready (it was the sky), not after the whole mosaic chain
+  await page.waitForFunction(() => window.__terra && window.__terra._firstDrawReady !== undefined, { timeout: 15000 });
+  const firstWasSky = await page.evaluate(() => window.__terra._firstDrawReady === false);
+  H.check(firstWasSky, 'the first map picture is drawn before the mosaic is ready (sky-first, no blank wait)');
+
+  // the ground still comes up
+  await page.waitForFunction(() => window.__terra && window.__terra.ready, { timeout: 30000 });
+  H.check(true, 'the ground (mosaic) becomes ready');
+
+  // settle on a still overview, then count draws over ~1.2 s: when nothing moves and tiles have arrived, the loop
+  // must stop (a few draws from late tiles are fine; a spinning loop would be ~45+ in this window).
+  await page.evaluate(() => window.__terra.jumpTo({ center: [82.5, 30.2], zoom: 6.6, pitch: 50, bearing: 0 }));
+  await page.waitForTimeout(2500);
+  const n0 = await page.evaluate(() => { window.__terra.__drawCount = 0; const d = window.__terra._draw.bind(window.__terra), s = window.__terra._drawSky.bind(window.__terra); window.__terra._draw = function(){ window.__terra.__drawCount++; return d(); }; window.__terra._drawSky = function(){ window.__terra.__drawCount++; return s(); }; return 0; });
+  await page.waitForTimeout(1200);
+  const draws = await page.evaluate(() => window.__terra.__drawCount);
+  H.check(draws <= 4, `the loop sleeps when still (${draws} draws in 1.2 s on a still overview, want <= 4 ~ 2/s)`);
+  H.check(await page.evaluate(() => !window.__terra._running), 'the raf loop has parked itself (not running) while still');
+
+  H.check(await page.evaluate(() => !window.__terra.gl.isContextLost()), 'GL context healthy');
+  H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 4).join(' | ') : ''));
+  return browser;
+});
