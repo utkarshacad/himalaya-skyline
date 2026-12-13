@@ -13,7 +13,7 @@ assets/treks/pangarchulla/
   preview.html      review page: open it in a browser (needs relief.jpg next to it)
   flythrough.html   standalone 3D film (WebGL2): chase camera along the trail, stops with peak names
   heights-near.png  25 m height grid around the trek (Terrarium colour code, plain lon/lat grid)
-  heights-far.png   150 m height grid for the ring of far peaks
+  heights-far.png   90 m height grid (z11) for the ring of far peaks
 tools/trek/
   pangarchulla.osm.json   bounding box + OSM way ids
   pangarchulla.trek.json  hand-written input: waypoints, days, story, peaks, film seconds
@@ -68,7 +68,7 @@ Rebuild: `python3 tools/trek/build.py pangarchulla`. Re-fetch OSM only when the 
 ## The 3D fly-through page (until the engine can fly a trek)
 
 `flythrough.html` is a standalone stand-in, not engine code. Terra M2 (close-up terrain) is still a PR, so the film
-draws its own terrain from two baked height grids: a 25 m grid over the trek and a 150 m grid out to the far peaks.
+draws its own terrain from two baked height grids: a 25 m grid over the trek and a 90 m grid out to the far peaks, each meshed at about one vertex per sample on desktop.
 It paints the ground the way the panorama does (`GL_THEMES` and `glsl-terrain-fs`/`glsl-edge-fs` in `index.html`):
 tone by distance, north-west light plus convexity, snow, valley mist, then crest and skyline lines found from jumps
 in a distance target. Both themes, Summit Noir and Ink & Mist, with a round switch top right (`?theme=dark|light`,

@@ -16,11 +16,11 @@
   #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;transition:opacity .8s}
   .pk{position:absolute;left:0;top:0;opacity:0;transition:opacity .8s cubic-bezier(.16,1,.3,1);will-change:transform}
   .pk.on{opacity:1}
-  .pk i{position:absolute;left:0;bottom:0;width:1px;height:34px;background:var(--ink);opacity:.55}
+  .pk i{position:absolute;left:0;bottom:0;width:1px;height:34px;background:var(--ink);opacity:.8}
   .pk span{position:absolute;left:-2px;bottom:36px;transform-origin:0 100%;transform:rotate(-40deg);white-space:nowrap;
-    font:12.5px var(--sans);color:var(--ink);text-shadow:0 0 3px var(--halo),0 0 6px var(--halo)}
+    font:500 14px var(--sans);letter-spacing:.02em;color:var(--ink);text-shadow:0 0 2px var(--halo),0 0 4px var(--halo),0 0 10px var(--halo)}
   .pk.main span{color:var(--copper);font-weight:600} .pk.main i{background:var(--copper);opacity:1}
-  .pk.edge span{color:var(--ink-3)}
+  .pk.edge span{color:var(--ink-2)}
   .wp{position:absolute;left:0;top:0;will-change:transform;opacity:0;transition:opacity .6s}
   .wp.on{opacity:1}
   .wp b{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--paper);border:2px solid var(--copper)}
@@ -404,7 +404,8 @@ function setHead(k){var x=px(k);head.setAttribute('x1',x);head.setAttribute('x2'
 var t=0, playing=false, last=0, need=true, sky=null, snap=true, reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 gl.bindAttribLocation(PS.p,0,'aP'); gl.bindAttribLocation(PE.p,0,'aP'); gl.linkProgram(PE.p); PE=(function(){var u={},n=gl.getProgramParameter(PE.p,gl.ACTIVE_UNIFORMS);for(var i=0;i<n;i++){var a=gl.getActiveUniform(PE.p,i);u[a.name]=gl.getUniformLocation(PE.p,a.name)}return {p:PE.p,u:u}})(); var skyVA=gl.createVertexArray(); gl.bindVertexArray(skyVA); var sb=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,sb);
 gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0); gl.bindVertexArray(null);
-function resize(){var d=Math.min(devicePixelRatio||1,2);cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d);need=true}
+function resize(){var d=2; // always draw at 2x and let the browser scale down: smooth skylines and crest lines on 1x screens too
+  cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d);need=true}
 addEventListener('resize',resize);
 
 var capture=/[?&]capture/.test(location.search);
@@ -486,7 +487,8 @@ $('cred').textContent=T.attribution+' '+T.disclaimer;
 window.__fly={tick:function(dt){need=true;tick(dt)},seek:seek,get t(){return t},tFilm:tFilm,tAll:tAll,days:T.days,tl:tl,ready:false,play:function(){if(!playing)$('play').click()}};
 resize();
 Promise.all([loadImg('heights-near.png'),loadImg('heights-far.png')]).then(function(im){
-  makeGrid('near',im[0],640); makeGrid('far',im[1],320); buildTrail();
+  // mesh density: about one vertex per height sample on desktop (the far ring was 320 = 420 m facets before), lighter on phones
+  var small=Math.min(innerWidth,innerHeight)<700; makeGrid('near',im[0],small?560:760); makeGrid('far',im[1],small?760:1300); buildTrail();
   // open high above the range; the spring brings the camera down onto Joshimath
   var s0=shot(0); cam.eye=V.add(s0.eye,[6000,14000,24000]); cam.at=s0.at; snap=false; need=true; window.__fly.ready=true;
   if(!capture) requestAnimationFrame(frame);
