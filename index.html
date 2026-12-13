@@ -1901,7 +1901,7 @@ uniform mat4 uView, uProj;
 uniform float uExag;
 out float vH; out float vV; out vec3 vN; out float vDist; out vec2 vT;
 const float R = 6378137.0, PI = 3.141592653589793;
-const float BK = 0.4;                       // must match Terra.BACKDROP: the mesh skirt extent past the mosaic
+const float BK = 1.0;                       // must match Terra.BACKDROP: the mesh skirt extent past the mosaic
 float decode(vec2 t){ vec3 c = texture(uHeight, clamp(t, 0.0, 1.0)).rgb * 255.0; return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0; }
 float skirt(vec2 t){ vec2 o = max(-t, t - 1.0); return clamp(max(o.x, o.y) / BK, 0.0, 1.0); }   // 0 inside the mosaic, 1 at the outer skirt
 uniform sampler2D uSur;                    // coarse surround mosaic (z4, the whole camera box): real ground in the backdrop
@@ -1987,8 +1987,8 @@ void main(){
   col = mix(col, uFog, fog * uFogAmt);
   // the map continues past the range as a low foothill field (backdrop), then melts into the sky at the far skirt
   // edge over a fixed SCREEN width (fwidth gives UV-per-pixel), so a tilted view never ends in a hard diagonal
-  // border the way a fixed UV band did near the range's south edge (§13 #5). BK=0.4 -> outer border at vT = -0.4 / 1.4.
-  vec2 duv = vec2(min(vT.x + 0.4, 1.4 - vT.x), min(vT.y + 0.4, 1.4 - vT.y));
+  // border the way a fixed UV band did near the range's south edge (§13 #5). BK=1.0 -> outer border at vT = -1 / 2.
+  vec2 duv = vec2(min(vT.x + 1.0, 2.0 - vT.x), min(vT.y + 1.0, 2.0 - vT.y));
   vec2 ppx = max(fwidth(vT), vec2(1e-6));
   float edge = smoothstep(0.0, 1.0, clamp(min(duv.x / ppx.x, duv.y / ppx.y) / 70.0, 0.0, 1.0));
   vec3 sky = mix(uHorizon, uTop, smoothstep(0.0, 1.0, gl_FragCoord.y / uRes.y));
@@ -2413,7 +2413,11 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       // backdrop). Same vertex count, so no extra triangles. The VS flattens this skirt to a low base; the camera
       // clamp (_clampLL / art) is unchanged, so the skirt is decoration the view never pans into.
       const BK = Terra.BACKDROP;
-      for (let j = 0; j <= GH; j++) for (let i = 0; i <= GW; i++){ verts[k++] = (i / GW) * (1 + 2 * BK) - BK; verts[k++] = (j / GH) * (1 + 2 * BK) - BK; }
+      // round 5 (owner: still empty bands above and below on a tall phone): the skirt reaches a whole mosaic past each
+      // side (lat ~10-50, lon ~42-126, all real ground from the surround mosaic). The grid is not uniform: 64 % of the
+      // cells stay on the range itself (more than before), and the coarse skirt cells stretch over the backdrop.
+      const F = 0.64, sk = (s) => s < (1 - F) / 2 ? -BK + s / ((1 - F) / 2) * BK : s > (1 + F) / 2 ? 1 + (s - (1 + F) / 2) / ((1 - F) / 2) * BK : (s - (1 - F) / 2) / F;
+      for (let j = 0; j <= GH; j++) for (let i = 0; i <= GW; i++){ verts[k++] = sk(i / GW); verts[k++] = sk(j / GH); }
       const idx = new Uint32Array(GW * GH * 6); let m = 0;
       for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++){ const a = j * (GW + 1) + i, b = a + 1, c = a + GW + 1, d = c + 1;
         idx[m++] = a; idx[m++] = c; idx[m++] = b; idx[m++] = b; idx[m++] = c; idx[m++] = d; }
@@ -2556,7 +2560,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       return [lonOf(wx), latOf(wy)]; }
 
     // ---------- camera control ----------
-    _clampCam(){ this.t.zoom = clamp(this.t.zoom, this.minZoom, this.maxZoom); this._clampLL(this.t, this.t.zoom); this.t.pitch = clamp(this.t.pitch, 0, 89);
+    _clampCam(){ this.t.zoom = clamp(this.t.zoom, this.minZoom, this.maxZoom); this._clampLL(this.t, this.t.zoom); this.t.pitch = clamp(this.t.pitch, 0, Terra.pitchCap(this.t.zoom));
       this._settleCam(this.t); }
     // M2 free camera to ground (§13.2): auto-tilt the view toward the horizon as the eye nears the ground (fully
     // level by ~300 m), then a soft floor lifts the eye above the terrain. Reducing zoom alone is non-monotonic at
@@ -2982,7 +2986,10 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
   }
   Terra.Marker = TerraMarker;
   Terra.NORTH = 1.35;   // the tilted view sees farther past the top edge than the bottom, so keep more picture to the north
-  Terra.BACKDROP = 0.4; // §13 #5 + backdrop: the ground mesh extends this fraction of the mosaic past each side as a low misty field
+  // round 5 (owner): tilting the zoomed-out map showed the sky above the world's edge as an empty band. Hand
+  // gestures can tilt at most 35° when zoomed out, opening up to 89° by zoom 7.5 (scripted flights are not limited)
+  Terra.pitchCap = (z) => 35 + 54 * clamp((z - 5.5) / 2, 0, 1);
+  Terra.BACKDROP = 1.0; // §13 #5 + backdrop: the ground mesh extends this fraction of the mosaic past each side as a low misty field
   window.Terra = Terra;
 })();
 </script>

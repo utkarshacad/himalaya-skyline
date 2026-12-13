@@ -22,7 +22,7 @@ const MODE = process.argv[2] === 'half' ? 'half' : process.argv[2] === 'surround
 const Z = MODE === 'surround' ? parseInt(process.argv[3] || '4', 10) : parseInt(MODE === 'half' ? '7' : (process.argv[2] || '7'), 10);
 // The camera region (decision 1 in the brief): lon 70-98E, lat 25-38N covers the whole arc.
 // The surround covers the whole camera box (Terra maxBounds) so the backdrop shows real ground all around.
-const [LON0, LON1, LAT0, LAT1] = MODE === 'surround' ? [55, 112, 4, 47] : [70, 98, 25, 38];
+const [LON0, LON1, LAT0, LAT1] = MODE === 'surround' ? [40, 130, 4, 52] : [70, 98, 25, 38];
 const HOSTS = [
   'https://s3.amazonaws.com/elevation-tiles-prod/terrarium',
   'https://elevation-tiles-prod.s3.amazonaws.com/terrarium',
