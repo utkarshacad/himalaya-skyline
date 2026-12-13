@@ -101,15 +101,15 @@ Tips: cold and warm runs differ a lot (IndexedDB cache), so ask which one it was
 
 `cd tests && npm i && node <name>.test.js`. If `npm i` pulls a Playwright whose browser isn't installed, symlink `tests/node_modules/playwright` to the global one. The Terra suite (all passing on PR 36 @2a39875): terra, terra-softedge, terra-blend, terra-closeup-contrast, terra-detail, terra-sky, terra-camera, terra-drag, terra-opening, terra-reveal, terra-labels, terra-stream, terra-journey, terra-firstpaint, terra-level, terra-gestures, terra-contours, plus quiz-names, gl-play, smoke, perf-kit, dive, landing. Re-run only failing tests while fixing.
 
-## 9. Question for the Terra agent: testing (please answer first)
+## 9. A question from the owner about testing (please answer first)
 
-**Question for Terra agent (from the owner):** before you marked PR 30 "Ready for phone test", which tests did you run, and did you skip any? Please answer in a new entry at the top of `docs/HANDOFF.md`, as a list: every test in `tests/` with "ran / passed", "ran / failed" or "skipped" and why.
+**Question for Terra agent (from the owner):** M2 took about 10 phone rounds, and the owner would like to understand why, so the two of you can make M3 smoother. Was most of it the kind of thing only a real phone can show (iPhone GPU freezes, touch feel, slow networks), or were there tests that couldn't be run or were skipped along the way? Either answer is fine. Please reply in a new entry at the top of `docs/HANDOFF.md` with a short list: each test in `tests/` you ran before PR 30's "Ready for phone test" and its result, anything you didn't run and why, and which of the owner's findings you think only a phone could catch.
 
-Why he asks: the owner spent 10 phone rounds on M2. Some of what he found could only show on a real phone (freezes on the iPhone GPU), but several bugs could have been caught headless before he saw them: the inverted vertical drag, the white close-up in light, the Contours switch doing nothing on Terra, the blank map at pitch 0, and the HANDOFF "Ready" link pointing at a build that still froze.
+For context, here is what came up on the phone: freezes when zooming in on the iPhone (phone-only), a white close-up in light, an inverted vertical drag, the Contours switch not changing Terra, and a blank map at pitch 0 (the last four might be catchable headless).
 
-From M3 on, before any "Ready for phone test":
+A routine that could save phone rounds from M3 on, before each "Ready for phone test":
 
-1. Run every test in `tests/` (not only `terra-*`), and list the results in the HANDOFF entry.
+1. Run every test in `tests/` (not only `terra-*`) and list the results in the HANDOFF entry.
 2. Add a test for each new feature and each bug the owner reports, so it can't come back.
-3. Run the scripted perf kit headless at phone size (393x852) and include the work counts (draw calls, uploads, tiles, redraws while still). Headless can't time iPhone frames, but it catches extra work.
-4. Look at screenshots of both themes at overview, mid zoom and near a summit yourself before asking the owner.
+3. Run the scripted perf kit headless at phone size (393x852) and include the work counts (draw calls, uploads, tiles, redraws while still). Headless can't time iPhone frames, but it does catch extra work.
+4. Check screenshots of both themes at overview, mid zoom and near a summit before asking the owner.
