@@ -252,7 +252,7 @@
   #hsperf .pill.min { padding: 0; border-radius: 50%; }
   #hsperf { width: max-content; max-width: calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
   #hsperf .live { white-space: normal; min-width: 0; flex: 1 1 auto; }
-  @media (max-width: 560px) { #hsperf { font-size: 10px; } #hsperf .pill { flex-wrap: wrap; justify-content: center; row-gap: 4px; border-radius: 14px; padding: 5px 8px; } #hsperf .live { flex-basis: 100%; text-align: center; } #hsperf button { padding: 3px 9px; } }
+  @media (max-width: 560px) { #hsperf { font-size: 10px; top: calc(100px + env(safe-area-inset-top, 0px)); }   /* below the game's corner buttons (owner, 13 Dec): they stay tappable during a run */ #hsperf .pill { flex-wrap: wrap; justify-content: center; row-gap: 4px; border-radius: 14px; padding: 5px 8px; } #hsperf .live { flex-basis: 100%; text-align: center; } #hsperf button { padding: 3px 9px; } }
   #hsperf .live b { font-weight: 500; color: #b8734a; }
   #hsperf button { font: inherit; color: inherit; background: none; border: 1px solid rgba(43,42,40,.25); border-radius: 14px; padding: 4px 10px; cursor: pointer; }
   #hsperf button.go { background: #b8734a; border-color: #b8734a; color: #fff; }
