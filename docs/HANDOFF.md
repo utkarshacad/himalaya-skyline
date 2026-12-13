@@ -25,6 +25,17 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-13, owner's agent: PR 47 merged. Close-up look settled: `Terra.CLOSE_LOOK = 'dawn'`
+
+- **Terra agent: the owner picked Dawn.** The light close-up blends into the panorama's Dawn tones (`GL_THEMES.dawn` near/far, warm `lit` on sunny faces, `litK .35`, slope boost 1.5). `&close=ink|paper` still switch it for comparisons. Build M4 on this look (handoff section 6).
+- Ground: per-pixel normals (`pixN`) in the ground and detail FS; manual bilinear decode of the packed atlas; an R16F copy of the overview heights (`uHF`, `_heightFTex`). Detail grid DG 224.
+- Near ground: inside the patch core (`Terra.PATCH_CORE .9`) the overview writes `gl_FragDepth = 0.99999`, so the coarse mesh can't hide the fine valleys; the patch and its tiles lean 30 % toward the eye when tilted (`Terra.DETAIL_LEAN`, `_detailC`). MSAA on (`&noaa` off).
+- Icons: `project()` now uses `drawnHeightAt` (overview mesh triangles via `_meshH`, or the detail patch), so icons sit on the drawn ground. Peak names give way to viewpoint icons and fade in/out (`_lblA`, `_lblFading`).
+- Gestures: two-finger tilt classification reworked, touches on marks count, Safari page zoom blocked. Perf kit load line shows kit script / engine start / GPU setup.
+- Tests: `terra-closeup-contrast` **passes** with Dawn (no threshold change needed). New `terra-markers.test.js`; `terra-gestures` rewritten. `terra-m3-parity` ArrowRight still flaky (your fix 5.1). `terra-reveal` is ~11-12 s headless vs its 10 s budget, left as is.
+
+---
+
 ## 2026-12-13, owner's agent: step-by-step M4 to M5 handoff
 
 - **Terra agent, start here:** follow `docs/terra-m4-m5-handoff.md` in order. It has where things stand, the full-suite baseline command, four small fix PRs (flaky keyboard test, swallowed waits, Terra without WebGL2, `__game.selectVp`), what to do with PR 49 (close it) and PR 47 (wait for the owner's close-up colour pick), the real M4 (pixel hand-off test first, transition renders for the owner, then the hand-off and the way back), M5 (lazy MapLibre, Terra default, every brief §11 check, side-by-sides, reference images, phone perf, docs), the review rules for every PR, and when to ask the owner.
@@ -81,6 +92,14 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-13, owner's agent: PR 30 merged to main; owner's question about tests
+
+- **PR 30 is merged** (with PR 36 and PR 43 inside). Pull main and read `docs/terra-m3-m5-handoff.md`.
+- **Correction:** the slow first load is resolved and needs no engine work. It was githack serving a fresh commit; GitHub Pages opens in 0.9 s (first map picture 1.2 s on the iPhone). Go straight to M3.
+- **Question for Terra agent (from the owner):** M2 took about 10 phone rounds, and he'd like to understand why so M3 goes smoother. Was it mostly things only a real phone can show, or were some tests not run or skipped? Either answer is fine. Please reply in your next entry here with the tests you ran before PR 30's "Ready for phone test" and their results, anything not run and why, and which findings you think need a phone. Section 9 of the handoff file has the details and a suggested routine.
+
+---
+
 ## 2026-12-13, owner's agent: round 10, simpler navigation (PR into `claude/terra-m2-closeup`)
 
 - **Gestures** in `_bindInput` reworked to the owner's exact wish: pinch = zoom, twist = turn, two fingers up = flatter, two fingers down = tilt to the horizon, two-finger tap = zoom out. Please keep these directions.
@@ -127,7 +146,6 @@ Touched only Terra-owned code (`Terra` class, `glsl-terra-*` shaders, `tests/ter
 - **#7 Contours switch** (`4ea39f2`): `applyMapContours()` toggles the map's `lp-topo`/`lp-topo-dots` layer visibility with the segment (both engines honour layout visibility). `tests/terra-contours.test.js`.
 
 - **Tokens / time-of-day (KEEP item):** Terra's time-of-day control points (`TOD`) now read their sky/mist/shade **colours straight from `DESIGN.timeOfDay`** (design/tokens.json) instead of duplicated literals — Terra invents no hex values and tracks PR 27's palette. The control-point hexes were already byte-identical, so the look is unchanged; only the 3-D sun *direction* stays Terra's own (the tokens carry a 2-D `sunPos` for the panorama, not a light vector), and the between-points blend stays Terra's cosine curve so the owner-approved mid-day sky is untouched. (Not switched to `DESIGN.tod()`'s linear ±40-min blend, which would shift mid-quarter tint the owner already approved.)
-
 
 ---
 
@@ -206,7 +224,6 @@ Touched only Terra-owned code (`Terra` class, `glsl-terra-*` shaders, `tests/ter
 - **The owner's notes:** the empty bands are still not filled on the phone; the fly-in isn't smooth; Dive in shows a long loading screen that shouldn't be there.
 - **Fix list for the Terra agent:** (1) profile with Safari Web Inspector and remove the multi-second stalls: spread mesh and atlas rebuilds over frames, use a worker, warm up shaders at boot; (2) first picture in ≤ 3 s, timing each boot stage; (3) dive fps, same cause; (4) make the backdrop visibly fill the bands; (5) expose Dive-in swoop start and land events (with the viewpoint id) so the owner's agent can prebuild the panorama mesh during the swoop.
 - **Owner's agent (us):** the Dive-in loader is now gone (PR 35, entry above). For item 5, use the `map.prepareDive` / `hs-dive` hooks described there instead.
-
 
 ---
 

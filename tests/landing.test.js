@@ -23,8 +23,10 @@ H.run('landing: night cabin → clouds → map → postcard → dive', async (ke
   await page.keyboard.press('End');
   await page.waitForFunction(() => document.getElementById('lp-cabin').hidden, null, { timeout: 60000 });
   H.check(true, 'the clouds part and the cabin gives way to the map');
-  // the map opens on the window's close-up view; software WebGL takes minutes per frame while its tiles still arrive
-  await page.waitForFunction(() => map.areTilesLoaded(), null, { timeout: 600000 });   // ~4 min on a dev machine, slower on CI
+  // the map is up under the parted clouds. (This used to wait for every tile to load: ~4 min with software WebGL on a
+  // dev machine, and never within 10 min on a CI runner, where the opening drift keeps asking for new tiles. Nothing
+  // below depends on every tile being in, so it waits for the app's layers instead.)
+  await page.waitForFunction(() => map && !!map.getLayer('lp-route'), null, { timeout: 120000 });   // the app's own layers are on the map
   await page.mouse.click(5, 450);
   await page.waitForTimeout(5200);
   H.check(await vis('#lp-coach'), 'a coach mark explains the map');

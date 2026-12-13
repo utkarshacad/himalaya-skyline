@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>html, body { touch-action: manipulation; }</style>
+<script>
+// round 11 (owner: the peak card was cut off on the iPhone): a pinch that started on a card or button zoomed the whole
+// page in Safari, so the app's own pinch/twist never got it and the page stayed zoomed with its left side off screen.
+// Safari ignores user-scalable=no, but cancelling its gesture events keeps the page at 1x; the map and panorama still
+// get the raw two-finger touches.
+['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false }); });
+</script>
 <title>Himalaya Skyline</title>
 <!-- round 7 (owner: the first open sat on a black screen): while the page loads, the light theme shows paper, not the dark ink -->
 <script>try { if ((JSON.parse(localStorage.getItem('himalaya-skyline-prefs') || '{}').theme || 'light') !== 'dark') document.documentElement.setAttribute('data-pre', 'light'); } catch (e) { document.documentElement.setAttribute('data-pre', 'light'); }</script>
@@ -1975,21 +1983,59 @@ float topoH(vec2 t){
   float sur = decH(uSur, (wv - uSurR.xy) / uSurR.zw);
   return max(mix(sur, m, smoothstep(0.0, 0.02, min(e2.x, e2.y))), -60.0);
 }
+// round 11: the shading slope per pixel from the mosaic (the same height the mesh uses), not interpolated between
+// mesh vertices, so the far ranges don't show the mesh's flat triangles
+uniform vec2 uTexel; uniform float uExag, uPixN;
+const float BKF = 1.0, PIF = 3.141592653589793, RF = 6378137.0;
+// decode each texel, then interpolate: the GPU's own bilinear blends the packed R/G/B bytes and decodes to false steps
+// every 256 m (they showed as stripes along the slopes once the light was read per pixel, round 11b)
+float decF(sampler2D tx, ivec2 p){ vec3 c = texelFetch(tx, p, 0).rgb * 255.0; return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0; }
+float bilH(sampler2D tx, vec2 uv){ ivec2 sz = textureSize(tx, 0); vec2 f = clamp(uv, 0.0, 1.0) * vec2(sz) - 0.5; vec2 fl = floor(f), w = f - fl;
+  ivec2 i0 = clamp(ivec2(fl), ivec2(0), sz - 1), i1 = clamp(ivec2(fl) + 1, ivec2(0), sz - 1);
+  return mix(mix(decF(tx, i0), decF(tx, ivec2(i1.x, i0.y)), w.x), mix(decF(tx, ivec2(i0.x, i1.y)), decF(tx, i1), w.x), w.y); }
+uniform sampler2D uHF; uniform float uHFOn;    // the same heights decoded to half floats (filterable)
+float mosH(vec2 t){ return uHFOn > 0.5 ? texture(uHF, clamp(t, 0.0, 1.0)).r : bilH(uHeight, t); }
+float groundH(vec2 t){
+  vec2 wv = uMos.xy + t * uMos.zw;
+  if (uSurOn > 0.5){ vec2 e2 = min(t, 1.0 - t); float m = smoothstep(0.0, 0.02, min(e2.x, e2.y));   // read only the texture(s) this pixel needs
+    if (m >= 1.0) return max(mosH(t), -60.0);
+    if (m <= 0.0) return max(bilH(uSur, (wv - uSurR.xy) / uSurR.zw), -60.0);
+    return max(mix(bilH(uSur, (wv - uSurR.xy) / uSurR.zw), mosH(t), m), -60.0); }
+  vec2 o = max(-t, t - 1.0); return mix(mosH(t), 180.0, smoothstep(0.0, 0.03 / BKF, clamp(max(o.x, o.y) / BKF, 0.0, 1.0)));
+}
+vec3 pixN(vec3 fallback){
+  // central differences one REAL texel either side (the phone loads the half-size mosaic): a one-sided step inside a
+  // texel gave a constant slope per texel, which showed as blocky squares on the phone (round 11b)
+  vec2 e = 1.0 / vec2(textureSize(uHeight, 0)); float sec = cosh(PIF * (1.0 - 2.0 * (uMos.y + vT.y * uMos.w)));
+  float hx = groundH(vT + vec2(e.x, 0.0)) - groundH(vT - vec2(e.x, 0.0)), hy = groundH(vT + vec2(0.0, e.y)) - groundH(vT - vec2(0.0, e.y));
+  float mx = 4.0 * PIF * RF * e.x * uMos.z, my = 4.0 * PIF * RF * e.y * uMos.w;
+  vec3 n = normalize(vec3(-hx * sec * uExag / mx, hy * sec * uExag / my, 1.0));
+  return normalize(vec3(n.xy * 0.3, n.z + 1e-4));
+}
 uniform sampler2D uRamp;
 uniform vec2 uRes; uniform vec3 uTop, uHorizon;   // the sky behind, so the picture's border melts into it
 uniform vec2 uRampRange;
 uniform vec3 uSun, uLit, uShade, uFog, uContourCol;
 uniform vec2 uFogRange;
 uniform float uShadeStr, uFogAmt, uGrade, uContourAmt, uContourInt;
-uniform float uPano; uniform vec3 uPanoNear, uPanoFar;          // §13.4 blend into the panorama look near the ground
+uniform float uPano, uPanoLitK; uniform vec3 uPanoNear, uPanoFar, uPanoLit;          // §13.4 blend into the panorama look near the ground
 uniform float uShadeDeep, uCloseness; uniform vec2 uRelief;                          // §13 shadow depth + how "close-up" we are (0 overview .. 1 on the ground)
 out vec4 o;
+// round 12 (owner: near hills dark and blobby): inside the close-up detail patch the coarse overview mesh rode above the
+// fine valleys and hid them, so the near ground showed big smooth lumps. There the overview is pushed to the back of the
+// depth range: the patch always wins, and the overview still fills any sliver the patch leaves (no holes).
+uniform vec4 uPatchR;                       // detail patch core (mercator u0,v0,u1,v1); u1 <= u0 when there is none
 void main(){
+  { vec2 wq = uMos.xy + vT * uMos.zw;
+    gl_FragDepth = (uPatchR.z > uPatchR.x && all(greaterThan(wq, uPatchR.xy)) && all(lessThan(wq, uPatchR.zw))) ? 0.99999 : gl_FragCoord.z; }
   float t = clamp((vH - uRampRange.x) / (uRampRange.y - uRampRange.x), 0.0, 1.0);
   vec3 base = texture(uRamp, vec2(t, 0.5)).rgb;
   vec2 oo = max(-vT, vT - 1.0); float bd = smoothstep(0.0, 0.06, max(oo.x, oo.y));   // 0 on the range's own mosaic, 1 in the backdrop
   // round 7 (owner: one unified map): the backdrop's coarse z4 heights get most of the light-overview relief too (a little less, so they don't speckle)
-  float lum = clamp(0.5 + 0.5 * dot(normalize(vec3(vN.xy * mix(uRelief.x, 1.0 + (uRelief.x - 1.0) * 0.6, bd), vN.z)), normalize(uSun)), 0.0, 1.0);
+  // zoomed out, the mesh is finer than the screen, so the vertex slope is enough (and keeps the overview as cheap as
+  // before); from zoom ~6.5 the per-pixel slope fades in
+  vec3 nP = uPixN > 0.001 ? normalize(mix(vN, pixN(vN), uPixN)) : vN;
+  float lum = clamp(0.5 + 0.5 * dot(normalize(vec3(nP.xy * mix(uRelief.x, 1.0 + (uRelief.x - 1.0) * 0.6, bd), nP.z)), normalize(uSun)), 0.0, 1.0);
   // overview brightens + darkens (gentle); up close switch to darken-only so lit snow keeps its tone instead of blowing to flat white
   float relief = mix(1.0 - uShadeStr * 0.5 + uShadeStr * lum, 1.0 - uShadeStr * (1.0 - lum), max(uCloseness, uRelief.y));   // light overview: darken-only too, so paper stays paper and slopes read
   vec3 col = base * relief;                                      // relief that keeps the base hue
@@ -1998,6 +2044,7 @@ void main(){
   if (uPano > 0.0) {                                             // dissolve the pastel elevation atlas into the ink-wash / Summit-Noir distance tones
     float wash = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
     vec3 pano = mix(uPanoNear, uPanoFar, wash) * relief;
+    pano = mix(pano, uPanoLit, smoothstep(0.45, 1.0, lum) * uPanoLitK * (1.0 - 0.6 * wash));   // round 12: sunlit faces catch light, so near hills keep their shape
     col = mix(col, pano, uPano);
   }
   if (uContourAmt > 0.0) {
@@ -2049,7 +2096,7 @@ uniform vec2 uPatchC;                      // patch centre, web-mercator normali
 uniform vec2 uPatchH;                      // patch half-size, web-mercator normalised
 uniform vec2 uStep;                        // normal sample step in patch space
 uniform vec2 uOrigin; uniform mat4 uView, uProj; uniform float uExag, uDetailMix;
-out float vH; out vec3 vN; out float vDist; out float vDet;
+out float vH; out vec3 vN; out float vDist; out float vDet; out vec2 vW; out float vRim;
 const float R = 6378137.0, PI = 3.141592653589793;
 float ov(vec2 w){ vec3 c = texture(uHeight, (w - uMos.xy) / uMos.zw).rgb * 255.0; return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0; }
 float samp(vec2 w, float rim, out float det){
@@ -2075,25 +2122,54 @@ void main(){
   float a, b; vec3 e1 = world(w + vec2(uStep.x, 0.0), rim, a, b), n1 = world(w + vec2(0.0, uStep.y), rim, a, b);
   vec3 nrm = normalize(cross(e1 - p, p - n1)); nrm = nrm.z < 0.0 ? -nrm : nrm;
   vN = normalize(vec3(nrm.xy * mix(0.3, 0.72, det), nrm.z + 1e-4));   // slope morphs with detail so shading matches overview at det=0
-  vH = h; vDet = det;
+  vH = h; vDet = det; vW = w; vRim = rim;
   vec4 vp = uView * vec4(p, 1.0); vDist = length(vp.xyz);
   gl_Position = uProj * vp;
 }
 </script>
 <script id="glsl-terra-detail-fs" type="text/plain">#version 300 es
 precision highp float;
-in float vH; in vec3 vN; in float vDist; in float vDet;
+in float vH; in vec3 vN; in float vDist; in float vDet; in vec2 vW; in float vRim;
 uniform sampler2D uRamp; uniform vec2 uRampRange;
+// round 11 (owner: "zoomed-in mountains look like just triangles"): the slope for the shading is read per pixel from the
+// detail heights (one texel apart) instead of interpolated between mesh vertices ~200 m apart, so the light follows the
+// real ground and the mesh's flat triangles stop showing
+uniform sampler2D uHeight, uDetail; uniform vec4 uMos; uniform float uDetN, uDetailMix, uExag; uniform highp ivec2 uCell[25];
+const float R = 6378137.0, PI = 3.141592653589793;
+// decode each texel, then interpolate (the atlas is NEAREST, so at close range a plain lookup showed every height
+// texel as a flat square; the GPU's own bilinear can't be used on packed bytes), round 11b
+float decF(sampler2D tx, ivec2 p){ vec3 c = texelFetch(tx, p, 0).rgb * 255.0; return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0; }
+float bilH(sampler2D tx, vec2 uv){ ivec2 sz = textureSize(tx, 0); vec2 f = clamp(uv, 0.0, 1.0) * vec2(sz) - 0.5; vec2 fl = floor(f), w = f - fl;
+  ivec2 i0 = clamp(ivec2(fl), ivec2(0), sz - 1), i1 = clamp(ivec2(fl) + 1, ivec2(0), sz - 1);
+  return mix(mix(decF(tx, i0), decF(tx, ivec2(i1.x, i0.y)), w.x), mix(decF(tx, ivec2(i0.x, i1.y)), decF(tx, i1), w.x), w.y); }
+uniform sampler2D uHF; uniform float uHFOn;
+float ovF(vec2 w){ vec2 t = (w - uMos.xy) / uMos.zw; return uHFOn > 0.5 ? texture(uHF, clamp(t, 0.0, 1.0)).r : bilH(uHeight, t); }
+float sampF(vec2 w){
+  vec2 tp = w * uDetN, ti = floor(tp); ivec2 it = ivec2(ti), cc = ivec2(it.x % 5, it.y % 5);
+  float inside = uCell[cc.y * 5 + cc.x] == it ? 1.0 : 0.0;
+  vec2 f = clamp((tp - ti) * 256.0 - 0.5, 0.0, 254.999), fl = floor(f), k = f - fl; ivec2 b = cc * 256 + ivec2(fl);   // stays inside this tile's cell
+  float wgt = inside * uDetailMix * vRim;
+  if (wgt <= 0.0) return ovF(w);
+  float d = mix(mix(decF(uDetail, b), decF(uDetail, b + ivec2(1, 0)), k.x), mix(decF(uDetail, b + ivec2(0, 1)), decF(uDetail, b + ivec2(1, 1)), k.x), k.y);
+  return wgt >= 1.0 ? d : mix(ovF(w), d, wgt);
+}
+vec3 pixN(){
+  float e = 1.0 / (uDetN * 256.0), sec = cosh(PI * (1.0 - 2.0 * vW.y)), m = 4.0 * PI * R * e;
+  float hx = sampF(vW + vec2(e, 0.0)) - sampF(vW - vec2(e, 0.0)), hy = sampF(vW + vec2(0.0, e)) - sampF(vW - vec2(0.0, e));   // central differences: smooth across texels
+  vec3 n = normalize(vec3(-hx * sec * uExag / m, hy * sec * uExag / m, 1.0));   // v grows south
+  return normalize(vec3(n.xy * mix(0.3, 0.72, vDet), n.z + 1e-4));
+}
 uniform vec3 uSun, uLit, uShade, uFog, uContourCol, uMistCol;
 uniform vec2 uFogRange;
 uniform float uShadeStr, uFogAmt, uGrade, uContourAmt, uContourInt, uMistAmt;
-uniform float uPano; uniform vec3 uPanoNear, uPanoFar;          // §13.4 blend into the panorama look near the ground
+uniform float uPano, uPanoLitK; uniform vec3 uPanoNear, uPanoFar, uPanoLit;          // §13.4 blend into the panorama look near the ground
 uniform float uShadeDeep, uCloseness; uniform vec2 uRelief;
 out vec4 o;
 void main(){
   float t = clamp((vH - uRampRange.x) / (uRampRange.y - uRampRange.x), 0.0, 1.0);
   vec3 base = texture(uRamp, vec2(t, 0.5)).rgb;
-  float lum = clamp(0.5 + 0.5 * dot(normalize(vec3(vN.xy * uRelief.x, vN.z)), normalize(uSun)), 0.0, 1.0);   // uRelief.x: steeper slopes for the light overview
+  vec3 nP = pixN();
+  float lum = clamp(0.5 + 0.5 * dot(normalize(vec3(nP.xy * uRelief.x, nP.z)), normalize(uSun)), 0.0, 1.0);   // uRelief.x: steeper slopes for the light overview
   float relief = mix(1.0 - uShadeStr * 0.5 + uShadeStr * lum, 1.0 - uShadeStr * (1.0 - lum), max(uCloseness, uRelief.y));   // light overview: darken-only too, so paper stays paper and slopes read
   vec3 col = base * relief;
   col = mix(col, uShade, (1.0 - lum) * uShadeDeep);
@@ -2102,6 +2178,7 @@ void main(){
   if (uPano > 0.0) {
     float wash = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
     vec3 pano = mix(uPanoNear, uPanoFar, wash) * relief;
+    pano = mix(pano, uPanoLit, smoothstep(0.45, 1.0, lum) * uPanoLitK * (1.0 - 0.6 * wash));   // round 12: sunlit faces catch light, so near hills keep their shape
     col = mix(col, pano, uPano);
   }
   if (uContourAmt > 0.0) { float g = vH / uContourInt, w = fwidth(g), f = abs(fract(g + 0.5) - 0.5);
@@ -2193,7 +2270,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
   class TerraMarker {
     constructor(opts = {}){ this.el = opts.element || document.createElement('div'); this.anchor = opts.anchor || 'center'; this.ll = [0, 0]; }
     setLngLat(ll){ this.ll = Array.isArray(ll) ? ll : [ll.lng, ll.lat]; if (this.map) this.map._place(this); return this; }
-    addTo(map){ this.map = map; this.wrap = document.createElement('div'); Object.assign(this.wrap.style, { position: 'absolute', top: '0', left: '0', willChange: 'transform', pointerEvents: 'auto' });   // the marker layer is pointer-events:none so pans pass through the gaps; each pin re-enables events on itself so it is clickable
+    addTo(map){ this.map = map; this.wrap = document.createElement('div'); Object.assign(this.wrap.style, { position: 'absolute', top: '0', left: '0', willChange: 'transform', pointerEvents: 'auto', touchAction: 'none' });   // the marker layer is pointer-events:none so pans pass through the gaps; each pin re-enables events on itself so it is clickable
       this.wrap.appendChild(this.el); map._markerLayer.appendChild(this.wrap); map._markers.push(this); map._place(this); return this; }
     remove(){ if (this.wrap && this.wrap.parentNode) this.wrap.parentNode.removeChild(this.wrap); if (this.map) this.map._markers = this.map._markers.filter(m => m !== this); return this; }
     getElement(){ return this.el; }
@@ -2322,7 +2399,9 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       this.tiles.onready = () => { this._needDraw = true; this._wake(); };
       this._streamDetail = this._demTiles && this._demTiles.length > 0;
       this._buildAttrib(opts.attribution);
+      const tSet = performance.now(); this.startedAt = tSet;
       this._initGL();
+      this.setupMs = performance.now() - tSet;   // GPU program build + meshes; the perf kit's load line shows it
       this._bindContext();
       this._bindInput();
       this._ro = new ResizeObserver(() => this._resize()); this._ro.observe(host);
@@ -2367,7 +2446,14 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     _detailZoom(){ const z = this.s.zoom; let L = this._lvl;
       if (L == null || Math.abs(z - L) > 0.8) L = Math.round(z);
       L = clamp(L, 8, this._demMaxzoom || 12); this._lvl = L; return L; }
-    _detailTiles(s, z){ s = s || this.s; z = z || this._detailZoom(); const n = 1 << z;
+    // round 12 (owner: near hills dark and blobby): when tilted, the eye sits 2-3 detail tiles behind the point it looks
+    // at, so the near ground (the bottom of the screen) fell outside the detail patch and showed the coarse overview.
+    // The patch and its tiles now lean from the look-at point toward the eye, so the ground nearest the viewer is sharp.
+    _detailC(s){ s = s || this.s; const lean = Terra.DETAIL_LEAN * clamp((s.pitch - 30) / 40, 0, 1);
+      if (!(lean > 0)) return { lon: s.lon, lat: s.lat };
+      const e = this._eyeInfo({ lon: s.lon, lat: s.lat, zoom: s.zoom, pitch: s.pitch, bearing: s.bearing || 0 });
+      return { lon: s.lon + (e.elon - s.lon) * lean, lat: s.lat + (e.elat - s.lat) * lean }; }
+    _detailTiles(s, z){ s = this._detailC(s || this.s); z = z || this._detailZoom(); const n = 1 << z;
       const cx = (s.lon + 180) / 360 * n, cy = (1 - Math.asinh(Math.tan(s.lat * D2R)) / Math.PI) / 2 * n;
       const list = [], rad = 2;   // a 5x5 block around the centre (refined once the LOD renderer drives the set)
       for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++){ const x = Math.floor(cx) + dx, y = Math.floor(cy) + dy;
@@ -2392,8 +2478,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       return (this._rings[z] = r); }
     _updateDetailAtlas(){
       if (!this._streamDetail || !this.ready || !this.gl) return;
-      const gl = this.gl, TZ = this._detailZoom(), n = 1 << TZ, RAD = 2, N = 5, TS = 256, r = this._ring(TZ);
-      const cx = (this.s.lon + 180) / 360 * n, cy = (1 - Math.asinh(Math.tan(this.s.lat * D2R)) / Math.PI) / 2 * n;
+      const gl = this.gl, TZ = this._detailZoom(), n = 1 << TZ, RAD = 2, N = 5, TS = 256, r = this._ring(TZ), dc = this._detailC();
+      const cx = (dc.lon + 180) / 360 * n, cy = (1 - Math.asinh(Math.tan(dc.lat * D2R)) / Math.PI) / 2 * n;
       const fx = Math.floor(cx), fy = Math.floor(cy);
       gl.bindTexture(gl.TEXTURE_2D, r.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
@@ -2427,7 +2513,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; }
     _src(id){ return document.getElementById(id).textContent; }
     _initGL(){
-      const gl = this.canvas.getContext('webgl2', { antialias: false, depth: true, powerPreference: 'high-performance' });
+      const gl = this.canvas.getContext('webgl2', { antialias: !/[?&]noaa(&|$)/.test(location.search), depth: true, powerPreference: 'high-performance' });
       this.gl = gl; if (!gl) throw new Error('no webgl2');
       // a restore hands us a brand-new context: every GL object below is created fresh, so drop the
       // stale handles from the dead context (the ramp texture is kept across frames and must be rebuilt).
@@ -2435,8 +2521,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       this.pGround = this._prog(this._src('glsl-terra-ground-vs'), this._src('glsl-terra-ground-fs'));
       this.pSky = this._prog(this._src('glsl-terra-sky-vs'), this._src('glsl-terra-sky-fs'));
       this.pDetail = this._prog(this._src('glsl-terra-detail-vs'), this._src('glsl-terra-detail-fs'));
-      this.uG = {}; for (const n of ['uHeight', 'uSur', 'uSurR', 'uSurOn', 'uTopoR', 'uTopoAmt', 'uTopoCol', 'uDpr', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
-      this.uD = {}; for (const n of ['uHeight', 'uDetail', 'uMos', 'uDetN', 'uCell', 'uPatchC', 'uPatchH', 'uStep', 'uOrigin', 'uView', 'uProj', 'uExag', 'uDetailMix', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uMistCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uMistAmt', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief']) this.uD[n] = gl.getUniformLocation(this.pDetail, n);
+      this.uG = {}; for (const n of ['uHeight', 'uHF', 'uHFOn', 'uPixN', 'uPatchR', 'uPanoLit', 'uPanoLitK', 'uSur', 'uSurR', 'uSurOn', 'uTopoR', 'uTopoAmt', 'uTopoCol', 'uDpr', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
+      this.uD = {}; for (const n of ['uHeight', 'uHF', 'uHFOn', 'uPanoLit', 'uPanoLitK', 'uDetail', 'uMos', 'uDetN', 'uCell', 'uPatchC', 'uPatchH', 'uStep', 'uOrigin', 'uView', 'uProj', 'uExag', 'uDetailMix', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uMistCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uMistAmt', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief']) this.uD[n] = gl.getUniformLocation(this.pDetail, n);
       this.uS = {}; for (const n of ['uRes', 'uTop', 'uHorizon']) this.uS[n] = gl.getUniformLocation(this.pSky, n);
       // fullscreen triangle for the sky
       this.skyVAO = gl.createVertexArray(); gl.bindVertexArray(this.skyVAO);
@@ -2453,7 +2539,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       // round 5 (owner: still empty bands above and below on a tall phone): the skirt reaches a whole mosaic past each
       // side (lat ~10-50, lon ~42-126, all real ground from the surround mosaic). The grid is not uniform: 64 % of the
       // cells stay on the range itself (more than before), and the coarse skirt cells stretch over the backdrop.
-      const F = 0.64, sk = (s) => s < (1 - F) / 2 ? -BK + s / ((1 - F) / 2) * BK : s > (1 + F) / 2 ? 1 + (s - (1 + F) / 2) / ((1 - F) / 2) * BK : (s - (1 - F) / 2) / F;
+      const F = this._meshF = 0.64, sk = (s) => s < (1 - F) / 2 ? -BK + s / ((1 - F) / 2) * BK : s > (1 + F) / 2 ? 1 + (s - (1 + F) / 2) / ((1 - F) / 2) * BK : (s - (1 - F) / 2) / F;
       for (let j = 0; j <= GH; j++) for (let i = 0; i <= GW; i++){ verts[k++] = sk(i / GW); verts[k++] = sk(j / GH); }
       const idx = new Uint32Array(GW * GH * 6); let m = 0;
       for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++){ const a = j * (GW + 1) + i, b = a + 1, c = a + GW + 1, d = c + 1;
@@ -2464,7 +2550,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
       gl.bindVertexArray(null);
       // detail patch: a dense camera-centred grid in [-1,1], drawn over the overview for the close-up (M2)
-      const DG = this._dg = (window.TERRA_MESH && window.TERRA_MESH[2]) || 160; this.patchN = DG * DG * 6;
+      const DG = this._dg = (window.TERRA_MESH && window.TERRA_MESH[2]) || 224; this.patchN = DG * DG * 6;
       const pv = new Float32Array((DG + 1) * (DG + 1) * 2); let pk = 0;
       for (let j = 0; j <= DG; j++) for (let i = 0; i <= DG; i++){ pv[pk++] = i / DG * 2 - 1; pv[pk++] = j / DG * 2 - 1; }
       const pidx = new Uint32Array(DG * DG * 6); let pm = 0;
@@ -2500,6 +2586,15 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img.bmp);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
+    // round 11b: the decoded heights as a half-float texture the GPU can filter (the packed Terrarium bytes can't be
+    // blended), so the per-pixel shading reads smooth slopes with 4 lookups instead of decoding 16 texels by hand
+    _heightFTex(){ const gl = this.gl; if (!gl || !this.heights || gl.isContextLost()) return;
+      if (!this.hTexF) this.hTexF = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, this.hTexF); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, this._hw, this._hh, 0, gl.RED, gl.FLOAT, this.heights);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      this._needDraw = true; }
     _heightsFrom(img){ if (img.heights) return { hs: new Float32Array(img.heights), w: img.w, h: img.h };
       const bmp = img.bmp, cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;   // no worker: the old page-thread path
       const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(bmp, 0, 0);
@@ -2516,7 +2611,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         this.mosU0 = meta.x0 / z2; this.mosV0 = meta.y0 / z2; this.mosUspan = (meta.x1 + 1 - meta.x0) / z2; this.mosVspan = (meta.y1 + 1 - meta.y0) / z2;
         const img = await imgP; if (this.gl.isContextLost()) return;
         this._texFrom(img, this.heightTex, this.gl.LINEAR);
-        if (!this.heights || !this._fullMos){ const H = this._heightsFrom(img); this.heights = H.hs; this._hw = H.w; this._hh = H.h; }
+        if (!this.heights || !this._fullMos){ const H = this._heightsFrom(img); this.heights = H.hs; this._hw = H.w; this._hh = H.h; this._vhC = null; }
+        this._heightFTex();
         if (img.bmp && img.bmp.close) img.bmp.close();
         this.ready = true; this._needDraw = true; this._wake();
         if (!restore){ this._emit('style.load'); this._emit('load'); }
@@ -2553,9 +2649,38 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       while (b.row < b.h && (b.row === 0 || performance.now() - t0 < 3)){ const n = Math.min(ROWS, b.h - b.row);
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, b.row, b.w, n, gl.RGBA, gl.UNSIGNED_BYTE, b.px.subarray(b.row * b.w * 4, (b.row + n) * b.w * 4)); b.row += n; break; }
       if (b.row >= b.h){ gl.deleteTexture(this.heightTex); this.heightTex = b.tex; this.mos = { ...this.mos, width: b.w, height: b.h };
-        if (b.heights){ this.heights = new Float32Array(b.heights); this._hw = b.w; this._hh = b.h; }
+        if (b.heights){ this.heights = new Float32Array(b.heights); this._hw = b.w; this._hh = b.h; this._vhC = null; this._heightFTex(); }
         this._bands = null; this._fullMos = true; this._needDraw = true; } }
     // ---------- geometry helpers ----------
+    // round 13 (owner: "the mountain icons move too much when I zoom"): icons and peak dots stood at the true height
+    // (heightAt), but the overview mesh has ~7 km cells and sits up to ~1 km lower on a summit, so a tilted icon floated
+    // above the drawn ground and slid against it as the camera moved. They now stand on the surface the GPU draws:
+    // the overview mesh (same vertices and triangles), or the detail patch where it is shown.
+    _meshH(lon, lat){ if (!this.heights || !this.mos) return 0; const m = this.mos, z2 = 1 << m.z, F = this._meshF || 0.64, GW = this._gw, GH = this._gh;
+      const su = (m.x1 + 1 - m.x0) / z2, sv = (m.y1 + 1 - m.y0) / z2, wu = (lon + 180) / 360, wv = (1 - Math.asinh(Math.tan(lat * D2R)) / Math.PI) / 2;
+      const u = (wu - m.x0 / z2) / su, v = (wv - m.y0 / z2) / sv;
+      if (!GW || u < 0 || u > 1 || v < 0 || v > 1) return this.heightAt(lon, lat);
+      if (!this._vhC || this._vhC.length !== (GW + 1) * (GH + 1)) this._vhC = new Float32Array((GW + 1) * (GH + 1)).fill(NaN);   // vertex heights, filled as asked
+      const C = this._vhC, vh = (i, j) => { const k = j * (GW + 1) + i; let h = C[k]; if (h === h) return h;
+        const uu = (i / GW - (1 - F) / 2) / F, vv = (j / GH - (1 - F) / 2) / F, ww = m.y0 / z2 + vv * sv;
+        return (C[k] = this.heightAt((m.x0 / z2 + uu * su) * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * ww))) / D2R)); };
+      const fi = ((1 - F) / 2 + u * F) * GW, fj = ((1 - F) / 2 + v * F) * GH, i = Math.floor(fi), j = Math.floor(fj), x = fi - i, y = fj - j;
+      const a = vh(i, j), b = vh(i + 1, j), c = vh(i, j + 1), d = vh(i + 1, j + 1);   // the mesh's two triangles per cell: (a,c,b) and (b,c,d)
+      return x + y <= 1 ? a + x * (b - a) + y * (c - a) : d + (1 - x) * (c - d) + (1 - y) * (b - d); }
+    // the height of the ground as drawn this frame: detail patch (core: always on top; rim: the higher surface wins) or mesh
+    drawnHeightAt(lon, lat){ const ov = this._meshH(lon, lat), sh = this._rings && this._rings[this._mixLvl];
+      if (!this._det || !sh || !(this._detailMix > 0.01)) return ov;
+      const n = 1 << sh.z, ph = 2.1 / n, dc = this._detailC(), wu = (lon + 180) / 360, wv = (1 - Math.asinh(Math.tan(lat * D2R)) / Math.PI) / 2;
+      const cu = (dc.lon + 180) / 360, cv = (1 - Math.asinh(Math.tan(dc.lat * D2R)) / Math.PI) / 2, ax = Math.abs(wu - cu) / ph, ay = Math.abs(wv - cv) / ph, am = Math.max(ax, ay);
+      if (am >= 1) return ov;
+      const rim = (t => t * t * (3 - 2 * t))(clamp((1 - am) / 0.28, 0, 1)), base = this.heightAt(lon, lat);
+      let det = base, valid = 0; const tx = wu * n, ty = wv * n, x = Math.floor(tx), y = Math.floor(ty), ci = (y % 5) * 5 + (x % 5);
+      const t = sh.cellXY[ci * 2] === x && sh.cellXY[ci * 2 + 1] === y ? this.tiles.mem.get(TKEY(sh.z, x, y)) : null;
+      if (t && t.px){ const P = t.px, f = (q) => Math.min(254.999, Math.max(0, q * 256 - 0.5)), fx = f(tx - x), fy = f(ty - y), x0 = Math.floor(fx), y0 = Math.floor(fy), kx = fx - x0, ky = fy - y0;
+        const hp = (xx, yy) => { const o = (yy * 256 + xx) * 4; return P[o] * 256 + P[o + 1] + P[o + 2] / 256 - 32768; };
+        det = (hp(x0, y0) * (1 - kx) + hp(x0 + 1, y0) * kx) * (1 - ky) + (hp(x0, y0 + 1) * (1 - kx) + hp(x0 + 1, y0 + 1) * kx) * ky; valid = this._detailMix * rim; }
+      const pH = base + (det - base) * valid;
+      return am < Terra.PATCH_CORE ? pH : Math.max(pH, ov); }
     heightAt(lon, lat){ if (!this.heights) return 0; const m = this.mos, z2 = 1 << m.z, HW = this._hw, HH = this._hh;
       const wu = (lon + 180) / 360, wv = (1 - Math.asinh(Math.tan(lat * D2R)) / Math.PI) / 2;
       const u = (wu - m.x0 / z2) / ((m.x1 + 1 - m.x0) / z2), v = (wv - m.y0 / z2) / ((m.y1 + 1 - m.y0) / z2);
@@ -2587,7 +2712,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     }
     project(ll){ const lon = Array.isArray(ll) ? ll[0] : ll.lng, lat = Array.isArray(ll) ? ll[1] : ll.lat;
       const mt = this._mat || (this._mat = this._matrices());
-      const h = this.heightAt(lon, lat) * this._secAt(lat) * this.exag;
+      const h = this.drawnHeightAt(lon, lat) * this._secAt(lat) * this.exag;   // round 13: stand on the drawn ground
       const p = [mercX(lon) - mt.origin[0], mercY(lat) - mt.origin[1], h];
       const c = M.xform(mt.vp, p); if (c[3] <= 0) return { x: -1e5, y: -1e5 };
       return { x: (c[0] / c[3] * 0.5 + 0.5) * this._W, y: (1 - (c[1] / c[3] * 0.5 + 0.5)) * this._H }; }
@@ -2689,7 +2814,11 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     // §13.7: drive the light-theme sky/sun/mist by the local hour; a fixed Summit Noir night in dark. applyMapTheme
     // calls this for Terra after it has set the base theme, so the hour palette overrides the static light sky.
     setDayNight(isLight){ this._light = isLight; clearInterval(this._todTimer); this._todTimer = null;
-      const gt = GL_THEMES[isLight ? 'light' : 'dark']; this._pano = { near: hex(gt.near), far: hex(gt.far) };   // §13.4 reuse the panorama's ink-wash / Summit-Noir range tones
+      const gt = GL_THEMES[isLight ? 'light' : 'dark']; this._pano = { near: hex(gt.near), far: hex(gt.far), lit: hex(gt.near), litK: 0, blend: 1, boost: 0 };
+      // round 12 (owner: near hills dark and blobby): the light close-up look, picked from renders; &close=ink|paper|dawn to compare
+      if (isLight){ const L = Terra.closeLook(), d = GL_THEMES.dawn;
+        if (L === 'paper') Object.assign(this._pano, { blend: 0, boost: 1.5 });
+        else if (L === 'dawn') this._pano = { near: hex(d.near), far: hex(d.far), lit: hex(d.lit), litK: 0.35, blend: 1, boost: 1.5 }; }   // §13.4 reuse the panorama's ink-wash / Summit-Noir range tones
       if (isLight){ this._applyTod(); this._todTimer = setInterval(() => this._applyTod(), 60000); }   // step the sky forward through the day
       return this; }
     _todPalette(h){ h = ((h % 24) + 24) % 24; let i = 0; for (; i < TOD.length; i++){ const a = TOD[i], b = TOD[(i + 1) % TOD.length];
@@ -2706,7 +2835,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     // Dive in hook (PR 35): fetch the landing block at the tap, upload it into that level's ring a few tiles a frame,
     // and resolve once it is up (or after 6 s), so the swoop starts with its detail already on the GPU
     prepareDive(end){ const c = end && end.center; if (!c || !this._streamDetail || !this.ready) return Promise.resolve();
-      const s = { lon: Array.isArray(c) ? c[0] : c.lng, lat: Array.isArray(c) ? c[1] : c.lat, zoom: end.zoom };
+      const s = { lon: Array.isArray(c) ? c[0] : c.lng, lat: Array.isArray(c) ? c[1] : c.lat, zoom: end.zoom, pitch: end.pitch || 0, bearing: end.bearing || 0 };
       const L = clamp(Math.round(s.zoom), 8, this._demMaxzoom || 12), list = this._detailTiles(s, L), N = 5, TS = 256;
       this.tiles.want(list); const r = this._ring(L), t0 = performance.now();
       return new Promise((resolve) => { const step = () => { const gl = this.gl; if (!gl || gl.isContextLost()) return resolve();
@@ -2789,7 +2918,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         this._mistAmt = (this._mistAmt || 0) + (mistT - (this._mistAmt || 0)) * ke;
         if (Math.abs(this._detailMix - mixT) <= 0.004 && Math.abs(this._mistAmt - mistT) <= 0.004){ this._detailMix = mixT; this._mistAmt = mistT; }
         else { moving = true; this._needDraw = true; } }
-      if (this._needDraw && this.ready){ if (this._firstDrawReady === undefined) this._firstDrawReady = true; this._mat = null; this._draw(); this._drawOverlay(); this._needDraw = false;
+      if (this._needDraw && this.ready){ if (this._firstDrawReady === undefined) this._firstDrawReady = true; this._mat = null; this._draw(); this._drawOverlay(); this._needDraw = !!this._lblFading;
         if (!this._warmed){ this._warmed = true; setTimeout(() => this._warmDetail(), 50); } }
       else if (this._needDraw && this.gl && this.pSky && !this.ready){ if (this._firstDrawReady === undefined) this._firstDrawReady = false; this._drawSky(); this._needDraw = false; }   // first picture: show the sky at once while the mosaic decodes, instead of a blank wait
       if (this._bands) this._stepBands();
@@ -2827,7 +2956,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
     _draw(){ const gl = this.gl, mt = this._mat = this._matrices();
       // §13.4 blend into the panorama look as the eye nears the ground: pastel atlas above ~25 km, full ink-wash / Summit Noir below ~3 km (smoothstep on log-altitude).
       // Only at detail zooms — above zoom 9 the eye is always far (blend 0), and skipping _eyeInfo keeps the cabin-intro draw light.
-      if (this.ready && this.s.zoom > 9){ const eagl = Math.max(1, this._eyeInfo(this.s).agl), pt = clamp((Math.log(25000) - Math.log(eagl)) / (Math.log(25000) - Math.log(3000)), 0, 1); this._panoBlend = pt * pt * (3 - 2 * pt); }
+      if (this.ready && this.s.zoom > 9){ const eagl = Math.max(1, this._eyeInfo(this.s).agl), pt = clamp((Math.log(25000) - Math.log(eagl)) / (Math.log(25000) - Math.log(3000)), 0, 1); this._panoBlend = pt * pt * (3 - 2 * pt) * (this._pano.blend == null ? 1 : this._pano.blend); }
       else this._panoBlend = 0;
       // §13 close-up relief: the overview keeps the theme's gentle hillshade, but up close the mountains need real
       // modelling or snow heights wash out to flat white. Ramp the shading strength + shadow depth up with zoom.
@@ -2848,6 +2977,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.heightTex); gl.uniform1i(this.uG.uHeight, 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.ramp.tex); gl.uniform1i(this.uG.uRamp, 1);
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.surTex || null); gl.uniform1i(this.uG.uSur, 3);
+      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.hTexF || null); gl.uniform1i(this.uG.uHF, 4); gl.uniform1f(this.uG.uHFOn, this.hTexF ? 1 : 0); gl.uniform1f(this.uG.uPixN, clamp((this.s.zoom - 6.3) / 1.0, 0, 1));
       gl.uniform1f(this.uG.uSurOn, this.surTex && this._sur ? 1 : 0); if (this._sur) gl.uniform4f(this.uG.uSurR, this._sur[0], this._sur[1], this._sur[2], this._sur[3]);
       gl.uniform2f(this.uG.uTexel, 1 / this.mos.width, 1 / this.mos.height);
       // the loader contours continue past their box on the GPU, following the overlay layer's colour, visibility and zoom fade
@@ -2867,21 +2997,26 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       gl.uniform3fv(this.uG.uFog, this._fog || this.sky.horizon); gl.uniform3fv(this.uG.uContourCol, this.contour.col);
       gl.uniform2f(this.uG.uFogRange, mt.d * 0.55, mt.d * 2.6);
       gl.uniform1f(this.uG.uShadeStr, shadeStr); gl.uniform1f(this.uG.uFogAmt, fogAmt);
-      gl.uniform1f(this.uG.uShadeDeep, shadeDeep); gl.uniform1f(this.uG.uCloseness, closeness); gl.uniform2f(this.uG.uRelief, 1 + 2.5 * lit, lit);
+      gl.uniform1f(this.uG.uShadeDeep, shadeDeep); gl.uniform1f(this.uG.uCloseness, closeness); gl.uniform2f(this.uG.uRelief, 1 + 2.5 * lit + (this._pano.boost || 0) * closeness, lit);
       gl.uniform1f(this.uG.uGrade, this.grade);
       const cz = this.s.zoom, cAmt = this.contour.amt * clamp((8.2 - cz) / 1.7, 0, 1);
       gl.uniform1f(this.uG.uContourAmt, cAmt); gl.uniform1f(this.uG.uContourInt, this.contour.int);
-      gl.uniform1f(this.uG.uPano, this._panoBlend); gl.uniform3fv(this.uG.uPanoNear, this._pano.near); gl.uniform3fv(this.uG.uPanoFar, this._pano.far);
+      gl.uniform1f(this.uG.uPano, this._panoBlend); gl.uniform3fv(this.uG.uPanoNear, this._pano.near); gl.uniform3fv(this.uG.uPanoFar, this._pano.far); gl.uniform3fv(this.uG.uPanoLit, this._pano.lit || this._pano.near); gl.uniform1f(this.uG.uPanoLitK, this._pano.litK || 0);
+      { const sh = this._rings && this._rings[this._mixLvl];
+        if (this._det && sh && this._detailMix > 0.01){ const ph = 2.1 / (1 << sh.z) * Terra.PATCH_CORE, dc = this._detailC(), wu = (dc.lon + 180) / 360, wv = (1 - Math.asinh(Math.tan(dc.lat * D2R)) / Math.PI) / 2;
+          gl.uniform4f(this.uG.uPatchR, wu - ph, wv - ph, wu + ph, wv + ph); }
+        else gl.uniform4f(this.uG.uPatchR, 0, 0, 0, 0); }
       gl.drawElements(gl.TRIANGLES, this.meshN, gl.UNSIGNED_INT, 0);
       // ---- M2 close-up: the detail patch over the overview (ease state is maintained in _frame) ----
       const shown = this._rings && this._rings[this._mixLvl];
       if (this._det && shown && this._detailMix > 0.01){
         const TZ = shown.z, n = 1 << TZ, RAD = 2.1, ph = RAD / n;
-        const wu = (this.s.lon + 180) / 360, wv = (1 - Math.asinh(Math.tan(this.s.lat * D2R)) / Math.PI) / 2;
+        const dc = this._detailC(), wu = (dc.lon + 180) / 360, wv = (1 - Math.asinh(Math.tan(dc.lat * D2R)) / Math.PI) / 2;
         gl.useProgram(this.pDetail); gl.bindVertexArray(this.patchVAO);
         gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -1); gl.depthFunc(gl.LEQUAL);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.heightTex); gl.uniform1i(this.uD.uHeight, 0);
         gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, shown.tex); gl.uniform1i(this.uD.uDetail, 2);
+        gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.hTexF || null); gl.uniform1i(this.uD.uHF, 4); gl.uniform1f(this.uD.uHFOn, this.hTexF ? 1 : 0);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.ramp.tex); gl.uniform1i(this.uD.uRamp, 1);
         gl.uniform4f(this.uD.uMos, this.mosU0, this.mosV0, this.mosUspan, this.mosVspan);
         gl.uniform1f(this.uD.uDetN, n); gl.uniform2iv(this.uD.uCell, shown.cellXY);
@@ -2896,9 +3031,9 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         gl.uniform3fv(this.uD.uMistCol, this._mistCol || this.sky.horizon);
         gl.uniform2f(this.uD.uFogRange, mt.d * 0.55, mt.d * 2.6);
         gl.uniform1f(this.uD.uShadeStr, shadeStr); gl.uniform1f(this.uD.uFogAmt, fogAmt); gl.uniform1f(this.uD.uGrade, this.grade);
-        gl.uniform1f(this.uD.uShadeDeep, shadeDeep); gl.uniform1f(this.uD.uCloseness, closeness); gl.uniform2f(this.uD.uRelief, 1 + 2.5 * lit, lit);
+        gl.uniform1f(this.uD.uShadeDeep, shadeDeep); gl.uniform1f(this.uD.uCloseness, closeness); gl.uniform2f(this.uD.uRelief, 1 + 2.5 * lit + (this._pano.boost || 0) * closeness, lit);
         gl.uniform1f(this.uD.uContourAmt, cAmt); gl.uniform1f(this.uD.uContourInt, this.contour.int); gl.uniform1f(this.uD.uMistAmt, this._mistAmt);
-        gl.uniform1f(this.uD.uPano, this._panoBlend); gl.uniform3fv(this.uD.uPanoNear, this._pano.near); gl.uniform3fv(this.uD.uPanoFar, this._pano.far);
+        gl.uniform1f(this.uD.uPano, this._panoBlend); gl.uniform3fv(this.uD.uPanoNear, this._pano.near); gl.uniform3fv(this.uD.uPanoFar, this._pano.far); gl.uniform3fv(this.uD.uPanoLit, this._pano.lit || this._pano.near); gl.uniform1f(this.uD.uPanoLitK, this._pano.litK || 0);
         gl.drawElements(gl.TRIANGLES, this.patchN, gl.UNSIGNED_INT, 0);
         gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthFunc(gl.LESS);
       }
@@ -2975,22 +3110,35 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         vis.push({ pk, p, a });
       }
       vis.sort((u, w) => w.pk.height - u.pk.height);   // the tallest win any crowding
+      // round 13 (owner: Nanda Devi's name clashed with the Pangarchulla icon): the viewpoint icons and their names
+      // claim their space first, so a peak name next to one waits until zooming in pulls them apart, and fades in then
       const placed = [];
+      for (const mk of this._markers){ const el = mk.el; if (!el || !el.isConnected) continue;
+        if (!mk._sz || !mk._sz[0]){ mk._sz = [el.offsetWidth, el.offsetHeight]; if (!mk._sz[0]) continue; }
+        const q = this.project(mk.ll); if (q.x < -1e4) continue; const [w, h] = mk._sz;
+        placed.push({ x: q.x - w / 2, y: mk.anchor === 'bottom' ? q.y - h : q.y - h / 2, w, h }); }
+      const now = performance.now(), dtL = Math.min(0.1, (now - (this._lblT || now)) / 1000); this._lblT = now;
+      const A = this._lblA || (this._lblA = new Map()), shown = new Set(); let fading = false;
       g.save(); g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
       for (const it of vis){
         const fs = 15; g.font = `600 ${fs}px 'Cormorant Garamond', Georgia, 'Times New Roman', serif`;
         const tw = g.measureText(it.pk.name).width, lx = it.p.x, ly = it.p.y, tagX = lx + 9, tagY = ly - 30;
-        const box = { x: tagX - 2, y: tagY - fs, w: tw + 4, h: fs + 6 };
-        if (placed.some(b => !(box.x > b.x + b.w + 5 || box.x + box.w < b.x - 5 || box.y > b.y + b.h + 2 || box.y + box.h < b.y - 2))) continue;
-        placed.push(box);
+        const box = { x: Math.min(lx - 4, tagX - 2), y: tagY - fs - 4, w: tagX + tw + 6 - Math.min(lx - 4, tagX - 2), h: ly + 4 - (tagY - fs - 4) };   // the slanted name, its leader and the summit dot
+        const free = !placed.some(b => !(box.x > b.x + b.w + 5 || box.x + box.w < b.x - 5 || box.y > b.y + b.h + 2 || box.y + box.h < b.y - 2));
+        const a0 = A.get(it.pk.name) || 0, a1 = free ? Math.min(1, a0 + dtL / 0.35) : Math.max(0, a0 - dtL / 0.2); A.set(it.pk.name, a1);
+        if (a1 !== (free ? 1 : 0)) fading = true;
+        if (free) { placed.push(box); shown.add(it.pk.name); }
+        if (a1 <= 0.001) continue;
+        it.a *= a1 * a1 * (3 - 2 * a1);
         g.beginPath(); g.moveTo(lx, ly); g.lineTo(tagX, tagY + 3); g.strokeStyle = ink; g.lineWidth = 1; g.globalAlpha = it.a * 0.5; g.stroke();   // thin leader
         g.beginPath(); g.arc(lx, ly, 2.3, 0, 7); g.fillStyle = copper; g.globalAlpha = it.a; g.fill();                                            // copper summit dot
         g.save(); g.translate(tagX, tagY); g.rotate(-15 * D2R);                                                                                  // slanted serif tag
         g.globalAlpha = it.a * 0.35; g.fillStyle = this._light === false ? '#0b0e13' : '#f6f3ec'; g.fillText(it.pk.name, 0.6, 0.6);              // faint halo for legibility over terrain
         g.globalAlpha = it.a; g.fillStyle = ink; g.fillText(it.pk.name, 0, 0); g.restore();
-        placed[placed.length - 1].name = it.pk.name;
       }
-      this._labelNames = placed.map(b => b.name).filter(Boolean);   // what actually drew this frame (for tests)
+      for (const k of A.keys()) if (!vis.some(it => it.pk.name === k)) A.delete(k);   // left the view: start fresh next time
+      this._lblFading = fading;
+      this._labelNames = [...shown];   // names that hold their place this frame (for tests)
       g.restore(); g.globalAlpha = 1; }
 
     // ---------- input ----------
@@ -3000,16 +3148,20 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       return m > lim ? [ex * lim / m, ny * lim / m] : [ex, ny]; }
     _panMetres(ex, ny){ const o = [mercX(this.s.lon) - ex, mercY(this.s.lat) - ny];
       this.s.lon = lonOf(o[0]); this.s.lat = latOf(o[1]); this._clampLL(this.s, this.s.zoom); }
-    _bindInput(){ const el = this.canvas; const pts = new Map(); let drag = null, pinch = null, lastT = 0;
-      el.style.touchAction = 'none'; el.style.cursor = 'grab';
+    _bindInput(){ const el = this.canvas, host = this.container; const pts = new Map(); let drag = null, pinch = null, lastT = 0;
+      el.style.touchAction = 'none'; el.style.cursor = 'grab'; host.style.touchAction = 'none';
       const screenMetres = () => 2 * Math.PI * R / (TILE * Math.pow(2, this.s.zoom));   // merc metres per css px
-      el.addEventListener('pointerdown', (e) => { try { el.setPointerCapture(e.pointerId); } catch (err) {} pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        this.stop(); if (pts.size === 1){ drag = { x: e.clientX, y: e.clientY, moved: false, t: performance.now() }; this.vel = { x: 0, y: 0, z: 0 }; }
+      // round 11 (owner: two-finger tilt "sometimes works, sometimes doesn't"): a finger that landed on a peak tag or a
+      // viewpoint mark went to that element, not the canvas, so the map saw one finger and panned instead. Listen on the
+      // whole map box; fingers that start on a mark still count (no pointer capture for them, so the mark's tap works)
+      host.addEventListener('pointerdown', (e) => { const onMap = e.target === el; if (!onMap && !host.contains(e.target)) return;
+        if (onMap){ try { el.setPointerCapture(e.pointerId); } catch (err) {} } pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        this.stop(); if (pts.size === 1){ drag = { x: e.clientX, y: e.clientY, moved: false, t: performance.now(), mk: !onMap }; this.vel = { x: 0, y: 0, z: 0 }; }
         if (pts.size === 2){ const ids = [...pts.keys()], a = pts.get(ids[0]), b = pts.get(ids[1]);
           pinch = { ids, a0: { ...a }, b0: { ...b }, d: Math.hypot(a.x - b.x, a.y - b.y), zoom: this.s.zoom, my: (a.y + b.y) / 2, mx: (a.x + b.x) / 2, pm: [(a.x + b.x) / 2, (a.y + b.y) / 2],
             ang: Math.atan2(b.y - a.y, b.x - a.x), pitch: this.t.pitch, bearing: this.t.bearing, mode: null, t0: performance.now(), moved: false }; drag = null; }
         el.style.cursor = 'grabbing'; });
-      el.addEventListener('pointermove', (e) => { if (!pts.has(e.pointerId)) return; const prev = pts.get(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      window.addEventListener('pointermove', (e) => { if (!pts.has(e.pointerId)) return; const prev = pts.get(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
         // Two fingers (owner, round 10): pinch = zoom, twist = turn, both fingers up = flatter (look straight down),
         // both fingers down = tilt toward the horizon. Tilt is picked only when both fingers slide the same way side by
         // side without spreading; everything else is pinch + twist + pan, which work together like a photo map.
@@ -3019,11 +3171,23 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
           const da = Math.atan2(b.y - a.y, b.x - a.x) - pinch.ang, twist = Math.atan2(Math.sin(da), Math.cos(da));
           const moveAmt = Math.max(Math.abs(dya), Math.abs(dyb), Math.abs(dd), Math.abs(twist) * pinch.d / 2, Math.abs(mx - pinch.mx));
           if (moveAmt > 4) pinch.moved = true;
-          if (!pinch.mode && moveAmt > 10){
-            const side = Math.abs(Math.cos(pinch.ang)) > 0.64;   // fingers side by side (within ~50° of level)
-            const same = dya * dyb > 0 && Math.min(Math.abs(dya), Math.abs(dyb)) > 6;
-            pinch.mode = side && same && Math.abs(dd) < Math.abs(dy) * 0.6 && Math.abs(twist) < 0.15 ? 'tilt' : 'zoom';
-            Object.assign(pinch, { a0: { ...a }, b0: { ...b }, d, mx, my, pm: [mx, my], ang: Math.atan2(b.y - a.y, b.x - a.x), zoom: this.s.zoom, pitch: this.t.pitch, bearing: this.t.bearing }); return; }
+          // round 11 (owner: tilt "sometimes works, sometimes doesn't"): the two fingers' events arrive one at a time and
+          // one finger usually leads, so judging after 10 px of the first finger often saw "one moved, one still" and
+          // locked into zoom. Now: wait until both fingers have moved (or one has gone far), judge on the parallel vertical
+          // motion vs spread and twist, and a zoom that hasn't really zoomed yet still switches to tilt when both fingers
+          // clearly slide up or down together.
+          const dxa = a.x - pinch.a0.x, dxb = b.x - pinch.b0.x;
+          const par = dya * dyb > 0 ? Math.min(Math.abs(dya), Math.abs(dyb)) : 0;            // shared vertical slide
+          const vert = Math.abs(dya) + Math.abs(dyb) > 1.2 * (Math.abs(dxa) + Math.abs(dxb));    // mostly up/down
+          const side = Math.abs(Math.cos(pinch.ang)) > 0.5;                                     // fingers side by side (within 60° of level)
+          const tiltish = side && vert && par > Math.abs(dd) * 1.1 && par > Math.abs(twist) * pinch.d * 0.6;
+          const both = Math.min(Math.hypot(dxa, dya), Math.hypot(dxb, dyb)) > 5;
+          if (!pinch.mode && moveAmt > 10 && (both || moveAmt > 28)){
+            pinch.mode = tiltish && par > 4 ? 'tilt' : 'zoom';
+            Object.assign(pinch, { a0: { ...a }, b0: { ...b }, d, mx, my, pm: [mx, my], ang: Math.atan2(b.y - a.y, b.x - a.x), zoom: this.s.zoom, pitch: this.t.pitch, bearing: this.t.bearing, z0: this.s.zoom }); return; }
+          if (pinch.mode === 'zoom' && !pinch.turned && Math.abs(this.s.zoom - pinch.z0) < 0.12 && tiltish && par > 18){
+            this._zoomTo(mx, my, pinch.z0, true);
+            pinch.mode = 'tilt'; Object.assign(pinch, { a0: { ...a }, b0: { ...b }, d, mx, my, pitch: this.t.pitch }); return; }
           if (pinch.mode === 'tilt'){ this.t.pitch = clamp(pinch.pitch + dy * 0.32, 0, Terra.pitchCap(this.t.zoom)); this._needDraw = true; this._emit('move'); this._wake(); return; }
           if (pinch.mode === 'zoom'){
             // pan with the fingers' midpoint, then zoom about it, then turn
@@ -3048,12 +3212,13 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
         if (pinch && pts.size === 1){ if (!pinch.moved && performance.now() - pinch.t0 < 300){ this._zoomTo(this._W / 2, this._H / 2, clamp(this.t.zoom - 1, this.minZoom, this.maxZoom), false); pinch.tapped = true; }   // two-finger tap: zoom out
           drag = null; }
         if (pts.size < 2) pinch = null;
-        if (pts.size === 0){ el.style.cursor = 'grab'; if (drag && !drag.moved){ const tnow = performance.now();
+        if (pts.size === 0){ el.style.cursor = 'grab'; if (drag && !drag.moved && drag.mk){ drag = null; return; }   // a tap on a mark is the mark's own click
+          if (drag && !drag.moved){ const tnow = performance.now();
             if (tnow - lastT < 320){ this._zoomTo(e.clientX, e.clientY, clamp(this.t.zoom + 1, this.minZoom, this.maxZoom), false); lastT = 0; } else lastT = tnow;   // double tap: zoom in there
             this._emit('click', { lngLat: { lng: this.unproject(e.clientX, e.clientY)[0], lat: this.unproject(e.clientX, e.clientY)[1] }, point: { x: e.clientX, y: e.clientY }, target: this }); }
           else if (drag && (Math.abs(this.vel.x) > 20 || Math.abs(this.vel.y) > 20)){ this.coasting = true; this._wake(); }
           else { this._emit('moveend'); this._emit('idle'); } drag = null; } };
-      el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+      window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
       el.addEventListener('wheel', (e) => { e.preventDefault(); this.anim = null; this.coasting = false;
         const nz = clamp(this.t.zoom - e.deltaY * (e.deltaMode === 1 ? 0.08 : 0.0022), this.minZoom, this.maxZoom); this._zoomTo(e.clientX, e.clientY, nz, false); }, { passive: false });
     }
@@ -3076,6 +3241,10 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
   // round 5 (owner): tilting the zoomed-out map showed the sky above the world's edge as an empty band. Hand
   // gestures can tilt at most 35° when zoomed out, opening up to 89° by zoom 7.5 (scripted flights are not limited)
   Terra.pitchCap = (z) => 35 + 54 * clamp((z - 5.5) / 2, 0, 1);
+  Terra.closeLook = () => { const m = /[?&]close=(ink|paper|dawn)/.exec(location.search); return m ? m[1] : Terra.CLOSE_LOOK; };
+  Terra.CLOSE_LOOK = 'dawn';  // light-theme close-up look (round 12, owner's pick 13 Dec: Dawn); 'ink' (ink-wash, until round 11) and 'paper' stay for &close=
+  Terra.DETAIL_LEAN = 0.3;
+  Terra.PATCH_CORE = 0.9;    // round 12: inside this fraction of the patch the overview mesh never hides the detail   // round 12: how far the detail patch leans from the look-at point toward the eye when tilted
   Terra.BACKDROP = 1.0; // §13 #5 + backdrop: the ground mesh extends this fraction of the mosaic past each side as a low misty field
   window.Terra = Terra;
 })();
