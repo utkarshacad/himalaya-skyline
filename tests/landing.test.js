@@ -58,14 +58,12 @@ H.run('landing: night cabin → clouds → map → postcard → dive', async (ke
 
   await page.evaluate(() => vpMarkerEls.kalapatthar.click());
   await page.waitForTimeout(1200);
+  await page.waitForFunction(() => { const w = window.__game.warmState(); return w && w.id === 'kalapatthar' && w.ready; }, null, { timeout: 240000 });
+  H.check(true, 'the postcard builds the panorama while it is open');
   await page.click('#lp-dive-btn');
-  await page.waitForTimeout(1500);
-  H.check(await vis('#lp-dive'), 'Dive in fills the screen with the photograph while the terrain loads');
-  await H.shot(page, 'landing-6-dive');
-  await page.waitForFunction(() => window.__game.CUR && window.__game.CUR.def.id === 'kalapatthar', null, { timeout: 240000 });
-  H.check(true, 'the terrain for Kala Patthar loads behind the photograph');
-  await page.waitForFunction(() => document.getElementById('lp-dive').hidden, null, { timeout: 90000 });
-  H.check(await page.evaluate(() => map.isMoving()), 'the photograph dissolves into one camera pull');
+  await page.waitForTimeout(600);
+  H.check(!(await page.$('#lp-dive')) && !(await vis('#loader')), 'Dive in shows no loading screen');
+  H.check(await page.evaluate(() => window.__game.CUR && window.__game.CUR.def.id === 'kalapatthar'), 'the warm build is committed at the tap');
   await H.shot(page, 'landing-7-pull');
   await page.waitForFunction(() => !document.getElementById('play').classList.contains('intro'), null, { timeout: 60000 });
   H.check(await page.evaluate(() => window.__game.ready()), 'the pull ends in the panorama');
