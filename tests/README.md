@@ -17,4 +17,4 @@ node run-all.js terra       # only files whose name contains 'terra'
 
 ## CI
 
-`.github/workflows/tests.yml` runs every test on each pull request and each push to `main`, split into 4 parallel shards (`node run-all.js --shard=i/4`). The **All tests** check is green only when every shard passed, and `main` requires it before a merge. Each run uploads `tests/out/` screenshots as artifacts (open the run, scroll to *Artifacts*), and the run's summary page lists every test with pass/fail and time.
+`.github/workflows/tests.yml` runs every test on each pull request and each push to `main`, split into 6 parallel shards (`node run-all.js --shard=i/6`). The **All tests** check is green only when every shard passed, and `main` requires it before a merge. Each run uploads `tests/out/` screenshots as artifacts (open the run, scroll to *Artifacts*), and the run's summary page lists every test with pass/fail and time.

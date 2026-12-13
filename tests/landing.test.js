@@ -24,7 +24,7 @@ H.run('landing: night cabin → clouds → map → postcard → dive', async (ke
   await page.waitForFunction(() => document.getElementById('lp-cabin').hidden, null, { timeout: 60000 });
   H.check(true, 'the clouds part and the cabin gives way to the map');
   // the map opens on the window's close-up view; software WebGL takes minutes per frame while its tiles still arrive
-  await page.waitForFunction(() => map.areTilesLoaded(), null, { timeout: 240000 });
+  await page.waitForFunction(() => map.areTilesLoaded(), null, { timeout: 600000 });   // ~4 min on a dev machine, slower on CI
   await page.mouse.click(5, 450);
   await page.waitForTimeout(5200);
   H.check(await vis('#lp-coach'), 'a coach mark explains the map');

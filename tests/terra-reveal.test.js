@@ -23,8 +23,9 @@ H.run('terra: the cabin reveals the map within a few seconds (no long grey wait)
   const secs = (Date.now() - t0) / 1000;
   H.check(parted, 'clouds parted / cabin done');
   H.check(await page.evaluate(() => window.__idleWaits) === 0, `warmOpen took Terra's fast path (idle waits: ${await page.evaluate(() => window.__idleWaits)})`);
-  // wall-clock backstop: the bug took 17-30 s; ~8 s here, ~14 s on a shared CI runner with software GL
-  H.check(parted && secs < 16, `revealed in ${secs.toFixed(1)}s (was ~17-30s before the warmOpen fix)`);
+  // wall-clock time is only reported: shared CI runners with software GL vary 2-4x (8 s on a dev machine, 14-35 s on
+  // CI), so a time limit can't tell the bug from a slow machine. The idle-wait count above is the real guard.
+  console.log(`  info revealed in ${secs.toFixed(1)}s (the bug took ~17-30 s on a dev machine)`);
 
   // and the map underneath is a complete overview (relief), not grey
   await page.waitForTimeout(500);
