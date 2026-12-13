@@ -69,8 +69,8 @@ H.run('gl-art: snow, valley mist', async (keep) => {
   await art(page, { edges: true, flow: false, rivers: false });
   const li = await H.pixels(page), lg = await grid(page);
   const top = box(li, li.width / 2, 10, 8);
-  // design tokens: the panorama's light sky is plain paper (owner, 12 Dec 2026); glTheme gives what it should be
-  const skyTop = await page.evaluate(() => glTheme('light').skyTop);
+  // owner, 13 Dec: the light panorama is drawn in the Dawn look (the fly-through's palette); glTheme gives its sky
+  const skyTop = await page.evaluate(() => glTheme('dawn').skyTop);
   H.check(cdist(top, hex(skyTop)) <= 8, `light: top-centre sky ${top.map(Math.round)} ≈ ${skyTop}`);
   H.check(Math.min(...top) < 250, `light: the sky is never pure white`);
   let white = 0, sd = 0; const m0 = lum(top);
@@ -92,7 +92,8 @@ H.run('gl-art: snow, valley mist', async (keep) => {
   H.check(nearL < 110 && farL > 170, `light: ranges lighten with distance (near ${nearL.toFixed(0)} < 110, 60–100 km ${farL.toFixed(0)} > 170)`);
   if (used) { await page.evaluate((o) => { window.__game.view.heading -= o; window.__game.onViewChanged(); }, used); await page.waitForTimeout(600); lw = await H.pixels(page); }
   const lv = valleyAndRidge(lg, 8000, 30000), lvc = box(lw, lv.valley.x, lv.valley.y, 2);
-  H.check(cdist(lvc, hex('#e6e2d8')) <= 16, `light: the valley floor is paper mist (${lvc.map(Math.round)} vs ${hex('#e6e2d8')})`);
+  // Dawn: valleys sit in pale haze well above the near ink (#2f3540), not in thick paper mist
+  H.check(lvc.reduce((x, y) => x + y) / 3 > 47 + 50, `light (Dawn): the valley floor is hazed, lighter than the near ink (${lvc.map(Math.round)})`);
   const W = li.width, xs = Array.from({ length: 9 }, (_, k) => Math.round(W * (k + 0.5) / 9));
   const rows = await page.evaluate((xs) => window.__game.glSkylineRows(xs), xs);
   let inked = 0, seen = 0;

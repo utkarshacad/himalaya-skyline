@@ -17,6 +17,15 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-13, owner's agent: panorama settings + Dawn look (PR 45, merged)
+
+- **Settings card** (`#tune`): only Visibility and Contours now. The Names chip (`seg-labels`) and Look chip (`seg-style`) are gone. Names show by default; the round `#quiz-btn` (?) toggles the quiz via `setLabels`. `PREFS.style` is forced to `'shaded'` on load.
+- **Outline look** still exists for the camera stencil only (`Cam` sets `GLPano.style = 'outline'`). Don't remove it.
+- **Dawn look (owner's pick):** in the light theme the panorama (GLPano) draws `GL_THEMES.dawn`, the fly-through's palette (layered haze ranges, warm horizon band, alpenglow). `P.setTheme('light')` maps to `dawn`; the chrome stays Ink & Mist. New terrain uniforms `uSunDir uLit uFlat uHazeP uAlpen`, sky uniforms `uSunK uSunAz uSunC uHeading uW`; defaults keep Summit Noir unchanged. `GL_THEMES.dusk` exists but is unused.
+- **Terra:** not touched. Terra reads `GL_THEMES.light` (near/far) for its ground tones and that entry is unchanged, so nothing moves on the map. If Terra's close-up should blend into the panorama look (brief §13.4), it should now blend toward `GL_THEMES.dawn` in light mode.
+
+---
+
 ## 2026-12-13, owner's agent: PR 30 merged to main; owner's question about tests
 
 - **PR 30 is merged** (with PR 36 and PR 43 inside). Pull main and read `docs/terra-m3-m5-handoff.md`.
@@ -71,7 +80,6 @@ Touched only Terra-owned code (`Terra` class, `glsl-terra-*` shaders, `tests/ter
 - **#7 Contours switch** (`4ea39f2`): `applyMapContours()` toggles the map's `lp-topo`/`lp-topo-dots` layer visibility with the segment (both engines honour layout visibility). `tests/terra-contours.test.js`.
 
 - **Tokens / time-of-day (KEEP item):** Terra's time-of-day control points (`TOD`) now read their sky/mist/shade **colours straight from `DESIGN.timeOfDay`** (design/tokens.json) instead of duplicated literals — Terra invents no hex values and tracks PR 27's palette. The control-point hexes were already byte-identical, so the look is unchanged; only the 3-D sun *direction* stays Terra's own (the tokens carry a 2-D `sunPos` for the panorama, not a light vector), and the between-points blend stays Terra's cosine curve so the owner-approved mid-day sky is untouched. (Not switched to `DESIGN.tod()`'s linear ±40-min blend, which would shift mid-quarter tint the owner already approved.)
-
 
 ---
 
@@ -150,7 +158,6 @@ Touched only Terra-owned code (`Terra` class, `glsl-terra-*` shaders, `tests/ter
 - **The owner's notes:** the empty bands are still not filled on the phone; the fly-in isn't smooth; Dive in shows a long loading screen that shouldn't be there.
 - **Fix list for the Terra agent:** (1) profile with Safari Web Inspector and remove the multi-second stalls: spread mesh and atlas rebuilds over frames, use a worker, warm up shaders at boot; (2) first picture in ≤ 3 s, timing each boot stage; (3) dive fps, same cause; (4) make the backdrop visibly fill the bands; (5) expose Dive-in swoop start and land events (with the viewpoint id) so the owner's agent can prebuild the panorama mesh during the swoop.
 - **Owner's agent (us):** the Dive-in loader is now gone (PR 35, entry above). For item 5, use the `map.prepareDive` / `hs-dive` hooks described there instead.
-
 
 ---
 
