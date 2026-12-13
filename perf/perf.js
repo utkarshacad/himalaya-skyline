@@ -274,6 +274,12 @@
   #hsperf-card .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 10px; }
   #hsperf-card button { font: 500 12.5px/1 system-ui, sans-serif; padding: 9px 14px; border-radius: 18px; border: 1px solid rgba(43,42,40,.25); background: none; color: inherit; cursor: pointer; }
   #hsperf-card button.go { background: #b8734a; border-color: #b8734a; color: #fff; }
+  /* round 7 (owner): on the iPhone the report overflowed and the eye checks rendered huge (Safari's text autosizing).
+     Fixed sizes, a smaller type on phones, and the buttons stay pinned at the bottom of the sheet */
+  #hsperf, #hsperf-card { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  @media (max-width: 560px) { #hsperf-card .sheet { font-size: 10.5px; padding: 12px 12px 0; max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); }
+    #hsperf-card td { padding: 3px 2px; } #hsperf-card label { padding: 2px 0; } #hsperf-card button { padding: 8px 12px; font-size: 11.5px; }
+    #hsperf-card .row { position: sticky; bottom: 0; background: #f6f3ec; padding: 8px 0 10px; margin-top: 6px; } }
   #hsperf-card textarea { width: 100%; box-sizing: border-box; min-height: 54px; font: inherit; border: 1px solid rgba(43,42,40,.2); border-radius: 8px; background: #fffdf8; padding: 6px; }
   `;
   const EYE = [
