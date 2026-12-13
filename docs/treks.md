@@ -78,7 +78,7 @@ MAX_TEXTURE_SIZE >= 8192, e.g. recent iPhones). `__fly.net` shows the reading;
 `?hd=1` / `?hd=0` force it. The tier is fixed at load, so detail never pops in mid-film.
 It paints the ground the way the panorama does (`GL_THEMES` and `glsl-terrain-fs`/`glsl-edge-fs` in `index.html`):
 tone by distance, north-west light plus convexity, snow, valley mist, then crest and skyline lines found from jumps
-in a distance target. Three looks, Ink & Mist, Dawn (tokens timeOfDay.dawn; layered haze, warm horizon band, alpenglow) and Summit Noir, cycled by a round button top right (`?theme=light|dawn|dark`,
+in a distance target. Three looks, Ink & Mist, Dawn (tokens timeOfDay.dawn; layered haze, warm horizon band, alpenglow) and Summit Noir, Dawn by default (owner pick, 13 Dec), cycled by a round button top right (`?theme=light|dawn|dark`,
 remembered in `localStorage`). Seen from above, the ground is toned as if further off, so it reads like the
 panorama's middle distance. Flow lines are not ported yet. The camera is a critically damped spring (drift and
 settle, no bounce). `days[].light` is kept in the data but the page no longer changes the sky by chapter.

@@ -473,7 +473,7 @@ var THEMES={
     maxC:1,trail:'#f6f3ec',copper:'#cf8f66'}};
 ['dark','light'].forEach(function(n){var t=THEMES[n];t.hazeP=1.6;t.flat=0;t.alpen=0;t.lit=t.glow;t.sunC=t.skyHor;t.sunK=0;t.sunAz=315;t.sunEl=40});
 function sunDir(t){var a=t.sunAz*Math.PI/180,e=t.sunEl*Math.PI/180;return [Math.sin(a)*Math.cos(e),Math.cos(a)*Math.cos(e),Math.sin(e)]}
-var theme=(/[?&]theme=(dark|light|dawn)/.exec(location.search)||[])[1]; try{theme=theme||localStorage.getItem('trek-theme')}catch(e){} theme=THEMES[theme]?theme:'light';
+var theme=(/[?&]theme=(dark|light|dawn)/.exec(location.search)||[])[1]; try{theme=theme||localStorage.getItem('trek-theme')}catch(e){} theme=THEMES[theme]?theme:'dawn';   // Dawn is the default look (owner, 13 Dec)
 function setTheme(n){theme=n;document.documentElement.dataset.theme=n;try{localStorage.setItem('trek-theme',n)}catch(e){}need=true}
 var GL_FAR=300000, MAXD=90000;
 // off-screen pass: colour (alpha = light) + encoded distance, then the crest-line pass composites to the screen
