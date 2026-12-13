@@ -69,8 +69,12 @@ Rebuild: `python3 tools/trek/build.py pangarchulla`. Re-fetch OSM only when the 
 
 `flythrough.html` is a standalone stand-in, not engine code. Terra M2 (close-up terrain) is still a PR, so the film
 draws its own terrain from two baked height grids: a 25 m grid over the trek and a 150 m grid out to the far peaks.
-It uses the Ink & Mist look, the four sky quarters from `design/tokens.json` (`timeOfDay`, picked per chapter by
-`days[].light`), and a critically damped spring camera (drift and settle, no bounce).
+It paints the ground the way the panorama does (`GL_THEMES` and `glsl-terrain-fs`/`glsl-edge-fs` in `index.html`):
+tone by distance, north-west light plus convexity, snow, valley mist, then crest and skyline lines found from jumps
+in a distance target. Both themes, Summit Noir and Ink & Mist, with a round switch top right (`?theme=dark|light`,
+remembered in `localStorage`). Seen from above, the ground is toned as if further off, so it reads like the
+panorama's middle distance. Flow lines are not ported yet. The camera is a critically damped spring (drift and
+settle, no bounce). `days[].light` is kept in the data but the page no longer changes the sky by chapter.
 
 - Travel: chase camera about 950 m behind and 270 m above the walker, looking a little ahead. Drives fly higher.
 - Stops: the eye stands at the camp, pass or summit and pans slowly across `look_at` (summit 150°). The visible

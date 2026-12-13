@@ -6,7 +6,8 @@
 <title>Pangarchulla fly-through</title>
 <meta name="claude:search" content="A 3D film of the six-day Pangarchulla trek in the Garhwal Himalaya. The camera follows the trail over real terrain in a pale ink-and-paper style, stops at each camp, the pass and the summit, and names the peaks in view. Play, pause, drag the altitude strip or step through days with the arrow keys.">
 <style>
-  :root{--paper:#f6f3ec;--paper-2:#efeae0;--ink:#2f3540;--ink-2:#5f6774;--ink-3:#8d94a0;--copper:#b8734a;--halo:rgba(246,243,236,.9);
+  :root[data-theme=dark]{--paper:#121418;--paper-2:#1f232a;--ink:#e6e9ee;--ink-2:#a9b0ba;--ink-3:#7c838d;--copper:#cf8f66;--halo:rgba(11,13,17,.85);--chrome:rgba(18,20,24,.82);--line:rgba(230,233,238,.16)}
+  :root{--chrome:rgba(246,243,236,.82);--line:rgba(47,53,64,.14);--paper:#f6f3ec;--paper-2:#efeae0;--ink:#2f3540;--ink-2:#5f6774;--ink-3:#8d94a0;--copper:#b8734a;--halo:rgba(246,243,236,.9);
     --alert-fine:#7d9a7e;--alert-caution:#b8734a;--alert-danger:#a3473b;
     --serif:"Forum","Cormorant Garamond",Georgia,serif;--sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
   *{box-sizing:border-box}
@@ -29,7 +30,7 @@
   header{position:fixed;left:22px;top:18px;pointer-events:none}
   h1{margin:0;font:400 28px/1 var(--serif);letter-spacing:.08em;text-shadow:0 0 8px var(--halo)}
   header div{font-size:12.5px;color:var(--ink-2);letter-spacing:.04em;margin-top:4px;text-shadow:0 0 6px var(--halo)}
-  #cap::before{content:'';position:absolute;inset:-60px -90px -40px -80px;z-index:-1;background:radial-gradient(closest-side,rgba(246,243,236,.5),rgba(246,243,236,0))}
+  #cap::before{content:'';position:absolute;inset:-60px -90px -40px -80px;z-index:-1;background:radial-gradient(closest-side,var(--chrome),transparent)}
   #cap{position:fixed;left:22px;bottom:96px;isolation:isolate;max-width:min(460px,calc(100vw - 44px));pointer-events:none;transition:opacity .8s cubic-bezier(.16,1,.3,1)}
   #cap .n{font:600 11px var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--copper);text-shadow:0 0 6px var(--halo)}
   #cap .t{font:400 30px/1.1 var(--serif);margin:2px 0 6px;text-shadow:0 0 10px var(--halo)}
@@ -37,23 +38,25 @@
   #cap .a{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12px;color:var(--ink-2);text-shadow:0 0 6px var(--halo)}
   #cap .a i{width:9px;height:9px;border-radius:50%;flex:none}
   #bar{position:fixed;left:16px;right:16px;bottom:16px;height:62px;display:flex;gap:12px;align-items:center;
-    background:rgba(246,243,236,.82);border:1px solid rgba(47,53,64,.14);border-radius:31px;padding:0 16px 0 9px}
+    background:var(--chrome);border:1px solid var(--line);border-radius:31px;padding:0 16px 0 9px}
   button{font:inherit;color:inherit}
-  #play{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--ink);background:var(--paper);cursor:pointer;display:grid;place-items:center}
+  #play{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;display:grid;place-items:center}
   #play svg{width:15px;height:15px;fill:var(--ink)}
   #play:focus-visible,#prof:focus-visible{outline:2px solid var(--copper);outline-offset:2px}
   #prof{flex:1;min-width:0;height:46px;cursor:pointer;touch-action:none;display:block}
   #prof .line{fill:none;stroke:var(--ink);stroke-width:1.2;vector-effect:non-scaling-stroke}
-  #prof .area{fill:rgba(47,53,64,.08)}
+  #prof .area{fill:var(--line)}
   #prof .done{fill:rgba(184,115,74,.22)}
   #prof .head{stroke:var(--copper);stroke-width:2;vector-effect:non-scaling-stroke}
-  #prof .tick{stroke:rgba(47,53,64,.18);vector-effect:non-scaling-stroke}
+  #prof .tick{stroke:var(--line);vector-effect:non-scaling-stroke}
   #day{flex:none;font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums;min-width:62px;text-align:right}
   #credits{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity 1.2s}
   #credits.on{opacity:1}
   #credits div{text-align:center;max-width:560px;padding:24px;font-size:12px;color:var(--ink-2);text-shadow:0 0 6px var(--halo)}
   #credits h2{font:400 34px/1.1 var(--serif);color:var(--ink);margin:0 0 10px;letter-spacing:.06em}
-  #note{position:fixed;right:22px;top:20px;font-size:11.5px;color:var(--ink-3);text-align:right;text-shadow:0 0 6px var(--halo);pointer-events:none}
+  #theme{position:fixed;right:18px;top:16px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--chrome);cursor:pointer;display:grid;place-items:center}
+  #theme svg{width:20px;height:20px;fill:var(--ink)}
+  #note{position:fixed;right:76px;top:30px;font-size:11.5px;color:var(--ink-3);text-align:right;text-shadow:0 0 6px var(--halo);pointer-events:none}
   @media (max-width:640px){#cap{bottom:90px}#cap .t{font-size:24px}#cap .s{font-size:15px}h1{font-size:22px}#note{display:none}#day{display:none}}
   @media (prefers-reduced-motion:reduce){.pk,.wp,#cap,#credits{transition:none}}
 </style>
@@ -62,6 +65,7 @@
 <canvas id="gl"></canvas>
 <div id="labels"><div id="me"><b></b></div></div>
 <header><h1>PANGARCHULLA</h1><div id="sub"></div></header>
+<button id="theme" aria-label="Switch dark or light"><svg viewBox="0 0 24 24"><path id="ti" d=""/></svg></button>
 <div id="note">Terrain: free Terrarium heights · trail: OpenStreetMap</div>
 <div id="cap"></div>
 <div id="credits"><div><h2>Pangarchulla</h2><p id="cred"></p></div></div>
@@ -88,38 +92,46 @@ void main(){
 }</script>
 <script type="text/plain" id="fs-ground">#version 300 es
 precision highp float; precision highp sampler2D;
-uniform sampler2D uH; uniform sampler2D uRoute; uniform vec4 uBox; uniform vec4 uNear; uniform vec2 uK; uniform vec3 uEye; uniform vec3 uSun;
-uniform vec3 uLit; uniform vec3 uShade; uniform vec3 uMist; uniform vec3 uSnow; uniform vec3 uInk; uniform vec3 uCopper; uniform float uRouteOn; uniform float uCell;
-in vec3 vW; in vec2 vUV; out vec4 o;
-float hAt(vec2 uv){ vec2 s=vec2(textureSize(uH,0)); vec2 p=clamp(uv*(s-1.),vec2(0),s-1.001); ivec2 i=ivec2(floor(p)); vec2 f=fract(p);
-  float a=texelFetch(uH,i,0).r,b=texelFetch(uH,i+ivec2(1,0),0).r,c=texelFetch(uH,i+ivec2(0,1),0).r,d=texelFetch(uH,i+ivec2(1,1),0).r;
+// The panorama's terrain colouring (index.html glsl-terrain-fs), fed from the height grid instead of a polar mesh:
+// colour by distance (near -> far), light from the north-west plus convexity, snow tone, valley mist pools.
+uniform sampler2D uH; uniform sampler2D uHF; uniform vec4 uBox; uniform vec4 uBoxF; uniform vec2 uK; uniform vec3 uEye; uniform vec2 uOrigin;
+uniform float uMaxD, uFar, uLift;
+uniform vec3 uNear, uFarC, uGlow, uDeep, uMist, uHor, uSnow;
+uniform float uGlowK, uDeepK, uSun, uCurvK, uHaze, uMistK, uMistLo, uMistHi, uSnowK, uSnowLine;
+in vec3 vW; in vec2 vUV;
+layout(location=0) out vec4 oCol; layout(location=1) out vec4 oDep;
+float hAt(sampler2D t,vec2 uv){ vec2 s=vec2(textureSize(t,0)); vec2 p=clamp(uv*(s-1.),vec2(0),s-1.001); ivec2 i=ivec2(floor(p)); vec2 f=fract(p);
+  float a=texelFetch(t,i,0).r,b=texelFetch(t,i+ivec2(1,0),0).r,c=texelFetch(t,i+ivec2(0,1),0).r,d=texelFetch(t,i+ivec2(1,1),0).r;
   return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
+vec4 encDepth(float d){ float v=floor(clamp(d/uFar,0.,1.)*16777214.);
+  return vec4(floor(v/65536.),mod(floor(v/256.),256.),mod(v,256.),255.)/255.; }
+vec2 farUV(vec2 ll){ return vec2((ll.x-uBoxF.x)/(uBoxF.z-uBoxF.x),(uBoxF.w-ll.y)/(uBoxF.w-uBoxF.y)); }
 void main(){
   vec2 ts=1./vec2(textureSize(uH,0));
-  float hl=hAt(vUV-vec2(ts.x,0.)),hr=hAt(vUV+vec2(ts.x,0.)),hd=hAt(vUV+vec2(0.,ts.y)),hu=hAt(vUV-vec2(0.,ts.y));
+  float h0=hAt(uH,vUV), hl=hAt(uH,vUV-vec2(ts.x,0.)),hr=hAt(uH,vUV+vec2(ts.x,0.)),hd=hAt(uH,vUV+vec2(0.,ts.y)),hu=hAt(uH,vUV-vec2(0.,ts.y));
   vec2 cell=vec2((uBox.z-uBox.x)*uK.x*ts.x,(uBox.w-uBox.y)*uK.y*ts.y);
-  vec3 n=normalize(vec3((hl-hr)/(2.*cell.x),1.,(hd-hu)/(2.*cell.y)*-1.));
-  float dif=clamp(dot(n,uSun),0.,1.);
-  float slope=1.-n.y;
-  vec3 col=mix(uShade*.82,uLit,smoothstep(0.,1.,dif*1.1));
-  // ink wash: darker in the forested valleys, paper-pale on snow above the tree line
-  float h=vW.y;
-  col*=mix(.72,1.,smoothstep(2400.,3800.,h));
-  float snow=smoothstep(4050.,4500.,h+120.*sin(vW.x*.0021)*cos(vW.z*.0017))*(1.-smoothstep(.45,.75,slope));
-  col=mix(col,mix(uSnow*.92,uSnow*1.06,dif),snow);
-  // fine ink contours every 100 m, fading with distance
-  float d=length(vW-uEye);
-  float c=abs(fract(h/100.+.5)-.5)/fwidth(h/100.);
-  col=mix(col,uInk,(1.-smoothstep(0.,1.1,c))*.2*(1.-smoothstep(1500.,7000.,d))*(1.-smoothstep(8.,25.,fwidth(h))));
-  // the trail (only on the near grid): R = whole route, G = today's legs
-  if(uRouteOn>.5){ vec4 r=texture(uRoute,vUV); col=mix(col,uInk,r.r*.4); col=mix(col,uCopper,r.g*.9); }
-  col=mix(col,uMist,.16);   // paper lift: never darker than an ink wash
-  // aerial perspective into the mist
-  float fog=1.-exp(-d/26000.);
-  fog=max(fog,(1.-smoothstep(1500.,4200.,h))*.25*(1.-exp(-d/6000.)));
-  vec3 fin=mix(col,uMist,clamp(fog,0.,.94));
-  float gr=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;   // a little paper grain
-  o=vec4(fin+gr*.025,1.);
+  // east, north, up normal as in the panorama mesh
+  vec3 n=normalize(vec3((hl-hr)/(2.*cell.x),(hd-hu)/(2.*cell.y),1.));
+  const vec3 SUN=vec3(-0.5417,0.5417,0.6428);
+  float sh=dot(n,SUN)-SUN.z;
+  float conv=(4.*h0-hl-hr-hu-hd)/(cell.x*cell.y)*35.;              // convex ridges > 0, gullies < 0
+  float L=clamp(0.5+sh*1.4*uSun+tanh(conv*uCurvK)*0.45,0.,1.);
+  // seen from above (chase camera), the ground is shaded as if it were further off, so it reads like the panorama's mid-range
+  float vD=length(vW-uEye), fd=clamp((vD+uLift)/uMaxD,0.,1.), fr=clamp(vD/uMaxD,0.,1.);
+  vec3 c=mix(uNear,uFarC,pow(fd,0.7));
+  c=mix(c,uGlow,L*uGlowK*(1.-fd*.7));
+  c=mix(c,uDeep,(1.-L)*uDeepK*(1.-fd));
+  c=mix(c,uHor,pow(fd,1.6)*uHaze);
+  float sl=uSnowLine-450.*(L-.5)-260.*tanh(.6*conv);
+  float snow=smoothstep(sl-300.,sl+1100.,vW.y)*(.55+.45*L)*(1.-.55*fd);
+  c=mix(c,uSnow,snow*uSnowK);
+  // mist pools above the local valley floor (lowest of five far-grid samples 2 km around)
+  vec2 ll=vec2(vW.x/uK.x+uOrigin.x,-vW.z/uK.y+uOrigin.y), o=vec2(2000./uK.x,2000./uK.y);
+  float fl=min(min(hAt(uHF,farUV(ll)),hAt(uHF,farUV(ll+vec2(o.x,0.)))),min(min(hAt(uHF,farUV(ll-vec2(o.x,0.))),hAt(uHF,farUV(ll+vec2(0.,o.y)))),hAt(uHF,farUV(ll-vec2(0.,o.y)))));
+  float pool=1.-smoothstep(uMistLo,uMistHi,vW.y-fl);
+  float mist=pool*sqrt(pool)*smoothstep(.015,.12,fr)*.9*(1.-clamp(uLift/20000.,0.,.85))+smoothstep(.35,1.,fd)*.35;
+  c=mix(c,uMist,min(.9,mist*uMistK));
+  oCol=vec4(c,L); oDep=encDepth(vD);
 }</script>
 <script type="text/plain" id="vs-trail">#version 300 es
 precision highp float; precision highp sampler2D;
@@ -157,14 +169,34 @@ void main(){
 in vec2 aP; out vec2 vP; void main(){ vP=aP; gl_Position=vec4(aP,.9999,1.); }</script>
 <script type="text/plain" id="fs-sky">#version 300 es
 precision highp float;
-uniform mat4 uInvVP; uniform vec3 uTop; uniform vec3 uLow; uniform vec3 uSunC; uniform vec3 uSun; uniform float uGlow;
-in vec2 vP; out vec4 o;
+uniform mat4 uInvVP; uniform vec3 uTop; uniform vec3 uLow;
+in vec2 vP; layout(location=0) out vec4 oCol; layout(location=1) out vec4 oDep;
 void main(){
   vec4 a=uInvVP*vec4(vP,1.,1.); vec3 dir=normalize(a.xyz/a.w);
-  float t=smoothstep(-.02,.45,dir.y);
-  vec3 c=mix(uLow,uTop,t);
-  float s=max(dot(dir,uSun),0.);
-  c=mix(c,uSunC,pow(s,24.)*.55*uGlow+pow(s,3.)*.12*uGlow);
+  float t=pow(smoothstep(-.02,.26,asin(clamp(dir.y,-1.,1.))),.8);
+  oCol=vec4(mix(uLow,uTop,t),1.); oDep=vec4(1.);
+}</script>
+<script type="text/plain" id="vs-screen">#version 300 es
+in vec2 aP; void main(){ gl_Position=vec4(aP,0.,1.); }</script>
+<script type="text/plain" id="fs-edge">#version 300 es
+precision highp float;
+// The panorama's crest lines (index.html glsl-edge-fs): a line wherever the ground behind a pixel jumps away
+// (a ridge in front of a farther slope) and along the skyline, thinning and fading with distance.
+uniform sampler2D uCol, uDep; uniform float uFar, uMaxD, uSkyA, uRidgeA, uRho, uMaxC, uEdgeK; uniform vec3 uLine; uniform float uS;
+out vec4 o;
+float dist(ivec2 p){ ivec2 sz=textureSize(uDep,0); if(p.y>=sz.y) return 1e9;
+  vec4 e=texelFetch(uDep,clamp(p,ivec2(0),sz-1),0)*255.; float v=round(e.r)*65536.+round(e.g)*256.+round(e.b);
+  return v>=16777215.?1e9:v/16777214.*uFar; }
+float crest(ivec2 p){ float dn=dist(p); if(dn>1e8) return 0.;
+  float df=dist(p+ivec2(0,int(uS)));
+  if(df>1e8) return uSkyA*(1.-.7*smoothstep(.7*uMaxD,uMaxD,dn));
+  float rho=df/dn-1.; if(rho<uRho||df-dn<.025*dn) return 0.;
+  float w=.15+.85*smoothstep(uRho,1.,rho);
+  return uRidgeA*w*(1.-.45*sqrt(dn/uMaxD))*(1.-smoothstep(.55*uMaxD,uMaxD,dn)); }
+void main(){
+  ivec2 p=ivec2(gl_FragCoord.xy); vec4 base=texelFetch(uCol,p,0); vec3 c=base.rgb;
+  float a=max(crest(p),.3*crest(p+ivec2(0,1)));
+  c=mix(c,uLine,clamp(a*uEdgeK,0.,1.)); c=min(c,vec3(uMaxC));
   o=vec4(c,1.);
 }</script>
 
@@ -172,7 +204,7 @@ void main(){
 var T=/*TREK*/null, R=/*ROUTE*/null, HM=/*HEIGHTS*/null, TOD=/*TOD*/null;
 {
 var $=function(id){return document.getElementById(id)};
-var cv=$('gl'), gl=cv.getContext('webgl2',{antialias:true});
+var cv=$('gl'), gl=cv.getContext("webgl2",{antialias:false,depth:true,alpha:false});
 if(!gl){document.body.insertAdjacentHTML('beforeend','<p style="position:fixed;inset:40% 0;text-align:center">This film needs WebGL2.</p>');throw new Error('no webgl2')}
 var NB=HM.near.bbox, lat0=(NB[1]+NB[3])/2, lon0=(NB[0]+NB[2])/2;
 var KX=111320*Math.cos(lat0*Math.PI/180), KY=110574;
@@ -189,7 +221,7 @@ function prog(vs,fs){var p=gl.createProgram();[[gl.VERTEX_SHADER,vs],[gl.FRAGMEN
   if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh)});gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   var u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(var i=0;i<n;i++){var a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name)}return {p:p,u:u}}
-var PG=prog('vs-ground','fs-ground'), PS=prog('vs-sky','fs-sky'), PT=prog('vs-trail','fs-trail');
+var PG=prog('vs-ground','fs-ground'), PS=prog('vs-sky','fs-sky'), PT=prog('vs-trail','fs-trail'), PE=prog('vs-screen','fs-edge');
 
 // ---------- height grids (Terrarium colours -> metres) ----------
 var grids={};
@@ -316,13 +348,30 @@ function inv(m){var a=m,b=new Array(16),
   b[8]=(a10*b10-a11*b08+a13*b06)*d;b[9]=(a01*b08-a00*b10-a03*b06)*d;b[10]=(a30*b04-a31*b02+a33*b00)*d;b[11]=(a21*b02-a20*b04-a23*b00)*d;
   b[12]=(a11*b07-a10*b09-a12*b06)*d;b[13]=(a00*b09-a01*b07+a02*b06)*d;b[14]=(a31*b01-a30*b03-a32*b00)*d;b[15]=(a20*b03-a21*b01+a22*b00)*d;return b}
 
-// ---------- light: the four sky quarters from design/tokens.json, per chapter ----------
-var SUN={night:[200,32],dawn:[105,9],day:[205,48],dusk:[255,8]};
-function palette(day,u){
-  var parts=(day.light||'day').split('>'), x=parts.length>1?Math.min(parts.length-1.001,u*(parts.length-1)):0, i=Math.floor(x), f=x-i, a=TOD[parts[i]], b=TOD[parts[Math.min(i+1,parts.length-1)]];
-  var o={}; ['skyTop','skyLow','sun','lit','shade','mist'].forEach(function(k){o[k]=mix3(hex(a[k]),hex(b[k]),f)}); o.glow=a.glow+(b.glow-a.glow)*f;
-  var sa=SUN[parts[i]], sb=SUN[parts[Math.min(i+1,parts.length-1)]], az=(sa[0]+(sb[0]-sa[0])*f)*Math.PI/180, el=(sa[1]+(sb[1]-sa[1])*f)*Math.PI/180;
-  o.dir=[Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el)]; return o}
+// ---------- art: the panorama's two themes (index.html GL_THEMES), so the film looks like the panorama ----------
+var THEMES={
+  dark:{skyTop:'#0b0d11',skyHor:'#2b313a',near:'#0f1114',far:'#2a2f37',glow:'#8d939c',deep:'#07080a',mist:'#3a414b',
+    glowK:.18,deepK:.3,sun:1,curvK:.55,haze:0,mistK:1,mistLo:120,mistHi:1100,line:'#ffffff',skyA:.58,ridgeA:.55,
+    snow:'#9aa2ad',snowK:.5,snowLine:4900,maxC:.89,trail:'#e6e9ee',copper:'#cf8f66'},
+  light:{skyTop:'#f6f3ec',skyHor:'#ece8de',near:'#4b4844',far:'#d8d3c8',glow:'#bcb7ad',deep:'#2f2d2a',mist:'#e6e2d8',
+    glowK:.4,deepK:.55,sun:1,curvK:.5,haze:.25,mistK:1.15,mistLo:120,mistHi:1100,line:'#1d1c1a',skyA:.8,ridgeA:.7,
+    snow:'#d8d4ca',snowK:.25,snowLine:4900,maxC:.972,trail:'#22211f',copper:'#b8734a'}};
+var theme=(/[?&]theme=(dark|light)/.exec(location.search)||[])[1]; try{theme=theme||localStorage.getItem('trek-theme')}catch(e){} theme=theme==='dark'?'dark':'light';
+function setTheme(n){theme=n;document.documentElement.dataset.theme=n;try{localStorage.setItem('trek-theme',n)}catch(e){}need=true}
+var GL_FAR=300000, MAXD=90000;
+// off-screen pass: colour (alpha = light) + encoded distance, then the crest-line pass composites to the screen
+var fbo=null,fbo2,fw=0,fh=0,texC,texD,texO,rbD;
+function targets(){ if(fbo&&fw===cv.width&&fh===cv.height) return; fw=cv.width; fh=cv.height;
+  if(!fbo){fbo=gl.createFramebuffer();fbo2=gl.createFramebuffer();texC=gl.createTexture();texD=gl.createTexture();texO=gl.createTexture();rbD=gl.createRenderbuffer()}
+  [texC,texD,texO].forEach(function(t){gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,fw,fh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER].forEach(function(q){gl.texParameteri(gl.TEXTURE_2D,q,gl.NEAREST)});
+    [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(function(q){gl.texParameteri(gl.TEXTURE_2D,q,gl.CLAMP_TO_EDGE)})});
+  gl.bindRenderbuffer(gl.RENDERBUFFER,rbD); gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,fw,fh);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texC,0);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,texD,0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rbD);
+  // second target shares the depth: the crest pass writes here, then the trail is depth-tested against the ground
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo2); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texO,0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rbD);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null); }
 
 // ---------- labels ----------
 var LB=$('labels'), pkEl={}, wpEl={};
@@ -353,7 +402,7 @@ function setHead(k){var x=px(k);head.setAttribute('x1',x);head.setAttribute('x2'
 
 // ---------- frame ----------
 var t=0, playing=false, last=0, need=true, sky=null, snap=true, reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-gl.bindAttribLocation(PS.p,0,'aP'); var skyVA=gl.createVertexArray(); gl.bindVertexArray(skyVA); var sb=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,sb);
+gl.bindAttribLocation(PS.p,0,'aP'); gl.bindAttribLocation(PE.p,0,'aP'); gl.linkProgram(PE.p); PE=(function(){var u={},n=gl.getProgramParameter(PE.p,gl.ACTIVE_UNIFORMS);for(var i=0;i<n;i++){var a=gl.getActiveUniform(PE.p,i);u[a.name]=gl.getUniformLocation(PE.p,a.name)}return {p:PE.p,u:u}})(); var skyVA=gl.createVertexArray(); gl.bindVertexArray(skyVA); var sb=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,sb);
 gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0); gl.bindVertexArray(null);
 function resize(){var d=Math.min(devicePixelRatio||1,2);cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d);need=true}
 addEventListener('resize',resize);
@@ -372,31 +421,43 @@ function tick(dt){
   if(!moving&&!need) return;
   need=false;
   caption(day); setHead(S.km); var fin=t>=tFilm+.5; $('credits').classList.toggle('on',fin); $('cap').style.visibility=fin?'hidden':''; LB.style.opacity=fin?0:1;
-  var pal=palette(day,S.mode==='end'?1:u);
-  var asp=cv.width/cv.height, Pm=persp((asp<1?62:46)*Math.PI/180,asp,8,260000), Vm=look(cam.eye,cam.at), M=mmul(Pm,Vm);
-  gl.viewport(0,0,cv.width,cv.height); gl.enable(gl.DEPTH_TEST); gl.clearColor(pal.mist[0],pal.mist[1],pal.mist[2],1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  var TH=THEMES[theme], asp=cv.width/cv.height, Pm=persp((asp<1?62:46)*Math.PI/180,asp,8,260000), Vm=look(cam.eye,cam.at), M=mmul(Pm,Vm);
+  targets(); gl.bindFramebuffer(gl.FRAMEBUFFER,fbo); gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
+  gl.viewport(0,0,cv.width,cv.height); gl.enable(gl.DEPTH_TEST); gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   // sky
   gl.useProgram(PS.p); gl.depthMask(false); var IV=inv(mmul(Pm,[Vm[0],Vm[1],Vm[2],0,Vm[4],Vm[5],Vm[6],0,Vm[8],Vm[9],Vm[10],0,0,0,0,1]));
-  gl.uniformMatrix4fv(PS.u.uInvVP,false,IV); gl.uniform3fv(PS.u.uTop,pal.skyTop); gl.uniform3fv(PS.u.uLow,pal.skyLow); gl.uniform3fv(PS.u.uSunC,pal.sun); gl.uniform3fv(PS.u.uSun,pal.dir); gl.uniform1f(PS.u.uGlow,pal.glow);
+  gl.uniformMatrix4fv(PS.u.uInvVP,false,IV); gl.uniform3fv(PS.u.uTop,hex(TH.skyTop)); gl.uniform3fv(PS.u.uLow,hex(TH.skyHor));
   gl.bindVertexArray(skyVA); gl.drawArrays(gl.TRIANGLES,0,3); gl.depthMask(true);
-  // ground: far ring first (sunk under the near grid), then the near grid with the trail
+  // ground: far ring first (sunk under the near grid), then the near grid
   gl.useProgram(PG.p); var U=PG.u;
-  gl.uniformMatrix4fv(U.uMVP,false,M); gl.uniform2f(U.uOrigin,lon0,lat0); gl.uniform2f(U.uK,KX,KY); gl.uniform3fv(U.uEye,cam.eye); gl.uniform3fv(U.uSun,pal.dir);
-  gl.uniform3fv(U.uLit,pal.lit); gl.uniform3fv(U.uShade,pal.shade); gl.uniform3fv(U.uMist,pal.mist); gl.uniform3fv(U.uSnow,hex('#f6f3ec')); gl.uniform3fv(U.uInk,hex('#2f3540')); gl.uniform3fv(U.uCopper,hex('#b8734a'));
-  gl.uniform1i(U.uH,0);
+  gl.uniformMatrix4fv(U.uMVP,false,M); gl.uniform2f(U.uOrigin,lon0,lat0); gl.uniform2f(U.uK,KX,KY); gl.uniform3fv(U.uEye,cam.eye);
+  gl.uniform1f(U.uMaxD,MAXD); gl.uniform1f(U.uLift,Math.max(0,Math.min(40000,(cam.eye[1]-groundW(cam.eye)-300)*14))); gl.uniform1f(U.uFar,GL_FAR);
+  [['uNear','near'],['uFarC','far'],['uGlow','glow'],['uDeep','deep'],['uMist','mist'],['uHor','skyHor'],['uSnow','snow']].forEach(function(k){gl.uniform3fv(U[k[0]],hex(TH[k[1]]))});
+  [['uGlowK','glowK'],['uDeepK','deepK'],['uSun','sun'],['uCurvK','curvK'],['uHaze','haze'],['uMistK','mistK'],['uMistLo','mistLo'],['uMistHi','mistHi'],['uSnowK','snowK'],['uSnowLine','snowLine']].forEach(function(k){gl.uniform1f(U[k[0]],TH[k[1]])});
+  gl.uniform1i(U.uH,0); gl.uniform1i(U.uHF,1); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,grids.far.tex); gl.activeTexture(gl.TEXTURE0); gl.uniform4fv(U.uBoxF,grids.far.box);
   ['far','near'].forEach(function(n){var g=grids[n]; gl.bindTexture(gl.TEXTURE_2D,g.tex); gl.uniform4fv(U.uBox,g.box);
-    gl.uniform1f(U.uSink,n==='far'?250:0); gl.uniform4f(U.uHole,NB[0]+.01,NB[1]+.01,NB[2]-.01,NB[3]-.01); gl.uniform1f(U.uRouteOn,0);
+    gl.uniform1f(U.uSink,n==='far'?250:0); gl.uniform4f(U.uHole,NB[0]+.01,NB[1]+.01,NB[2]-.01,NB[3]-.01);
     gl.bindVertexArray(g.mesh.va); gl.drawElements(gl.TRIANGLES,g.mesh.count,gl.UNSIGNED_INT,0)});
-  // the trail on top, anti-aliased
+  // crest lines from the distance target, composited into the second target
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo2); gl.disable(gl.DEPTH_TEST);
+  gl.useProgram(PE.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,texC); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,texD); gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1i(PE.u.uCol,0); gl.uniform1i(PE.u.uDep,1); gl.uniform1f(PE.u.uFar,GL_FAR); gl.uniform1f(PE.u.uMaxD,MAXD); gl.uniform1f(PE.u.uRho,.035);
+  gl.uniform1f(PE.u.uSkyA,TH.skyA); gl.uniform1f(PE.u.uRidgeA,TH.ridgeA); gl.uniform1f(PE.u.uMaxC,TH.maxC); gl.uniform1f(PE.u.uEdgeK,1); gl.uniform3fv(PE.u.uLine,hex(TH.line));
+  gl.uniform1f(PE.u.uS,Math.max(1,Math.round(cv.width/innerWidth)));
+  gl.bindVertexArray(skyVA); gl.drawArrays(gl.TRIANGLES,0,3);
+  // the trail on top of the finished picture, hidden behind ridges with the off-screen depth
+  gl.enable(gl.DEPTH_TEST);
   var pr=progress(Math.min(t,tFilm)), px=cv.width/innerWidth;
-  gl.useProgram(PT.p); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  gl.useProgram(PT.p); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE); gl.depthMask(false);
   gl.uniformMatrix4fv(PT.u.uMVP,false,M); gl.uniform2f(PT.u.uRes,cv.width,cv.height); gl.uniform1f(PT.u.uPx,px);
   gl.uniform1i(PT.u.uH,0); gl.bindTexture(gl.TEXTURE_2D,grids.near.tex); gl.uniform4fv(PT.u.uBox,grids.near.box); gl.uniform2f(PT.u.uOrigin,lon0,lat0); gl.uniform2f(PT.u.uK,KX,KY);
   gl.uniform1f(PT.u.uDay,S.mode==='end'?-1:day.day); gl.uniform1f(PT.u.uLeg,pr[0]); gl.uniform1f(PT.u.uL,pr[1]);
-  gl.uniform3fv(PT.u.uInk,hex('#2f3540')); gl.uniform3fv(PT.u.uCopper,hex('#b8734a'));
+  gl.uniform3fv(PT.u.uInk,hex(TH.trail)); gl.uniform3fv(PT.u.uCopper,hex(TH.copper));
   trails.forEach(function(tr){gl.uniform1f(PT.u.uTerrain,tr.terrain?1:0); gl.bindVertexArray(tr.va); gl.drawElements(gl.TRIANGLES,tr.count,gl.UNSIGNED_INT,0)});
   gl.disable(gl.BLEND); gl.depthMask(true);
   gl.bindVertexArray(null);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fbo2); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);
+  gl.blitFramebuffer(0,0,fw,fh,0,0,fw,fh,gl.COLOR_BUFFER_BIT,gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   // labels: peaks only while stopped at a hold, camps always
   var on=S.mode==='hold'&&S.s.h?S.s.h:null, vis={}; if(on)on.peaks.forEach(function(v){vis[v.id]=v});
   T.peaks.forEach(function(p){var el=pkEl[p.id], v=vis[p.id]; el.classList.toggle('on',!!v); if(!v)return;
@@ -417,6 +478,9 @@ addEventListener('keydown',function(e){var s=seg(Math.min(t,tFilm-.01)), i=T.day
   if(e.key==='ArrowLeft')seek(t-s.day.t0>2||i===0?s.day.t0+.01:T.days[i-1].t0+.01,false);
   if(e.key===' '){e.preventDefault();$('play').click()}});
 $('sub').textContent=T.subtitle;
+var MOON='M12.3 2.5a9.5 9.5 0 1 0 9.2 11.8A7.5 7.5 0 0 1 12.3 2.5z', SUN='M12 7a5 5 0 1 1 0 10a5 5 0 0 1 0-10zM11 1h2v3h-2zM11 20h2v3h-2zM1 11h3v2H1zM20 11h3v2h-3zM4.2 2.8l2.1 2.1-1.4 1.4-2.1-2.1zM17.7 16.3l2.1 2.1-1.4 1.4-2.1-2.1zM2.8 19.8l2.1-2.1 1.4 1.4-2.1 2.1zM16.3 6.3l2.1-2.1 1.4 1.4-2.1 2.1z';
+function themeIcon(){$('ti').setAttribute('d',theme==='dark'?SUN:MOON)}
+$('theme').onclick=function(){setTheme(theme==='dark'?'light':'dark');themeIcon()}; setTheme(theme); themeIcon();
 $('cred').textContent=T.attribution+' '+T.disclaimer;
 
 window.__fly={tick:function(dt){need=true;tick(dt)},seek:seek,get t(){return t},tFilm:tFilm,tAll:tAll,days:T.days,tl:tl,ready:false,play:function(){if(!playing)$('play').click()}};
