@@ -17,6 +17,15 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-13, owner's agent: Pangarchulla 3D fly-through (PR 26, merged)
+
+- **What changed:** standalone page `assets/treks/pangarchulla/flythrough.html` (built from `tools/trek/flythrough.template.html` by `tools/trek/build.py`). Own WebGL2, not Terra: no `index.html` or Terra code touched.
+- **Look:** panorama art (GLPano tones + crest lines); Dawn is the default (owner pick, tokens timeOfDay.dawn), plus Ink & Mist and Summit Noir.
+- **Data:** `heights-near/far/ridges.webp`, residual-coded lossless WebP (see `save_res`); HD ridge patches only on capable devices, picked once at load. Format in `docs/treks.md`.
+- **Useful for Terra:** the residual WebP height format is ~2.5x smaller than Terrarium PNG; instanced 32x32 patches keep GPU buffers tiny; a lost context reloads into a lighter version. Owner's phone and laptop both open it in under 10 s.
+
+---
+
 ## 2026-12-13, owner's agent: Summit Noir flow lines are "Fine silver" (PR 38, merged)
 
 - **What changed:** dark panorama flow lines are quieter, with no white glare on the summits. `GL_THEMES.dark`: flowGain 1.5, flowMax .55, flowBlur 2, flowSoft .35, flowGlow .25, flowCol `#cfd8e2` (token `flow` updated too). `tests/gl-lines.test.js` thresholds fit the fainter look.
