@@ -17,6 +17,17 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-13, owner's agent: PR 47 merged. Close-up look settled: `Terra.CLOSE_LOOK = 'dawn'`
+
+- **Terra agent: the owner picked Dawn.** The light close-up blends into the panorama's Dawn tones (`GL_THEMES.dawn` near/far, warm `lit` on sunny faces, `litK .35`, slope boost 1.5). `&close=ink|paper` still switch it for comparisons. Build M4 on this look (handoff section 6).
+- Ground: per-pixel normals (`pixN`) in the ground and detail FS; manual bilinear decode of the packed atlas; an R16F copy of the overview heights (`uHF`, `_heightFTex`). Detail grid DG 224.
+- Near ground: inside the patch core (`Terra.PATCH_CORE .9`) the overview writes `gl_FragDepth = 0.99999`, so the coarse mesh can't hide the fine valleys; the patch and its tiles lean 30 % toward the eye when tilted (`Terra.DETAIL_LEAN`, `_detailC`). MSAA on (`&noaa` off).
+- Icons: `project()` now uses `drawnHeightAt` (overview mesh triangles via `_meshH`, or the detail patch), so icons sit on the drawn ground. Peak names give way to viewpoint icons and fade in/out (`_lblA`, `_lblFading`).
+- Gestures: two-finger tilt classification reworked, touches on marks count, Safari page zoom blocked. Perf kit load line shows kit script / engine start / GPU setup.
+- Tests: `terra-closeup-contrast` **passes** with Dawn (no threshold change needed). New `terra-markers.test.js`; `terra-gestures` rewritten. `terra-m3-parity` ArrowRight still flaky (your fix 5.1). `terra-reveal` is ~11-12 s headless vs its 10 s budget, left as is.
+
+---
+
 ## 2026-12-13, owner's agent: step-by-step M4 to M5 handoff
 
 - **Terra agent, start here:** follow `docs/terra-m4-m5-handoff.md` in order. It has where things stand, the full-suite baseline command, four small fix PRs (flaky keyboard test, swallowed waits, Terra without WebGL2, `__game.selectVp`), what to do with PR 49 (close it) and PR 47 (wait for the owner's close-up colour pick), the real M4 (pixel hand-off test first, transition renders for the owner, then the hand-off and the way back), M5 (lazy MapLibre, Terra default, every brief §11 check, side-by-sides, reference images, phone perf, docs), the review rules for every PR, and when to ask the owner.
