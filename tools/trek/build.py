@@ -287,7 +287,7 @@ for day in cfg['days']:
         acclimatisation=acc.get(day['day']), holds=holds,
         legs=[dict(leg=L['index'], frm=L['frm'], to=L['to'], mode=L['mode'], source=L['source'], distance_m=round(L['d'][-1])) for L in ls]))
 
-out = {k: v for k, v in cfg.items() if k not in ('days', 'peaks', 'waypoints')}
+out = {k: v for k, v in cfg.items() if k not in ('days', 'peaks', 'waypoints', 'search')}
 out['waypoints'] = [dict(w, dem_m=round(elev(*w['lonlat']))) for w in cfg['waypoints']]
 out['peaks'] = peaks
 out['days'] = days_out
@@ -395,13 +395,18 @@ if fly:
     if 'ridges' in fly:
         flymeta['ridges'] = ridge_patches(fly['ridges'], fly['near']['bbox'], os.path.join(outdir, 'heights-ridges.webp'))
 
-tpl = open(os.path.join(here, 'preview.template.html')).read()
+# page text that names the trek: the name, and one-line descriptions from the trek file (`search`)
+def fill(tpl):
+    return (tpl.replace('__NAME_UPPER__', cfg['name'].upper()).replace('__NAME__', cfg['name'])
+               .replace('__SEARCH_PREVIEW__', cfg['search']['preview']).replace('__SEARCH__', cfg['search']['flythrough']))
+
+tpl = fill(open(os.path.join(here, 'preview.template.html')).read())
 html = (tpl.replace('/*TREK*/null', json.dumps(out, ensure_ascii=False, separators=(',', ':')))
            .replace('/*ROUTE*/null', json.dumps(route, separators=(',', ':')))
            .replace('/*RELIEF*/null', json.dumps(meta)))
 open(os.path.join(outdir, 'preview.html'), 'w').write(html)
 if fly:
-    tpl = open(os.path.join(here, 'flythrough.template.html')).read()
+    tpl = fill(open(os.path.join(here, 'flythrough.template.html')).read())
     html = (tpl.replace('/*TREK*/null', json.dumps(out, ensure_ascii=False, separators=(',', ':')))
                .replace('/*ROUTE*/null', json.dumps(route, separators=(',', ':')))
                .replace('/*HEIGHTS*/null', json.dumps(flymeta))

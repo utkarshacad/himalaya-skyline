@@ -79,7 +79,12 @@
    "holds": [],
    "film": {"seconds": 7, "shot": "fast descent; pull out to a wide shot of the whole route; credits"}}
  ],
- "film": {"target_seconds": 75, "credits_seconds": 5},
+ "film": {"target_seconds": 75, "credits_seconds": 5, "focus": "pangarchulla",
+          "end": {"center": [79.588, 30.455, 3400], "offset": [2500, 8200, 15500], "home": "joshimath"}},
+ "search": {
+  "flythrough": "A 3D film of the six-day Pangarchulla trek in the Garhwal Himalaya. The camera follows the trail over real terrain in a pale ink-and-paper style, stops at each camp, the pass and the summit, and names the peaks in view. Play, pause, drag the altitude strip or step through days with the arrow keys.",
+  "preview": "A review page for a six-day trek fly-through to Pangarchulla in the Garhwal Himalaya. It shows the route on a pale ink relief map, a play button that moves a marker along the trail with film timing, an altitude profile you can drag, day chapters with altitude notes, and a skyline strip naming the peaks seen at each stop. Light paper-and-ink style with copper accents."
+ },
  "flythrough": {
   "near": {"bbox": [79.50, 30.36, 79.70, 30.60], "zoom": 13, "step_m": 25},
   "ridges": {"bbox": [79.15, 30.18, 80.10, 30.97], "zoom": 13, "step_m": 25, "window_m": 2000, "top_m": 250, "block": 8},
