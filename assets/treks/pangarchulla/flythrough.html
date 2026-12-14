@@ -723,15 +723,15 @@ function lookAt(e,c){ if(!LK.yaw&&!LK.pitch) return c;
 })();
 // ---------- camps (owner, 14 Dec: "small little cute camps" at each campsite stop) ----------
 // A few small tents pitched on the ground at each camp, set just ahead of the stop's camera so they sit in the lower part of
-// the frame, clear of the caption. Owner's pick (14 Dec, sheet option 1 + 8): A-frame ridge tents, moonlit white at night and
-// copper / paper / sage at dawn and in light, around a small self-lit campfire. ?camps=0 hides them; ?tent=dome|tipi,
+// the frame, clear of the caption. Owner's pick (14 Dec, sheet option 2 + 7): grey A-frame ridge tents in every look, lantern-lit
+// doors, around a small self-lit campfire. ?camps=0 hides them; ?tent=dome|tipi,
 // ?tentcol=mix|white|grey and ?fire=0 bring back the other looks from the sheet.
 var CAMPS=null, CAMP_MODE=(/[?&]camps=(0)/.exec(location.search)||[])[1]||'3d';
 var QS=function(k,re,d){var m=new RegExp('[?&]'+k+'=('+re+')').exec(location.search);return m?m[1]:d};
 var TENT_SHAPE=QS('tent','aframe|dome|tipi','aframe'), TENT_PAL=QS('tentcol','mix|white|grey',''), TENT_FIRE=QS('fire','0|1','1')==='1';
 var TENT_PALS={mix:['#b8734a','#f6f3ec','#7d9a7e','#cf8f66'], white:['#f6f3ec','#fbf9f4','#efeae0','#dfe0e8'], grey:['#8d94a0','#5f6774','#a9b0ba','#7c838d']};   // all from the design tokens
 function tentCol(i,pal){var L=TENT_PALS[pal];return hex(L[i%L.length])}
-function campPal(){return TENT_PAL||(theme==='dark'?'white':'mix')}   // night tents glow white under the moon
+function campPal(){return TENT_PAL||'grey'}
 // the tents stand at the camp itself, which the stop's camera looks across from 220 m behind and 60 m above
 function campSpots(){
   var out=[], seen={};
@@ -743,7 +743,7 @@ function campSpots(){
 function buildCamps(){
   if(CAMP_MODE==='0') return; var spots=campSpots(); if(!spots.length) return;
   var PT3=prog('vs-tent','fs-tent'), vas={};
-  (TENT_PAL?[TENT_PAL]:['mix','white']).forEach(function(pal){ vas[pal]=campMesh(spots,pal,PT3) });
+  [campPal()].forEach(function(pal){ vas[pal]=campMesh(spots,pal,PT3) });
   CAMPS={prog:PT3,vas:vas,spots:spots};
 }
 // one mesh per colour set, so a theme switch only picks another buffer
