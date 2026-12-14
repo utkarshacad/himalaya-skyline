@@ -3,10 +3,11 @@
  "name": "Annapurna Base Camp",
  "subtitle": "Classic route from Siwai, Annapurna Sanctuary, Nepal",
  "version": 1,
+ "heights": "copernicus",
  "as_of": "2026-12-14",
  "plan": "The classic seven-day plan most Pokhara operators run: jeep to Siwai, then Chhomrong, Bamboo and Deurali up the Modi Khola gorge, through Machapuchare Base Camp to Annapurna Base Camp, and back down by Jhinu Danda's hot springs. Hours are typical guide figures, not one operator's.",
  "season": "Best March to May and October to November. From December to April, snow and avalanches between Deurali and Machapuchare Base Camp can close the trail for days after heavy snowfall.",
- "attribution": "Trail: © OpenStreetMap contributors, ODbL 1.0 (via Overture Maps). Heights: Mapzen / AWS Terrain Tiles (SRTM, GMTED, ETOPO1).",
+ "attribution": "Trail: © OpenStreetMap contributors, ODbL 1.0 (via Overture Maps). Heights: Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA).",
  "disclaimer": "Altitude colours follow published guidance (CDC Yellow Book, Wilderness Medical Society) and are for learning only, not medical advice. If headache, nausea or breathlessness get worse, go down.",
  "waypoints": [
   {"id": "siwai", "name": "Siwai", "kind": "roadhead", "lonlat": [83.8113, 28.35972], "ele": 1410, "ele_source": "common itineraries", "osm": "node/4475423119"},

@@ -31,6 +31,8 @@ H.run('trek data: annapurna-base-camp', async (keep) => {
   H.check(joined, 'legs join up within each day');
   H.check(aroute.features.every((f) => f.geometry.coordinates.every((c) => c.length === 3 && c[2] > 1200 && c[2] < 4300)), 'every point has a height in range');
   H.check(Math.abs(abc.totals.high_point_m - 4130) < 120, `high point ${abc.totals.high_point_m} m near ABC's 4,130 m`);
+  // heights come from Copernicus GLO-30: Terrarium had a false ~450 m hill near Bagar that made Day 4 read +1,581 m
+  H.check(abc.heights === 'copernicus' && abc.days[3].ascent_m < 1250, `Day 4 climbs ${abc.days[3].ascent_m} m (real ~900 m, no false hill)`);
   H.check(abc.totals.walk_km > 50 && abc.totals.walk_km < 80, `walk ${abc.totals.walk_km} km`);
 
   // acclimatisation: Deurali and ABC are each about +900 m above 3,000 m: caution, not danger
@@ -68,6 +70,7 @@ H.run('trek data: annapurna-base-camp', async (keep) => {
   await fly.goto(base + 'assets/treks/annapurna-base-camp/flythrough.html?capture&still');
   await fly.waitForFunction(() => window.__fly && window.__fly.ready, { timeout: 90000 });
   H.check(/Annapurna Base Camp/.test(await fly.title()), 'fly-through page is titled for this trek');
+  H.check(/Copernicus/.test(await fly.textContent('#note')), 'fly-through credits the Copernicus heights');
   await fly.evaluate(() => { const s = __fly.tl.find((s) => s.type === 'hold' && s.h.at === 'abc'); __fly.seek(s.t0 + 1, true); for (let i = 0; i < 30; i++) __fly.tick(0.1); });
   H.check(ferr.length === 0, 'fly-through renders without errors' + (ferr.length ? ': ' + ferr[0] : ''));
   const shown = await fly.evaluate(() => [...document.querySelectorAll('.pk.on span')].map((e) => e.textContent));

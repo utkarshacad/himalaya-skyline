@@ -47,9 +47,10 @@ Each trek has the same files, named by its id. Rebuild: `python3 tools/trek/buil
 - **Trail:** OpenStreetMap only (ODbL; credit "© OpenStreetMap contributors"). Never Strava, AllTrails,
   Wikiloc or GHT GPX. The public Overpass servers ban this sandbox's shared IP, so `fetch-osm.py` reads the
   same OSM ways from Overture Maps' GeoParquet on public S3. Each feature keeps its OSM id.
-- **Annapurna Base Camp heights:** the free tiles have a false hill of about 450 m in the gorge near Bagar
-  (between Deurali and Machapuchare Base Camp), so Day 4's climb reads about 1,580 m instead of the real ~900 m.
-  The film's terrain has the same hill. A better height source (for example Copernicus GLO-30) would fix it.
+- **Annapurna Base Camp heights:** Copernicus GLO-30 (`"heights": "copernicus"` in the trek file; `build.py` samples
+  the public 1° COGs into Terrarium-shaped tiles, needs `rasterio`). The Terrarium tiles have a false hill of about
+  450 m in the gorge near Bagar (between Deurali and Machapuchare Base Camp), which made Day 4 read +1,581 m instead
+  of about +900 m. Credit: Copernicus WorldDEM-30 © DLR e.V. / Airbus, provided under COPERNICUS by the EU and ESA.
 - **Summit climb:** OSM has no path from the Kuari Pass trail fork (about 4,010 m) to the summit. That leg is
   traced over the terrain by a least-effort search (`source: "terrain"`, drawn dashed). Replace it when someone
   maps the path in OSM.

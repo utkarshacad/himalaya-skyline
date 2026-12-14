@@ -38,6 +38,46 @@ def tile(z, x, y):
         a = np.asarray(Image.open(p).convert('RGB')).astype(np.float64)
         _tiles[k] = a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
     return _tiles[k]
+# Optional better heights: "heights": "copernicus" in the trek file samples the Copernicus GLO-30 DEM (public on AWS,
+# 1° tiles, needs rasterio) into Terrarium-shaped tiles, so everything below works unchanged. Terrarium's SRTM fill has
+# false hills in some deep gorges (a ~450 m one near Bagar on the Annapurna Base Camp trail); GLO-30 does not.
+_glo = {}
+def glo_tile(lat0, lon0):
+    k = (lat0, lon0)
+    if k not in _glo:
+        name = f'Copernicus_DSM_COG_10_N{lat0:02d}_00_E{lon0:03d}_00_DEM'
+        p = f'{CACHE}/glo30_{name}.npy'
+        if not os.path.exists(p):
+            import rasterio
+            os.environ.setdefault('AWS_NO_SIGN_REQUEST', 'YES')
+            if os.path.exists('/root/.ccr/ca-bundle.crt'): os.environ.setdefault('CURL_CA_BUNDLE', '/root/.ccr/ca-bundle.crt')
+            with rasterio.open(f'/vsis3/copernicus-dem-30m/{name}/{name}.tif') as ds:
+                np.save(p, ds.read(1).astype(np.float32))
+        _glo[k] = np.load(p)
+    return _glo[k]
+def glo_sample(lon, lat):
+    """Bilinear GLO-30 heights at arrays of lon/lat (pixel-is-point grid, rows north to south)."""
+    out = np.zeros(lon.shape)
+    for la in np.unique(np.floor(lat)).astype(int):
+        for lo in np.unique(np.floor(lon)).astype(int):
+            m = (np.floor(lat) == la) & (np.floor(lon) == lo)
+            if not m.any(): continue
+            g = glo_tile(la, lo); h, w = g.shape
+            x = (lon[m] - lo) * w - .5; y = (la + 1 - lat[m]) * h - .5
+            x0 = np.clip(np.floor(x).astype(int), 0, w - 2); y0 = np.clip(np.floor(y).astype(int), 0, h - 2)
+            fx = np.clip(x - x0, 0, 1); fy = np.clip(y - y0, 0, 1)
+            out[m] = (g[y0, x0] * (1 - fx) + g[y0, x0 + 1] * fx) * (1 - fy) + (g[y0 + 1, x0] * (1 - fx) + g[y0 + 1, x0 + 1] * fx) * fy
+    return out
+if cfg.get('heights') == 'copernicus':
+    def tile(z, x, y):
+        k = (z, x, y)
+        if k not in _tiles:
+            X, Y = np.meshgrid(x * 256 + np.arange(256) + .5, y * 256 + np.arange(256) + .5)
+            n = 2 ** z * 256
+            lon = X / n * 360 - 180; lat = np.degrees(np.arctan(np.sinh(np.pi * (1 - 2 * Y / n))))
+            _tiles[k] = glo_sample(lon, lat)
+        return _tiles[k]
+
 def merc(lon, lat, z):
     n = 2 ** z * 256; r = math.radians(lat)
     return (lon + 180) / 360 * n, (1 - math.log(math.tan(r) + 1 / math.cos(r)) / math.pi) / 2 * n
@@ -398,6 +438,7 @@ if fly:
 # page text that names the trek: the name, and one-line descriptions from the trek file (`search`)
 def fill(tpl):
     return (tpl.replace('__NAME_UPPER__', cfg['name'].upper()).replace('__NAME__', cfg['name'])
+               .replace('__HEIGHTS_NOTE__', 'Copernicus GLO-30 heights' if cfg.get('heights') == 'copernicus' else 'free Terrarium heights')
                .replace('__SEARCH_PREVIEW__', cfg['search']['preview']).replace('__SEARCH__', cfg['search']['flythrough']))
 
 tpl = fill(open(os.path.join(here, 'preview.template.html')).read())
