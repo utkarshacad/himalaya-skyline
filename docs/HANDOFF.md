@@ -17,6 +17,17 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-14, owner's agent: security basics (SRI + CSP)
+
+- Owner asked us to do handoff Step 3 ourselves. MapLibre now loads with SRI hashes (`loadMapLibre()`), and a Content-Security-Policy `<meta>` near the top of `index.html` lists every allowed host.
+- **Terra agent: any new outside host must go into the CSP first**, or the browser blocks it. `tests/csp-sri.test.js` fails on any violation, and the harness counts CSP violations as console errors. A MapLibre bump needs new hashes.
+- Skip Step 3 of `docs/code-quality-handoff.md`. Step 2's docs patch (Appendix A) was rebuilt to apply on top of this.
+
+---
+
+
+---
+
 ## 2026-12-14, owner's agent: Annapurna Base Camp is the sixth panorama viewpoint
 
 - **Owner asked for it directly** (ABC trek thread: "make ABC a panorama viewpoint, yes"). Data only plus one `VIEWPOINTS` entry; no engine code touched.

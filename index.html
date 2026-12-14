@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Content Security Policy: only these hosts may serve code, styles, fonts, images and data. Inline scripts stay allowed
+     (the game is one self-contained file) and so is eval, because the page runs #shared-src/#mesh-src/#flow-src with
+     (0, eval) to share code with the workers; workers are built from blob: URLs. The policy's job here is the host list. Add a host here before the app uses it.
+     tests/csp-sri.test.js fails on any violation. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://s3.amazonaws.com https://elevation-tiles-prod.s3.amazonaws.com; connect-src 'self' data: blob: https://s3.amazonaws.com https://elevation-tiles-prod.s3.amazonaws.com; worker-src 'self' blob:; child-src 'self' blob:; media-src 'self' blob: mediastream:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <style>html, body { touch-action: manipulation; }</style>
 <script>
 // round 11 (owner: the peak card was cut off on the iPhone): a pinch that started on a card or button zoomed the whole
@@ -5947,6 +5952,12 @@ function applyMapTheme(gradeOnly) {
 
 // Load MapLibre from the first CDN that answers. The game still works without it (no fly-in).
 function loadMapLibre() {
+  // sha384 of maplibre-gl@5.24.0 dist/maplibre-gl.js and .css (npm tarball = what unpkg and jsdelivr serve);
+  // tests/csp-sri.test.js checks them against tests/node_modules/maplibre-gl.
+  const MAPLIBRE_SRI = {
+    js: 'sha384-5+cfbwT0iiub6VsQAdn6yz16nr6sDiQoHx6tm4O8OVYXHYOxcffFmCJBL0dgdvGp',
+    css: 'sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK',
+  };
   const SRC = [
     ['https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js', 'https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css'],
     ['https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js', 'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css'],
@@ -5957,8 +5968,10 @@ function loadMapLibre() {
       if (window.maplibregl) return resolve(true);
       if (i >= SRC.length) return resolve(false);
       const [js, css] = SRC[i++];
-      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = css; document.head.append(l);
-      const s = document.createElement('script'); s.src = js; s.onload = () => resolve(!!window.maplibregl); s.onerror = next; document.head.append(s);
+      // Subresource Integrity: the browser refuses a copy whose bytes differ from the pinned 5.24.0 release (a tampered
+      // or swapped CDN file then counts as a failed CDN and the next one is tried). Update both hashes with the version.
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = css; l.integrity = MAPLIBRE_SRI.css; l.crossOrigin = 'anonymous'; document.head.append(l);
+      const s = document.createElement('script'); s.src = js; s.integrity = MAPLIBRE_SRI.js; s.crossOrigin = 'anonymous'; s.onload = () => resolve(!!window.maplibregl); s.onerror = next; document.head.append(s);
     };
     next();
   });
