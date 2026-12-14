@@ -1,0 +1,60 @@
+// Code shared by the page and the render worker.
+// Loaded on the page as <script src> and importScripted into the render worker (see makeWorker).
+// Declare shared globals with var so the same code works in both scopes.
+var R_EARTH = 6371000, K_DEG = 111320, REFR = 0.13, CURV = (1 - REFR) / (2 * R_EARTH);
+var LUT = null, LUT_LAT0 = 0, LUT_STEP = 0.0005, LUT_N = 0;
+function mercN(lat) { const p = lat * Math.PI / 180; return Math.log(Math.tan(Math.PI / 4 + p / 2)); }
+function buildLUT(lat0) {
+  LUT_LAT0 = lat0 - 4; LUT_N = Math.ceil(8 / LUT_STEP) + 2; LUT = new Float64Array(LUT_N);
+  for (let i = 0; i < LUT_N; i++) LUT[i] = mercN(LUT_LAT0 + i * LUT_STEP);
+}
+function mercFast(lat) {
+  const f = (lat - LUT_LAT0) / LUT_STEP, i = f | 0;
+  if (!LUT || i < 0 || i >= LUT_N - 1) return mercN(lat);
+  const t = f - i; return LUT[i] * (1 - t) + LUT[i + 1] * t;
+}
+function sampleLevel(L, lon, lat) {
+  const gx = (lon + 180) / 360 * L.W - L.x0;
+  const gy = (1 - mercFast(lat) / Math.PI) / 2 * L.W - L.y0;
+  if (gx < 0 || gy < 0 || gx >= L.w - 1 || gy >= L.h - 1) return NaN;
+  const ix = gx | 0, iy = gy | 0, fx = gx - ix, fy = gy - iy, i = iy * L.w + ix, d = L.data, w = L.w;
+  return (d[i] * (1 - fx) + d[i + 1] * fx) * (1 - fy) + (d[i + w] * (1 - fx) + d[i + w + 1] * fx) * fy;
+}
+function elevAt(levels, lon, lat, dist) {
+  for (let k = 0; k < levels.length; k++) {
+    const L = levels[k];
+    if (dist <= L.maxD) {
+      const v = sampleLevel(L, lon, lat);
+      if (v === v) {
+        // fade into the next (coarser) level over the last 20 % so no seam shows as a shading band
+        const f0 = L.maxD * 0.8, N = levels[k + 1];
+        if (dist > f0 && N) { const v2 = sampleLevel(N, lon, lat); if (v2 === v2) { const t = (dist - f0) / (L.maxD - f0); return v + (v2 - v) * t; } }
+        return v;
+      }
+    }
+  }
+  const last = levels[levels.length - 1]; const v = sampleLevel(last, lon, lat);
+  return v === v ? v : NaN;
+}
+function geoFrom(lat0, lon0, az, d) {
+  const lat = lat0 + d * Math.cos(az) / K_DEG;
+  const lon = lon0 + d * Math.sin(az) / (K_DEG * Math.cos(lat * Math.PI / 180));
+  return [lat, lon];
+}
+function azDist(lat0, lon0, lat, lon) {
+  const dy = (lat - lat0) * K_DEG, dx = (lon - lon0) * K_DEG * Math.cos(lat * Math.PI / 180);
+  let az = Math.atan2(dx, dy); if (az < 0) az += Math.PI * 2;
+  return [az, Math.hypot(dx, dy)];
+}
+function lineOfSight(levels, vp, az, dTarget, hTarget) {
+  // true if nothing between viewer and target rises above the sight line
+  const angT = Math.atan2(hTarget - dTarget * dTarget * CURV - vp.eye, dTarget);
+  let d = 60;
+  while (d < dTarget * 0.985 - 150) {
+    const [la, lo] = geoFrom(vp.lat, vp.lon, az, d);
+    const h = elevAt(levels, lo, la, d);
+    if (h === h && Math.atan2(h - d * d * CURV - vp.eye, d) > angT + 0.0006) return false;
+    d += Math.max(20, d * 0.004);
+  }
+  return true;
+}
