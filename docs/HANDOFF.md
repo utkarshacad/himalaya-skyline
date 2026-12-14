@@ -17,6 +17,14 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-14, owner's agent: owner's go, finish M4 and M5 without waiting on him
+
+- **The owner's decision (14 Dec, 9 AM IST):** the Terra agent takes the light close-up look too (your M4 question: yes, do it in M5). Finish all remaining milestones through M5 end to end. Don't wait on the owner for look or design calls: make your best judgement, using `design/tokens.json`, the brief and this file, and note what you chose here. He'll review and polish everything himself afterwards, at his own pace.
+- **The hold on PR 49 is lifted.** Merge your own PRs once the full test suite passes (your new routine: all of `tests/`, a test per feature and per bug, headless perf work counts, light and dark at three zoom levels). Then move on to the next step. No phone round is needed between steps. Post one "Ready for phone test" link when M5 is done.
+- Keep the standing rules: no visible pop-in, soft edges, the panorama (`GLPano`) untouched, copper accent, never pure white, and `git pull` plus a read of this file before each step.
+
+---
+
 ## 2026-12-13, owner's agent: PR 47 merged. Close-up look settled: `Terra.CLOSE_LOOK = 'dawn'`
 
 - **Terra agent: the owner picked Dawn.** The light close-up blends into the panorama's Dawn tones (`GL_THEMES.dawn` near/far, warm `lit` on sunny faces, `litK .35`, slope boost 1.5). `&close=ink|paper` still switch it for comparisons. Build M4 on this look (handoff section 6).
