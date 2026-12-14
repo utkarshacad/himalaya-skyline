@@ -1,0 +1,552 @@
+window.GLSL = {};
+window.GLSL['glsl-terrain-vs'] = `#version 300 es
+precision highp float;
+in vec3 aPos;             // east, north, height (m)
+in vec4 aAttr;            // int16: nx·32767, ny·32767, conv·2000, rel m  (rel = −32768 marks a hole)
+in vec2 aFloor;           // int16: valley floor m, spare
+uniform float uHeading, uPitch, uPpr, uEye, uW, uH, uCurv, uFar;
+out float vD, vH, vBehind, vFloor;
+out vec4 vAttr;
+const float PI = 3.14159265358979, TAU = 6.28318530717959;
+void main() {
+  float d = length(aPos.xy);
+  float dx = mod(atan(aPos.x, aPos.y) - uHeading + PI, TAU) - PI;
+  float alt = atan(aPos.z - d * d * uCurv - uEye, max(d, 1.0));
+  vD = d; vH = aPos.z; vAttr = vec4(aAttr.xy / 32767.0, aAttr.z / 2000.0, aAttr.w); vFloor = aFloor.x;
+  vBehind = abs(dx) > 2.2 ? 1.0 : 0.0;          // triangles across the seam behind the viewer are dropped
+  gl_Position = vec4(dx * uPpr / (uW * 0.5), (alt - uPitch) * uPpr / (uH * 0.5), clamp(d / uFar, 0.0, 1.0) * 2.0 - 1.0, 1.0);
+}`;
+window.GLSL['glsl-terrain-fs'] = `#version 300 es
+precision highp float;
+in float vD, vH, vBehind, vFloor;
+in vec4 vAttr;
+uniform float uMaxD, uFar;
+uniform vec3 uNear, uFarC, uGlow, uDeep, uMist, uHor, uSnow;
+uniform float uGlowK, uDeepK, uSun, uCurvK, uHaze, uMistK, uMistLo, uMistHi, uSnowK, uSnowLine, uContA, uContI, uContLev, uSliceA, uSliceN;
+uniform vec3 uContCol, uSliceCol;
+uniform vec3 uSunDir, uLit; uniform float uFlat, uHazeP, uAlpen;   // Dawn / Dusk look (from the trek fly-through)
+layout(location = 0) out vec4 oCol;
+layout(location = 1) out vec4 oDep;
+vec4 encDepth(float d) {
+  float v = floor(clamp(d / uFar, 0.0, 1.0) * 16777214.0);
+  return vec4(floor(v / 65536.0), mod(floor(v / 256.0), 256.0), mod(v, 256.0), 255.0) / 255.0;
+}
+void main() {
+  if (vBehind > 0.0 || vAttr.w < -32000.0 || vD > uMaxD) discard;
+  float fd = clamp(vD / uMaxD, 0.0, 1.0);
+  vec3 n = normalize(vec3(vAttr.x, vAttr.y, sqrt(max(0.0, 1.0 - vAttr.x * vAttr.x - vAttr.y * vAttr.y))));
+  vec3 SUN = uSunDir;                                   // Ink & Mist / Summit Noir: north-west, 40° up
+  float sh = dot(n, SUN) - SUN.z;
+  float L = clamp(0.5 + sh * 1.4 * uSun + tanh(vAttr.z * uCurvK) * 0.45, 0.0, 1.0);
+  L = mix(L, 0.5, pow(fd, 0.8) * uFlat);                // far ranges flatten into layered silhouettes
+  vec3 c = mix(uNear, uFarC, pow(fd, 0.7));
+  c = mix(c, uGlow, L * uGlowK * (1.0 - fd * 0.7));
+  c = mix(c, uDeep, (1.0 - L) * uDeepK * (1.0 - fd));
+  c = mix(c, uHor, pow(fd, uHazeP) * uHaze);
+  // snow tone: the snowline dips on lit, convex ground and pulls back in shadow and in gullies
+  float sl = uSnowLine - 450.0 * (L - 0.5) - 260.0 * tanh(0.6 * vAttr.z);
+  float snow = smoothstep(sl - 300.0, sl + 1100.0, vH) * (0.55 + 0.45 * L) * (1.0 - 0.55 * fd);
+  c = mix(c, uSnow, snow * uSnowK);
+  // alpenglow: high faces turned to a low sun catch warm light; the shadow side stays cool
+  c = mix(c, uLit, uAlpen * smoothstep(sl - 900.0, sl + 900.0, vH) * clamp(sh * 2.2 + 0.35, 0.0, 1.0) * (1.0 - 0.5 * fd));
+  // mist pools above the local valley floor (not at an absolute height), and thickens with distance
+  float sm1 = smoothstep(uMistLo, uMistHi, vH - vFloor);
+  float pool = 1.0 - sm1;
+  float mist = pool * sqrt(pool) * smoothstep(0.015, 0.12, fd) * 0.9 + smoothstep(0.35, 1.0, fd) * 0.35;
+  c = mix(c, uMist, min(0.9, mist * uMistK));
+  // contours: height lines whose interval doubles with distance (50 m near → 800 m far), cross-faded between
+  // intervals so they never pop, anti-aliased with the screen-space height gradient; every 5th line stronger
+  if (uContA > 0.0) {
+    float lev = clamp(log2(max(vD, 1.0) / 1500.0), 0.0, uContLev), k0 = floor(lev), t = lev - k0;
+    float a = 0.0;
+    for (int i = 0; i < 2; i++) {
+      float I = uContI * exp2(k0 + float(i)), q = vH / I, w = fwidth(q);
+      float line = 1.0 - smoothstep(0.0, 1.2, abs(fract(q - 0.5) - 0.5) / max(w, 1e-4));
+      float major = mod(floor(q + 0.5), 5.0) == 0.0 ? 1.0 : 0.55;
+      a += line * major * (i == 0 ? 1.0 - t : t) * smoothstep(0.9, 0.25, w);   // fade where lines would crowd
+    }
+    c = mix(c, uContCol, clamp(a * uContA * (1.0 - 0.6 * fd) * (1.0 - min(0.8, mist * uMistK)), 0.0, 1.0));
+  }
+  // range slices: lines of equal distance from the viewer, uSliceN per doubling of distance, so they sit evenly on
+  // screen and read as cross-sections through the ranges (wire-relief look); faded where they would crowd
+  if (uSliceA > 0.0) {
+    float q = log2(max(vD, 200.0)) * uSliceN, w = fwidth(q);
+    float line = (1.0 - smoothstep(0.0, 1.1, abs(fract(q - 0.5) - 0.5) / max(w, 1e-4))) * smoothstep(0.7, 0.2, w);
+    c = mix(c, uSliceCol, clamp(line * uSliceA * (1.0 - 0.5 * fd) * (1.0 - min(0.8, mist * uMistK)), 0.0, 1.0));
+  }
+  oCol = vec4(c, L);                                    // alpha carries the light value for the line composite
+  oDep = encDepth(vD);
+}`;
+window.GLSL['glsl-screen-vs'] = `#version 300 es
+precision highp float;
+out vec2 vUv;
+void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); vUv = p; gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
+window.GLSL['glsl-sky-fs'] = `#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform float uPitch, uPpr, uH, uGroundAlt, uFar, uHeading, uW, uSunK, uSunAz;
+uniform vec3 uSkyTop, uSkyHor, uNear, uSunC;
+layout(location = 0) out vec4 oCol;
+layout(location = 1) out vec4 oDep;
+void main() {
+  float alt = uPitch + (vUv.y - 0.5) * uH / uPpr;
+  if (alt < uGroundAlt) {                               // the ground right under the viewer, inside the first ring
+    float v = floor(12.0 / uFar * 16777214.0);
+    oCol = vec4(uNear, 1.0);
+    oDep = vec4(floor(v / 65536.0), mod(floor(v / 256.0), 256.0), mod(v, 256.0), 255.0) / 255.0;
+    return;
+  }
+  float t = pow(smoothstep(-0.02, 0.26, alt), 0.8);
+  vec3 c = mix(uSkyHor, uSkyTop, t);
+  if (uSunK > 0.0) {                                    // warm band on the horizon, strongest toward the low sun
+    float az = uHeading + (vUv.x - 0.5) * uW / uPpr, el = max(alt, 0.0);
+    c = mix(c, uSunC, uSunK * exp(-el * 9.0) * (0.3 + 0.7 * pow(max(cos(az - uSunAz), 0.0), 5.0)));
+  }
+  oCol = vec4(c, 1.0);
+  oDep = vec4(1.0);                                     // sky: the largest encoded distance
+}`;
+window.GLSL['glsl-line-vs'] = `#version 300 es
+precision highp float;
+in vec3 aP0, aP1;          // east, north, height (m)
+in vec4 aB0, aB1;          // u, weight, gully, flag (unsigned bytes, normalised)
+uniform float uHeading, uPitch, uPpr, uEye, uW, uH, uCurv, uFar, uMaxD, uHalfW, uWMax, uGullyK, uTier0, uTier1;
+out float vA, vSide, vU;
+const float PI = 3.14159265358979, TAU = 6.28318530717959;
+float sm(float a, float b, float x) { return smoothstep(a, b, x); }
+void main() {
+  int corner = gl_VertexID;                              // 0..3 triangle strip: (end, side)
+  float endK = float(corner >> 1), side = float(corner & 1) * 2.0 - 1.0;
+  float d0 = length(aP0.xy), d1 = length(aP1.xy);
+  float x0 = mod(atan(aP0.x, aP0.y) - uHeading + PI, TAU) - PI, x1 = mod(atan(aP1.x, aP1.y) - uHeading + PI, TAU) - PI;
+  vec2 s0 = vec2(x0, atan(aP0.z - d0 * d0 * uCurv - uEye, max(d0, 1.0)) - uPitch) * uPpr;
+  vec2 s1 = vec2(x1, atan(aP1.z - d1 * d1 * uCurv - uEye, max(d1, 1.0)) - uPitch) * uPpr;
+  float flag = floor(aB0.w * 255.0 + 0.5), tier = mod(flag, 2.0);
+  bool drop = flag >= 2.0 || abs(x0) > 2.2 || abs(x1 - x0) > 1.0 || min(d0, d1) > uMaxD;
+  vec3 P = mix(aP0, aP1, endK); vec4 B = mix(aB0, aB1, endK);
+  float d = mix(d0, d1, endK); vec2 sp = mix(s0, s1, endK);
+  vec2 t = s1 - s0; t = dot(t, t) > 1e-8 ? normalize(t) : vec2(1.0, 0.0);
+  vec2 q = sp + vec2(-t.y, t.x) * side * uHalfW;
+  float u = B.x, conv = (B.z * 255.0 - 127.0) / 127.0;   // tanh(0.6·conv)
+  float a = B.y * uWMax
+          * (1.0 - min(1.0, 1.15 * d / uMaxD)) * (0.25 + 0.75 * sm(2000.0, 25000.0, d))
+          * sm(0.0, 0.06, u) * sm(0.0, 0.4, 1.0 - u)
+          * (1.0 - uGullyK * sm(0.0, 1.0, -conv))
+          * (tier < 0.5 ? uTier0 : uTier1);
+  vA = drop ? 0.0 : a; vSide = side * uHalfW; vU = u;
+  // the mesh sits on the highest point of each ring cell, a little above the true ground the lines follow, so
+  // lines pass the depth test within 3 % + 40 m of the terrain in front of them (the spike's visibility rule)
+  float z = clamp((d * 0.97 - 40.0) / uFar, 0.0, 1.0) * 2.0 - 1.0;
+  gl_Position = drop ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(q.x / (uW * 0.5), q.y / (uH * 0.5), z, 1.0);
+}`;
+window.GLSL['glsl-line-fs'] = `#version 300 es
+precision highp float;
+in float vA, vSide, vU;
+uniform float uCore, uPx, uFade, uAccK;
+out vec4 o;
+void main() {
+  // box-filtered coverage of a uCore-wide line in a uPx-wide pixel (css px)
+  float cov = clamp((uCore * 0.5 + uPx * 0.5 - abs(vSide)) / uPx, 0.0, 1.0) * min(1.0, uCore / uPx);
+  o = vec4(vA * cov * uFade * uAccK, 0.0, 0.0, 0.0);
+}`;
+window.GLSL['glsl-edge-fs'] = `#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uCol, uDep, uAcc;
+uniform float uFar, uMaxD, uEdgeK, uSkyA, uRidgeA, uSweepR, uSkyAlpha, uAccK, uFlowGain, uFlowMax, uMaxC, uFlowBlur, uFlowSoft, uFlowGlow;
+uniform float uRho;
+uniform vec3 uLine, uFlowCol, uGlowCol;
+out vec4 o;
+float dist(ivec2 p) {
+  ivec2 sz = textureSize(uDep, 0);
+  if (p.y >= sz.y) return 1e9;                         // above the top edge: treat as sky
+  vec4 e = texelFetch(uDep, clamp(p, ivec2(0), sz - 1), 0) * 255.0;
+  float v = round(e.r) * 65536.0 + round(e.g) * 256.0 + round(e.b);
+  return v >= 16777215.0 ? 1e9 : v / 16777214.0 * uFar;
+}
+// line strength of a crest at pixel p (0 if p is not a crest)
+float crest(ivec2 p) {
+  float dn = dist(p); if (dn > 1e8) return 0.0;
+  float df = dist(p + ivec2(0, 1));
+  if (df > 1e8) return uSkyA * (1.0 - 0.7 * smoothstep(0.7 * uMaxD, uMaxD, dn));                 // skyline
+  float rho = df / dn - 1.0;
+  if (rho < uRho || df - dn < 0.025 * dn) return 0.0;
+  float w = 0.15 + 0.85 * smoothstep(uRho, 1.0, rho);
+  return uRidgeA * w * (1.0 - 0.45 * sqrt(dn / uMaxD)) * (1.0 - smoothstep(0.55 * uMaxD, uMaxD, dn));
+}
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  vec4 base = texelFetch(uCol, p, 0);
+  vec3 c = base.rgb;
+  // flow lines: the accumulated sum compressed (1 − e^(−k·v)), dimmer in shadow (alpha holds the light value)
+  if (uAccK > 0.0) {
+    float v = texelFetch(uAcc, p, 0).r * uAccK;
+    // icy look: blend the lines with a soft 12-tap disc around them (frost), and lay a faint cold glow over the caps
+    if (uFlowBlur > 0.0) {
+      float b = v * 0.25, r = uFlowBlur;
+      for (int i = 0; i < 12; i++) {
+        float an = float(i) * 0.5236 + (i >= 6 ? 0.2618 : 0.0), rr = i >= 6 ? r : r * 0.5;
+        b += texelFetch(uAcc, p + ivec2(round(vec2(cos(an), sin(an)) * rr)), 0).r * uAccK * (i >= 6 ? 0.0625 : 0.0625);
+      }
+      float g = uFlowMax * (1.0 - exp(-uFlowGain * b)) * (0.5 + 0.5 * base.a);
+      c = mix(c, uGlowCol, g * uFlowGlow);
+      v = mix(v, b, uFlowSoft);
+    }
+    c = mix(c, uFlowCol, uFlowMax * (1.0 - exp(-uFlowGain * v)) * (0.5 + 0.5 * base.a));
+  }
+  float a = max(crest(p), 0.3 * crest(p + ivec2(0, 1)));     // 1 px line plus a fainter pixel under it
+  c = mix(c, uLine, clamp(a * uEdgeK, 0.0, 1.0));
+  c = min(c, vec3(uMaxC));                               // never pure white (dark: lines + outlines stay soft)
+  // fly-in sweep: ranges appear nearest first out to uSweepR, the sky last (uSweepR < 0: no sweep)
+  float d = dist(p), al = d > 1e8 ? uSkyAlpha : (uSweepR < 0.0 ? 1.0 : 1.0 - smoothstep(0.75 * uSweepR, uSweepR + 1.0, d));
+  o = vec4(c * al, al);
+}`;
+window.GLSL['glsl-depth-lib'] = `uniform sampler2D uDep;
+uniform float uFar;
+float dist(ivec2 p) {
+  ivec2 sz = textureSize(uDep, 0);
+  if (p.y >= sz.y) return 1e9;                         // above the top edge: sky
+  vec4 e = texelFetch(uDep, clamp(p, ivec2(0), sz - 1), 0) * 255.0;
+  float v = round(e.r) * 65536.0 + round(e.g) * 256.0 + round(e.b);
+  return v >= 16777215.0 ? 1e9 : v / 16777214.0 * uFar;
+}`;
+window.GLSL['glsl-crest-fs'] = `#version 300 es
+precision highp float;
+// #include depth-lib
+uniform float uMaxD, uRho, uGap, uEye, uCurv, uPitch, uPpr, uS, uCH, uFocusLo, uFocusHi;
+out vec4 o;
+float ridge(float dn, float df, float rhoMin, float jump) {
+  float rho = df / dn - 1.0;
+  if (rho < rhoMin || df - dn < jump * dn) return 0.0;
+  return (0.15 + 0.85 * smoothstep(rhoMin, 1.0, rho)) * (1.0 - 0.45 * sqrt(dn / uMaxD)) * (1.0 - smoothstep(0.55 * uMaxD, uMaxD, dn));
+}
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  o = vec4(0.0);
+  float dn = dist(p); if (dn > 1e8) return;
+  float up = dist(p + ivec2(0, 1)), lx = dist(p + ivec2(1, 0)), rx = dist(p - ivec2(1, 0));
+  if (up > 1e8 || lx > 1e8 || rx > 1e8) { o.r = 1.0; return; }
+  float l = max(ridge(dn, up, uRho, 0.025), max(ridge(dn, lx, 0.12, 0.04), ridge(dn, rx, 0.12, 0.04)));
+  if (l <= 0.0) return;
+  for (int k = 2; k <= 12; k++) { if (float(k) > uGap) break; if (dist(p + ivec2(0, k)) > 1e8) return; }
+  float alt = uPitch + (gl_FragCoord.y / uS - uCH * 0.5) / uPpr;
+  float h = uEye + dn * tan(alt) + dn * dn * uCurv;
+  o = vec4(0.0, l, smoothstep(uFocusLo, uFocusHi, h), 0.0);
+}`;
+window.GLSL['glsl-outline-fs'] = `#version 300 es
+precision highp float;
+// #include depth-lib
+uniform sampler2D uCrest, uCol, uCam;
+uniform float uMaxD, uThick, uFillA, uSweepR, uSkyAlpha, uEdgeK, uRidgeA, uLow, uSkyR, uGlowR;
+uniform float uCamOn, uCamF, uRoll, uPitch, uPpr, uS, uVW, uVH, uCW, uCH;
+uniform vec3 uLine, uSkyLine, uPaper, uPaperFar;
+out vec4 o;
+// the camera pixel in the direction of buffer pixel f: this view maps azimuth and altitude linearly to x and y;
+// the lens is rectilinear (tangents), pitched by uPitch and rolled by uRoll
+vec3 camAt(vec2 f) {
+  float dx = (f.x / uS - uCW * 0.5) / uPpr, alt = uPitch + (f.y / uS - uCH * 0.5) / uPpr;
+  float ca = cos(alt), sa = sin(alt), cp = cos(uPitch), sp = sin(uPitch), cd = cos(dx);
+  float fw = ca * cd * cp + sa * sp;
+  if (fw < 0.05) return vec3(0.0);
+  vec2 t = vec2(ca * sin(dx), sa * cp - ca * cd * sp) / fw;
+  vec2 r = mat2(cos(uRoll), sin(uRoll), -sin(uRoll), cos(uRoll)) * t;
+  vec2 uv = vec2(0.5 + r.x * uCamF / uVW, 0.5 - r.y * uCamF / uVH);
+  return any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0))) ? vec3(0.0) : texture(uCam, uv).rgb;
+}
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uCrest, 0) - 1;
+  bool cam = uCamOn > 0.5;
+  float d = dist(p);
+  vec3 fill = cam ? camAt(gl_FragCoord.xy) : d > 1e8 ? texelFetch(uCol, p, 0).rgb : mix(uPaper, uPaperFar, pow(clamp(d / uMaxD, 0.0, 1.0), 0.8));
+  // the skyline: a fine copper core of radius uSkyR with a soft copper glow out to uGlowR beyond it
+  float sky = 0.0, glow = 0.0, a = 0.0, R = uThick + 0.75;
+  int r = min(3, int(ceil(max(R, uSkyR + uGlowR))));
+  for (int j = -3; j <= 3; j++) for (int i = -3; i <= 3; i++) {
+    if (abs(i) > r || abs(j) > r) continue;
+    float l = length(vec2(i, j));
+    vec4 c = texelFetch(uCrest, clamp(p + ivec2(i, j), ivec2(0), sz), 0);
+    float w = clamp(R - l, 0.0, 1.0), inner = c.g * (cam ? smoothstep(0.75, 1.0, c.b) : mix(uLow, 1.0, c.b));
+    sky = max(sky, c.r * (1.0 - smoothstep(uSkyR - 0.6, uSkyR + 0.6, l)));
+    glow = max(glow, c.r * (1.0 - smoothstep(uSkyR, uSkyR + uGlowR, l)));
+    a = max(a, inner * w);
+  }
+  float sa = clamp(sky * uEdgeK, 0.0, 1.0);
+  a = clamp(a * uRidgeA * uEdgeK * (cam ? 1.4 : 1.1), 0.0, 1.0);
+  float ga = clamp(glow * uEdgeK, 0.0, 1.0) * (cam ? 0.35 : 0.22);
+  vec3 c = mix(mix(fill, cam ? uSkyLine : uLine, a), uSkyLine, max(sa, ga));
+  float al = cam ? 1.0 : max(uFillA, max(a, max(sa, ga)));
+  if (uSweepR >= 0.0) al *= d > 1e8 ? uSkyAlpha : 1.0 - smoothstep(0.75 * uSweepR, uSweepR + 1.0, d);
+  o = vec4(c * al, al);
+}`;
+window.GLSL['glsl-terra-ground-vs'] = `#version 300 es
+precision highp float;
+layout(location=0) in vec2 aTex;          // mosaic texcoords [0,1], v grows south
+uniform sampler2D uHeight;
+uniform vec2 uTexel;                       // 1/mosaicW, 1/mosaicH
+uniform vec2 uStep;                        // one mesh cell in texcoords, for the surface normal
+uniform vec4 uMos;                         // mosU0, mosV0, mosUspan, mosVspan  (web-mercator normalised)
+uniform vec2 uOrigin;                      // target in mercator metres
+uniform mat4 uView, uProj;
+uniform float uExag;
+out float vH; out float vV; out vec3 vN; out float vDist; out vec2 vT;
+const float R = 6378137.0, PI = 3.141592653589793;
+const float BK = 1.0;                       // must match Terra.BACKDROP: the mesh skirt extent past the mosaic
+float decode(vec2 t){ vec3 c = texture(uHeight, clamp(t, 0.0, 1.0)).rgb * 255.0; return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0; }
+float skirt(vec2 t){ vec2 o = max(-t, t - 1.0); return clamp(max(o.x, o.y) / BK, 0.0, 1.0); }   // 0 inside the mosaic, 1 at the outer skirt
+uniform sampler2D uSur;                    // coarse surround mosaic (z4, the whole camera box): real ground in the backdrop
+uniform vec4 uSurR;                        // its mercator rect (u0,v0,uspan,vspan)
+uniform float uSurOn;                      // 0 until it has loaded
+float decodeS(vec2 w){ vec3 c = texture(uSur, clamp((w - uSurR.xy) / uSurR.zw, 0.0, 1.0)).rgb * 255.0; return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0; }
+vec3 world(vec2 t, out float hO, out float vO){
+  float wu = uMos.x + t.x * uMos.z, wv = uMos.y + t.y * uMos.w;
+  float h;
+  if (uSurOn > 0.5) {   // the range's own mosaic inside, the surround outside, blended over a thin band inside the edge (no seam)
+    vec2 e2 = min(t, 1.0 - t); float m = smoothstep(0.0, 0.02, min(e2.x, e2.y));
+    h = max(mix(decodeS(vec2(wu, wv)), decode(t), m), -60.0);         // seas stay a flat, pale water level
+  } else h = mix(decode(t), 180.0, smoothstep(0.0, 0.03 / BK, skirt(t)));   // before the surround arrives: a flat foothill base just past the edge (round 7: the edge pixels smeared into streaks)
+  float my = PI * (1.0 - 2.0 * wv), sec = cosh(my);
+  hO = h; vO = wv;
+  return vec3(R * (wu * 2.0 - 1.0) * PI - uOrigin.x, R * my - uOrigin.y, h * sec * uExag);
+}
+void main(){
+  float h, wv; vec3 p = world(aTex, h, wv);
+  float a, b; vec3 e1 = world(aTex + vec2(uStep.x, 0.0), a, b), n1 = world(aTex + vec2(0.0, uStep.y), a, b);
+  vec3 nrm = normalize(cross(e1 - p, p - n1));     // east x north = up (v grows south)
+  nrm = nrm.z < 0.0 ? -nrm : nrm;
+  vN = normalize(vec3(nrm.xy * 0.3, nrm.z + 1e-4)); // gentle (low-exaggeration) hillshade, not the full relief slope
+  vH = h; vV = wv; vT = aTex;
+  vec4 vp = uView * vec4(p, 1.0); vDist = length(vp.xyz);
+  gl_Position = uProj * vp;
+}`;
+window.GLSL['glsl-terra-ground-fs'] = `#version 300 es
+precision highp float;
+in float vH; in float vV; in vec3 vN; in float vDist; in vec2 vT;
+uniform vec4 uMos; uniform float uSurOn;      // same uniforms as the VS
+uniform vec4 uTopoR;                        // the loader-contour overlay's box (mercator u0,v0,u1,v1): the canvas draws the lines inside it
+uniform float uTopoAmt, uDpr; uniform vec3 uTopoCol;
+float cline(float h, float fw, float lv, float wpx){ return clamp(wpx * 0.5 + 0.5 - abs(h - lv) / fw, 0.0, 1.0); }
+uniform sampler2D uHeight; uniform sampler2D uSur; uniform vec4 uSurR;
+float decH(sampler2D tx, vec2 t){ vec3 c = texture(tx, clamp(t, 0.0, 1.0)).rgb * 255.0; return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0; }
+// the contour height: the mosaic smoothed by a 3x3 gaussian tap 2.6 z7 pixels apart (the loader's sigma), the surround
+// past it, blended over the same thin band as the mesh (no seam); seas held at the flat water level
+float topoH(vec2 t){
+  vec2 r = vec2(3.4 / 2816.0, 3.4 / 1536.0);
+  float m = 0.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++){ float wgt = (i == 0 ? 2.0 : 1.0) * (j == 0 ? 2.0 : 1.0); m += wgt * decH(uHeight, t + vec2(float(i), float(j)) * r); }
+  m /= 16.0;
+  if (uSurOn < 0.5) return m;
+  vec2 wv = uMos.xy + t * uMos.zw, e2 = min(t, 1.0 - t);
+  float sur = decH(uSur, (wv - uSurR.xy) / uSurR.zw);
+  return max(mix(sur, m, smoothstep(0.0, 0.02, min(e2.x, e2.y))), -60.0);
+}
+// round 11: the shading slope per pixel from the mosaic (the same height the mesh uses), not interpolated between
+// mesh vertices, so the far ranges don't show the mesh's flat triangles
+uniform vec2 uTexel; uniform float uExag, uPixN;
+const float BKF = 1.0, PIF = 3.141592653589793, RF = 6378137.0;
+// decode each texel, then interpolate: the GPU's own bilinear blends the packed R/G/B bytes and decodes to false steps
+// every 256 m (they showed as stripes along the slopes once the light was read per pixel, round 11b)
+float decF(sampler2D tx, ivec2 p){ vec3 c = texelFetch(tx, p, 0).rgb * 255.0; return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0; }
+float bilH(sampler2D tx, vec2 uv){ ivec2 sz = textureSize(tx, 0); vec2 f = clamp(uv, 0.0, 1.0) * vec2(sz) - 0.5; vec2 fl = floor(f), w = f - fl;
+  ivec2 i0 = clamp(ivec2(fl), ivec2(0), sz - 1), i1 = clamp(ivec2(fl) + 1, ivec2(0), sz - 1);
+  return mix(mix(decF(tx, i0), decF(tx, ivec2(i1.x, i0.y)), w.x), mix(decF(tx, ivec2(i0.x, i1.y)), decF(tx, i1), w.x), w.y); }
+uniform sampler2D uHF; uniform float uHFOn;    // the same heights decoded to half floats (filterable)
+float mosH(vec2 t){ return uHFOn > 0.5 ? texture(uHF, clamp(t, 0.0, 1.0)).r : bilH(uHeight, t); }
+float groundH(vec2 t){
+  vec2 wv = uMos.xy + t * uMos.zw;
+  if (uSurOn > 0.5){ vec2 e2 = min(t, 1.0 - t); float m = smoothstep(0.0, 0.02, min(e2.x, e2.y));   // read only the texture(s) this pixel needs
+    if (m >= 1.0) return max(mosH(t), -60.0);
+    if (m <= 0.0) return max(bilH(uSur, (wv - uSurR.xy) / uSurR.zw), -60.0);
+    return max(mix(bilH(uSur, (wv - uSurR.xy) / uSurR.zw), mosH(t), m), -60.0); }
+  vec2 o = max(-t, t - 1.0); return mix(mosH(t), 180.0, smoothstep(0.0, 0.03 / BKF, clamp(max(o.x, o.y) / BKF, 0.0, 1.0)));
+}
+vec3 pixN(vec3 fallback){
+  // central differences one REAL texel either side (the phone loads the half-size mosaic): a one-sided step inside a
+  // texel gave a constant slope per texel, which showed as blocky squares on the phone (round 11b)
+  vec2 e = 1.0 / vec2(textureSize(uHeight, 0)); float sec = cosh(PIF * (1.0 - 2.0 * (uMos.y + vT.y * uMos.w)));
+  float hx = groundH(vT + vec2(e.x, 0.0)) - groundH(vT - vec2(e.x, 0.0)), hy = groundH(vT + vec2(0.0, e.y)) - groundH(vT - vec2(0.0, e.y));
+  float mx = 4.0 * PIF * RF * e.x * uMos.z, my = 4.0 * PIF * RF * e.y * uMos.w;
+  vec3 n = normalize(vec3(-hx * sec * uExag / mx, hy * sec * uExag / my, 1.0));
+  return normalize(vec3(n.xy * 0.3, n.z + 1e-4));
+}
+uniform sampler2D uRamp;
+uniform vec2 uRes; uniform vec3 uTop, uHorizon;   // the sky behind, so the picture's border melts into it
+uniform vec2 uRampRange;
+uniform vec3 uSun, uLit, uShade, uFog, uContourCol;
+uniform vec2 uFogRange;
+uniform float uShadeStr, uFogAmt, uGrade, uContourAmt, uContourInt;
+uniform float uPano, uPanoLitK; uniform vec3 uPanoNear, uPanoFar, uPanoLit;          // §13.4 blend into the panorama look near the ground
+uniform float uShadeDeep, uCloseness; uniform vec2 uRelief;                          // §13 shadow depth + how "close-up" we are (0 overview .. 1 on the ground)
+out vec4 o;
+// round 12 (owner: near hills dark and blobby): inside the close-up detail patch the coarse overview mesh rode above the
+// fine valleys and hid them, so the near ground showed big smooth lumps. There the overview is pushed to the back of the
+// depth range: the patch always wins, and the overview still fills any sliver the patch leaves (no holes).
+uniform vec4 uPatchR;                       // detail patch core (mercator u0,v0,u1,v1); u1 <= u0 when there is none
+void main(){
+  { vec2 wq = uMos.xy + vT * uMos.zw;
+    gl_FragDepth = (uPatchR.z > uPatchR.x && all(greaterThan(wq, uPatchR.xy)) && all(lessThan(wq, uPatchR.zw))) ? 0.99999 : gl_FragCoord.z; }
+  float t = clamp((vH - uRampRange.x) / (uRampRange.y - uRampRange.x), 0.0, 1.0);
+  vec3 base = texture(uRamp, vec2(t, 0.5)).rgb;
+  vec2 oo = max(-vT, vT - 1.0); float bd = smoothstep(0.0, 0.06, max(oo.x, oo.y));   // 0 on the range's own mosaic, 1 in the backdrop
+  // round 7 (owner: one unified map): the backdrop's coarse z4 heights get most of the light-overview relief too (a little less, so they don't speckle)
+  // zoomed out, the mesh is finer than the screen, so the vertex slope is enough (and keeps the overview as cheap as
+  // before); from zoom ~6.5 the per-pixel slope fades in
+  vec3 nP = uPixN > 0.001 ? normalize(mix(vN, pixN(vN), uPixN)) : vN;
+  float lum = clamp(0.5 + 0.5 * dot(normalize(vec3(nP.xy * mix(uRelief.x, 1.0 + (uRelief.x - 1.0) * 0.6, bd), nP.z)), normalize(uSun)), 0.0, 1.0);
+  // overview brightens + darkens (gentle); up close switch to darken-only so lit snow keeps its tone instead of blowing to flat white
+  float relief = mix(1.0 - uShadeStr * 0.5 + uShadeStr * lum, 1.0 - uShadeStr * (1.0 - lum), max(uCloseness, uRelief.y));   // light overview: darken-only too, so paper stays paper and slopes read
+  vec3 col = base * relief;                                      // relief that keeps the base hue
+  col = mix(col, uShade, (1.0 - lum) * uShadeDeep);              // shadow colour in the lee (deeper up close)
+  col = mix(col, uLit, smoothstep(0.7, 1.0, lum) * 0.12 * (1.0 - uCloseness));   // faint highlight only at overview (it would blow out up close)
+  if (uPano > 0.0) {                                             // dissolve the pastel elevation atlas into the ink-wash / Summit-Noir distance tones
+    float wash = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
+    vec3 pano = mix(uPanoNear, uPanoFar, wash) * relief;
+    pano = mix(pano, uPanoLit, smoothstep(0.45, 1.0, lum) * uPanoLitK * (1.0 - 0.6 * wash));   // round 12: sunlit faces catch light, so near hills keep their shape
+    col = mix(col, pano, uPano);
+  }
+  if (uContourAmt > 0.0) {
+    float g = vH / uContourInt, w = fwidth(g), f = abs(fract(g + 0.5) - 0.5);
+    col = mix(col, uContourCol, (1.0 - smoothstep(0.0, max(w, 1e-4), f)) * uContourAmt);
+  }
+  // round 9 (owner: "make the map look unified like a single thing"): every contour line on the Terra map is drawn
+  // here, one way, everywhere: from the height smoothed the way the loader's contours were traced (a gaussian of
+  // ~2.6 z7 pixels, done as a 3x3 tap), read per pixel from the range's mosaic and, past it, from the surround.
+  // The canvas no longer strokes the lp-topo lines on Terra; that layer only gives these lines their colour, its
+  // visibility and its zoom fade (uTopoAmt). Weights match the loader: index 1200/3000/5700 at 1.4 px .85, plain
+  // 400/1800/3600/5000 at .75 px .5, dotted 800/2400/4200 at .8 px .5, the coast faint; lines fade where they crowd.
+  if (uTopoAmt > 0.0) {
+    float h = topoH(vT), fw = max(fwidth(h), 1e-3), a = 0.0;
+    float dots = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / (3.4 * uDpr)));
+    a = max(a, cline(h, fw, 1.0, 0.9 * uDpr) * 0.45);
+    a = max(a, max(cline(h, fw, 1200.0, 1.4 * uDpr), max(cline(h, fw, 3000.0, 1.4 * uDpr), cline(h, fw, 5700.0, 1.4 * uDpr))) * 0.85);
+    a = max(a, max(max(cline(h, fw, 400.0, 0.75 * uDpr), cline(h, fw, 1800.0, 0.75 * uDpr)), max(cline(h, fw, 3600.0, 0.75 * uDpr), cline(h, fw, 5000.0, 0.75 * uDpr))) * 0.5);
+    a = max(a, max(cline(h, fw, 800.0, 0.8 * uDpr), max(cline(h, fw, 2400.0, 0.8 * uDpr), cline(h, fw, 4200.0, 0.8 * uDpr))) * 0.5 * dots);
+    a = max(a, cline(h, fw, 200.0, 0.8 * uDpr) * 0.3 * dots);   // a faint dotted 200 m line, so the flat plains get a shape too
+    col = mix(col, uTopoCol, a * uTopoAmt * (1.0 - smoothstep(400.0, 1200.0, fw)));   // only where lines would fuse into a solid fill
+  }
+  float fog = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
+  col = mix(col, uFog, fog * uFogAmt);
+  // the map continues past the range as a low foothill field (backdrop), then melts into the sky at the far skirt
+  // edge over a fixed SCREEN width (fwidth gives UV-per-pixel), so a tilted view never ends in a hard diagonal
+  // border the way a fixed UV band did near the range's south edge (§13 #5). BK=1.0 -> outer border at vT = -1 / 2.
+  vec2 duv = vec2(min(vT.x + 1.0, 2.0 - vT.x), min(vT.y + 1.0, 2.0 - vT.y));
+  vec2 ppx = max(fwidth(vT), vec2(1e-6));
+  float edge = smoothstep(0.0, 1.0, clamp(min(duv.x / ppx.x, duv.y / ppx.y) / 70.0, 0.0, 1.0));
+  vec3 sky = mix(uHorizon, uTop, smoothstep(0.0, 1.0, gl_FragCoord.y / uRes.y));
+  col = mix(sky, col, edge);
+  col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), uGrade);
+  o = vec4(col, 1.0);
+}`;
+window.GLSL['glsl-terra-detail-vs'] = `#version 300 es
+precision highp float;
+// M2 close-up: a camera-centred dense patch drawn over the overview. It samples streamed z8-z12 detail
+// height where tiles have arrived and morphs back to the overview toward its rim and where detail is
+// missing, so its own height and shading both match the overview there — no crack, no square edge.
+layout(location=0) in vec2 aPatch;        // [-1,1]^2 patch space
+uniform sampler2D uHeight;                 // overview mosaic (Terrarium RGB)
+uniform sampler2D uDetail;                 // detail ring atlas: 5x5 cells of 256 px; tile (x,y) lives in cell (x mod 5, y mod 5)
+uniform vec4 uMos;                         // overview mercator rect (u0,v0,uspan,vspan)
+uniform float uDetN;                       // tiles across the world at the detail level (2^z)
+uniform ivec2 uCell[25];                   // which tile each ring cell holds right now; (-1,-1) = empty
+uniform vec2 uPatchC;                      // patch centre, web-mercator normalised (wu,wv)
+uniform vec2 uPatchH;                      // patch half-size, web-mercator normalised
+uniform vec2 uStep;                        // normal sample step in patch space
+uniform vec2 uOrigin; uniform mat4 uView, uProj; uniform float uExag, uDetailMix;
+out float vH; out vec3 vN; out float vDist; out float vDet; out vec2 vW; out float vRim;
+const float R = 6378137.0, PI = 3.141592653589793;
+float ov(vec2 w){ vec3 c = texture(uHeight, (w - uMos.xy) / uMos.zw).rgb * 255.0; return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0; }
+float samp(vec2 w, float rim, out float det){
+  float o = ov(w);
+  vec2 tp = w * uDetN, ti = floor(tp); ivec2 it = ivec2(ti), cc = ivec2(it.x % 5, it.y % 5);
+  float inside = uCell[cc.y * 5 + cc.x] == it ? 1.0 : 0.0;          // the cell really holds this tile (not a stale neighbour)
+  vec2 uv = (vec2(cc) + clamp(tp - ti, 0.5 / 256.0, 255.5 / 256.0)) / 5.0;
+  vec3 c = texture(uDetail, uv).rgb * 255.0;
+  float d = c.r * 256.0 + c.g + c.b / 256.0 - 32768.0;
+  float valid = inside * uDetailMix * rim;
+  det = valid;
+  return mix(o, d, valid);
+}
+vec3 world(vec2 w, float rim, out float hO, out float det){
+  float h = samp(w, rim, det); hO = h;
+  float my = PI * (1.0 - 2.0 * w.y), sec = cosh(my);
+  return vec3(R * (w.x * 2.0 - 1.0) * PI - uOrigin.x, R * my - uOrigin.y, h * sec * uExag);
+}
+void main(){
+  float rim = smoothstep(1.0, 0.72, max(abs(aPatch.x), abs(aPatch.y)));   // fade detail to overview by the patch edge
+  vec2 w = uPatchC + aPatch * uPatchH;
+  float h, det; vec3 p = world(w, rim, h, det);
+  float a, b; vec3 e1 = world(w + vec2(uStep.x, 0.0), rim, a, b), n1 = world(w + vec2(0.0, uStep.y), rim, a, b);
+  vec3 nrm = normalize(cross(e1 - p, p - n1)); nrm = nrm.z < 0.0 ? -nrm : nrm;
+  vN = normalize(vec3(nrm.xy * mix(0.3, 0.72, det), nrm.z + 1e-4));   // slope morphs with detail so shading matches overview at det=0
+  vH = h; vDet = det; vW = w; vRim = rim;
+  vec4 vp = uView * vec4(p, 1.0); vDist = length(vp.xyz);
+  gl_Position = uProj * vp;
+}`;
+window.GLSL['glsl-terra-detail-fs'] = `#version 300 es
+precision highp float;
+in float vH; in vec3 vN; in float vDist; in float vDet; in vec2 vW; in float vRim;
+uniform sampler2D uRamp; uniform vec2 uRampRange;
+// round 11 (owner: "zoomed-in mountains look like just triangles"): the slope for the shading is read per pixel from the
+// detail heights (one texel apart) instead of interpolated between mesh vertices ~200 m apart, so the light follows the
+// real ground and the mesh's flat triangles stop showing
+uniform sampler2D uHeight, uDetail; uniform vec4 uMos; uniform float uDetN, uDetailMix, uExag; uniform highp ivec2 uCell[25];
+const float R = 6378137.0, PI = 3.141592653589793;
+// decode each texel, then interpolate (the atlas is NEAREST, so at close range a plain lookup showed every height
+// texel as a flat square; the GPU's own bilinear can't be used on packed bytes), round 11b
+float decF(sampler2D tx, ivec2 p){ vec3 c = texelFetch(tx, p, 0).rgb * 255.0; return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0; }
+float bilH(sampler2D tx, vec2 uv){ ivec2 sz = textureSize(tx, 0); vec2 f = clamp(uv, 0.0, 1.0) * vec2(sz) - 0.5; vec2 fl = floor(f), w = f - fl;
+  ivec2 i0 = clamp(ivec2(fl), ivec2(0), sz - 1), i1 = clamp(ivec2(fl) + 1, ivec2(0), sz - 1);
+  return mix(mix(decF(tx, i0), decF(tx, ivec2(i1.x, i0.y)), w.x), mix(decF(tx, ivec2(i0.x, i1.y)), decF(tx, i1), w.x), w.y); }
+uniform sampler2D uHF; uniform float uHFOn;
+float ovF(vec2 w){ vec2 t = (w - uMos.xy) / uMos.zw; return uHFOn > 0.5 ? texture(uHF, clamp(t, 0.0, 1.0)).r : bilH(uHeight, t); }
+float sampF(vec2 w){
+  vec2 tp = w * uDetN, ti = floor(tp); ivec2 it = ivec2(ti), cc = ivec2(it.x % 5, it.y % 5);
+  float inside = uCell[cc.y * 5 + cc.x] == it ? 1.0 : 0.0;
+  vec2 f = clamp((tp - ti) * 256.0 - 0.5, 0.0, 254.999), fl = floor(f), k = f - fl; ivec2 b = cc * 256 + ivec2(fl);   // stays inside this tile's cell
+  float wgt = inside * uDetailMix * vRim;
+  if (wgt <= 0.0) return ovF(w);
+  float d = mix(mix(decF(uDetail, b), decF(uDetail, b + ivec2(1, 0)), k.x), mix(decF(uDetail, b + ivec2(0, 1)), decF(uDetail, b + ivec2(1, 1)), k.x), k.y);
+  return wgt >= 1.0 ? d : mix(ovF(w), d, wgt);
+}
+vec3 pixN(){
+  float e = 1.0 / (uDetN * 256.0), sec = cosh(PI * (1.0 - 2.0 * vW.y)), m = 4.0 * PI * R * e;
+  float hx = sampF(vW + vec2(e, 0.0)) - sampF(vW - vec2(e, 0.0)), hy = sampF(vW + vec2(0.0, e)) - sampF(vW - vec2(0.0, e));   // central differences: smooth across texels
+  vec3 n = normalize(vec3(-hx * sec * uExag / m, hy * sec * uExag / m, 1.0));   // v grows south
+  return normalize(vec3(n.xy * mix(0.3, 0.72, vDet), n.z + 1e-4));
+}
+uniform vec3 uSun, uLit, uShade, uFog, uContourCol, uMistCol;
+uniform vec2 uFogRange;
+uniform float uShadeStr, uFogAmt, uGrade, uContourAmt, uContourInt, uMistAmt;
+uniform float uPano, uPanoLitK; uniform vec3 uPanoNear, uPanoFar, uPanoLit;          // §13.4 blend into the panorama look near the ground
+uniform float uShadeDeep, uCloseness; uniform vec2 uRelief;
+out vec4 o;
+void main(){
+  float t = clamp((vH - uRampRange.x) / (uRampRange.y - uRampRange.x), 0.0, 1.0);
+  vec3 base = texture(uRamp, vec2(t, 0.5)).rgb;
+  vec3 nP = pixN();
+  float lum = clamp(0.5 + 0.5 * dot(normalize(vec3(nP.xy * uRelief.x, nP.z)), normalize(uSun)), 0.0, 1.0);   // uRelief.x: steeper slopes for the light overview
+  float relief = mix(1.0 - uShadeStr * 0.5 + uShadeStr * lum, 1.0 - uShadeStr * (1.0 - lum), max(uCloseness, uRelief.y));   // light overview: darken-only too, so paper stays paper and slopes read
+  vec3 col = base * relief;
+  col = mix(col, uShade, (1.0 - lum) * uShadeDeep);
+  col = mix(col, uLit, smoothstep(0.7, 1.0, lum) * 0.12 * (1.0 - uCloseness));
+  col = mix(col, uLit, smoothstep(0.7, 1.0, lum) * 0.12);
+  if (uPano > 0.0) {
+    float wash = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
+    vec3 pano = mix(uPanoNear, uPanoFar, wash) * relief;
+    pano = mix(pano, uPanoLit, smoothstep(0.45, 1.0, lum) * uPanoLitK * (1.0 - 0.6 * wash));   // round 12: sunlit faces catch light, so near hills keep their shape
+    col = mix(col, pano, uPano);
+  }
+  if (uContourAmt > 0.0) { float g = vH / uContourInt, w = fwidth(g), f = abs(fract(g + 0.5) - 0.5);
+    col = mix(col, uContourCol, (1.0 - smoothstep(0.0, max(w, 1e-4), f)) * uContourAmt); }
+  float fog = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
+  col = mix(col, uFog, fog * uFogAmt);
+  // §13.8: detail still arriving reads as a soft mist that clears; strongest where detail has not landed yet
+  col = mix(col, uMistCol, uMistAmt * (1.0 - 0.6 * vDet));
+  col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), uGrade);
+  o = vec4(col, 1.0);
+}`;
+window.GLSL['glsl-terra-sky-vs'] = `#version 300 es
+in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
+window.GLSL['glsl-terra-sky-fs'] = `#version 300 es
+precision highp float;
+uniform vec2 uRes; uniform vec3 uTop, uHorizon;
+out vec4 o;
+void main(){ float t = gl_FragCoord.y / uRes.y; o = vec4(mix(uHorizon, uTop, smoothstep(0.0, 1.0, t)), 1.0); }`;
