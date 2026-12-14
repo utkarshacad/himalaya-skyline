@@ -29,6 +29,8 @@ He approved four fixes now (1 CI, 3 docs + LICENSE, 4 loud test waits, 5 SRI + C
 
 ## Step 1. Finish PR 53 (CI)
 
+**Done 14 Dec: PR 53 merged with every test green.** Start at Step 2.
+
 1. `git fetch origin && git checkout claude/project-thread-oxcrq4 && git pull`.
 2. Open the latest Actions run for PR 53. All six shards and the **All tests** job must be green.
    - If one test fails, it is almost certainly a timing assumption on the slow GitHub runner (software GL there is 2-4x
@@ -42,10 +44,10 @@ He approved four fixes now (1 CI, 3 docs + LICENSE, 4 loud test waits, 5 SRI + C
      least 1 frame per step (`f55440e`+). If other tests turn flaky the same way, fix them the same way.
 3. Independent review was already done (fresh session, findings fixed in `83487fb`). Merge PR 53 once green
    (you may self-merge after green CI, owner's rule). Add a `docs/HANDOFF.md` entry at the top: "PR 53 merged: CI on every PR".
-4. **Ask the owner to turn on the merge block** (only an admin can): GitHub → repo **Settings → Branches → Add rule** for
+4. ~~Merge block~~: **the owner decided (14 Dec) not to turn it on**, to keep things simple. GitHub will not stop a red merge, so you must: wait for the green **All tests** check before every merge. (Old instructions, not needed: (only an admin can): GitHub → repo **Settings → Branches → Add rule** for
    `main` → tick "Require status checks to pass before merging" → add the check **All tests** → Save.
    (Or via API with an admin token: `PUT /repos/utkarshacad/himalaya-skyline/branches/main/protection` with
-   `required_status_checks: {strict: false, contexts: ["All tests"]}`.)
+   `required_status_checks: {strict: false, contexts: ["All tests"]}`.))
 
 ## Step 2. Docs + LICENSE PR (Appendix A)
 
