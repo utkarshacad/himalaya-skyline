@@ -17,6 +17,17 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-14, owner's agent: Annapurna Base Camp is the sixth panorama viewpoint
+
+- **Owner asked for it directly** (ABC trek thread: "make ABC a panorama viewpoint, yes"). Data only plus one `VIEWPOINTS` entry; no engine code touched.
+- `index.html`: new `VIEWPOINTS` entry `abc` (between Pangarchulla and Kala Patthar, `snap: 40` so the eye stays at the camp and does not climb Hiunchuli's flank), its `CARDS` postcard (`assets/postcards/abc.jpg`, Josep M. Gracia, CC BY-SA 4.0), "Six viewpoints, six badges".
+- `assets/data/peaks.json`: viewpoint `abc` + 9 new tier-2 Annapurna peaks with sources. Annapurna South, Hiunchuli and Singu Chuli are in the database but not in the quiz: the terrain hides their tops from the camp.
+- `tools/check-peaks.js`: a peak whose `coordNote` starts with "source point kept" is a note, not a failure (summits next to a higher neighbour).
+- Share card `assets/share/abc.jpg` + `v/abc/` (make-share.js); `home.jpg` now says 6 viewpoints. Tests: `peak-tags` covers `abc`, `share` expects 6.
+- **Terra agent:** Terra's markers and route strip read `VIEWPOINTS`, so ABC shows up there with no change. If you move `VIEWPOINTS` into `src/` during the split, `tools/share/data.js` and `tests/peaks-data.test.js` read it out of `index.html` by text: update them too.
+
+---
+
 ## 2026-12-14, owner's agent: PR 55 merged (Annapurna Base Camp trek) + CI runs only the tests a PR needs
 
 - **Owner asked for both directly in its thread** (the owner's agent is otherwise still paused; the split stays yours).
