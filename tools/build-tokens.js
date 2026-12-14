@@ -82,20 +82,24 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DESIGN;
 `;
 
 // css/app.css holds the generated CSS (moved from index.html in Phase 2.1 split).
-const page = path.join(__dirname, '..', 'css', 'app.css');
-function inject(html) {
-  const swap = (h, tag, body) => h.replace(new RegExp(`(/\\* ${tag}:begin[^*]*\\*/\\n)[\\s\\S]*?(/\\* ${tag}:end \\*/)`), (m, a, b) => a + body + b);
-  return swap(html, 'design-tokens-css', css);
+// src/tokens.js holds the generated JS (moved from index.html in Phase 2.3 split).
+const cssPage = path.join(__dirname, '..', 'css', 'app.css');
+const jsPage = path.join(__dirname, '..', 'src', 'tokens.js');
+function swap(h, tag, body) {
+  return h.replace(new RegExp(`(/\\* ${tag}:begin[^*]*\\*/\\n)[\\s\\S]*?(/\\* ${tag}:end \\*/)`), (m, a, b) => a + body + b);
 }
 const out = { 'tokens.css': css, 'tokens.js': js };
-const html = fs.existsSync(page) ? fs.readFileSync(page, 'utf8') : null;
+const cssHtml = fs.existsSync(cssPage) ? fs.readFileSync(cssPage, 'utf8') : null;
+const jsHtml = fs.existsSync(jsPage) ? fs.readFileSync(jsPage, 'utf8') : null;
 if (process.argv.includes('--check')) {
   const stale = Object.keys(out).filter((f) => !fs.existsSync(path.join(dir, f)) || fs.readFileSync(path.join(dir, f), 'utf8') !== out[f]);
-  if (html && html.includes('design-tokens-css:begin') && inject(html) !== html) stale.push('css/app.css');
+  if (cssHtml && cssHtml.includes('design-tokens-css:begin') && swap(cssHtml, 'design-tokens-css', css) !== cssHtml) stale.push('css/app.css');
+  if (jsHtml && jsHtml.includes('design-tokens-js:begin') && swap(jsHtml, 'design-tokens-js', js) !== jsHtml) stale.push('src/tokens.js');
   if (stale.length) { console.error('Out of date: ' + stale.join(', ') + '. Run node tools/build-tokens.js'); process.exit(1); }
   console.log('tokens up to date');
 } else {
   for (const f in out) fs.writeFileSync(path.join(dir, f), out[f]);
-  if (html && html.includes('design-tokens-css:begin')) { fs.writeFileSync(page, inject(html)); console.log('updated the tokens inside css/app.css'); }
+  if (cssHtml && cssHtml.includes('design-tokens-css:begin')) { fs.writeFileSync(cssPage, swap(cssHtml, 'design-tokens-css', css)); console.log('updated the tokens inside css/app.css'); }
+  if (jsHtml && jsHtml.includes('design-tokens-js:begin')) { fs.writeFileSync(jsPage, swap(jsHtml, 'design-tokens-js', js)); console.log('updated the tokens inside src/tokens.js'); }
   console.log('wrote design/tokens.css, design/tokens.js');
 }
