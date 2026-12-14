@@ -4,9 +4,18 @@ const fs = require('fs'), path = require('path');
 const PINK = /#ff3b77|#e0245e|255\s*,\s*59\s*,\s*119|224\s*,\s*36\s*,\s*94|#ff2d6f|pink/i;
 
 H.run('copper: the accent is copper in both themes, no pink anywhere', async (keep) => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  const hits = src.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => PINK.test(l) && !/PeakFinder pink|not pink/i.test(l));
-  H.check(hits.length === 0, `no pink colour left in index.html` + (hits.length ? ': lines ' + hits.map(h => h[0]).join(', ') : ''));
+  const root = path.join(__dirname, '..');
+  const toScan = [
+    'index.html',
+    ...(['css', 'src'].flatMap(d => {
+      try { return fs.readdirSync(path.join(root, d)).map(f => `${d}/${f}`); } catch { return []; }
+    }).filter(f => /\.(css|js)$/.test(f))),
+  ];
+  for (const rel of toScan) {
+    const src = fs.readFileSync(path.join(root, rel), 'utf8');
+    const hits = src.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => PINK.test(l) && !/PeakFinder pink|not pink/i.test(l));
+    H.check(hits.length === 0, `no pink colour in ${rel}` + (hits.length ? ': lines ' + hits.map(h => h[0]).join(', ') : ''));
+  }
   for (const theme of ['dark', 'light']) {
     const { page, browser, errors } = await H.open({ theme, noMap: true });
     keep(browser);
