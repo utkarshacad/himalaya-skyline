@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pangarchulla fly-through</title>
-<meta name="claude:search" content="A 3D film of the six-day Pangarchulla trek in the Garhwal Himalaya. The camera follows the trail over real terrain in a pale ink-and-paper style, stops at each camp, the pass and the summit, and names the peaks in view. Play, pause, drag the altitude strip or step through days with the arrow keys.">
+<title>__NAME__ fly-through</title>
+<meta name="claude:search" content="__SEARCH__">
 <style>
   :root[data-theme=dark],:root[data-theme=dawn]{--paper:#121418;--paper-2:#1f232a;--ink:#e6e9ee;--ink-2:#a9b0ba;--ink-3:#7c838d;--copper:#cf8f66;--halo:rgba(11,13,17,.85);--chrome:rgba(18,20,24,.82);--line:rgba(230,233,238,.16)}
   :root{--chrome:rgba(246,243,236,.82);--line:rgba(47,53,64,.14);--paper:#f6f3ec;--paper-2:#efeae0;--ink:#2f3540;--ink-2:#5f6774;--ink-3:#8d94a0;--copper:#b8734a;--halo:rgba(246,243,236,.9);
@@ -71,11 +71,11 @@
 <body>
 <canvas id="gl"></canvas>
 <div id="labels"><div id="me"><b></b></div></div>
-<header><h1>PANGARCHULLA</h1><div id="sub"></div><div id="load"><i></i></div></header>
+<header><h1>__NAME_UPPER__</h1><div id="sub"></div><div id="load"><i></i></div></header>
 <button id="theme" aria-label="Change the look"><svg viewBox="0 0 24 24"><path id="ti" d=""/></svg></button>
-<div id="note">Terrain: free Terrarium heights · trail: OpenStreetMap</div>
+<div id="note">Terrain: __HEIGHTS_NOTE__ · trail: OpenStreetMap</div>
 <div id="cap"></div>
-<div id="credits"><div><h2>Pangarchulla</h2><p id="cred"></p></div></div>
+<div id="credits"><div><h2>__NAME__</h2><p id="cred"></p></div></div>
 <div id="bar">
   <button id="play" aria-label="Play"><svg viewBox="0 0 16 16"><path id="pi" d="M3 1.5v13l11-6.5z"/></svg></button>
   <svg id="prof" tabindex="0" aria-label="Altitude profile: drag to move through the trek" viewBox="0 0 1000 46" preserveAspectRatio="none"></svg>
@@ -429,14 +429,15 @@ function holdPos(h){var w=WPS[h.at];return W(w.lonlat[0],w.lonlat[1],ground(w.lo
 // where the camera wants to be at film time t
 function shot(t){
   if(t>=tFilm){ // closing wide shot over the whole route
-    var c=W(79.588,30.455,3400); return {eye:V.add(c,[2500,8200,15500]),at:V.add(c,[0,-300,0]),mode:'end',s:tl[tl.length-1],km:kmAll,p:holdPos({at:'joshimath'})} }
+    var E=T.film.end, c=W(E.center[0],E.center[1],E.center[2]); return {eye:V.add(c,E.offset),at:V.add(c,[0,-300,0]),mode:'end',s:tl[tl.length-1],km:kmAll,p:holdPos({at:E.home})} }
   var s=seg(t), u=Math.min(1,Math.max(0,(t-s.t0)/(s.dur||1)));
   if(s.type==='hold'){
     var p=holdPos(s.h), main=s.h.look_at&&s.h.peaks.find(function(v){return v.id===s.h.look_at});
-    if(!main){ var sm=holdPos({at:'pangarchulla'}); return {eye:V.add(p,[-900,2100,-2600]),at:V.add(sm,[0,-600,0]),mode:'hold',s:s,km:s.km0,p:p} }
+    if(!main){ var sm=holdPos({at:T.film.focus}); return {eye:V.add(p,[-900,2100,-2600]),at:V.add(sm,[0,-600,0]),mode:'hold',s:s,km:s.km0,p:p} }
     var span=s.h.kind==='summit'?150:s.h.kind==='pass'?80:56, az=(main.azimuth+(ease(u)-.5)*span)*Math.PI/180, el=(Math.max(main.elevation_deg,1)*.8)*Math.PI/180;
     var dir=[Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el)];
     var eye=V.add(p,[0,s.h.kind==='summit'?45:60,0]); eye=V.sub(eye,V.mul([dir[0],0,dir[2]],s.h.kind==='summit'?170:220));
+    eye[1]=Math.max(eye[1],groundW(eye)+40);   // a camp on a steep slope: the step back must not end inside the hill
     return {eye:eye,at:V.add(eye,V.mul(dir,4000)),mode:'hold',s:s,km:s.km0,p:p,pan:u};
   }
   var L=ease(u)*s.cum[s.cum.length-1], p=along(s,L), drive=!s.walk;
@@ -626,7 +627,7 @@ function themeIcon(){var n=NEXT[theme];$('ti').setAttribute('d',n==='dark'?MOON:
 $('theme').onclick=function(){setTheme(NEXT[theme]);themeIcon()}; setTheme(theme); themeIcon();
 $('cred').textContent=T.attribution+' '+T.disclaimer;
 
-window.__fly={tick:function(dt){need=true;tick(dt)},seek:seek,get t(){return t},tFilm:tFilm,tAll:tAll,days:T.days,tl:tl,ready:false,play:function(){if(!playing)$('play').click()}};
+window.__fly={tick:function(dt){need=true;tick(dt)},seek:seek,get t(){return t},tFilm:tFilm,tAll:tAll,days:T.days,tl:tl,cam:function(){return cam},groundW:groundW,ready:false,play:function(){if(!playing)$('play').click()}};
 resize();
 var tLoad=performance.now(), nBytes=0;
 // plain image loads (the artifact page may block fetch); file sizes come baked in from the build for the speed reading
@@ -646,7 +647,7 @@ pNear.then(function(){
   // texels per vertex: the near grid at full 25 m; the far ring at 180 m (its skylines come from the ridge patches in HD)
   var small=Math.min(innerWidth,innerHeight)<700, N={far:(HD||small)?2:1,mid:2,near:1};
   LV.forEach(function(n,i){makeGrid(n,im[i],N[n])}); buildTrail(); window.__fly.loadMs=Math.round(performance.now());
-  // open high above the range; the spring brings the camera down onto Joshimath
+  // open high above the range; the spring brings the camera down onto the first stop
   var s0=shot(0); cam.eye=V.add(s0.eye,[6000,14000,24000]); cam.at=s0.at; snap=false; need=true; window.__fly.ready=true;
   if(!capture) requestAnimationFrame(frame);
   if(!capture&&!/[?&]still/.test(location.search)&&!reduce) setTimeout(function(){if(!playing&&t===0)$('play').click()},900);

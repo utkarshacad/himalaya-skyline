@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pangarchulla fly-through data · preview</title>
-<meta name="claude:search" content="A review page for a six-day trek fly-through to Pangarchulla in the Garhwal Himalaya. It shows the route on a pale ink relief map, a play button that moves a marker along the trail with film timing, an altitude profile you can drag, day chapters with altitude notes, and a skyline strip naming the peaks seen at each stop. Light paper-and-ink style with copper accents.">
+<title>__NAME__ fly-through data · preview</title>
+<meta name="claude:search" content="__SEARCH_PREVIEW__">
 <style>
   /* Ink & Mist. Alert colours are named like the shared tokens (alert.fine / alert.caution / alert.danger). */
   :root{
@@ -79,9 +79,9 @@
 </style>
 </head>
 <body>
-<header><h1>PANGARCHULLA</h1><span class="sub" id="sub"></span><span class="totals" id="totals"></span></header>
+<header><h1>__NAME_UPPER__</h1><span class="sub" id="sub"></span><span class="totals" id="totals"></span></header>
 <main>
-  <div id="mapwrap"><img id="relief" src="relief.jpg" alt="Relief of the Pangarchulla area"><svg id="route"></svg></div>
+  <div id="mapwrap"><img id="relief" src="relief.jpg" alt="Relief of the __NAME__ area"><svg id="route"></svg></div>
   <aside>
     <div class="card" id="chapter"></div>
     <div class="card"><div class="ringcap" id="ringcap"></div><div class="panowrap"><svg id="pano" viewBox="0 0 1000 230"></svg></div></div>
@@ -184,7 +184,7 @@ el('path',{'class':'area',d:line+'L'+px(kmTotal)+','+py(hmin)+'L'+px(0)+','+py(h
 el('path',{'class':'line',d:line},P);
 // sleeping-altitude dots, coloured by the acclimatisation check, at the end of each day's walk
 T.days.forEach(function(d){ if(!d.acclimatisation) return; var r=dayRanges[d.day]; var k=r?r[1]:0;
-  if(d.day===4||d.day===5) k=(r[0]+r[1])/2; // rest nights at Khulara: put the dot mid-day so it doesn't sit on the next day's
+  var pd=T.days[T.days.indexOf(d)-1]; if(pd&&pd.sleep===d.sleep&&r) k=(r[0]+r[1])/2; // another night in the same camp: put the dot mid-day so it doesn't sit on the next day's
   var c=el('circle',{cx:px(k),cy:py(d.acclimatisation.sleep_m),r:5,fill:ALERT[d.acclimatisation.level],stroke:'#f6f3ec','stroke-width':2},P);
   el('title',{},c).textContent='Night '+d.day+': '+d.acclimatisation.sleep+' '+fmt(d.acclimatisation.sleep_m)+' m'});
 var head=el('line',{'class':'head',y1:ptop-10,y2:PH-bot},P);
