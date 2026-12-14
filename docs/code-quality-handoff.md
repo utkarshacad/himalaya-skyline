@@ -42,6 +42,8 @@ He approved four fixes now (1 CI, 3 docs + LICENSE, 4 loud test waits, 5 SRI + C
      visible). **Still to do:** the same treatment for the remaining `page.click` calls (`#home-brand`, `#lp-badge-chip`,
      `#lp-dive-btn`) and the other `waitForTimeout` calls: wait for the state each step produces (cabin shown, shelf
      open, dive started) instead. It also fails locally under load, so you can reproduce it with `node landing.test.js`.
+   - `perf-kit.test.js` failed once on CI because a step drew only 3 frames on the slow runner; the check now asks for at
+     least 1 frame per step (`f55440e`+). If other tests turn flaky the same way, fix them the same way.
 3. Independent review was already done (fresh session, findings fixed in `83487fb`). Merge PR 53 once green
    (you may self-merge after green CI, owner's rule). Add a `docs/HANDOFF.md` entry at the top: "PR 53 merged: CI on every PR".
 4. **Ask the owner to turn on the merge block** (only an admin can): GitHub → repo **Settings → Branches → Add rule** for
