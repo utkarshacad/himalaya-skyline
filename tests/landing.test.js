@@ -55,7 +55,9 @@ H.run('landing: night cabin → clouds → map → postcard → dive', async (ke
   await page.keyboard.press('End');
   await page.waitForFunction(() => document.getElementById('lp-cabin').hidden, null, { timeout: 60000 });
   H.check(true, 'scrolling down again returns to the map');
-  H.check(await page.evaluate(() => /0\/5/.test(document.getElementById('lp-badge-chip').textContent)), 'the badge chip reads 0/5');
+  // one badge per viewpoint on the map (5 until PR 60 added Annapurna Base Camp): read the count instead of hard-coding it
+  const chip = await page.evaluate(() => ({ text: document.getElementById('lp-badge-chip').textContent, n: Object.keys(vpMarkerEls).length }));
+  H.check(chip.n >= 5 && new RegExp('0/' + chip.n + '(?!\\d)').test(chip.text), `the badge chip reads 0/${chip.n} (${chip.text.trim()})`);
   H.check(await page.evaluate(() => !!(map && map.getLayer('lp-route'))), 'the copper route line is on the map');
 
   await page.evaluate(() => vpMarkerEls.kalapatthar.click());
