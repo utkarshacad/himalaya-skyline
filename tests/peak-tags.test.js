@@ -5,7 +5,7 @@ const H = require('./harness');
 H.run('peak-tags: leader lines touch their summits', async (keep) => {
   const browser = await require('playwright').chromium.launch({ args: H.LAUNCH_ARGS });
   keep(browser);
-  for (const vp of ['pangarchulla', 'kausani', 'kalapatthar', 'tigerhill']) {
+  for (const vp of ['pangarchulla', 'kausani', 'abc', 'kalapatthar', 'tigerhill']) {
     const { page, errors } = await H.open({ browser, theme: 'light', noMap: true, viewport: { width: 1400, height: 760 } });
     await H.enter(page, vp);
     await page.evaluate(() => { setLabels('all'); window.__game.onViewChanged(); });

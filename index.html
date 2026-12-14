@@ -723,7 +723,7 @@ body #home .vp-marker .nm { color: var(--lp-ink); text-shadow: 0 0 3px #f6f3ec, 
 .vp-marker:focus-visible { outline: none; }
 .vp-marker:focus-visible .mt { color: var(--lp-copper); }
 #home #vp-card { display: none !important; }
-/* the route: five stops along a dashed copper line, west to east. It replaces the belts-and-sections grid. */
+/* the route: six stops along a dashed copper line, west to east. It replaces the belts-and-sections grid. */
 #home #grid-panel { display: none !important; }
 #lp-route { position: absolute; z-index: 22; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
   display: flex; align-items: center; gap: 6px; padding: 10px 10px 12px; border-radius: 999px; background: rgba(246,243,236,.9); color: var(--lp-ink);
@@ -1150,7 +1150,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DESIGN;
 </div>
 <div id="lp-shelf" role="dialog" aria-label="Summit badges" hidden>
   <h3>Summit badges</h3>
-  <p>Name the main peak from each viewpoint to pin its badge. Five viewpoints, five badges.</p>
+  <p>Name the main peak from each viewpoint to pin its badge. Six viewpoints, six badges.</p>
   <div class="lp-pins" id="lp-pins"></div>
 </div>
 <div class="lp-pop" id="lp-treks" role="dialog" aria-label="Treks" hidden></div>
@@ -3352,6 +3352,21 @@ const VIEWPOINTS = [
       ['Neelkanth', 30.7311, 79.4097, 6596, 'The pyramid above Badrinath, called the Queen of Garhwal.'],
       ['Chaukhamba', 30.7472, 79.2861, 7138, 'Four pillars on the western skyline.'],
       ['Nanda Ghunti', 30.35, 79.717, 6309, 'On the Sanctuary rim near Roopkund.'],
+    ] },
+  { id: 'abc', name: 'Annapurna Base Camp', short: 'ABC', lat: 28.53076, lon: 83.87785, snap: 40, eyeAdd: 2,
+    section: 2, belt: 1, cellName: 'Nepal Himalaya · Greater', state: 'Annapurna Sanctuary, Nepal',
+    blurb: 'The end of the classic trek from Siwai, at 4,130 m. The Sanctuary is a ring of ice walls: the south face of Annapurna rises straight ahead and Machapuchare\'s fishtail guards the gate behind you.',
+    main: 'Annapurna',
+    rivers: [['Modi Khola', 28.47, 83.87]],
+    peaks: [
+      ['Annapurna', 28.59611, 83.82028, 8091, 'The first eight-thousander ever climbed, in 1950. Its south face fills the sky above the camp.'],
+      ['Varaha Shikhar', 28.5783, 83.80072, 7647, 'Annapurna Fang, the sharp tooth west of the main summit.'],
+      ['Khangsar Kang', 28.6137, 83.87171, 7485, 'Roc Noir, the "black rock" on the ridge north of the Sanctuary.'],
+      ['Tarke Kang', 28.6069, 83.88884, 7168, 'Glacier Dome, the broad snow top that Jimmy Roberts named in 1956.'],
+      ['Tharpu Chuli', 28.56172, 83.8897, 5695, 'Tent Peak, the closest summit to the camp.'],
+      ['Gangapurna', 28.60565, 83.96351, 7455, 'Named for the river goddess Ganga, on the north-east of the ring.'],
+      ['Gandharva Chuli', 28.53917, 83.96222, 6248, 'Machapuchare\'s neighbour; its top has been left untrodden.'],
+      ['Machapuchare', 28.495, 83.94917, 6993, 'The sacred fishtail above Pokhara, closed to climbers.'],
     ] },
   { id: 'kalapatthar', name: 'Kala Patthar', short: 'Kala Patthar', lat: 27.9957, lon: 86.8285, snap: 300, eyeAdd: 2,
     section: 2, belt: 1, cellName: 'Nepal Himalaya · Greater', state: 'Khumbu, Nepal',
@@ -6457,6 +6472,7 @@ const CARDS = {
   gulmarg:      { img: 'assets/postcards/gulmarg.jpg', credit: 'Apharwat Peak, Gulmarg by Malikjavid', lic: 'CC BY-SA 4.0', file: 'Apharwat_Peak_Gulmarg.jpg', tint: '#c8d7e6' },
   kausani:      { img: 'assets/postcards/kausani.jpg', credit: 'Trisul and Nanda Devi from Kausani by Sanjoy Ghosh', lic: 'CC BY 2.0', file: 'Trisul,_Nanda_Devi_and_Himalayan_range_from_Kausani,_Uttarakhand.jpg', tint: '#dbe6da' },
   pangarchulla: { img: 'assets/postcards/pangarchulla.jpg', credit: 'Pangarchulla Peak by ShwethaSulegai', lic: 'CC BY-SA 4.0', file: 'Pangarchulla_Peak.jpg', tint: '#e2dbea' },
+  abc:          { img: 'assets/postcards/abc.jpg', credit: 'Annapurna I from Base Camp by Josep M. Gracia', lic: 'CC BY-SA 4.0', file: 'ABC_-_South_face_of_Annapurna_I_from_Annapurna_Base_Camp,_Nepal,_2016.jpg', tint: '#efdccc' },
   kalapatthar:  { img: 'assets/postcards/kalapatthar.jpg', credit: 'Everest from Kala Patthar by Bijay Chaurasia', lic: 'CC BY-SA 4.0', file: 'Close_Up_View_of_Mount_Everest_from_Kala_Patthar_(5644_m)_in_2023-IMG-3485.jpg', tint: '#f4e2d4' },
   tigerhill:    { img: 'assets/postcards/tigerhill.jpg', credit: 'Kangchenjunga from Tiger Hill by AwanGaz', lic: 'CC BY-SA 4.0', file: 'Mount_Kangchenjunga_seen_from_Tiger_Hill.jpg', tint: '#d6e7e4' },
 };
