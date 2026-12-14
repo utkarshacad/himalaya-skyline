@@ -29,6 +29,8 @@ He approved four fixes now (1 CI, 3 docs + LICENSE, 4 loud test waits, 5 SRI + C
 
 ## Step 1. Finish PR 53 (CI)
 
+**Done 14 Dec: PR 53 merged with every test green.** Only the owner's merge block (point 4 below) is left. Start at Step 2.
+
 1. `git fetch origin && git checkout claude/project-thread-oxcrq4 && git pull`.
 2. Open the latest Actions run for PR 53. All six shards and the **All tests** job must be green.
    - If one test fails, it is almost certainly a timing assumption on the slow GitHub runner (software GL there is 2-4x
