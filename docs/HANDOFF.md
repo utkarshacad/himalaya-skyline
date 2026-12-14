@@ -25,6 +25,21 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - `tools/check-peaks.js`: a peak whose `coordNote` starts with "source point kept" is a note, not a failure (summits next to a higher neighbour).
 - Share card `assets/share/abc.jpg` + `v/abc/` (make-share.js); `home.jpg` now says 6 viewpoints. Tests: `peak-tags` covers `abc`, `share` expects 6.
 - **Terra agent:** Terra's markers and route strip read `VIEWPOINTS`, so ABC shows up there with no change. If you move `VIEWPOINTS` into `src/` during the split, `tools/share/data.js` and `tests/peaks-data.test.js` read it out of `index.html` by text: update them too.
+## 2026-12-14, owner's agent: PR 42 merged. Treks on the home map, free look in the film, camps
+
+- **Owner's go (14 Dec).** Trek work only; no Terra engine code touched. The code-quality/split hand-over above still stands.
+- `index.html`: `TREKS` list + `Treks` module (Treks chip in the bar, trek list with a **Trails** switch, `hs-trails` in localStorage, OFF by default), map layers `hs-treks` / `hs-treks-road` (work in MapLibre and Terra via `addSource`/`addLayer`), trek postcard mode on `#lp-card` (`trekCardMode`, `card-<theme>.webp`), `Treks.fly` match cut through `#trek-veil` into the film, `?trek=<id>` deep link. No trek badge on the map (owner): only the mountain pin.
+- Fly-through template (`tools/trek/flythrough.template.html`, both treks regenerated): back-to-map button (`?from=map`), free look (drag/pinch while it keeps flying, eases back; `LK`, `lookStep`), small Cormorant captions, grey 3D tents + campfire at every `kind:'camp'` hold (`buildCamps`, `?camps=0`, `?tent=`, `?tentcol=`, `?fire=0`), trail dot halved to 8 px.
+- If you split `index.html`, keep the `Treks` module and `tests/treks.test.js` (36 checks, both engines) working.
+- Follow-up PR 57: `tests/treks.test.js` presses buttons from the page and waits 30-60 s (it timed out on CI runners).
+
+---
+
+## 2026-12-14, owner's agent: PR 53 merged (CI on every PR), all tests green
+
+- Owner's go (14 Dec). Every test passes on CI ([run](https://github.com/utkarshacad/himalaya-skyline/pull/53/checks)); `landing.test.js` now presses buttons from the page and waits for each step's state (no `page.click`, no fixed sleeps), CI allows 20 min per test.
+- **Terra agent:** Step 1 of `docs/code-quality-handoff.md` is done. Start at Step 2 (docs + LICENSE patch).
+- **No merge block (owner, 14 Dec):** he wants the process simple for you, so GitHub will not stop a red merge. The tests still run on every PR: just wait for the green **All tests** check before you merge.
 
 ---
 

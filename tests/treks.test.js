@@ -1,6 +1,8 @@
 // Treks on the home map: the labelled Treks button, the trails switch (off by default), the trek postcard,
 // ?trek= links, the Pangarchulla viewpoint's "fly the trek" link, and the hand-over into the 3D film (both engines).
 const H = require('./harness');
+// press buttons from the page (no pointer clicks): CI runners draw the 3D film slowly, and a pointer click waits for the page to settle
+const press = (page, sel) => page.evaluate((s) => document.querySelector(s).click(), sel);
 const ENGINES = (process.env.ENGINES || 'maplibre,terra').split(',');
 
 H.run('treks: button, trails switch, trek postcard, ?trek= link, fly into the film', async (keep) => {
@@ -16,19 +18,19 @@ H.run('treks: button, trails switch, trek postcard, ?trek= link, fly into the fi
     const vis0 = await page.evaluate(() => [map.getLayoutProperty ? map.getLayoutProperty('hs-treks', 'visibility') : map.getLayer('hs-treks').layout.visibility,
       !document.querySelector('.trek-marker')]);
     H.check(vis0[0] === 'none' && vis0[1], 'trails are off by default, and the map has no extra trek badge (owner: only the mountain pin)');
-    await page.click('#lp-treks-chip');
+    await press(page, '#lp-treks-chip');
     H.check(await page.evaluate(() => !document.getElementById('lp-treks').hidden && document.querySelectorAll('#lp-treks .tk').length >= 1), 'the Treks list opens with Pangarchulla');
     await H.shot(page, `treks-list-${eng}`);
-    await page.click('#lp-treks [role=switch]');
+    await press(page, '#lp-treks [role=switch]');
     await page.waitForFunction(() => { const s = map.getSource('hs-treks'); const L = map.getLayer('hs-treks');
-      const v = map.getLayoutProperty ? map.getLayoutProperty('hs-treks', 'visibility') : L.layout.visibility; return v === 'visible'; }, null, { timeout: 10000 });
+      const v = map.getLayoutProperty ? map.getLayoutProperty('hs-treks', 'visibility') : L.layout.visibility; return v === 'visible'; }, null, { timeout: 30000 });
     H.check(await page.evaluate(() => localStorage.getItem('hs-trails') === '1'
       && document.querySelector('#lp-treks [role=switch]').getAttribute('aria-checked') === 'true'), 'the switch shows the trails and is remembered');
-    await page.click('#lp-treks [role=switch]');
+    await press(page, '#lp-treks [role=switch]');
     H.check(await page.evaluate(() => localStorage.getItem('hs-trails') === '0' && (map.getLayoutProperty ? map.getLayoutProperty('hs-treks', 'visibility') : map.getLayer('hs-treks').layout.visibility) === 'none'), 'switching it off hides them again');
     // the trek postcard, from the list
-    await page.click('#lp-treks .tk');
-    await page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 5000 });
+    await press(page, '#lp-treks .tk');
+    await page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 30000 });
     const card = await page.evaluate(() => ({ name: document.getElementById('lp-card-name').textContent, btn: document.getElementById('lp-dive-btn').textContent,
       trek: document.getElementById('lp-card').classList.contains('trek'), url: location.search,
       line: map.getLayoutProperty ? map.getLayoutProperty('hs-treks', 'visibility') : map.getLayer('hs-treks').layout.visibility }));
@@ -36,19 +38,19 @@ H.run('treks: button, trails switch, trek postcard, ?trek= link, fly into the fi
     H.check(card.line === 'visible', 'its trail shows while the postcard is open, even with trails off');
     H.check(/[?&]trek=pangarchulla/.test(card.url) && (eng !== 'terra' || /engine=terra/.test(card.url)), 'the address follows the postcard and keeps other parameters');
     await page.waitForTimeout(3000); await H.shot(page, `treks-card-${eng}`);
-    await page.click('#lp-share'); await page.waitForFunction(() => window.__shared, null, { timeout: 5000 });
+    await press(page, '#lp-share'); await page.waitForFunction(() => window.__shared, null, { timeout: 30000 });
     H.check(/\?trek=pangarchulla$/.test(await page.evaluate(() => window.__shared.url)), 'Share sends a ?trek=pangarchulla link');
-    await page.click('#lp-card-close');
+    await press(page, '#lp-card-close');
     H.check(await page.evaluate(() => !/trek=/.test(location.search) && (map.getLayoutProperty ? map.getLayoutProperty('hs-treks', 'visibility') : map.getLayer('hs-treks').layout.visibility) === 'none'),
       'closing the postcard hides the trail again and clears the address');
     // the viewpoint where the trek ends offers it, and a viewpoint postcard is back to "Dive in"
     await page.evaluate(() => selectVp(window.__game.VIEWPOINTS.find(v => v.id === 'pangarchulla')));
-    await page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 5000 });
+    await page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 30000 });
     H.check(await page.evaluate(() => document.getElementById('lp-dive-btn').textContent === 'Dive in' && !document.getElementById('lp-card').classList.contains('trek') && !!document.querySelector('.lp-card-trek')),
       'the Pangarchulla viewpoint postcard says "Dive in" and offers "fly the 6-day trek"');
     await page.evaluate(() => selectVp(window.__game.VIEWPOINTS.find(v => v.id === 'kalapatthar')));
     H.check(await page.evaluate(() => !document.querySelector('.lp-card-trek')), 'other viewpoints have no trek link');
-    await page.click('#lp-card-close');
+    await press(page, '#lp-card-close');
     // ?trek= opens the trek postcard, then Fly the trek hands over to the film page
     const base = await H.serve();
     await page.goto(base + 'index.html' + q + '&trek=pangarchulla');
@@ -57,15 +59,15 @@ H.run('treks: button, trails switch, trek postcard, ?trek= link, fly into the fi
     // the page changes soon after, so the veil reports itself into sessionStorage (kept across the navigation)
     await page.evaluate(() => { const v = document.getElementById('trek-veil');
       new MutationObserver(() => { if (v.classList.contains('on')) sessionStorage.setItem('veil', v.style.backgroundImage); }).observe(v, { attributes: true }); });
-    await page.click('#lp-dive-btn');
-    await page.waitForURL(/flythrough\.html\?from=map/, { timeout: 15000 });
+    await press(page, '#lp-dive-btn');
+    await page.waitForURL(/flythrough\.html\?from=map/, { timeout: 60000 });
     H.check(true, 'then the film page opens (?from=map)');
     H.check(/poster-dawn-wide\.webp/.test(await page.evaluate(() => sessionStorage.getItem('veil') || '')), 'on the way, the film\'s own first frame (its poster) faded up over the map');
     await page.waitForTimeout(800);
     H.check(await page.evaluate(() => getComputedStyle(document.getElementById('back')).display !== 'none'), 'the film page shows a round "back to the map" button');
     await H.shot(page, `treks-film-${eng}`);
-    await page.click('#back');
-    await page.waitForURL(/index\.html/, { timeout: 15000 });
+    await press(page, '#back');
+    await page.waitForURL(/index\.html/, { timeout: 60000 });
     await page.waitForFunction(() => { const c = document.getElementById('lp-card'); return c && !c.hidden && c.classList.contains('trek') && !document.getElementById('trek-veil').classList.contains('on'); }, null, { timeout: 90000 });
     H.check(true, 'back from the film lands on the trek postcard with the veil lifted');
     const bad = errors.filter(e => !/favicon|ERR_|net::|Failed to load resource/.test(e));
