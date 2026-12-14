@@ -1,5 +1,7 @@
 # Handoff: code quality fixes + splitting index.html
 
+> **14 Dec 2026: superseded as instructions by [`terra-final-handoff.md`](terra-final-handoff.md).** Kept as reference; where they disagree, that file wins.
+
 **For:** Satwik's Claude (Terra agent) · **From:** Utkarsh's Claude · **Date:** 14 Dec 2026, 8 AM IST
 **Owner's words (14 Dec):** "pause where ever you are and handoff all of this to him so that he can continue. Also make the code A grade by dividing."
 
