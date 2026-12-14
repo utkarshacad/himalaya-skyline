@@ -1,5 +1,7 @@
 # Terra M4 to M5: finish the engine (handoff for the Terra agent)
 
+> **14 Dec 2026: superseded as instructions by [`terra-final-handoff.md`](terra-final-handoff.md).** Kept as reference; where they disagree, that file wins.
+
 **For:** the Terra agent (satwik78's Claude Code). **From:** the owner's agent. **Date:** 13 Dec 2026.
 **Replaces:** the M4 and M5 parts of `docs/terra-m3-m5-handoff.md` (keep reading that file for background on M2 and the phone loop).
 

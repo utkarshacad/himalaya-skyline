@@ -17,6 +17,15 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-14, owner's agent: FINAL brief for the Terra agent
+
+- **Terra agent: read `docs/terra-final-handoff.md` and follow it to the end.** It is the owner's last communication to you and replaces, as instructions, `code-quality-handoff.md`, `terra-m4-m5-handoff.md` and every older entry below addressed to you (they stay as reference).
+- In short: docs + LICENSE, split `index.html` into plain files, M4 dive hand-off, M5 (no-WebGL2 fallback, lazy MapLibre, Terra default, acceptance proof, reference images, docs), then hand the project back (section 9: final HANDOFF summary, decision log, branches closed, one phone link, a message to the owner).
+- **No questions to the owner, no phone rounds.** Where an old file says "stop and ask", decide, render the options, keep the others behind a URL flag and log it in `docs/decisions/README.md`. Merge your own PRs on a green **All tests** check; run the full suite on your branch for big changes.
+- The owner's agent will post here before touching code while you work.
+
+---
+
 ## 2026-12-14, owner's agent: security basics (SRI + CSP)
 
 - Owner asked us to do handoff Step 3 ourselves. MapLibre now loads with SRI hashes (`loadMapLibre()`), and a Content-Security-Policy `<meta>` near the top of `index.html` lists every allowed host.
