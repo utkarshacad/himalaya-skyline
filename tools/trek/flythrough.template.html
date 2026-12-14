@@ -437,6 +437,7 @@ function shot(t){
     var span=s.h.kind==='summit'?150:s.h.kind==='pass'?80:56, az=(main.azimuth+(ease(u)-.5)*span)*Math.PI/180, el=(Math.max(main.elevation_deg,1)*.8)*Math.PI/180;
     var dir=[Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el)];
     var eye=V.add(p,[0,s.h.kind==='summit'?45:60,0]); eye=V.sub(eye,V.mul([dir[0],0,dir[2]],s.h.kind==='summit'?170:220));
+    eye[1]=Math.max(eye[1],groundW(eye)+40);   // a camp on a steep slope: the step back must not end inside the hill
     return {eye:eye,at:V.add(eye,V.mul(dir,4000)),mode:'hold',s:s,km:s.km0,p:p,pan:u};
   }
   var L=ease(u)*s.cum[s.cum.length-1], p=along(s,L), drive=!s.walk;
@@ -626,7 +627,7 @@ function themeIcon(){var n=NEXT[theme];$('ti').setAttribute('d',n==='dark'?MOON:
 $('theme').onclick=function(){setTheme(NEXT[theme]);themeIcon()}; setTheme(theme); themeIcon();
 $('cred').textContent=T.attribution+' '+T.disclaimer;
 
-window.__fly={tick:function(dt){need=true;tick(dt)},seek:seek,get t(){return t},tFilm:tFilm,tAll:tAll,days:T.days,tl:tl,ready:false,play:function(){if(!playing)$('play').click()}};
+window.__fly={tick:function(dt){need=true;tick(dt)},seek:seek,get t(){return t},tFilm:tFilm,tAll:tAll,days:T.days,tl:tl,cam:function(){return cam},groundW:groundW,ready:false,play:function(){if(!playing)$('play').click()}};
 resize();
 var tLoad=performance.now(), nBytes=0;
 // plain image loads (the artifact page may block fetch); file sizes come baked in from the build for the speed reading

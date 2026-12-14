@@ -2,7 +2,9 @@
 
 Data for the day-by-day trek films (research: project file `reports/Trek flythrough competitors and design.md`).
 It is **data only**. No engine code reads it yet. It is built so the Terra engine (M2+) or MapLibre can play
-it later without changes. The first trek is **Pangarchulla**, on the Bikat Adventures Tugasi plan.
+it later without changes. The first trek is **Pangarchulla**, on the Bikat Adventures Tugasi plan. The second is
+**Annapurna Base Camp** (`assets/treks/annapurna-base-camp/`), the classic seven-day route from Siwai: every leg is an
+OSM trail, nothing is traced from terrain.
 
 ```
 assets/treks/pangarchulla/
@@ -23,14 +25,31 @@ tools/trek/
   preview.template.html, flythrough.template.html
 ```
 
-Rebuild: `python3 tools/trek/build.py pangarchulla`. Re-fetch OSM only when the trail changes:
-`python3 tools/trek/fetch-osm.py pangarchulla`. Test: `node tests/trek-data.test.js`.
+Each trek has the same files, named by its id. Rebuild: `python3 tools/trek/build.py pangarchulla`
+(or `annapurna-base-camp`). Re-fetch OSM only when the trail changes:
+`python3 tools/trek/fetch-osm.py pangarchulla`. Test: `node tests/trek-data.test.js` (Pangarchulla) and
+`node tests/trek-abc.test.js` (Annapurna Base Camp).
+
+### Adding a trek
+
+1. Find the OSM ways: route over all paths in a bounding box between the waypoints (Overture segments carry OSM way
+   ids), then list the ids in `tools/trek/<id>.osm.json` and run `fetch-osm.py <id>`.
+2. Write `tools/trek/<id>.trek.json`: waypoints (prefer OSM place nodes), peaks (`db` id when
+   `assets/data/peaks.json` has the peak), days with legs, holds and story (second person, quiet, present tense),
+   `film` (`focus` = waypoint a hold with no `look_at` faces; `end` = closing wide shot: `center` [lon, lat, m],
+   camera `offset` [east, up, south] in metres, `home` waypoint), `search` (one-line page descriptions),
+   `flythrough` grids and `preview` box.
+3. Run `build.py <id>`. Check every hold's `look_at` is in its `peaks` (the build computes what is really in view),
+   and that each waypoint's terrain height is within 120 m of the published one. Add `ATTRIBUTION.md` and a test.
 
 ## Sources and rules
 
 - **Trail:** OpenStreetMap only (ODbL; credit "© OpenStreetMap contributors"). Never Strava, AllTrails,
   Wikiloc or GHT GPX. The public Overpass servers ban this sandbox's shared IP, so `fetch-osm.py` reads the
   same OSM ways from Overture Maps' GeoParquet on public S3. Each feature keeps its OSM id.
+- **Annapurna Base Camp heights:** the free tiles have a false hill of about 450 m in the gorge near Bagar
+  (between Deurali and Machapuchare Base Camp), so Day 4's climb reads about 1,580 m instead of the real ~900 m.
+  The film's terrain has the same hill. A better height source (for example Copernicus GLO-30) would fix it.
 - **Summit climb:** OSM has no path from the Kuari Pass trail fork (about 4,010 m) to the summit. That leg is
   traced over the terrain by a least-effort search (`source: "terrain"`, drawn dashed). Replace it when someone
   maps the path in OSM.
