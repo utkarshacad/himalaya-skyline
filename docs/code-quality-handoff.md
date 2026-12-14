@@ -18,7 +18,7 @@ He approved four fixes now (1 CI, 3 docs + LICENSE, 4 loud test waits, 5 SRI + C
 
 | Item | State |
 |---|---|
-| 1. CI on every PR | **PR 53** (branch `claude/project-thread-oxcrq4`, head `29f3c34`). Last CI run: every shard green except `landing.test.js`, fixed in `29f3c34`; a fresh run was in progress at handoff. |
+| 1. CI on every PR | **PR 53** (branch `claude/project-thread-oxcrq4`, head `29f3c34`). Last CI run: every test green except `landing.test.js` (partly fixed, see Step 1). |
 | 4. Tests that hid their timeouts | Inside PR 53 (12 `waitForFunction(fn, {timeout})` calls fixed to `(fn, null, {timeout})`, 4 swallowed `.catch(()=>{})` waits removed). |
 | 3. Docs refresh + LICENSE | Finished but **not pushed**. Full patch in Appendix A. |
 | 5. SRI + CSP | Finished but **not pushed**. Full patch in Appendix B, built on top of Appendix A. Tested (csp-sri, terra, terra-markers, fallback, quiz-names all PASS). |
@@ -35,6 +35,13 @@ He approved four fixes now (1 CI, 3 docs + LICENSE, 4 loud test waits, 5 SRI + C
      slower than a dev box and varies run to run). Fix by **waiting for a real state** (a flag, a count, `!isEasing()`),
      never by just raising a millisecond limit. Examples of the pattern are all over PR 53's commits.
    - Run one test locally: `cd tests && node <name>.test.js`. Run a shard like CI: `node run-all.js --shard=5/6`.
+   - **Known open failure at handoff: `tests/landing.test.js`** (shard 5). Everything else was green on CI. Cause: on the
+     slow runner the drifting map keeps the page's main thread busy, so Playwright pointer clicks (`page.click`) time out
+     and fixed sleeps (`waitForTimeout(2600)`) end before the UI has caught up. Already fixed on this branch: the coach
+     mark (waits for its slide-up animation, presses the button from the page) and the postcard (waits until it is really
+     visible). **Still to do:** the same treatment for the remaining `page.click` calls (`#home-brand`, `#lp-badge-chip`,
+     `#lp-dive-btn`) and the other `waitForTimeout` calls: wait for the state each step produces (cabin shown, shelf
+     open, dive started) instead. It also fails locally under load, so you can reproduce it with `node landing.test.js`.
 3. Independent review was already done (fresh session, findings fixed in `83487fb`). Merge PR 53 once green
    (you may self-merge after green CI, owner's rule). Add a `docs/HANDOFF.md` entry at the top: "PR 53 merged: CI on every PR".
 4. **Ask the owner to turn on the merge block** (only an admin can): GitHub → repo **Settings → Branches → Add rule** for
