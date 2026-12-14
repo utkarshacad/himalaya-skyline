@@ -6,7 +6,7 @@ const H = require('./harness');
 H.run('terra: free camera to ground — soft floor + auto-tilt, never underground', async (keep) => {
   const { page, browser, errors } = await H.open({ query: '?engine=terra', theme: 'light' });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
 
   // aim at Everest and request a descent far past the old zoom-16 cap
   await page.evaluate(() => window.__terra.jumpTo({ center: [86.925, 27.98], zoom: 11, pitch: 45, bearing: 0 }));

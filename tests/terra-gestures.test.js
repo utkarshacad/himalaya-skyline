@@ -13,9 +13,13 @@ H.run('terra: gestures (pinch, twist, two-finger tilt, taps, back to the whole r
     for (const [p1, p2] of moves.slice(1)){ ev('pointermove', 1, ...p1); ev('pointermove', 2, ...p2); }
     const [e1, e2] = moves[moves.length - 1]; ev('pointerup', 1, ...e1); ev('pointerup', 2, ...e2); }, moves);
   const st = () => page.evaluate(() => ({ p: window.__terra.t.pitch, z: window.__terra.t.zoom, b: window.__terra.t.bearing, lon: window.__terra.s.lon, lat: window.__terra.s.lat }));
+  // wait until the camera has stopped easing/coasting and the drawn camera has caught up with its target (pitch and
+  // zoom springs take ~1 s, far longer at the few frames a second of software GL on a CI runner): a fixed 600 ms sleep
+  // let the next gesture start mid-spring there
+  const settle = () => page.waitForFunction(() => { const T = window.__terra; return !T.isEasing() && Math.abs(T.s.pitch - T.t.pitch) < 0.05 && Math.abs(T.s.zoom - T.t.zoom) < 0.005 && Math.abs(((T.s.bearing - T.t.bearing + 540) % 360) - 180) < 0.05; }, null, { timeout: 30000, polling: 50 }).catch(async (e) => { throw new Error('camera never settled: ' + JSON.stringify(await page.evaluate(() => { const T = window.__terra; return { easing: T.isEasing(), s: [T.s.pitch, T.s.zoom, T.s.bearing], t: [T.t.pitch, T.t.zoom, T.t.bearing] }; }))); });
   const a = await st();
   const down = []; for (let k = 0; k <= 10; k++) down.push([[150, 400 + k * 10], [250, 400 + k * 10]]);
-  await gesture(down); await page.waitForTimeout(600);
+  await gesture(down); await settle();
   const b = await st();
   H.check(b.p > a.p + 20 && Math.abs(b.z - a.z) < 0.05, `two fingers down tilt toward the horizon (${a.p.toFixed(1)}° -> ${b.p.toFixed(1)}°, zoom kept)`);
   // real fingers: one leads by a dozen pixels and the events arrive one finger at a time (round 11)
@@ -42,19 +46,19 @@ H.run('terra: gestures (pinch, twist, two-finger tilt, taps, back to the whole r
   H.check(ok && m1.p < m0.p - 15 && Math.abs(m1.z - m0.z) < 0.08, `two-finger tilt works with one finger on a map mark (${m0.p.toFixed(1)}° -> ${m1.p.toFixed(1)}°${ok ? '' : ', no mark on screen'})`);
   await page.evaluate(() => window.__terra.jumpTo({ center: [84, 28.5], zoom: 9, pitch: 77, bearing: 0 })); await page.waitForTimeout(300);
   const up = []; for (let k = 0; k <= 14; k++) up.push([[150, 500 - k * 10], [250, 500 - k * 10]]);
-  await gesture(up); await page.waitForTimeout(600);
+  await gesture(up); await settle();
   const c = await st();
   H.check(c.p < b.p - 30, `two fingers up flatten the map (${b.p.toFixed(1)}° -> ${c.p.toFixed(1)}°)`);
   const pinch = []; for (let k = 0; k <= 10; k++) pinch.push([[180 - k * 8, 400], [220 + k * 8, 400]]);
-  await gesture(pinch); await page.waitForTimeout(600);
+  await gesture(pinch); await settle();
   const d = await st();
-  H.check(d.z > c.z + 0.5 && Math.abs(d.p - c.p) < 4, `pinch out zooms in, tilt kept (${c.z.toFixed(2)} -> ${d.z.toFixed(2)}, ${c.p.toFixed(1)}° -> ${d.p.toFixed(1)}°)`);
+  H.check(d.z > c.z + 0.5 && Math.abs(d.p - c.p) < 2, `pinch out zooms in, tilt kept (zoom ${c.z.toFixed(2)} -> ${d.z.toFixed(2)}, tilt ${c.p.toFixed(1)}° -> ${d.p.toFixed(1)}°)`);
   const pin = []; for (let k = 0; k <= 10; k++) pin.push([[100 + k * 8, 400], [300 - k * 8, 400]]);
-  await gesture(pin); await page.waitForTimeout(600);
+  await gesture(pin); await settle();
   const d2 = await st();
   H.check(d2.z < d.z - 0.5, `pinch in zooms out (${d.z.toFixed(2)} -> ${d2.z.toFixed(2)})`);
   const tw = []; for (let k = 0; k <= 10; k++){ const t = k * 0.06; tw.push([[200 - 80 * Math.cos(t), 420 - 80 * Math.sin(t)], [200 + 80 * Math.cos(t), 420 + 80 * Math.sin(t)]]); }
-  await gesture(tw); await page.waitForTimeout(600);
+  await gesture(tw); await settle();
   const d3 = await st(), db = ((d3.b - d2.b + 540) % 360) - 180;
   H.check(Math.abs(db) > 15 && Math.abs(d3.z - d2.z) < 0.15, `twist turns the map (${db.toFixed(1)}°, zoom ~kept)`);
   await page.evaluate(() => { const el = window.__terra.canvas, ev = (t) => el.dispatchEvent(new PointerEvent(t, { pointerId: 5, clientX: 196, clientY: 420, bubbles: true, isPrimary: true, pointerType: 'touch' })); ev('pointerdown'); ev('pointerup'); ev('pointerdown'); ev('pointerup'); });

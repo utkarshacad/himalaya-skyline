@@ -3,6 +3,9 @@
 const H = require('./harness');
 
 async function quizOnce(page) {
+  // names show by default since PR 45 (13 Dec); the corner ? button starts the quiz
+  if (await page.evaluate(() => PREFS.labels !== 'quiz')) await page.evaluate(() => document.getElementById('quiz-btn').click());
+  await page.waitForSelector('#labels .q', { timeout: 10000 });
   const clickable = (el) => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el; };
   for (const b of await page.$$('#labels .q')) if (await b.isVisible() && await b.evaluate(clickable)) {
     await b.click();
