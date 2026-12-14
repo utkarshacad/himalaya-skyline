@@ -1,6 +1,7 @@
-# Runs every headless test on each pull request and each push to main.
-# Branch protection on main requires the "All tests" check, so a red run blocks the merge.
-# Screenshots from tests/out/ are uploaded on every run (pass or fail) so a person can look at them.
+# Pull requests stay fast: a "Pick tests" job reads the changed files (tests/pick-tests.js) and runs only quick,
+# relevant tests on one runner (docs only: nothing; trek data: the trek tests; app code: a ~1 minute quick set).
+# The whole 3D suite (6 shards, ~20 minutes) runs only after a merge, on every push to main, and on manual runs.
+# "All tests" is the one check to wait for on a pull request.
 name: Tests
 
 on:
@@ -17,8 +18,73 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}   # a newer push to a PR replaces its run; runs on main always finish
 
 jobs:
+  plan:
+    # Which tests does this change need? See tests/pick-tests.js for the rules.
+    name: Pick tests
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.pick.outputs.mode }}
+      tests: ${{ steps.pick.outputs.tests }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: pick
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "mode=full" >> "$GITHUB_OUTPUT"; echo "tests=" >> "$GITHUB_OUTPUT"; echo "Push to main or manual run: the whole suite"; exit 0
+          fi
+          CHANGED=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" || true)
+          echo "Changed files:"; echo "$CHANGED"
+          R=$(node tests/pick-tests.js $CHANGED)
+          echo "$R"
+          echo "mode=$(echo "$R" | node -pe 'JSON.parse(require("fs").readFileSync(0)).mode')" >> "$GITHUB_OUTPUT"
+          echo "tests=$(echo "$R" | node -pe 'JSON.parse(require("fs").readFileSync(0)).tests.join(" ")')" >> "$GITHUB_OUTPUT"
+
+  quick:
+    # A pull request: its few quick tests on one runner.
+    name: Tests (selected)
+    needs: plan
+    if: ${{ needs.plan.outputs.mode == 'some' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - run: npm ci
+      - name: Cache Playwright browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('tests/package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - name: Run tests
+        env:
+          TEST_TIMEOUT_MS: 300000
+        run: node run-all.js ${{ needs.plan.outputs.tests }}
+      - name: Upload screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-selected
+          path: tests/out/
+          if-no-files-found: ignore
+          retention-days: 30
+
   test:
     name: Tests (shard ${{ matrix.shard }}/6)
+    needs: plan
+    if: ${{ needs.plan.outputs.mode == 'full' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120   # ~8 tests a shard; each may take up to TEST_TIMEOUT_MS
     strategy:
@@ -59,9 +125,13 @@ jobs:
     # One check name for branch protection, green only when every shard passed.
     name: All tests
     if: ${{ always() }}
-    needs: test
+    needs: [plan, quick, test]
     runs-on: ubuntu-latest
     steps:
       - run: |
-          if [ "${{ needs.test.result }}" != "success" ]; then echo "Some tests failed: open the shard jobs above."; exit 1; fi
-          echo "All tests passed."
+          MODE="${{ needs.plan.outputs.mode }}"
+          if [ "${{ needs.plan.result }}" != "success" ]; then echo "Could not pick the tests."; exit 1; fi
+          if [ "$MODE" = "full" ] && [ "${{ needs.test.result }}" != "success" ]; then echo "Some tests failed: open the shard jobs above."; exit 1; fi
+          if [ "$MODE" = "some" ] && [ "${{ needs.quick.result }}" != "success" ]; then echo "A test failed: open the 'Tests (selected)' job above."; exit 1; fi
+          if [ "$MODE" = "none" ]; then echo "Docs only: no tests needed."; fi
+          echo "All tests passed ($MODE)."

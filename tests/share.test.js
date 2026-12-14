@@ -10,7 +10,8 @@ H.run('share: link previews, viewpoint pages, ?vp= deep link, share button', asy
   const home = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const imgs = [[meta(home, 'og:image'), 'home']];
   H.check(meta(home, 'og:title') && meta(home, 'og:description') && meta(home, 'twitter:card') === 'summary_large_image', 'the home page has Open Graph and Twitter tags');
-  const ids = [...home.matchAll(/^\s*\{ id: '(\w+)', name:/gm)].map(m => m[1]);
+  // viewpoints only: their entries carry `short:` (the Treks list added in PR 42 also starts with `{ id: ..., name:`)
+  const ids = [...home.matchAll(/^\s*\{ id: '(\w+)', name: '[^']*', short:/gm)].map(m => m[1]);
   H.check(ids.length === 5, `found ${ids.length} viewpoints`);
   for (const id of ids) {
     const f = path.join(ROOT, 'v', id, 'index.html');
