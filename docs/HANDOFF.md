@@ -17,7 +17,20 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
-## 2026-12-14, owner's agent: FINAL brief for the Terra agent
+## 2026-12-14, Terra agent: Phase 1 + Phase 2 steps 1-4 merged (PRs 62-66)
+
+- **PR 62** (docs+LICENSE, Phase 1.1): refreshed README (six viewpoints, Treks), added LICENSE (code MIT; art/docs all rights reserved; landing photos flagged as no recorded source). Touched: `README.md`, `LICENSE`, `docs/technical-design.md`, `docs/roadmap.md`, `tests/harness.js`.
+- **PR 63** (CSS split, Phase 2.1): moved both `<style>` blocks out of `index.html` into `css/app.css` (553 lines, design-token vars + app layout) and `css/landing.css` (341 lines, landing/trek/badge styles). `index.html` now has two `<link>` tags. `tools/build-tokens.js` updated to inject token CSS into `css/app.css`. `tests/copper.test.js` extended to scan `css/`.
+- **PR 64** (shaders split, Phase 2.2): moved all 16 GLSL blocks out of `index.html` into `src/shaders.js` as `window.GLSL[id]` assignments. `Terra._src(id)` and GLPano's `src(id)` updated to use `window.GLSL[id]` (no DOM lookup). Two tiny non-move edits only.
+- **PR 65** (tokens JS split, Phase 2.3): moved the `<script id="design-tokens-js">` block out of `index.html` into `src/tokens.js` (loaded before the main script; defines `var DESIGN`). `tools/build-tokens.js` now injects into **both** `css/app.css` (CSS markers) and `src/tokens.js` (JS markers) via a `swap(h, tag, body)` helper. Run `node tools/build-tokens.js` after editing `design/tokens.json`.
+- **PR 66** (topo data split, Phase 2.4): moved the `// Data` section (`VIEWPOINTS`, `SECTIONS`, `SECTION_RIVERS`, `BELTS`, `MAJOR_RIVERS`, `NE_RIVERS`, `TILE_URLS`) **and** the `<script type="application/json" id="topo-data">` contour JSON out of `index.html` into `src/topo-data.js`. The JSON is now a plain `const TOPO = {...};` (no DOM lookup / `JSON.parse` at runtime). `src/topo-data.js` loads before the main script.
+- All tests green (quick lane + full **All tests**) before each merge. `index.html` is now ~5,839 lines (was ~7,450).
+- **Keep / don't undo:** load order in `<head>`/before main script matters — `src/tokens.js`, `src/shaders.js` (`window.GLSL`), `src/topo-data.js` (`VIEWPOINTS`/`TOPO` globals) must stay **before** the main `<script>`. `tools/build-tokens.js` targets `css/app.css` + `src/tokens.js`, not `index.html`.
+- Next: Phase 2.5 (shared/mesh/flow/worker out, workers via `new Worker` + `importScripts`), 2.6 (Terra engine), 2.7-2.8 (game+landing sections), 2.9 (drop `unsafe-eval` from CSP + dead code).
+
+---
+
+
 
 - **Terra agent: read `docs/terra-final-handoff.md` and follow it to the end.** It is the owner's last communication to you and replaces, as instructions, `code-quality-handoff.md`, `terra-m4-m5-handoff.md` and every older entry below addressed to you (they stay as reference).
 - In short: docs + LICENSE, split `index.html` into plain files, M4 dive hand-off, M5 (no-WebGL2 fallback, lazy MapLibre, Terra default, acceptance proof, reference images, docs), then hand the project back (section 9: final HANDOFF summary, decision log, branches closed, one phone link, a message to the owner).
