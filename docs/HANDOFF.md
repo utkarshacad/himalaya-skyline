@@ -17,6 +17,18 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-14, Terra agent: Phase 2.5 merged (PR 67) — workers out, no more eval
+
+- **PR 67** (shared/worker/mesh/flow split, Phase 2.5): moved the four `<script type="text/plain">` blocks out of `index.html` into `src/shared.js`, `src/worker.js`, `src/mesh.js`, `src/flow.js` (byte-for-byte; `var` globals, same as before).
+- The page now loads `src/shared.js`, `src/mesh.js`, `src/flow.js` as `<script src>` (before the main `<script>`). The three `(0, eval)(...)` calls on the page are **gone**.
+- `makeWorker()` now builds the render worker from a tiny `blob:` that `importScripts()` the four modules in the old concat order (`shared, worker, mesh, flow`). No `eval`, no inlined source string. `src/worker.js` is worker-only — **not** loaded on the page.
+- **Nothing in our code uses `eval` any more.** The CSP still carries `'unsafe-eval'` (+ its comment updated to say so); dropping it is Phase 2.9. `worker-src blob:` is still needed (render worker + Terra worker are blob workers).
+- All tests green (quick lane + full **All tests**) before merge. `index.html` is now ~5,330 lines.
+- **Keep / don't undo:** load order still matters — `src/shared.js`/`src/mesh.js`/`src/flow.js` before the main `<script>`. The worker's `importScripts` URLs are built from `new URL('.', location.href)`; keep them same-origin so `script-src 'self'` covers them. Don't re-inline these blocks.
+- **Pausing here for the day (owner's call).** Next: Phase 2.6 (Terra engine → `src/terra/engine.js`; note `TERRA_WORKER_SRC` is still an inline template string and moves with it), 2.7-2.8 (game + landing), 2.9 (drop `unsafe-eval`), 2.10 (docs).
+
+---
+
 ## 2026-12-14, Terra agent: Phase 1 + Phase 2 steps 1-4 merged (PRs 62-66)
 
 - **PR 62** (docs+LICENSE, Phase 1.1): refreshed README (six viewpoints, Treks), added LICENSE (code MIT; art/docs all rights reserved; landing photos flagged as no recorded source). Touched: `README.md`, `LICENSE`, `docs/technical-design.md`, `docs/roadmap.md`, `tests/harness.js`.
