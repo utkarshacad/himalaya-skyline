@@ -73,17 +73,21 @@ async function enter(page, id, timeout = 90000) {
   if (!page.__lines) await page.evaluate(() => window.__game.setArt({ flow: false }));
 }
 
+// a screenshot waits for the next drawn frame; on a CI runner one software-WebGL frame of the landing can take
+// longer than Playwright's 30 s default, which failed landing.test.js on main (c5a2d34) with no real bug
+const SHOT_MS = 180000;
+
 async function shot(page, name) {
   fs.mkdirSync(OUT, { recursive: true });
   const f = path.join(OUT, name + '.png');
-  await page.screenshot({ path: f });
+  await page.screenshot({ path: f, timeout: SHOT_MS });
   return f;
 }
 
 // decode a screenshot into { width, height, px(x, y) → [r, g, b] }
 async function pixels(page) {
   const { PNG } = require('pngjs');
-  const png = PNG.sync.read(await page.screenshot());
+  const png = PNG.sync.read(await page.screenshot({ timeout: SHOT_MS }));
   return { width: png.width, height: png.height, data: png.data,
     px: (x, y) => { const i = (Math.round(y) * png.width + Math.round(x)) * 4; return [png.data[i], png.data[i + 1], png.data[i + 2]]; } };
 }
