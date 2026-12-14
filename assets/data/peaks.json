@@ -1,7 +1,7 @@
 {
- "about": "Big Himalayan peaks and the app's five viewpoints, for map tags, the quiz and stories. Tier 1 = the 18 peaks the map tags; tier 2 = peaks seen from the viewpoints and other famous peaks.",
+ "about": "Big Himalayan peaks and the app's six viewpoints, for map tags, the quiz and stories. Tier 1 = the 18 peaks the map tags; tier 2 = peaks seen from the viewpoints and other famous peaks.",
  "version": 1,
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "credits": "Heights, coordinates and ascent facts from Wikipedia (CC BY-SA 4.0) and the pages listed under each peak. The one-line stories are original wording based on those sources.",
  "fields": {
   "height": "metres, as given by the cited source",
@@ -71,6 +71,27 @@
     "gauri-parbat",
     "mana-peak",
     "neelkanth"
+   ]
+  },
+  {
+   "id": "abc",
+   "name": "Annapurna Base Camp",
+   "lat": 28.53076,
+   "lon": 83.87785,
+   "height": 4130,
+   "heightNote": "the lodges at the camp; common itineraries",
+   "region": "Annapurna Sanctuary, Nepal",
+   "line": "The end of the classic trek from Siwai, in the middle of the Annapurna Sanctuary, a ring of ice walls with Annapurna's south face straight ahead.",
+   "main": "annapurna",
+   "peaks": [
+    "annapurna",
+    "varaha-shikhar",
+    "khangsar-kang",
+    "tarke-kang",
+    "tharpu-chuli",
+    "gangapurna",
+    "gandharva-chuli",
+    "machapuchare"
    ]
   },
   {
@@ -481,7 +502,9 @@
     "expedition": "French, led by Maurice Herzog"
    },
    "line": "Named for the goddess of food and plenty, it became in 1950 the first eight-thousand-metre peak anyone climbed.",
-   "seenFrom": [],
+   "seenFrom": [
+    "abc"
+   ],
    "sources": [
     "https://en.wikipedia.org/wiki/Annapurna"
    ]
@@ -1779,7 +1802,9 @@
    "firstAscent": null,
    "status": "closed (sacred)",
    "line": "The fishtail above Pokhara is sacred and closed to climbers; in 1957 Noyce and Cox turned back about 50 m below the top, as their permit required.",
-   "seenFrom": [],
+   "seenFrom": [
+    "abc"
+   ],
    "sources": [
     "https://en.wikipedia.org/wiki/Machapuchare"
    ]
@@ -2067,6 +2092,273 @@
    "seenFrom": [],
    "sources": [
     "https://en.wikipedia.org/wiki/Stok_Kangri"
+   ]
+  },
+  {
+   "id": "annapurna-south",
+   "name": "Annapurna South",
+   "aka": [
+    "Moditse",
+    "Annapurna Dakshin"
+   ],
+   "tier": 2,
+   "height": 7219,
+   "lat": 28.5184,
+   "lon": 83.80634,
+   "range": "Annapurna Himal",
+   "country": [
+    "Nepal"
+   ],
+   "local": [
+    {
+     "text": "अन्नपूर्ण दक्षिण",
+     "lang": "ne",
+     "roman": "Annapurna Dakshin"
+    }
+   ],
+   "firstAscent": {
+    "date": "1964-10-15",
+    "team": "two climbers of the Kyoto University team",
+    "expedition": "Japanese, Kyoto University Alpine Club"
+   },
+   "line": "Moditse to the Modi valley, it guards the west side of the Sanctuary; a six-person Kyoto University team made the first ascent in 1964.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Annapurna_South"
+   ]
+  },
+  {
+   "id": "hiunchuli",
+   "name": "Hiunchuli",
+   "tier": 2,
+   "height": 6441,
+   "lat": 28.51,
+   "lon": 83.85,
+   "range": "Annapurna Himal",
+   "country": [
+    "Nepal"
+   ],
+   "local": [
+    {
+     "text": "हिउँचुली",
+     "lang": "ne",
+     "roman": "Hiunchuli"
+    }
+   ],
+   "firstAscent": {
+    "date": "1971-10",
+    "team": "American team",
+    "expedition": "American, led by Peace Corps volunteer Craig Anderson"
+   },
+   "line": "The steep snow pyramid on Annapurna South's eastern shoulder, first climbed in 1971 by a team led by a Peace Corps volunteer.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Hiunchuli"
+   ]
+  },
+  {
+   "id": "gangapurna",
+   "name": "Gangapurna",
+   "tier": 2,
+   "height": 7455,
+   "lat": 28.60565,
+   "lon": 83.96351,
+   "range": "Annapurna Himal",
+   "country": [
+    "Nepal"
+   ],
+   "local": [
+    {
+     "text": "गंगापूर्ण",
+     "lang": "ne",
+     "roman": "Gangapurna"
+    }
+   ],
+   "firstAscent": {
+    "date": "1965-05-06",
+    "team": "Erich Reismüller, Ang Temba Sherpa, Phu Dorjee Sherpa",
+    "expedition": "German, led by Günther Hauser"
+   },
+   "line": "Named for Ganga, the goddess of the Ganges, it closes the north-east of the Sanctuary's ring; Germans and Sherpas first climbed it in 1965.",
+   "seenFrom": [
+    "abc"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Gangapurna",
+    "https://www.himalayanclub.org/hj/27/4/the-german-himalayan-expedition-1965/"
+   ]
+  },
+  {
+   "id": "gandharva-chuli",
+   "name": "Gandharva Chuli",
+   "aka": [
+    "Gandharwa Chuli",
+    "Gandharbha Chuli"
+   ],
+   "tier": 2,
+   "height": 6248,
+   "lat": 28.53917,
+   "lon": 83.96222,
+   "range": "Annapurna Himal",
+   "country": [
+    "Nepal"
+   ],
+   "local": [],
+   "firstAscent": null,
+   "status": "top left untrodden (sacred)",
+   "line": "In 2013 two Romanian climbers stopped just short of its top, out of respect for local feeling that the mountain is sacred.",
+   "seenFrom": [
+    "abc"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Gandharwa_Chuli",
+    "https://alpinist.com/newswire/romanians-claim-summitless-fa-in-annapurna-sanctuary/"
+   ]
+  },
+  {
+   "id": "varaha-shikhar",
+   "name": "Varaha Shikhar",
+   "aka": [
+    "Baraha Shikhar",
+    "Annapurna Fang",
+    "Fang"
+   ],
+   "tier": 2,
+   "height": 7647,
+   "lat": 28.5783,
+   "lon": 83.80072,
+   "coordNote": "source point kept: it is its own top in the terrain; Annapurna I, higher, is within 1.5 km",
+   "range": "Annapurna Himal",
+   "country": [
+    "Nepal"
+   ],
+   "local": [],
+   "firstAscent": {
+    "date": "1980-05-17",
+    "team": "Sepp Mayerl, Hermann Neumair, Ang Chopal Sherpa",
+    "expedition": "Austrian"
+   },
+   "line": "Climbers call it the Fang, the sharp tooth just west of Annapurna; two Austrians and a Sherpa first stood on it in 1980.",
+   "seenFrom": [
+    "abc"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Varaha_Shikhar"
+   ]
+  },
+  {
+   "id": "khangsar-kang",
+   "name": "Khangsar Kang",
+   "aka": [
+    "Roc Noir"
+   ],
+   "tier": 2,
+   "height": 7485,
+   "lat": 28.6137,
+   "lon": 83.87171,
+   "coordNote": "source point kept (OSM); the terrain model shows no separate top, the ground rises toward Annapurna I",
+   "range": "Annapurna Himal",
+   "country": [
+    "Nepal"
+   ],
+   "local": [],
+   "firstAscent": {
+    "date": "1969-05-09",
+    "team": "Reinhold Obster, Pit Schubert, Karl Winkler",
+    "expedition": "West German"
+   },
+   "line": "Also called Roc Noir, the \"black rock\" on the Sanctuary's northern wall; a West German team made the first ascent in 1969.",
+   "seenFrom": [
+    "abc"
+   ],
+   "sources": [
+    "https://himalayan-database.climbing-history.org/peak/ROCN"
+   ]
+  },
+  {
+   "id": "tarke-kang",
+   "name": "Tarke Kang",
+   "aka": [
+    "Glacier Dome"
+   ],
+   "tier": 2,
+   "height": 7168,
+   "lat": 28.6069,
+   "lon": 83.88884,
+   "range": "Annapurna Himal",
+   "country": [
+    "Nepal"
+   ],
+   "local": [],
+   "firstAscent": {
+    "date": "1964-10-16",
+    "team": "Mitsuhiro Nishimura, Dorje Sherpa",
+    "expedition": "Japanese, led by Sumio Shima"
+   },
+   "line": "Jimmy Roberts named it Glacier Dome in 1956 for its broad snowy top; Nepal later renamed it Tarke Kang.",
+   "seenFrom": [
+    "abc"
+   ],
+   "sources": [
+    "https://publications.americanalpineclub.org/articles/13201214759"
+   ]
+  },
+  {
+   "id": "singu-chuli",
+   "name": "Singu Chuli",
+   "aka": [
+    "Fluted Peak"
+   ],
+   "tier": 2,
+   "height": 6501,
+   "lat": 28.58783,
+   "lon": 83.88296,
+   "coordNote": "source point kept (OSM and Wikipedia agree); the terrain model shows no separate top, the ground rises to Tarke Kang",
+   "range": "Annapurna Himal",
+   "country": [
+    "Nepal"
+   ],
+   "local": [],
+   "firstAscent": {
+    "date": "1957-06-13",
+    "team": "Wilfrid Noyce, David Cox",
+    "expedition": "British, led by Jimmy Roberts"
+   },
+   "line": "Fluted Peak, ribbed with ice; Noyce and Cox climbed it in 1957 on the same trip on which they nearly reached the top of Machapuchare.",
+   "seenFrom": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Singu_Chuli",
+    "https://www.mef.org.uk/expeditions/british-machhapuchare-1957"
+   ]
+  },
+  {
+   "id": "tharpu-chuli",
+   "name": "Tharpu Chuli",
+   "aka": [
+    "Tent Peak"
+   ],
+   "tier": 2,
+   "height": 5695,
+   "lat": 28.56172,
+   "lon": 83.8897,
+   "coordNote": "source point kept: it is its own top in the terrain; higher Sanctuary ridges are within 1.5 km",
+   "range": "Annapurna Himal",
+   "country": [
+    "Nepal"
+   ],
+   "local": [],
+   "firstAscent": {
+    "date": "1965",
+    "team": "Günther Hauser, Hermann Köllensperger and a Sherpa",
+    "expedition": "German, led by Günther Hauser"
+   },
+   "line": "Tent Peak, the nearest summit to the camp; Günther Hauser and Hermann Köllensperger made the first ascent in 1965.",
+   "seenFrom": [
+    "abc"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Tharpu_Chuli",
+    "https://publications.americanalpineclub.org/articles/12196619102/Asia-Nepal-Gangapurna-Glacier-Dome-and-Tent-Peak"
    ]
   }
  ]

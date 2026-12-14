@@ -6,7 +6,8 @@
 //
 //   node tools/check-peaks.js            (needs curl and tests/node_modules/pngjs: cd tests && npm i)
 //
-// Tiles are cached in /tmp/terrarium-z12. Exit code 1 if any peak is more than 1 km off its summit.
+// Tiles are cached in /tmp/terrarium-z12. Exit code 1 if any peak is more than 1 km off its summit, unless its
+// coordNote starts with "source point kept" (a checked point next to a higher neighbour, or a gap in the terrain).
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const { PNG } = require(path.join(__dirname, '../tests/node_modules/pngjs'));
 const data = JSON.parse(fs.readFileSync(path.join(__dirname, '../assets/data/peaks.json'), 'utf8'));
@@ -39,7 +40,7 @@ for (const p of [...data.peaks, ...data.viewpoints.map(v => ({ ...v, vp: true })
     const e = elev(cx + dx, cy + dy); if (e > best) { best = e; bx = cx + dx; by = cy + dy; }
   }
   const here = elev(cx, cy), off = Math.hypot(bx - cx, by - cy) * mpp;
-  const flag = p.vp ? '' : off > 1000 && !/gap/.test(p.coordNote || '') ? 'OFF' : off > 1000 ? 'note' : off > 400 || p.height - best > 300 ? 'check' : 'ok';
+  const flag = p.vp ? '' : off > 1000 && !/^source point kept/.test(p.coordNote || '') ? 'OFF' : off > 1000 ? 'note' : off > 400 || p.height - best > 300 ? 'check' : 'ok';
   if (flag === 'OFF') bad++;
   rows.push([p.vp ? 'viewpoint' : 'tier ' + p.tier, p.id, p.height, Math.round(here), p.vp ? '' : Math.round(best), p.vp ? '' : Math.round(off), flag]);
 }
