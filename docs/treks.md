@@ -2,7 +2,9 @@
 
 Data for the day-by-day trek films (research: project file `reports/Trek flythrough competitors and design.md`).
 It is **data only**. No engine code reads it yet. It is built so the Terra engine (M2+) or MapLibre can play
-it later without changes. The first trek is **Pangarchulla**, on the Bikat Adventures Tugasi plan.
+it later without changes. The first trek is **Pangarchulla**, on the Bikat Adventures Tugasi plan. The second is
+**Annapurna Base Camp** (`assets/treks/annapurna-base-camp/`), the classic seven-day route from Siwai: every leg is an
+OSM trail, nothing is traced from terrain.
 
 ```
 assets/treks/pangarchulla/
@@ -23,14 +25,32 @@ tools/trek/
   preview.template.html, flythrough.template.html
 ```
 
-Rebuild: `python3 tools/trek/build.py pangarchulla`. Re-fetch OSM only when the trail changes:
-`python3 tools/trek/fetch-osm.py pangarchulla`. Test: `node tests/trek-data.test.js`.
+Each trek has the same files, named by its id. Rebuild: `python3 tools/trek/build.py pangarchulla`
+(or `annapurna-base-camp`). Re-fetch OSM only when the trail changes:
+`python3 tools/trek/fetch-osm.py pangarchulla`. Test: `node tests/trek-data.test.js` (Pangarchulla) and
+`node tests/trek-abc.test.js` (Annapurna Base Camp).
+
+### Adding a trek
+
+1. Find the OSM ways: route over all paths in a bounding box between the waypoints (Overture segments carry OSM way
+   ids), then list the ids in `tools/trek/<id>.osm.json` and run `fetch-osm.py <id>`.
+2. Write `tools/trek/<id>.trek.json`: waypoints (prefer OSM place nodes), peaks (`db` id when
+   `assets/data/peaks.json` has the peak), days with legs, holds and story (second person, quiet, present tense),
+   `film` (`focus` = waypoint a hold with no `look_at` faces; `end` = closing wide shot: `center` [lon, lat, m],
+   camera `offset` [east, up, south] in metres, `home` waypoint), `search` (one-line page descriptions),
+   `flythrough` grids and `preview` box.
+3. Run `build.py <id>`. Check every hold's `look_at` is in its `peaks` (the build computes what is really in view),
+   and that each waypoint's terrain height is within 120 m of the published one. Add `ATTRIBUTION.md` and a test.
 
 ## Sources and rules
 
 - **Trail:** OpenStreetMap only (ODbL; credit "© OpenStreetMap contributors"). Never Strava, AllTrails,
   Wikiloc or GHT GPX. The public Overpass servers ban this sandbox's shared IP, so `fetch-osm.py` reads the
   same OSM ways from Overture Maps' GeoParquet on public S3. Each feature keeps its OSM id.
+- **Annapurna Base Camp heights:** Copernicus GLO-30 (`"heights": "copernicus"` in the trek file; `build.py` samples
+  the public 1° COGs into Terrarium-shaped tiles, needs `rasterio`). The Terrarium tiles have a false hill of about
+  450 m in the gorge near Bagar (between Deurali and Machapuchare Base Camp), which made Day 4 read +1,581 m instead
+  of about +900 m. Credit: Copernicus WorldDEM-30 © DLR e.V. / Airbus, provided under COPERNICUS by the EU and ESA.
 - **Summit climb:** OSM has no path from the Kuari Pass trail fork (about 4,010 m) to the summit. That leg is
   traced over the terrain by a least-effort search (`source: "terrain"`, drawn dashed). Replace it when someone
   maps the path in OSM.
@@ -67,6 +87,12 @@ Rebuild: `python3 tools/trek/build.py pangarchulla`. Re-fetch OSM only when the 
   camp 3 s, town 4 s) and shares the rest of each chapter between its legs by distance (drives count 15 %).
 
 ## The 3D fly-through page (until the engine can fly a trek)
+
+Build: `python3 tools/trek/build.py`, then from `tests/`: `node ../tools/trek/make-posters.js` (writes
+`poster-<look>-<wide|tall>.webp`, the film's opening frame, shown until the live picture is ready and then dissolved;
+re-run it whenever the look or the opening camera changes). The height files are preloaded from the page head.
+Close-up surface detail (gullies, broken rock on steep ground, forest grain below ~3,300 m) is shading only and fades
+out by ~9 km; `?detail=0` turns it off.
 
 `flythrough.html` is a standalone stand-in, not engine code. Terra M2 (close-up terrain) is still a PR, so the film
 draws its own terrain from two baked height grids: a 25 m grid over the trek and a 90 m grid out to the far peaks. On HD devices, small 25 m patches (16-bit quarter metres on the GPU) sit on the ridge tops
