@@ -76,7 +76,7 @@ H.run('trek data: pangarchulla', async (keep) => {
   const fly = await browser.newPage({ viewport: { width: 1100, height: 680 } });
   const ferr = []; fly.on('pageerror', (e) => ferr.push(e.message)); fly.on('console', (m) => m.type() === 'error' && ferr.push(m.text()));
   await fly.goto(base + 'assets/treks/pangarchulla/flythrough.html?capture&still');
-  await fly.waitForFunction(() => window.__fly && window.__fly.ready, { timeout: 60000 });
+  await fly.waitForFunction(() => window.__fly && window.__fly.ready, null, { timeout: 60000 });
   const tSummit = await fly.evaluate(() => { const s = __fly.tl.find((s) => s.type === 'hold' && s.h.at === 'pangarchulla'); __fly.seek(s.t0 + 4, true); __fly.tick(1 / 30); return s.t0; });
   H.check(ferr.length === 0, 'fly-through renders without errors' + (ferr.length ? ': ' + ferr[0] : ''));
   const shown = await fly.evaluate(() => [...document.querySelectorAll('.pk.on span')].map((e) => e.textContent));

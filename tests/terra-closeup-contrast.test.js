@@ -22,14 +22,14 @@ async function terrainLuma(page) {
 
 async function closeUp(page, zoom) {
   await page.evaluate((z) => window.__terra.jumpTo({ center: [86.925, 27.98], zoom: z, pitch: 52, bearing: 0 }), zoom);
-  await page.waitForFunction(() => { const t = window.__terra; return t._det && t._det.loaded >= 16 && t._detailMix > 0.85; }, { timeout: 40000 }).catch(() => {});
+  await page.waitForFunction(() => { const t = window.__terra; return t._det && t._det.loaded >= 16 && t._detailMix > 0.85; }, null, { timeout: 40000 });
   await page.waitForTimeout(350);
 }
 
 H.run('terra: light close-up shows clear relief (not near-white) at zoom 11 and 13', async (keep) => {
   const { page, browser, errors } = await H.open({ query: '?engine=terra', theme: 'light' });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
 
   for (const z of [11, 13]) {
     await closeUp(page, z);

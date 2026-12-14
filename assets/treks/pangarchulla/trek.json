@@ -10,7 +10,21 @@
  "disclaimer": "Altitude colours follow published guidance (CDC Yellow Book, Wilderness Medical Society) and are for learning only, not medical advice. If headache, nausea or breathlessness get worse, go down.",
  "film": {
   "target_seconds": 75,
-  "credits_seconds": 5
+  "credits_seconds": 5,
+  "focus": "pangarchulla",
+  "end": {
+   "center": [
+    79.588,
+    30.455,
+    3400
+   ],
+   "offset": [
+    2500,
+    8200,
+    15500
+   ],
+   "home": "joshimath"
+  }
  },
  "flythrough": {
   "near": {
