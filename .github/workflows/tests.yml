@@ -1,8 +1,7 @@
-# Runs the headless tests on each pull request and each push to main.
-# A pull request runs only what its files need (tests/pick-tests.js): docs only -> no browser tests, trek data -> the
-# trek tests, one test file -> that test. Anything else (index.html, shaders, harness, tokens, CI...) and every push to
-# main run the whole suite. The "All tests" check is the one to wait for before merging.
-# Screenshots from tests/out/ are uploaded on every run (pass or fail) so a person can look at them.
+# Pull requests stay fast: a "Pick tests" job reads the changed files (tests/pick-tests.js) and runs only quick,
+# relevant tests on one runner (docs only: nothing; trek data: the trek tests; app code: a ~1 minute quick set).
+# The whole 3D suite (6 shards, ~20 minutes) runs only after a merge, on every push to main, and on manual runs.
+# "All tests" is the one check to wait for on a pull request.
 name: Tests
 
 on:
@@ -30,13 +29,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - id: pick
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            CHANGED=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" || true)
-          else
-            CHANGED=index.html   # pushes to main and manual runs: the whole suite
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "mode=full" >> "$GITHUB_OUTPUT"; echo "tests=" >> "$GITHUB_OUTPUT"; echo "Push to main or manual run: the whole suite"; exit 0
           fi
+          CHANGED=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" || true)
           echo "Changed files:"; echo "$CHANGED"
           R=$(node tests/pick-tests.js $CHANGED)
           echo "$R"
@@ -44,12 +45,12 @@ jobs:
           echo "tests=$(echo "$R" | node -pe 'JSON.parse(require("fs").readFileSync(0)).tests.join(" ")')" >> "$GITHUB_OUTPUT"
 
   quick:
-    # A small change: its few tests on one runner.
+    # A pull request: its few quick tests on one runner.
     name: Tests (selected)
     needs: plan
     if: ${{ needs.plan.outputs.mode == 'some' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: tests
@@ -69,7 +70,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Run tests
         env:
-          TEST_TIMEOUT_MS: 1200000
+          TEST_TIMEOUT_MS: 300000
         run: node run-all.js ${{ needs.plan.outputs.tests }}
       - name: Upload screenshots
         if: ${{ !cancelled() }}
@@ -83,7 +84,7 @@ jobs:
   test:
     name: Tests (shard ${{ matrix.shard }}/6)
     needs: plan
-    if: ${{ needs.plan.outputs.mode == 'all' }}
+    if: ${{ needs.plan.outputs.mode == 'full' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120   # ~8 tests a shard; each may take up to TEST_TIMEOUT_MS
     strategy:
@@ -130,7 +131,7 @@ jobs:
       - run: |
           MODE="${{ needs.plan.outputs.mode }}"
           if [ "${{ needs.plan.result }}" != "success" ]; then echo "Could not pick the tests."; exit 1; fi
-          if [ "$MODE" = "all" ] && [ "${{ needs.test.result }}" != "success" ]; then echo "Some tests failed: open the shard jobs above."; exit 1; fi
-          if [ "$MODE" = "some" ] && [ "${{ needs.quick.result }}" != "success" ]; then echo "Some tests failed: open the selected tests job above."; exit 1; fi
-          if [ "$MODE" = "none" ]; then echo "Docs only: no browser tests needed."; fi
+          if [ "$MODE" = "full" ] && [ "${{ needs.test.result }}" != "success" ]; then echo "Some tests failed: open the shard jobs above."; exit 1; fi
+          if [ "$MODE" = "some" ] && [ "${{ needs.quick.result }}" != "success" ]; then echo "A test failed: open the 'Tests (selected)' job above."; exit 1; fi
+          if [ "$MODE" = "none" ]; then echo "Docs only: no tests needed."; fi
           echo "All tests passed ($MODE)."

@@ -1,25 +1,29 @@
-// CI test selection (tests/pick-tests.js): small changes run only the tests they need, anything else runs everything.
+// CI test selection (tests/pick-tests.js): pull requests run only quick, relevant tests; the full suite runs on main.
 // No browser: plain node.
-const { pick } = require('./pick-tests');
+const { pick, QUICK } = require('./pick-tests');
 
-const ALL = ['landing.test.js', 'smoke.test.js', 'terra.test.js', 'trek-abc.test.js', 'trek-data.test.js'];
+const ALL = ['copper.test.js', 'gl-lines.test.js', 'landing.test.js', 'peaks-data.test.js', 'smoke.test.js', 'terra.test.js', 'tokens.test.js', 'trek-abc.test.js', 'trek-data.test.js'];
 let failures = 0;
 function check(ok, msg) { console.log((ok ? '  ok   ' : '  FAIL ') + msg); if (!ok) failures++; }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const quickHere = QUICK.filter((t) => ALL.includes(t)).sort();
 
 console.log('pick-tests');
-check(pick(['index.html'], ALL).mode === 'all', 'index.html runs every test');
-check(pick(['docs/treks.md', 'assets/treks/abc/trek.json', 'index.html'], ALL).mode === 'all', 'one wide file among narrow ones still runs every test');
-check(pick(['tests/harness.js'], ALL).mode === 'all', 'the shared test harness runs every test');
-check(pick(['.github/workflows/tests.yml'], ALL).mode === 'all', 'CI changes run every test');
-check(pick(['design/tokens.json'], ALL).mode === 'all', 'design tokens run every test');
-check(pick(['assets/data/peaks.json'], ALL).mode === 'all', 'peak data (read by the app) runs every test');
+const app = pick(['index.html'], ALL);
+check(app.mode === 'some' && app.wide && same(app.tests, quickHere), 'an app change runs the quick set: ' + app.tests.join(', '));
+check(!app.tests.includes('landing.test.js') && !app.tests.includes('gl-lines.test.js'), 'the slow 3D tests (landing, gl-lines) never run on a pull request');
+check(pick(['tests/harness.js'], ALL).wide, 'the shared harness counts as an app change');
+check(pick(['.github/workflows/tests.yml'], ALL).wide, 'a CI change counts as an app change');
+check(QUICK.length <= 10, 'the quick set stays small');
 
 const docs = pick(['docs/HANDOFF.md', 'README.md', 'CLAUDE.md'], ALL);
-check(docs.mode === 'none' && docs.tests.length === 0, 'docs-only change runs no browser tests');
+check(docs.mode === 'none' && docs.tests.length === 0, 'docs-only change runs nothing');
 
 const trek = pick(['assets/treks/annapurna-base-camp/trek.json', 'tools/trek/build.py', 'docs/treks.md'], ALL);
-check(trek.mode === 'some' && same(trek.tests, ['trek-abc.test.js', 'trek-data.test.js']), 'trek data runs only the trek tests: ' + trek.tests.join(', '));
+check(trek.mode === 'some' && !trek.wide && same(trek.tests, ['trek-abc.test.js', 'trek-data.test.js']), 'trek data runs only the trek tests: ' + trek.tests.join(', '));
+
+const mixed = pick(['assets/treks/x/trek.json', 'index.html'], ALL);
+check(mixed.tests.includes('trek-data.test.js') && mixed.tests.includes('smoke.test.js'), 'trek data plus an app change runs both sets');
 
 const one = pick(['tests/terra.test.js'], ALL);
 check(one.mode === 'some' && same(one.tests, ['terra.test.js']), 'editing one test runs that test');
