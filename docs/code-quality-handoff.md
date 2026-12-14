@@ -21,7 +21,7 @@ He approved four fixes now (1 CI, 3 docs + LICENSE, 4 loud test waits, 5 SRI + C
 | 1. CI on every PR | **PR 53** (branch `claude/project-thread-oxcrq4`, head `29f3c34`). Last CI run: every shard green except `landing.test.js`, fixed in `29f3c34`; a fresh run was in progress at handoff. |
 | 4. Tests that hid their timeouts | Inside PR 53 (12 `waitForFunction(fn, {timeout})` calls fixed to `(fn, null, {timeout})`, 4 swallowed `.catch(()=>{})` waits removed). |
 | 3. Docs refresh + LICENSE | Finished but **not pushed**. Full patch in Appendix A. |
-| 5. SRI + CSP | Finished but **not pushed**. Full patch in Appendix B. Already rebased onto PR 53 and tested (csp-sri, terra, terra-markers, fallback, quiz-names all PASS). |
+| 5. SRI + CSP | Finished but **not pushed**. Full patch in Appendix B, built on top of Appendix A. Tested (csp-sri, terra, terra-markers, fallback, quiz-names all PASS). |
 | Merge block on main | Not on yet. Needs the owner (admin), see step 1. |
 | Architecture: split index.html | Not started. Plan in step 6. |
 
@@ -58,6 +58,8 @@ the landing cabin window photos have no recorded source. Ask him where they came
 Docs only, so no screenshots needed. Review, green CI, merge, HANDOFF entry.
 
 ## Step 3. Security PR: SRI + CSP (Appendix B)
+
+Start this only after the Step 2 PR is merged (the patch is built on top of it).
 
 ```
 git checkout main && git pull && git checkout -b security-sri-csp
@@ -151,7 +153,7 @@ When done, add a HANDOFF entry per merged PR, and ask the owner for one phone ch
 ## Appendix A: docs + LICENSE patch (`git am`)
 
 ```diff
-From 127286d45c7844275fbb77390b516884bf96e980 Mon Sep 17 00:00:00 2001
+From b9de0153387dcde0362d47edaf9c72037a55e3aa Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 13 Dec 2026 17:51:32 +0000
 Subject: [PATCH] Docs: refresh README and technical design, add LICENSE
@@ -380,10 +382,10 @@ index 52887b9..9e5171f 100644
 
 ```
 
-## Appendix B: SRI + CSP patch (`git am`)
+## Appendix B: SRI + CSP patch (`git am`, only after Appendix A is merged: both touch `tests/harness.js`)
 
 ```diff
-From aba8f1abb06fb9c789c5dd88bc17222c805b6b7e Mon Sep 17 00:00:00 2001
+From 1c68ab8be3b7393748df7f88fbd6d2a6253117c7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 13 Dec 2026 18:00:15 +0000
 Subject: [PATCH] Security: pin MapLibre with SRI hashes, add a Content
@@ -405,23 +407,22 @@ Subject: [PATCH] Security: pin MapLibre with SRI hashes, add a Content
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_012ZF4MFZkK2hkMR6CbKgYhx
 ---
- CLAUDE.md             |  2 +-
+ CLAUDE.md             |  1 +
  index.html            | 17 +++++++++++++++--
  tests/csp-sri.test.js | 44 +++++++++++++++++++++++++++++++++++++++++++
  tests/harness.js      |  9 +++++++--
- 4 files changed, 67 insertions(+), 5 deletions(-)
+ 4 files changed, 67 insertions(+), 4 deletions(-)
  create mode 100644 tests/csp-sri.test.js
 
 diff --git a/CLAUDE.md b/CLAUDE.md
-index f66c16d..b2aff78 100644
+index 09291e7..d5a8f86 100644
 --- a/CLAUDE.md
 +++ b/CLAUDE.md
-@@ -4,7 +4,7 @@
- - Follow `docs/engineering-principles.md` (code, tests, PR and review rules from the 13 Dec 2026 quality review). Key points: one change per PR, no new globals or monkey-patching, a bug fix ships with a test that fails on the old code, visual checks must fail on a blank screen, screenshots in every visual PR, independent review before merge.
+@@ -5,6 +5,7 @@
  - **Two agents work on this repo** (the owner's and the friend's Terra agent). Before starting, `git pull` and read the newest entries in `docs/HANDOFF.md`. After merging a PR, add an entry at the top of it. That file is how the two agents talk to each other.
  - The owner (Utkarsh) wants **clarifying questions** on skill-based work so he can decide where he has an information gap. He may also say "take control".
--- The game is the single file `index.html` with no build step. Keep it self-contained. MapLibre is the only external library.
-+- The game is the single file `index.html` with no build step. Keep it self-contained. MapLibre is the only external library. **Security:** `index.html` has a Content Security Policy (`<meta http-equiv>` at the top) listing every allowed host, and MapLibre loads with SRI hashes inside `loadMapLibre()`. A new host must be added to the policy first; a MapLibre version bump needs new hashes. `tests/csp-sri.test.js` checks both, and every test counts CSP violations as console errors.
+ - No build step and no bundler: the site is served as plain files. MapLibre is the only external library. Today the game is mostly the single file `index.html`; the owner decided on 14 Dec to **split it into plain files** (`css/`, `src/`) loaded in order by `index.html`. Plan and current open work: `docs/code-quality-handoff.md`.
++- **Security:** `index.html` has a Content Security Policy (`<meta http-equiv>` at the top) listing every allowed host, and MapLibre loads with SRI hashes inside `loadMapLibre()`. A new host must be added to the policy first; a MapLibre version bump needs new hashes. `tests/csp-sri.test.js` checks both, and every test counts CSP violations as console errors.
  - **Home map engine:** by default the home map is MapLibre. Behind `?engine=terra` an original, dependency-free WebGL2 engine (`Terra`, inline in `index.html`) draws the whole range from one bundled z7 height mosaic (`assets/terrain/overview-z7.png`, built by `tools/make-mosaic.js`) as a finished picture with a spring camera. MapLibre stays the default and the no-WebGL2 fallback; the two never load together. Terra has M0-M3 (overview, themes, overlays, markers, streamed detail, free camera to the ground, phone gestures, app features). Next is the real M4 and M5: follow `docs/terra-m4-m5-handoff.md` step by step (background in `docs/terra-m3-m5-handoff.md`). See "Terra map engine" in `docs/technical-design.md`. Test: `tests/terra.test.js`.
  - Visual direction (v3, approved art in `docs/art/`): PeakFinder at heart, in two themes: **dark "Summit Noir"** (charcoal ground, white ridge lines, flow lines on the summits) and **light "Ink & Mist"** (warm paper `#f6f3ec`, ink-wash ranges, fine ink lines; never pure white; since PR 45 the light *panorama* draws the Dawn palette, `GL_THEMES.dawn`, while the controls stay Ink & Mist). Slanted labels and a **copper** accent `#b8734a` (chosen by the owner; **not pink, never yellow**). Spec: `docs/superpowers/specs/2026-11-15-webgl-renderer-v3-design.md` §2 and §10.2. The look matters most to the owner. Use round icon buttons in the corners. **Never add a panel that permanently covers the map**; panels open on demand.
  - **Design tokens:** colours, fonts, sizes and motion live in `design/tokens.json` (build with `node tools/build-tokens.js`, preview `design/board.html`). Take values from there, don't invent new hex codes or easing curves. See `design/README.md`.
@@ -518,7 +519,7 @@ index 0000000..b209bc1
 +  return browser;
 +});
 diff --git a/tests/harness.js b/tests/harness.js
-index 52887b9..c0018ea 100644
+index 9e5171f..8a91414 100644
 --- a/tests/harness.js
 +++ b/tests/harness.js
 @@ -33,14 +33,19 @@ async function open(opts = {}) {
@@ -542,7 +543,7 @@ index 52887b9..c0018ea 100644
 +    route.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'text/plain', headers: { 'access-control-allow-origin': '*' }, body });   // the CDNs send CORS headers (needed for SRI)
    });
    if (opts.blockTiles) await page.route(/terrarium/, (route) => (opts.blockTiles(route.request().url()) ? route.abort() : route.continue()));
-   // the app is light-only now; keepTheme lets tests run the dark theme too
+   // the app opens in the light theme by default; keepTheme pins the theme a test asks for (dark unless it says light)
 -- 
 2.43.0
 
