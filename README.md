@@ -8,17 +8,19 @@ It draws the mountains in the style of the PeakFinder app, as clean ridgelines r
 
 ## Play
 
-Open `index.html` in Chrome or Edge with an internet connection. Double-clicking the file works, and so does hosting it on GitHub Pages. The elevation data streams from a public server, so the game won't load inside preview panes that block outside data.
+Live at **https://utkarshacad.github.io/himalaya-skyline/**. Locally, serve the repo folder over http (for example `npx serve .`) and open `index.html` in a recent Chrome, Edge or Safari with an internet connection. The elevation data streams from a public server, so the game won't load inside preview panes that block outside data.
 
-1. **Home map.** A dark relief map of the Himalaya with major rivers and five viewpoints. The *Himalaya grid* in the corner places each viewpoint in its river-cut section (column) and mountain belt (row).
-2. **Fly in.** Pick a viewpoint and press *Fly in*. The map swoops down in 3D while the terrain loads.
-3. **Name the Skyline.** You see the full 360° panorama. Drag to look around and scroll or pinch to zoom. Every peak you can actually see from that spot carries a **?** marker. Click one and type its name.
+1. **Landing.** A night window seat over the range: scroll down through the clouds onto the map. Light theme ("Ink & Mist") by default; the moon button switches to dark ("Summit Noir").
+2. **Home map.** A relief map of the Himalaya with rivers and six viewpoints, shown as postcards. Trek fly-through routes can be toggled on with the **Trails** switch. The default map engine is MapLibre; `?engine=terra` switches to Terra, the project's own WebGL2 map engine (in progress, milestones in `docs/terra-m4-m5-handoff.md`).
+3. **Dive in.** Pick a postcard and press *Dive in*: the camera swoops from the map straight into that viewpoint's panorama, with no loading screen.
+4. **Name the Skyline.** You see the full 360° panorama, drawn on the GPU. Drag to look around and scroll or pinch to zoom. Peak names show by default; the round **?** button starts the quiz, where every peak you can actually see carries a **?** marker. Click one and type its name.
    - Scoring: 3 points on the first try, 2 on the second, 1 after a hint. *Show me* reveals the answer for 0 points.
    - Each answer opens a short fact card.
    - The compass rose (top right) opens a mini-map with your view cone, the traced rivers, and the peaks.
-4. **Explore like PeakFinder.**
+5. **Explore like PeakFinder.**
    - **Fly up:** the chevrons on the left raise your eye up to +5,000 m in a smooth climb.
-   - **Sliders** (bottom left): visibility range (20–230 km), dark or light theme, which peak names show, and height contours.
+   - **Settings card:** visibility range (20–230 km) and height contours.
+   - **Camera:** the camera button overlays the skyline outline on your phone's camera.
    - **Telescope** (bottom right): reads out what's under the crosshair, either terrain height and distance or the peak's name.
    - **Marks:** tap a named peak to favourite (♥) or flag (⚑) it.
 
@@ -38,15 +40,22 @@ Only peaks with a clear line of sight from the viewpoint become questions.
 
 | Path | What it is |
 |---|---|
-| `index.html` | The game, a single self-contained file. MapLibre loads from a CDN. |
-| `docs/CONTEXT.md` | How the project came about: goals, every decision made so far, and the reasons for each. **Start here.** |
-| `docs/research-himalaya.md` | The Himalaya as a grid: belts, faults, river sections, peaks, sources. |
-| `docs/research-learning-and-peakfinder.md` | How mountain courses teach peak recognition, and how PeakFinder is built. |
-| `docs/research-peakfinder-look-and-tech.md` | Deep dive on PeakFinder's look, controls and speed, plus the gap analysis behind renderer v2. Raw notes are in `docs/research-notes/peakfinder/`. |
-| `docs/technical-design.md` | How the renderer, rivers, line-of-sight and loading work, plus test results. |
-| `docs/roadmap.md` | Open questions and what to build next. |
-| `prototypes/terrain-3d-prototype.html` | The first MapLibre 3D prototype, kept for reference. Its look was rejected. |
-| `CLAUDE.md` | Working notes for future Claude sessions on this repo. |
+| `index.html` | The game, a single self-contained file with no build step. MapLibre (the only library) loads from a CDN. |
+| `assets/` | Bundled data: peak facts (`data/peaks.json`), the Terra overview mosaic (`terrain/`), landing and postcard photos, share images, trek fly-through data (`treks/`). |
+| `design/` | Design tokens (`tokens.json`, the source of every colour, font, size and easing) and the preview board. |
+| `docs/CONTEXT.md` | How the project came about and every decision so far. **Start here.** |
+| `docs/engineering-principles.md` | The code, test, PR and review rules every contributor and agent follows. |
+| `docs/HANDOFF.md` | Running log between the two coding agents; newest entry first. |
+| `docs/technical-design.md` | How the renderers, Terra, rivers, line-of-sight and loading work. |
+| `docs/terra-m4-m5-handoff.md` | Current plan for the Terra map engine. |
+| `docs/research-*.md`, `docs/research-notes/` | Background research on the Himalaya, peak recognition and PeakFinder. |
+| `docs/phone-perf-checklist.md`, `perf/` | Phone performance targets and the `?perf` kit that measures them. |
+| `docs/treks.md`, `tools/trek/` | Trek fly-through data format and its build scripts. |
+| `tests/` | Headless Chromium tests (`cd tests && npm i && npm test`). CI runs them on every PR (`.github/workflows/tests.yml`). |
+| `tools/` | Small build scripts: design tokens, the overview mosaic, peak checks. |
+| `v/` | Static share pages with link previews for each viewpoint. |
+| `prototypes/` | Early experiments kept for reference. |
+| `CLAUDE.md` | Working notes for Claude sessions on this repo. |
 
 ## Data and credits
 
@@ -54,4 +63,10 @@ Only peaks with a clear line of sight from the viewpoint become questions.
 - **Rivers:** traced live from the terrain using flow accumulation. The overview map uses Natural Earth 1:50m rivers (public domain).
 - **Map engine:** [MapLibre GL JS](https://maplibre.org/) 5.24.0 (BSD-3).
 - **Peak positions:** approximate coordinates from public sources, snapped to the highest nearby terrain cell. Heights shown are the published heights.
+- **Trails:** OpenStreetMap contributors, ODbL (trek fly-through data in `assets/treks/`).
+- **Postcard photos:** Wikimedia Commons, each credited on its card with its own licence.
 - **Visual reference:** [PeakFinder](https://www.peakfinder.com/) by Fabio Soldati. This project is an independent re-implementation of the visual idea and uses no PeakFinder code or data.
+
+## Licence
+
+The **code** is under the MIT licence. The **art, renders, photos we made, design, and written docs** are all rights reserved. See [LICENSE](LICENSE). Third-party data keeps its own terms (listed above and in `LICENSE`).

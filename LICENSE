@@ -1,0 +1,49 @@
+Himalaya Skyline: licence
+
+This repository holds two kinds of material under different terms.
+
+1. CODE: MIT License
+   Applies to source code: the JavaScript, GLSL shaders, HTML structure and CSS
+   in index.html and elsewhere, perf/, tests/, tools/, and other scripts.
+
+   Copyright (c) 2026 utkarshacad and the Himalaya Skyline contributors
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in all
+   copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
+
+2. ART, DESIGN AND WRITING: All rights reserved
+   Copyright (c) 2026 utkarshacad. All rights reserved.
+   Applies to: the visual design and look (themes, palettes and design tokens in
+   design/), art and renders (docs/art/, docs/screenshots/, share images in
+   assets/share/ and v/), sound and music
+   compositions, peak stories and other written content (including
+   assets/data/peaks.json stories), and the documents in docs/.
+   You may view them here. You may not copy, adapt or reuse them without written
+   permission.
+
+3. THIRD-PARTY MATERIAL keeps its own licence:
+   - MapLibre GL JS (loaded from a CDN, used in tests): BSD-3-Clause.
+   - Elevation: Mapzen / AWS Terrain Tiles (SRTM, GMTED, ETOPO1); the bundled
+     overview mosaic in assets/terrain/ is derived from them.
+   - Rivers on the overview map: Natural Earth (public domain).
+   - Trails in assets/treks/: (c) OpenStreetMap contributors, ODbL 1.0.
+   - Postcard photos in assets/postcards/: Wikimedia Commons, each under the
+     licence and author credited on its card.
+   - Window photos in assets/landing/: source and licence are not recorded in
+     the repo yet; they are not covered by this licence until they are.
+   - Fonts: Google Fonts, each under its own licence (mostly SIL OFL 1.1).

@@ -48,7 +48,7 @@ async function open(opts = {}) {
     route.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'text/plain', headers: { 'access-control-allow-origin': '*' }, body });   // the CDNs send CORS headers (needed for SRI)
   });
   if (opts.blockTiles) await page.route(/terrarium/, (route) => (opts.blockTiles(route.request().url()) ? route.abort() : route.continue()));
-  // the app is light-only now; keepTheme lets tests run the dark theme too
+  // the app opens in the light theme by default; keepTheme pins the theme a test asks for (dark unless it says light)
   await page.addInitScript(({ theme, noWebGL2, rivers }) => {
     if (rivers) window.HS_RIVERS = true;                 // rivers are off by default (owner, Dec 2026)
     try { localStorage.setItem('himalaya-skyline-prefs', JSON.stringify({ theme: theme || 'dark', keepTheme: true })); } catch (e) {}
