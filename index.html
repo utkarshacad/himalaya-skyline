@@ -885,6 +885,56 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
   #lp-card .lp-card-blurb { display: none; }
   #lp-card h2 { font-size: 32px; }
 }
+
+/* ---------- treks: the Treks chip, its list with the trails switch, trailhead badges, the trek postcard and the veil into the film ---------- */
+#lp-treks-chip .trek-ic { width: 20px; height: 20px; color: var(--lp-copper); }
+#lp-treks { width: min(300px, calc(100vw - 28px)); padding: 10px; box-sizing: border-box; }
+#lp-treks .tk { display: flex; gap: 11px; align-items: center; width: 100%; box-sizing: border-box; }
+#lp-treks .tk img { width: 74px; height: 50px; object-fit: cover; border-radius: 6px; flex: none; background: var(--lp-mist, #e8e4dc); }
+#lp-treks .tk span { display: grid; gap: 4px; }
+#lp-treks .tk b { font: var(--lp-d-weight) 19px/1 var(--f-display); letter-spacing: var(--lp-d-track); }
+#lp-treks .tk-sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 2px 2px; padding: 10px 8px 4px; border-top: 1px solid var(--lp-line);
+  font: 500 13px/1.2 var(--f-serif); color: var(--lp-ink2); font-size-adjust: .5; }
+#lp-treks .tk-sw button { all: unset; cursor: pointer; flex: none; position: relative; width: 40px; height: 24px; border-radius: 999px; background: rgba(47,53,64,.16); transition: background .25s ease; }
+#lp-treks .tk-sw button i { position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fbf9f4; box-shadow: 0 1px 3px rgba(47,53,64,.3); transition: transform .3s var(--ease-glide); }
+#lp-treks .tk-sw button[aria-checked=true] { background: var(--lp-copper); }
+#lp-treks .tk-sw button[aria-checked=true] i { transform: translateX(16px); }
+#lp-treks .tk-sw button:focus-visible { outline: 2px solid var(--lp-copper); outline-offset: 2px; }
+#lp-card.trek .lp-photo img { filter: none; transform: scale(1.02); }
+#lp-card.trek .lp-photo::after { opacity: .25; }
+#lp-card.trek .lp-card-goal svg { width: 30px; height: 30px; color: var(--lp-copper); }
+.lp-card-trek { all: unset; cursor: pointer; margin-top: 8px; display: flex; align-items: center; gap: 9px; padding: 6px 11px 6px 9px; border-radius: 999px;
+  border: 1px solid rgba(184,115,74,.4); font: 500 13px/1.2 var(--f-serif); color: var(--lp-ink2); font-size-adjust: .5; transition: background .2s ease, border-color .2s ease; }
+.lp-card-trek svg { width: 20px; height: 20px; color: var(--lp-copper); flex: none; }
+.lp-card-trek b { color: var(--lp-ink); font-weight: 600; }
+.lp-card-trek:hover, .lp-card-trek:focus-visible { background: var(--lp-copper-soft); border-color: var(--lp-copper); }
+#trek-veil { position: fixed; inset: 0; z-index: 400; pointer-events: none; opacity: 0; background: #f6f3ec center / cover no-repeat; transition: opacity .9s cubic-bezier(.65,0,.35,1); }
+#trek-veil.on { opacity: 1; pointer-events: auto; }
+@media (max-width: 640px) {
+  #home .bar { grid-template-areas: "brand treks icons" "brand badge score"; }
+  #home .bar #lp-treks-chip { grid-area: treks; justify-self: end; padding-right: 12px; }
+  #home .bar .lp-icons { grid-area: icons; }
+  /* owner, 13 Dec: a smaller postcard on the phone map, so the map stays in view */
+  #lp-card { left: 50%; right: auto; width: min(330px, calc(100vw - 40px)); transform: translateX(-50%) rotate(-.8deg); padding: 8px 8px 11px; }
+  @keyframes lpPop { from { opacity: 0; transform: translate(-50%, 30px) rotate(-4deg) scale(.92); } }
+  #lp-card .lp-photo { aspect-ratio: 2.4 / 1; }
+  #lp-card .lp-stamp { width: 50px; height: 54px; right: 7px; top: 7px; }
+  #lp-card .lp-stamp b { font-size: 14px; }
+  #lp-card .lp-stamp small { font-size: 7px; }
+  #lp-card .lp-card-body { padding: 9px 4px 0; }
+  #lp-card .lp-card-tag { font-size: 9px; }
+  #lp-card h2 { font-size: 25px; margin-top: 5px; }
+  #lp-card .lp-card-meta { font-size: 12px; margin-top: 5px; }
+  #lp-card .lp-card-goal { margin-top: 8px; padding: 6px 9px; font-size: 11.5px; gap: 8px; }
+  #lp-card .lp-card-goal svg { width: 24px; height: 24px; }
+  #lp-card .lp-card-trek { margin-top: 6px; font-size: 11.5px; padding: 4px 10px 4px 7px; }
+  #lp-card .lp-card-trek svg { width: 16px; height: 16px; }
+  #lp-card .lp-card-row { margin-top: 9px; gap: 8px; }
+  #lp-card .lp-card-row .lp-btn { padding: 9px 15px; font-size: 13px; }
+  #lp-card .lp-card-row .lp-share { width: 34px; height: 34px; }
+  #lp-card .lp-credit { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { #trek-veil { transition-duration: .4s; } }
 </style>
 <script id="design-tokens-js">
 /* design-tokens-js:begin (generated from design/tokens.json by tools/build-tokens.js; do not edit by hand) */
@@ -1103,6 +1153,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DESIGN;
   <p>Name the main peak from each viewpoint to pin its badge. Five viewpoints, five badges.</p>
   <div class="lp-pins" id="lp-pins"></div>
 </div>
+<div class="lp-pop" id="lp-treks" role="dialog" aria-label="Treks" hidden></div>
+<div id="trek-veil" aria-hidden="true"></div>
 <div id="lp-toast" role="status" aria-live="polite"></div>
 
 <!-- Code shared by the page and the render worker -->
@@ -6929,7 +6981,12 @@ function drift() {
 }
 // a shared link (?vp=<id>, from a v/<id>/ page) opens that viewpoint's postcard once the clouds part
 let deepVp = VIEWPOINTS.find(v => v.id === qs.get('vp')) || null;
-function openDeepLink() { const v = deepVp; deepVp = null; if (v) setTimeout(() => selectVp(v), RM ? 0 : 500); return !!v; }
+// ?trek=<id> (a shared trek, or the way back from its film) opens that trek's postcard over the map; the film never autoplays
+let deepTrek = qs.get('trek') || null;
+function openDeepLink() {
+  const t = deepTrek && Treks.TREKS.find(x => x.id === deepTrek); deepTrek = null;
+  if (t) { setTimeout(() => Treks.open(t), RM ? 0 : 500); return true; }
+  const v = deepVp; deepVp = null; if (v) setTimeout(() => selectVp(v), RM ? 0 : 500); return !!v; }
 function reveal() {
   if (openDeepLink()) return;
   // one continuous shot: the window's view keeps gliding forward, very slowly, until the first touch, key or wheel
@@ -6980,10 +7037,10 @@ function toast(html) {
 }
 
 // ---------- postcards and the dive ----------
-let cardVp = null;
+let cardVp = null, cardTrek = null;
 function openCard(v) {
   const c = CARDS[v.id] || {}, m = mainPeak(v), card = $l('lp-card');
-  cardVp = v;
+  cardVp = v; trekCardMode(null, v);
   if (!diving) warmViewpoint(v);                           // build the panorama now, while the postcard is read
   const img = $l('lp-img'); img.alt = `The view from ${v.name}`; img.src = c.img || '';
   img.onerror = () => { img.removeAttribute('src'); };
@@ -7000,7 +7057,7 @@ function openCard(v) {
   card.hidden = false; document.body.classList.add('lp-card-open'); card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
   $l('lp-dive-btn').focus({ preventScroll: true });
 }
-function closeCard() { $l('lp-card').hidden = true; cardVp = null; document.body.classList.remove('lp-card-open'); }
+function closeCard() { $l('lp-card').hidden = true; cardVp = null; if (cardTrek) { cardTrek = null; Treks.focus(null); } document.body.classList.remove('lp-card-open'); }
 $l('lp-card-close').onclick = () => { closeCard(); selected = null; refreshHome(); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const smoother = (t) => t * t * t * (t * (t * 6 - 15) + 10);   // smootherstep: no jolt at either end of the pull
@@ -7097,12 +7154,13 @@ async function diveInto(v) {
   animateTo(view.heading, CUR.startPitch, 1800);
 }
 const diveStats = window.__diveStats = { last: null };
-$l('lp-dive-btn').onclick = () => { if (cardVp) diveInto(cardVp); };
+$l('lp-dive-btn').onclick = () => { if (cardTrek) Treks.fly(cardTrek); else if (cardVp) diveInto(cardVp); };
 // share: each viewpoint has a static page (v/<id>/) whose link preview is that viewpoint's title card; it forwards to ?vp=<id>
 const shareUrl = (v) => new URL(v ? `v/${v.id}/` : './', location.href.split(/[?#]/)[0]).href;
 $l('lp-share').onclick = async () => {
-  const v = cardVp; if (!v) return; Sound.tick();
-  const url = shareUrl(v), title = `${v.short} · Himalaya Skyline`, text = `The view from ${v.name}: name ${v.main} and the peaks around it.`;
+  const v = cardVp, t = cardTrek; if (!v && !t) return; Sound.tick();
+  const url = t ? Treks.link(t) : shareUrl(v), title = t ? `${t.name} trek · Himalaya Skyline` : `${v.short} · Himalaya Skyline`,
+    text = t ? `Fly the ${t.days}-day ${t.name} trek in 3D, camp by camp.` : `The view from ${v.name}: name ${v.main} and the peaks around it.`;
   if (navigator.share) { try { await navigator.share({ title, text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); toast(`<span><b>Link copied</b><small>${url.replace(/^https?:\/\//, '')}</small></span>`); }
   catch (e) { prompt('Copy this link', url); }
@@ -7124,6 +7182,136 @@ selectVp = function (v) {
     offset: innerWidth > 640 ? [-Math.min(220, innerWidth * .16), 0] : [0, -Math.round(innerHeight * .22)] });
   openCard(v); Sound.chime();
 };
+// ---------- treks: a Treks button, an optional trail layer, and a trek postcard that flies into the 3D film ----------
+// Owner, 13 Dec: a labelled Treks button plus trails on the map; trails sit behind a switch that is OFF by default.
+// A trek's postcard always shows its own trail (in copper) while it is open. "Fly the trek" glides down to the
+// trailhead and dissolves into the film's own opening frame (its poster), so the page change reads as one cut.
+const TREKS = [
+  { id: 'pangarchulla', name: 'Pangarchulla', region: 'Garhwal Himalaya · Tugasi route', vp: 'pangarchulla', dir: 'assets/treks/pangarchulla/',
+    days: 6, km: 26.6, climb: 2744, top: 4590, start: [79.5712, 30.5519], frame: { center: [79.60, 30.485], zoom: 10.4 }, head: { zoom: 11.6, pitch: 66, bearing: 196 },
+    blurb: 'From Joshimath through oak and birch to Khulara, a day on Kuari Pass, then a 3 AM climb to the summit at first light.' },
+];
+function trekCardMode(t, v) {
+  const card = $l('lp-card'), img = $l('lp-img'), goal = $l('lp-card-goal');
+  cardTrek = t; card.classList.toggle('trek', !!t);
+  $l('lp-dive-btn').textContent = t ? 'Fly the trek' : 'Dive in';
+  const old = card.querySelector('.lp-card-trek'); if (old) old.remove();
+  if (t) return;
+  // a viewpoint where a trek ends offers that trek too: the quiet way people find the films
+  const tk = v && TREKS.find(x => x.vp === v.id); if (!tk) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'lp-card-trek';
+  b.innerHTML = `${TREK_SVG}<span>Walk here: <b>fly the ${tk.days}-day trek</b></span>`;
+  b.onclick = () => { Sound.tick(); Treks.open(tk); };
+  goal.after(b);
+}
+const TREK_SVG = '<svg class="trek-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5c3.4 0 4-4 7.2-4s3.4 2.6 6.3.4" stroke-dasharray="0.1 3"/><path d="M12.6 12.4 16.8 5l4.2 7.4z" fill="currentColor" stroke-width="1.2"/><path d="M16.8 5V2.4l2.4 1-2.4 1" stroke-width="1.3"/></svg>';
+const Treks = (() => {
+  let on = false; try { on = localStorage.getItem('hs-trails') === '1'; } catch (e) {}
+  let focused = null, data = null, loading = null;
+  const posterOf = (t) => { let th = PREFS.theme === 'dark' ? 'dark' : null; try { th = th || localStorage.getItem('trek-theme'); } catch (e) {}
+    th = ['dark', 'light', 'dawn'].includes(th) ? th : 'dawn'; return { th, src: `${t.dir}poster-${th}-${innerWidth < innerHeight ? 'tall' : 'wide'}.webp` }; };
+  // the walking legs of every trek, fetched only when a trail is first shown
+  function load() {
+    if (data) return Promise.resolve(data); if (loading) return loading;
+    return (loading = Promise.all(TREKS.map(t => fetch(t.dir + 'route.geojson').then(r => r.json()).then(g => g.features.map(f => ({ type: 'Feature',
+      properties: { trek: t.id, walk: f.properties.mode === 'drive' ? 0 : 1 }, geometry: f.geometry }))).catch(() => []))).then(a => (data = { type: 'FeatureCollection', features: a.flat() })));
+  }
+  const ink = () => PREFS.theme === 'dark' ? '#e6e9ee' : '#2f3540';
+  function paint() {
+    if (typeof map === 'undefined' || !map || !map.getLayer || !map.getLayer('hs-treks')) return;
+    const show = on || !!focused, f = focused ? focused.id : '';
+    for (const id of ['hs-treks', 'hs-treks-road']) map.setLayoutProperty(id, 'visibility', show ? 'visible' : 'none');
+    // the open trek in copper and a touch heavier; the rest a faint ink line that only appears once you are close enough to read it
+    map.setPaintProperty('hs-treks', 'line-color', focused ? ['case', ['==', ['get', 'trek'], f], '#b8734a', ink()] : ink());
+    map.setPaintProperty('hs-treks', 'line-opacity', focused ? ['interpolate', ['linear'], ['zoom'], 5, .5, 8, .95] : ['interpolate', ['linear'], ['zoom'], 6, 0, 7.5, .7]);
+    map.setPaintProperty('hs-treks', 'line-width', ['interpolate', ['linear'], ['zoom'], 6, 1.4, 12, focused ? 3.4 : 2.4]);
+    map.setPaintProperty('hs-treks-road', 'line-color', ink());
+  }
+  function addLayers() {
+    if (map.getSource('hs-treks')) return paint();
+    map.addSource('hs-treks', { type: 'geojson', data: data || { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'hs-treks-road', type: 'line', source: 'hs-treks', filter: ['==', ['get', 'walk'], 0], layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'none' },
+      paint: { 'line-color': ink(), 'line-width': 1.3, 'line-dasharray': [.2, 2.4], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 8, 0, 10, .45] } });
+    map.addLayer({ id: 'hs-treks', type: 'line', source: 'hs-treks', filter: ['==', ['get', 'walk'], 1], layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'none' },
+      paint: { 'line-color': ink(), 'line-width': 2, 'line-opacity': .6 } });
+    paint();
+  }
+  function ready() {
+    if (typeof map === 'undefined' || !map) return setTimeout(ready, 250);
+    const go = () => { addLayers(); if (on) show(); };
+    if (map.isStyleLoaded()) go(); else map.once('load', go);
+    new MutationObserver(paint).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+  }
+  function show() { return load().then(d => { const s = map && map.getSource && map.getSource('hs-treks'); if (s) s.setData(d); paint(); }); }
+  function setOn(v) { on = !!v; try { localStorage.setItem('hs-trails', on ? '1' : '0'); } catch (e) {} if (on) show(); else paint(); renderPop(); }
+  function focus(t) { focused = t; if (t) show(); else { paint(); if (!fly.busy) urlTrek(null); } }
+  // warm the film while the postcard is read: its poster (the first frame) and the two height files it needs first
+  function warm(t) {
+    const p = posterOf(t); const im = new Image(); im.src = p.src;
+    let slow = false; try { slow = navigator.connection && navigator.connection.saveData; } catch (e) {}
+    if (!slow) for (const f of ['heights-near.webp', 'heights-far.webp', 'flythrough.html']) fetch(t.dir + f, { priority: 'low' }).catch(() => {});
+  }
+  function open(t) {
+    for (const p of document.querySelectorAll('.lp-pop, #lp-shelf')) p.hidden = true;
+    closeCard(); selected = null; refreshHome();
+    if (innerWidth < 640) setGrid(false);
+    focus(t); warm(t);
+    if (map) map.flyTo({ ...t.frame, pitch: 50, bearing: 0, duration: reduced ? 0 : 2600, curve: 1.3, easing: glideIO, essential: true,   // the trail sits clear of the postcard
+      offset: innerWidth > 640 ? [-Math.min(300, innerWidth * .2), 0] : [0, -Math.round(innerHeight * .24)] });
+    const card = $l('lp-card'), img = $l('lp-img');
+    trekCardMode(t); cardVp = null;
+    img.alt = `First light from the summit of ${t.name}`; img.src = `${t.dir}card-${posterOf(t).th}.webp`; img.onerror = () => { img.removeAttribute('src'); };
+    const ph = $l('lp-photo'); ph.classList.remove('develop'); void ph.offsetWidth; ph.classList.add('develop');
+    $l('lp-stamp-h').textContent = fmtM(t.top); card.querySelector('.lp-stamp small').textContent = 'summit';
+    $l('lp-card-tag').textContent = t.region;
+    $l('lp-card-name').textContent = `${t.name} trek`;
+    $l('lp-card-meta').textContent = `${t.days} days · ${t.km} km on foot · ${fmtM(t.climb)} m of climbing`;
+    $l('lp-card-blurb').textContent = t.blurb;
+    $l('lp-card-goal').innerHTML = `${TREK_SVG}<span>A short 3D film, day by day: your camps, the pass and the peaks around you.</span>`;
+    $l('lp-credit').textContent = 'Trail © OpenStreetMap contributors · heights: AWS Terrain Tiles';
+    card.hidden = false; document.body.classList.add('lp-card-open'); card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
+    $l('lp-dive-btn').focus({ preventScroll: true }); Sound.chime();
+    urlTrek(t);
+  }
+  const link = (t) => { const u = new URL(location.href.split(/[?#]/)[0]); u.searchParams.set('trek', t.id); return u.href; };
+  // the address follows the open trek postcard (other parameters such as ?engine=terra stay), so a reload or a copied link lands back on it
+  const urlTrek = (t) => { try { const u = new URL(location.href); if (t) u.searchParams.set('trek', t.id); else u.searchParams.delete('trek');
+    if (u.href !== location.href) history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) {} };
+  // Fly the trek: down to the trailhead, then the film's own first frame fades up over the map and the film page takes over
+  function fly(t) {
+    if (fly.busy) return; fly.busy = true;
+    closeCard(); focus(t); Sound.swell(.6);
+    const p = posterOf(t), v = $l('trek-veil'); v.style.backgroundImage = `url("${p.src}")`;
+    const url = `${t.dir}flythrough.html?from=map${PREFS.theme === 'dark' ? '&theme=dark' : ''}`;
+    const fast = reduced || RM;
+    try { if (map) map.flyTo({ center: t.start, ...t.head, duration: fast ? 0 : 2400, curve: 1.2, easing: glideIO, essential: true }); } catch (e) {}
+    setTimeout(() => v.classList.add('on'), fast ? 0 : 1500);
+    setTimeout(() => { location.href = url; }, fast ? 250 : 2450);
+  }
+  // back from the film (the browser keeps this page as it was): the veil lifts off the trailhead and the camera rises to the trek
+  addEventListener('pageshow', (e) => {
+    const v = $l('trek-veil'); if (!v || !v.classList.contains('on')) return; fly.busy = false;
+    const t = TREKS.find(x => x === focused) || TREKS[0];
+    requestAnimationFrame(() => { v.classList.remove('on'); setTimeout(() => open(t), reduced ? 0 : 500); });
+  });
+  // the Treks button and its little list, with the trails switch
+  function renderPop() {
+    const pop = $l('lp-treks'); if (!pop) return;
+    pop.innerHTML = '<h4>Treks</h4>' + TREKS.map(t => `<button type="button" class="tk" data-id="${t.id}"><img alt="" src="${t.dir}card-dawn.webp"><span><b>${t.name}</b><small>${t.days} days · ${t.km} km · ${fmtM(t.top)} m</small></span></button>`).join('') +
+      `<div class="tk-sw"><span>Show trails on the map</span><button type="button" role="switch" aria-checked="${on}" aria-label="Show trails on the map"><i></i></button></div>`;
+    for (const b of pop.querySelectorAll('.tk')) b.onclick = () => { Sound.tick(); open(TREKS.find(t => t.id === b.dataset.id)); };
+    pop.querySelector('[role=switch]').onclick = (e) => { e.stopPropagation(); Sound.tick(); setOn(!on); };
+  }
+  function addButton() {
+    const bar = document.querySelector('#home .bar'); if (!bar || $l('lp-treks-chip')) return;
+    const chip = document.createElement('button'); chip.className = 'lp-chip'; chip.id = 'lp-treks-chip'; chip.type = 'button';
+    chip.setAttribute('aria-haspopup', 'true'); chip.title = 'Treks: fly a whole trek in 3D'; chip.innerHTML = `${TREK_SVG}<span>Treks</span>`;
+    bar.insertBefore(chip, $l('lp-badge-chip') || bar.querySelector('.chip'));
+    renderPop(); chip.onclick = (e) => { renderPop(); togglePop($l('lp-treks'), e.currentTarget); if (!$l('lp-treks').hidden) Sound.tick(); };
+  }
+  return { TREKS, open, fly, focus, setOn, link, addButton, ready, isOn: () => on };
+})();
+window.__treks = Treks;
 const baseSolve = solve;
 solve = function (p, pts) {
   const v = CUR && CUR.def, before = v ? earned(v) : true;
@@ -7214,13 +7402,14 @@ document.addEventListener('keydown', (e) => {
 buildRoute();
 window.__landing = { Sound, setFont, openCard, closeCard, earnedCount, SKIP };
 addHomeChrome();
+Treks.addButton(); Treks.ready();
 $l('home-brand').onclick = backToCabin;
 window.__landing.backToCabin = backToCabin;
 window.__landing.windowCam = () => WINDOW_VIEW.cam;
 window.__landing.windowView = () => WINDOW_VIEW;   // §13.3 opening-view tests
 window.__landing.startCam = startCam; window.__landing.drift = drift; window.__landing.reveal = reveal;
 window.__landing.shareUrl = shareUrl;
-if (SKIP) { if (deepVp) warmOpen().then(openDeepLink); return; }
+if (SKIP) { if (deepVp || deepTrek) warmOpen().then(openDeepLink); return; }
 runCabin();
 })();
 </script>

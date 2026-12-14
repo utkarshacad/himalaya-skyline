@@ -88,6 +88,12 @@ Each trek has the same files, named by its id. Rebuild: `python3 tools/trek/buil
 
 ## The 3D fly-through page (until the engine can fly a trek)
 
+Build: `python3 tools/trek/build.py`, then from `tests/`: `node ../tools/trek/make-posters.js` (writes
+`poster-<look>-<wide|tall>.webp`, the film's opening frame, shown until the live picture is ready and then dissolved;
+re-run it whenever the look or the opening camera changes). The height files are preloaded from the page head.
+Close-up surface detail (gullies, broken rock on steep ground, forest grain below ~3,300 m) is shading only and fades
+out by ~9 km; `?detail=0` turns it off.
+
 `flythrough.html` is a standalone stand-in, not engine code. Terra M2 (close-up terrain) is still a PR, so the film
 draws its own terrain from two baked height grids: a 25 m grid over the trek and a 90 m grid out to the far peaks. On HD devices, small 25 m patches (16-bit quarter metres on the GPU) sit on the ridge tops
 (cells within 250 m of the highest point in a 2 km square, 8x8-cell instanced blocks, about a quarter of the ring);
