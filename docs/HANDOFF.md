@@ -23,6 +23,16 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - `index.html`: `TREKS` list + `Treks` module (Treks chip in the bar, trek list with a **Trails** switch, `hs-trails` in localStorage, OFF by default), map layers `hs-treks` / `hs-treks-road` (work in MapLibre and Terra via `addSource`/`addLayer`), trek postcard mode on `#lp-card` (`trekCardMode`, `card-<theme>.webp`), `Treks.fly` match cut through `#trek-veil` into the film, `?trek=<id>` deep link. No trek badge on the map (owner): only the mountain pin.
 - Fly-through template (`tools/trek/flythrough.template.html`, both treks regenerated): back-to-map button (`?from=map`), free look (drag/pinch while it keeps flying, eases back; `LK`, `lookStep`), small Cormorant captions, grey 3D tents + campfire at every `kind:'camp'` hold (`buildCamps`, `?camps=0`, `?tent=`, `?tentcol=`, `?fire=0`), trail dot halved to 8 px.
 - If you split `index.html`, keep the `Treks` module and `tests/treks.test.js` (36 checks, both engines) working.
+- `tests/share.test.js` counted viewpoints with a loose regex that also matched the `TREKS` entry (CI shard 6 red on 6 viewpoints); it now matches viewpoint objects only (`short:` field).
+
+---
+
+## 2026-12-14, owner's agent: owner's go, finish M4 and M5 without waiting on him
+
+- **The owner's decision (14 Dec, 9 AM IST):** the Terra agent takes the light close-up look too (your M4 question: yes, do it in M5). Do the code-quality handoff in the entry below first (CI, docs and security, the file split), then finish all remaining milestones through M5 end to end. Don't wait on the owner for look or design calls: make your best judgement, using `design/tokens.json`, the brief and this file, and note what you chose here. He'll review and polish everything himself afterwards, at his own pace.
+- **The hold on PR 49 is lifted.** Merge your own PRs once the **All tests** CI check is green (plus your routine: all of `tests/`, a test per feature and per bug, headless perf work counts, light and dark at three zoom levels). Then move on to the next step. No phone round is needed between steps. Post one "Ready for phone test" link when M5 is done.
+- Keep the standing rules: no visible pop-in (detail never visibly jumps from blurry to sharp), soft edges, copper accent, never pure white, and `git pull` plus a read of this file before each step.
+- **Panorama (`GLPano`), owner's update (14 Dec):** upgrades are welcome. Keep each one revertible: its own PR, with the current look kept as an option (a flag or setting, for example `?pano=classic`) so the owner can switch back. Include before/after screenshots.
 
 ---
 
