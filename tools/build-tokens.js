@@ -81,21 +81,21 @@ DESIGN.tod = function (hour) {
 if (typeof module !== 'undefined' && module.exports) module.exports = DESIGN;
 `;
 
-// index.html stays one self-contained file: the generated CSS and JS are copied in between marker comments.
-const page = path.join(__dirname, '..', 'index.html');
+// css/app.css holds the generated CSS (moved from index.html in Phase 2.1 split).
+const page = path.join(__dirname, '..', 'css', 'app.css');
 function inject(html) {
   const swap = (h, tag, body) => h.replace(new RegExp(`(/\\* ${tag}:begin[^*]*\\*/\\n)[\\s\\S]*?(/\\* ${tag}:end \\*/)`), (m, a, b) => a + body + b);
-  return swap(swap(html, 'design-tokens-css', css), 'design-tokens-js', js);
+  return swap(html, 'design-tokens-css', css);
 }
 const out = { 'tokens.css': css, 'tokens.js': js };
 const html = fs.existsSync(page) ? fs.readFileSync(page, 'utf8') : null;
 if (process.argv.includes('--check')) {
   const stale = Object.keys(out).filter((f) => !fs.existsSync(path.join(dir, f)) || fs.readFileSync(path.join(dir, f), 'utf8') !== out[f]);
-  if (html && html.includes('design-tokens-css:begin') && inject(html) !== html) stale.push('index.html');
+  if (html && html.includes('design-tokens-css:begin') && inject(html) !== html) stale.push('css/app.css');
   if (stale.length) { console.error('Out of date: ' + stale.join(', ') + '. Run node tools/build-tokens.js'); process.exit(1); }
   console.log('tokens up to date');
 } else {
   for (const f in out) fs.writeFileSync(path.join(dir, f), out[f]);
-  if (html && html.includes('design-tokens-css:begin')) { fs.writeFileSync(page, inject(html)); console.log('updated the tokens inside index.html'); }
+  if (html && html.includes('design-tokens-css:begin')) { fs.writeFileSync(page, inject(html)); console.log('updated the tokens inside css/app.css'); }
   console.log('wrote design/tokens.css, design/tokens.js');
 }
