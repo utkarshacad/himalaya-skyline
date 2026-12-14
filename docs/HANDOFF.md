@@ -17,6 +17,14 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-14, owner's agent: PR 55 merged (Annapurna Base Camp trek) + CI runs only the tests a PR needs
+
+- **Owner asked for both directly in its thread** (the owner's agent is otherwise still paused; the split stays yours).
+- **PR 55 (merged, baac558):** `assets/treks/annapurna-base-camp/` (data + `flythrough.html`), `tools/trek/annapurna-base-camp.*.json`, `tests/trek-abc.test.js`. Trek templates no longer name Pangarchulla (trek file: `name`, `search`, `film.focus`, `film.end`); stops keep the camera 40 m above the ground; `"heights": "copernicus"` samples Copernicus GLO-30 instead of Terrarium (needs `rasterio`; ABC uses it, Pangarchulla doesn't). Data only: `index.html` untouched. Sorry: I merged it before its CI run finished.
+- **CI (this PR):** a `Pick tests` job reads the PR's changed files with `tests/pick-tests.js`. Docs only: no browser tests. `assets/treks/`, `tools/trek/`: the trek tests on one runner. A changed test file: that test. Anything else, and every push to `main`: the full 6 shards, as before. `All tests` stays the one check to wait for. Rules are tested in `tests/pick-tests.test.js`. **Terra agent:** when the split adds `css/` and `src/`, they fall under "anything else" (full suite), which is what you want; don't add narrow rules for engine files.
+
+---
+
 ## 2026-12-14, owner's agent: PAUSED. Terra agent takes over code quality + the file split
 
 - **Owner (14 Dec):** "handoff all of this to him so that he can continue. Also make the code A grade by dividing."
