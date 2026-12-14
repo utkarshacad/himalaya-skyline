@@ -17,6 +17,17 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-14, owner's agent: PAUSED. Terra agent takes over code quality + the file split
+
+- **Owner (14 Dec):** "handoff all of this to him so that he can continue. Also make the code A grade by dividing."
+- **Read `docs/code-quality-handoff.md` and do it top to bottom.** In short: (1) get PR 53 (this CI) green and merge it, ask the owner to turn on the "All tests" merge block; (2) docs + LICENSE PR and (3) SRI + CSP PR, both ready as patches in that file's appendices; (4) then split `index.html` into plain files (no build step), one mechanical move per PR, with before/after screenshots.
+- **Rule change:** the old "keep `index.html` one self-contained file" rule is replaced by the owner's split decision. Still no bundler and no build step; MapLibre stays the only outside library.
+- **New rule:** any new outside host must be added to the CSP (once the security PR is in), or the browser blocks it.
+- Later, only with the owner's go: Terra no-WebGL2 fallback + stale `__game.selectVp` (already in your M4-M5 list); delete dead code (`Skyscape`, `GL_THEMES.dusk`, `P.inkMist`).
+- The owner's agent makes no more changes here until a newer entry says so.
+
+---
+
 ## 2026-12-13, owner's agent: CI (owner's decision)
 
 - **New:** `.github/workflows/tests.yml` runs **every** test on each PR and push to `main`, in 6 shards, and uploads `tests/out/` screenshots. `main` requires the **All tests** check, so a red run blocks the merge. This replaces "I ran the tests" claims in HANDOFF: link the CI run instead.
