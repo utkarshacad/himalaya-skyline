@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Annapurna Base Camp fly-through</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Forum&display=swap" media="print" onload="this.media='all'">
+<link rel="preload" as="image" href="heights-near.webp"><link rel="preload" as="image" href="heights-far.webp">
+<script>try{if(localStorage.getItem('trek-hd')==='1'&&!sessionStorage.getItem('trek-lite')){var l=document.createElement('link');l.rel='preload';l.as='image';l.href='heights-ridges.webp';document.head.appendChild(l)}}catch(e){}</script>
 <meta name="claude:search" content="A 3D film of the seven-day Annapurna Base Camp trek in Nepal. The camera follows the trail up the Modi Khola gorge over real terrain in a pale ink-and-paper style, stops at the camps and inside the Annapurna Sanctuary, and names the peaks in view. Play, pause, drag the altitude strip or step through days with the arrow keys.">
 <style>
   :root[data-theme=dark],:root[data-theme=dawn]{--paper:#121418;--paper-2:#1f232a;--ink:#e6e9ee;--ink-2:#a9b0ba;--ink-3:#7c838d;--copper:#cf8f66;--halo:rgba(11,13,17,.85);--chrome:rgba(18,20,24,.82);--line:rgba(230,233,238,.16)}
@@ -26,17 +30,20 @@
   .wp b{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--paper);border:2px solid var(--copper)}
   .wp span{position:absolute;left:10px;top:-9px;white-space:nowrap;font:600 10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);text-shadow:0 0 3px var(--halo),0 0 6px var(--halo)}
   #me{position:absolute;left:0;top:0;will-change:transform}
-  #me b{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--copper);border:2.5px solid var(--paper);box-shadow:0 0 0 7px rgba(184,115,74,.18)}
+  /* half the old size (owner, 14 Dec: the 14 px dot dwarfed the camp tents) */
+  #me b{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--copper);border:1.5px solid var(--paper);box-shadow:0 0 0 4px rgba(184,115,74,.18)}
   header{position:fixed;left:22px;top:18px;pointer-events:none}
   h1{margin:0;font:400 28px/1 var(--serif);letter-spacing:.08em;text-shadow:0 0 8px var(--halo)}
   header div{font-size:12.5px;color:var(--ink-2);letter-spacing:.04em;margin-top:4px;text-shadow:0 0 6px var(--halo)}
-  #cap::before{content:'';position:absolute;inset:-60px -90px -40px -80px;z-index:-1;background:radial-gradient(closest-side,var(--chrome),transparent)}
-  #cap{position:fixed;left:22px;bottom:96px;isolation:isolate;max-width:min(460px,calc(100vw - 44px));pointer-events:none;transition:opacity .8s cubic-bezier(.16,1,.3,1)}
-  #cap .n{font:600 11px var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--copper);text-shadow:0 0 6px var(--halo)}
-  #cap .t{font:400 30px/1.1 var(--serif);margin:2px 0 6px;text-shadow:0 0 10px var(--halo)}
-  #cap .s{font:16.5px/1.5 var(--serif);text-shadow:0 0 6px var(--halo),0 0 12px var(--halo)}
-  #cap .a{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12px;color:var(--ink-2);text-shadow:0 0 6px var(--halo)}
-  #cap .a i{width:9px;height:9px;border-radius:50%;flex:none}
+  /* the day's caption: small and quiet, a line of type set over the film (owner, 13 Dec: the old one sat too big) */
+  #cap::before{content:'';position:absolute;inset:-46px -70px -34px -64px;z-index:-1;background:radial-gradient(closest-side,var(--chrome),transparent)}
+  #cap{position:fixed;left:24px;bottom:94px;isolation:isolate;max-width:min(340px,calc(100vw - 48px));pointer-events:none;transition:opacity .8s cubic-bezier(.16,1,.3,1);
+    --cap:"Cormorant Garamond","Cormorant",Georgia,serif}
+  #cap .n{font:600 9.5px/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--copper);text-shadow:0 0 6px var(--halo)}
+  #cap .t{font:italic 500 23px/1.05 var(--cap);letter-spacing:.01em;margin:7px 0 7px;text-shadow:0 0 10px var(--halo)}
+  #cap .s{font:500 14.5px/1.5 var(--cap);opacity:.92;text-shadow:0 0 6px var(--halo),0 0 12px var(--halo)}
+  #cap .a{display:flex;gap:7px;align-items:center;margin-top:9px;font:500 10.5px/1 var(--sans);letter-spacing:.04em;color:var(--ink-2);text-shadow:0 0 6px var(--halo)}
+  #cap .a i{width:7px;height:7px;border-radius:50%;flex:none}
   #bar{position:fixed;left:16px;right:16px;bottom:16px;height:62px;display:flex;gap:12px;align-items:center;
     background:var(--chrome);border:1px solid var(--line);border-radius:31px;padding:0 16px 0 9px}
   button{font:inherit;color:inherit}
@@ -56,22 +63,42 @@
   #credits h2{font:400 34px/1.1 var(--serif);color:var(--ink);margin:0 0 10px;letter-spacing:.06em}
   #theme{position:fixed;right:18px;top:16px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--chrome);cursor:pointer;display:grid;place-items:center}
   #theme svg{width:20px;height:20px;fill:var(--ink)}
+  #recentre{position:fixed;right:18px;top:70px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--chrome);color:var(--ink);cursor:pointer;display:grid;place-items:center;
+    opacity:0;transform:scale(.85);pointer-events:none;transition:opacity .42s cubic-bezier(.16,1,.3,1),transform .42s cubic-bezier(.16,1,.3,1)}
+  #recentre.on{opacity:1;transform:none;pointer-events:auto}
+  #recentre svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round}
+  :root[data-theme=dawn] #recentre{--ink:#2f3540;--line:rgba(47,53,64,.14);--chrome:rgba(246,243,236,.55)}
+  #lookhint{position:fixed;left:50%;top:76px;transform:translate(-50%,8px);padding:8px 14px;border-radius:999px;background:var(--chrome);border:1px solid var(--line);
+    font:500 12.5px var(--sans);color:var(--ink);opacity:0;pointer-events:none;transition:opacity .8s cubic-bezier(.16,1,.3,1),transform .8s cubic-bezier(.16,1,.3,1)}
+  #lookhint.on{opacity:1;transform:translate(-50%,0)}
+  canvas#gl{cursor:grab} canvas#gl:active{cursor:grabbing}
+  #back{position:fixed;left:18px;top:16px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--chrome);color:var(--ink);cursor:pointer;display:none;place-items:center;z-index:3}
+  #back svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}
+  :root.from-map #back{display:grid} :root.from-map header{left:76px}
+  :root[data-theme=dawn] #back{--ink:#2f3540;--line:rgba(47,53,64,.14);--chrome:rgba(246,243,236,.55)}
   :root[data-theme=dawn] header,:root[data-theme=dawn] #note,:root[data-theme=dawn] #theme,:root[data-theme=dawn] #labels{--ink:#2f3540;--ink-2:#5f6774;--ink-3:#5f6774;--halo:rgba(246,243,236,.55);--chrome:rgba(246,243,236,.55);--line:rgba(47,53,64,.14);color:var(--ink)}
   #err{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);max-width:min(420px,86vw);padding:18px 20px;border-radius:14px;background:var(--chrome);border:1px solid var(--line);color:var(--ink);font:15px/1.45 var(--sans);text-align:center;z-index:9}
   #err button{margin-top:10px;font:600 13px var(--sans);padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+  :root[data-theme=dawn] #cap{--chrome:rgba(47,53,64,.42)}
   :root[data-theme=dawn] .wp{--ink:#e6e9ee;--halo:rgba(11,13,17,.85)}
+  #poster{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;transition:opacity .9s cubic-bezier(.16,1,.3,1)}
+  #poster.gone{opacity:0}
   #load{margin-top:12px;width:140px;height:2px;background:var(--line);border-radius:2px;overflow:hidden;transition:opacity .8s}
   #load i{display:block;height:100%;width:8%;background:var(--copper);transition:width .6s cubic-bezier(.16,1,.3,1)}
   #load.done{opacity:0}
   #note{position:fixed;right:76px;top:30px;font-size:11.5px;color:var(--ink-3);text-align:right;text-shadow:0 0 6px var(--halo);pointer-events:none}
-  @media (max-width:640px){#cap{bottom:90px}#cap .t{font-size:24px}#cap .s{font-size:15px}h1{font-size:22px}#note{display:none}#day{display:none}}
+  @media (max-width:640px){#cap{bottom:88px;left:18px;max-width:calc(100vw - 36px)}#cap .t{font-size:19px;margin:5px 0}#cap .s{font-size:13px;line-height:1.45}h1{font-size:22px}#note{display:none}#day{display:none}}
   @media (prefers-reduced-motion:reduce){.pk,.wp,#cap,#credits{transition:none}}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
-<div id="labels"><div id="me"><b></b></div></div>
+<img id="poster" alt="" aria-hidden="true">
+<div id="labels"><div id="me" style="visibility:hidden"><b></b></div></div>
 <header><h1>ANNAPURNA BASE CAMP</h1><div id="sub"></div><div id="load"><i></i></div></header>
+<button id="back" aria-label="Back to the map" title="Back to the map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg></button>
+<button id="recentre" aria-label="Look where the film looks" title="Back to the film's view"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 1.8v3.4M12 18.8v3.4M1.8 12h3.4M18.8 12h3.4"/></svg></button>
+<div id="lookhint">Drag to look around · pinch to look closer</div>
 <button id="theme" aria-label="Change the look"><svg viewBox="0 0 24 24"><path id="ti" d=""/></svg></button>
 <div id="note">Terrain: Copernicus GLO-30 heights · trail: OpenStreetMap</div>
 <div id="cap"></div>
@@ -128,12 +155,17 @@ uniform sampler2D uH; uniform sampler2D uHF; uniform vec4 uBox; uniform vec4 uBo
 uniform float uMaxD, uFar, uLift;
 uniform vec3 uNear, uFarC, uGlow, uDeep, uMist, uHor, uSnow;
 uniform float uGlowK, uDeepK, uSun, uCurvK, uHaze, uMistK, uMistLo, uMistHi, uSnowK, uSnowLine;
-uniform vec3 uSunDir, uLit; uniform float uFlat, uHazeP, uAlpen;
+uniform vec3 uSunDir, uLit; uniform float uFlat, uHazeP, uAlpen, uDetail;
 in vec3 vW; in vec2 vUV;
 layout(location=0) out vec4 oCol; layout(location=1) out vec4 oDep;
 float hAt(sampler2D t,vec2 uv){ vec2 s=vec2(textureSize(t,0)); vec2 p=clamp(uv*(s-1.),vec2(0),s-1.001); ivec2 i=ivec2(floor(p)); vec2 f=fract(p);
   float a=texelFetch(t,i,0).r,b=texelFetch(t,i+ivec2(1,0),0).r,c=texelFetch(t,i+ivec2(0,1),0).r,d=texelFetch(t,i+ivec2(1,1),0).r;
   return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
+// close-up surface detail the 25-30 m height data can't carry: value-noise fBm, drawn only near the camera
+float hsh(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
+float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(hsh(i),hsh(i+vec2(1,0)),f.x),mix(hsh(i+vec2(0,1)),hsh(i+vec2(1,1)),f.x),f.y); }
+float fbm(vec2 p){ float a=.5,s=0.; for(int k=0;k<4;k++){ s+=a*vn(p); p=mat2(1.6,1.2,-1.2,1.6)*p; a*=.5; } return s; }
 vec4 encDepth(float d){ float v=floor(clamp(d/uFar,0.,1.)*16777214.);
   return vec4(floor(v/65536.),mod(floor(v/256.),256.),mod(v,256.),255.)/255.; }
 vec2 farUV(vec2 ll){ return vec2((ll.x-uBoxF.x)/(uBoxF.z-uBoxF.x),(uBoxF.w-ll.y)/(uBoxF.w-uBoxF.y)); }
@@ -147,12 +179,25 @@ void main(){
   float sh=dot(n,SUN)-SUN.z;
   float conv=(4.*h0-hl-hr-hu-hd)/(cell.x*cell.y)*35.;              // convex ridges > 0, gullies < 0
   float L=clamp(0.5+sh*1.4*uSun+tanh(conv*uCurvK)*0.45,0.,1.);
+  // detail near the camera: gullies streaked down the fall line, broken rock on steep ground, forest grain below
+  // the tree line. It only shades (no geometry), and fades out by ~9 km so distant ranges stay calm.
+  float vD0=length(vW-uEye), dk=uDetail*(1.-smoothstep(1200.,9000.,vD0));
+  float slope=length(n.xy)/max(n.z,.2), tex=0.;
+  if(dk>.01){
+    vec2 p=vec2(vW.x,-vW.z);
+    float gul=1.-abs(2.*fbm(p*vec2(1./30.,1./110.))-1.);                    // soft ridged runnels, mostly north-south
+    float rock=fbm(p/9.), grain=vn(p/3.5);
+    float steep=smoothstep(.45,1.1,slope), tree=(1.-smoothstep(3150.,3450.,vW.y))*(1.-steep);
+    tex=(gul-.55)*.35*smoothstep(.2,.7,slope)+(rock-.5)*.35*steep+(grain-.5)*.22*tree-(.08*tree*step(.62,grain));
+  }
   // seen from above (chase camera), the ground is shaded as if it were further off, so it reads like the panorama's mid-range
   float vD=length(vW-uEye), fd=clamp((vD+uLift)/uMaxD,0.,1.), fr=clamp(vD/uMaxD,0.,1.);
-  L=mix(L,.5,pow(fd,.8)*uFlat);                                    // far ranges flatten into layered silhouettes
+  L=mix(L,.5,pow(fr,.8)*uFlat);                                    // far ranges flatten into layered silhouettes (true distance, so the
+                                                                   // mountain under the chase camera keeps its relief)
   vec3 c=mix(uNear,uFarC,pow(fd,0.7));
   c=mix(c,uGlow,L*uGlowK*(1.-fd*.7));
   c=mix(c,uDeep,(1.-L)*uDeepK*(1.-fd));
+  c*=1.+tex*dk*.9;                                                  // the close-up detail, as light and shade on the ground colour
   c=mix(c,uHor,pow(fd,uHazeP)*uHaze);
   float sl=uSnowLine-450.*(L-.5)-260.*tanh(.6*conv);
   float snow=smoothstep(sl-300.,sl+1100.,vW.y)*(.55+.45*L)*(1.-.55*fd);
@@ -213,6 +258,27 @@ void main(){
   c=mix(c,uSunC,uSunK*exp(-el*9.)*(.3+.7*pow(max(dot(dir,uSun3),0.),5.)));
   oCol=vec4(c,1.); oDep=vec4(1.);
 }</script>
+<script type="text/plain" id="vs-tent">#version 300 es
+precision highp float;
+uniform mat4 uMVP; in vec3 aP; in vec3 aN; in vec4 aC; out vec3 vW; out vec3 vN; out vec4 vC;
+void main(){ vW=aP; vN=aN; vC=aC; gl_Position=uMVP*vec4(aP,1.); }</script>
+<script type="text/plain" id="fs-tent">#version 300 es
+precision highp float;
+// little camp tents: flat-shaded canvas in the film's light, with the same distance haze as the ground,
+// written to the distance target too so the crest-line pass gives them a faint ink edge
+uniform vec3 uEye, uSunDir3, uHor, uGlowC, uTint; uniform float uFar, uMaxD, uHaze, uHazeP, uGlowK;
+in vec3 vW; in vec3 vN; in vec4 vC; layout(location=0) out vec4 oCol; layout(location=1) out vec4 oDep;
+vec4 encDepth(float d){ float v=floor(clamp(d/uFar,0.,1.)*16777214.);
+  return vec4(floor(v/65536.),mod(floor(v/256.),256.),mod(v,256.),255.)/255.; }
+void main(){
+  float d=length(vW-uEye), L=clamp(.62+.5*dot(normalize(vN),uSunDir3),0.,1.);
+  vec3 c=vC.rgb*(.72+.42*L)*uTint;                                  // at night, cool moonlight on the canvas
+  c=mix(c,uGlowC,min(vC.a,1.)*uGlowK);                             // the door glows a little: a lantern inside
+  if(vC.a>1.5) c=vC.rgb;                                            // the campfire makes its own light
+  c=mix(c,uHor,pow(clamp(d/uMaxD,0.,1.),uHazeP)*uHaze);
+  oCol=vec4(c,L); oDep=encDepth(d);
+}</script>
+
 <script type="text/plain" id="vs-screen">#version 300 es
 in vec2 aP; void main(){ gl_Position=vec4(aP,0.,1.); }</script>
 <script type="text/plain" id="fs-edge">#version 300 es
@@ -265,6 +331,7 @@ if(!gl){document.body.insertAdjacentHTML('beforeend','<p style="position:fixed;i
 // starts, so detail never pops in. Order: ?hd=1/0 forces it; Data Saver says no; a browser that reports wifi says
 // yes; otherwise the base grids' own download is timed (Safari has no network API) and HD needs >= 10 Mbit/s and a
 // strong GPU (big screen, or a phone whose GPU takes 8192 px textures, like recent iPhones).
+var DETAIL=+((/[?&]detail=([\d.]+)/.exec(location.search)||[])[1]||1);
 var HDQ=/[?&]hd=([01])/.exec(location.search), HD=false, NET={};
 function pickHD(bytes,ms){
   var c=navigator.connection||{}, big=Math.min(screen.width,screen.height)>=700&&!/Mobi|Android|iPhone/i.test(navigator.userAgent);
@@ -435,9 +502,11 @@ function shot(t){
     var p=holdPos(s.h), main=s.h.look_at&&s.h.peaks.find(function(v){return v.id===s.h.look_at});
     if(!main){ var sm=holdPos({at:T.film.focus}); return {eye:V.add(p,[-900,2100,-2600]),at:V.add(sm,[0,-600,0]),mode:'hold',s:s,km:s.km0,p:p} }
     var span=s.h.kind==='summit'?150:s.h.kind==='pass'?80:56, az=(main.azimuth+(ease(u)-.5)*span)*Math.PI/180, el=(Math.max(main.elevation_deg,1)*.8)*Math.PI/180;
-    var dir=[Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el)];
-    var eye=V.add(p,[0,s.h.kind==='summit'?45:60,0]); eye=V.sub(eye,V.mul([dir[0],0,dir[2]],s.h.kind==='summit'?170:220));
+    var back=s.h.kind==='summit'?170:220, eye=V.add(p,[0,s.h.kind==='summit'?45:60,0]); eye=V.sub(eye,[Math.sin(az)*back,0,-Math.cos(az)*back]);
     eye[1]=Math.max(eye[1],groundW(eye)+40);   // a camp on a steep slope: the step back must not end inside the hill
+    // at a camp the view dips just enough that the tents sit in the lower third (about 11 degrees under the middle of the frame)
+    if(s.h.kind==='camp') el=Math.min(el,-Math.atan2(eye[1]-p[1],back)+.19);
+    var dir=[Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el)];
     return {eye:eye,at:V.add(eye,V.mul(dir,4000)),mode:'hold',s:s,km:s.km0,p:p,pan:u};
   }
   var L=ease(u)*s.cum[s.cum.length-1], p=along(s,L), drive=!s.walk;
@@ -481,13 +550,13 @@ var THEMES={
   // Built from the owner's reference photos: ranges stack as flat layers that pale and cool with distance, no
   // outlines, warm band on the horizon, alpenglow on the high snow.
   dawn:{skyTop:'#bccae2',skyHor:'#f6dccb',near:'#2f3540',far:'#8f97b2',glow:'#a2acc7',deep:'#2f3540',mist:'#efe3dc',
-    glowK:.12,deepK:.45,sun:1,curvK:.3,haze:.85,hazeP:.75,flat:.85,mistK:.35,mistLo:120,mistHi:1100,line:'#f6dccb',skyA:.22,ridgeA:.1,
+    glowK:.3,deepK:.5,sun:1,curvK:.4,haze:.85,hazeP:.75,flat:.85,mistK:.35,mistLo:120,mistHi:1100,line:'#f6dccb',skyA:.22,ridgeA:.1,
     snow:'#dfe0e8',snowK:.3,snowLine:4900,lit:'#e9b9a0',alpen:.9,sunC:'#ffc79e',sunK:.55,sunAz:100,sunEl:8,
     maxC:1,trail:'#f6f3ec',copper:'#cf8f66'}};
 ['dark','light'].forEach(function(n){var t=THEMES[n];t.hazeP=1.6;t.flat=0;t.alpen=0;t.lit=t.glow;t.sunC=t.skyHor;t.sunK=0;t.sunAz=315;t.sunEl=40});
 function sunDir(t){var a=t.sunAz*Math.PI/180,e=t.sunEl*Math.PI/180;return [Math.sin(a)*Math.cos(e),Math.cos(a)*Math.cos(e),Math.sin(e)]}
 var theme=(/[?&]theme=(dark|light|dawn)/.exec(location.search)||[])[1]; try{theme=theme||localStorage.getItem('trek-theme')}catch(e){} theme=THEMES[theme]?theme:'dawn';   // Dawn is the default look (owner, 13 Dec)
-function setTheme(n){theme=n;document.documentElement.dataset.theme=n;try{localStorage.setItem('trek-theme',n)}catch(e){}need=true}
+function setTheme(n){if(theme&&n!==theme&&typeof dropPoster==='function')dropPoster();theme=n;document.documentElement.dataset.theme=n;try{localStorage.setItem('trek-theme',n)}catch(e){}need=true}
 var GL_FAR=300000, MAXD=90000;
 // off-screen pass: colour (alpha = light) + encoded distance, then the crest-line pass composites to the screen
 var fbo=null,fbo2,fw=0,fh=0,texC,texD,texO,rbD;
@@ -553,11 +622,11 @@ function tick(dt){
   if(!cam.eye||snap||reduce){cam.eye=S.eye;cam.at=S.at;cam.ve=[0,0,0];cam.va=[0,0,0];snap=false}
   else{var half=S.mode==='hold'?.9:S.mode==='end'?1.6:HALF; var r=spring(cam.eye,cam.ve,S.eye,dt,half);cam.eye=r[0];cam.ve=r[1]; r=spring(cam.at,cam.va,S.at,dt,half*.8);cam.at=r[0];cam.va=r[1];
     var gmin=groundW(cam.eye)+12; if(cam.eye[1]<gmin)cam.eye[1]=gmin}
-  var moving=playing||V.len(cam.ve)>.5||V.len(cam.va)>.5;
+  var looking=lookStep(dt), moving=playing||looking||V.len(cam.ve)>.5||V.len(cam.va)>.5;
   if(!moving&&!need) return;
   need=false;
   caption(day); setHead(S.km); var fin=t>=tFilm+.5; $('credits').classList.toggle('on',fin); $('cap').style.visibility=fin?'hidden':''; LB.style.opacity=fin?0:1;
-  var TH=THEMES[theme], asp=cv.width/cv.height, Pm=persp((asp<1?62:46)*Math.PI/180,asp,8,260000), Vm=look(cam.eye,cam.at), M=mmul(Pm,Vm);
+  var TH=THEMES[theme], asp=cv.width/cv.height, Pm=persp((asp<1?62:46)*Math.PI/180*LK.fk,asp,8,260000), Vm=look(cam.eye,lookAt(cam.eye,cam.at)), M=mmul(Pm,Vm);
   targets(); gl.bindFramebuffer(gl.FRAMEBUFFER,fbo); gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
   gl.viewport(0,0,cv.width,cv.height); gl.enable(gl.DEPTH_TEST); gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   // sky
@@ -569,7 +638,7 @@ function tick(dt){
   gl.uniformMatrix4fv(U.uMVP,false,M); gl.uniform2f(U.uOrigin,lon0,lat0); gl.uniform2f(U.uK,KX,KY); gl.uniform3fv(U.uEye,cam.eye);
   gl.uniform1f(U.uMaxD,MAXD); gl.uniform1f(U.uLift,Math.max(0,Math.min(40000,(cam.eye[1]-groundW(cam.eye)-300)*14))); gl.uniform1f(U.uFar,GL_FAR);
   [['uNear','near'],['uFarC','far'],['uGlow','glow'],['uDeep','deep'],['uMist','mist'],['uHor','skyHor'],['uSnow','snow']].forEach(function(k){gl.uniform3fv(U[k[0]],hex(TH[k[1]]))});
-  gl.uniform3fv(U.uSunDir,sunDir(TH)); gl.uniform3fv(U.uLit,hex(TH.lit)); gl.uniform1f(U.uFlat,TH.flat); gl.uniform1f(U.uHazeP,TH.hazeP); gl.uniform1f(U.uAlpen,TH.alpen);
+  gl.uniform3fv(U.uSunDir,sunDir(TH)); gl.uniform3fv(U.uLit,hex(TH.lit)); gl.uniform1f(U.uFlat,TH.flat); gl.uniform1f(U.uHazeP,TH.hazeP); gl.uniform1f(U.uAlpen,TH.alpen); gl.uniform1f(U.uDetail,DETAIL);
   [['uGlowK','glowK'],['uDeepK','deepK'],['uSun','sun'],['uCurvK','curvK'],['uHaze','haze'],['uMistK','mistK'],['uMistLo','mistLo'],['uMistHi','mistHi'],['uSnowK','snowK'],['uSnowLine','snowLine']].forEach(function(k){gl.uniform1f(U[k[0]],TH[k[1]])});
   gl.uniform1i(U.uH,0); gl.uniform1i(U.uHF,1); gl.uniform1i(U.uSR,2); gl.uniform4fv(U.uBoxF,grids.far.box); }
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,grids.far.tex); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,RG?RG.ts:null); gl.activeTexture(gl.TEXTURE0);
@@ -581,6 +650,7 @@ function tick(dt){
     gl.uniform1f(U.uPatch,g.mesh.patch); gl.bindVertexArray(g.mesh.va); gl.drawElementsInstanced(gl.TRIANGLES,g.mesh.count,gl.UNSIGNED_SHORT,0,g.mesh.n);
     if(RG&&n==='far'){ gl.useProgram(PR.p); common(PR.u); gl.uniform4fv(PR.u.uBox,RG.box); gl.uniform1f(PR.u.uBlock,RG.block); gl.bindTexture(gl.TEXTURE_2D,RG.th);
       gl.bindVertexArray(RG.va); gl.drawElementsInstanced(gl.TRIANGLES,RG.count,gl.UNSIGNED_SHORT,0,RG.n); gl.useProgram(PG.p); }});
+  drawCamps(M,TH); gl.useProgram(PG.p);
   // crest lines from the distance target, composited into the second target
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo2); gl.disable(gl.DEPTH_TEST);
   gl.useProgram(PE.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,texC); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,texD); gl.activeTexture(gl.TEXTURE0);
@@ -609,6 +679,123 @@ function tick(dt){
     wpEl[id].classList.toggle('on',!!q&&d>250&&d<16000&&!(on&&on.at===id)); place(wpEl[id],q)});
   var mq=S.mode==='end'?null:proj(M,[S.p[0],Math.max(S.p[1],groundW(S.p))+9,S.p[2]]); $('me').style.visibility=(mq&&!(on&&on.kind!=='town'))?'':'hidden'; if(mq)place($('me'),mq);
 }
+// ---------- free look (owner, 13 Dec: "look while it keeps flying") ----------
+// Drag to turn your head, pinch or scroll to look closer. While the film plays, letting go eases the view back to the
+// film's own; while paused the view stays where you left it, and Play (or the round recentre button) glides it home.
+// The offset turns the camera's aim around the eye, so the film's path, holds and labels are untouched.
+var LK={yaw:0,pitch:0,fk:1,vy:0,vp:0,vf:0,drag:false,home:false,pts:{},d0:0,f0:1,lx:0,ly:0,lt:0};
+function springS(x,v,dt,half){var y=1.386/half,j=v+x*y,e=Math.exp(-y*dt);return [e*(x+j*dt),e*(v-j*y*dt)]}
+function lookStep(dt){
+  if(LK.drag||!dt) return LK.drag;
+  var back=playing||LK.home, off=Math.abs(LK.yaw)+Math.abs(LK.pitch)+Math.abs(LK.fk-1);
+  if(back){ if(reduce){LK.yaw=LK.pitch=LK.vy=LK.vp=LK.vf=0;LK.fk=1}
+    else{var r=springS(LK.yaw,LK.vy,dt,.5);LK.yaw=r[0];LK.vy=r[1]; r=springS(LK.pitch,LK.vp,dt,.5);LK.pitch=r[0];LK.vp=r[1];
+      r=springS(LK.fk-1,LK.vf,dt,.6);LK.fk=1+r[0];LK.vf=r[1]}
+    if(off<.002&&Math.abs(LK.vy)+Math.abs(LK.vp)<.002){LK.yaw=LK.pitch=LK.vy=LK.vp=LK.vf=0;LK.fk=1;LK.home=false} }
+  else{ var f=Math.exp(-dt/.12); LK.vy*=f; LK.vp*=f; LK.yaw+=LK.vy*dt; LK.pitch=clampP(LK.pitch+LK.vp*dt) }   // paused: a short coast, then it stays
+  $('recentre').classList.toggle('on',!playing&&off>.03);
+  return back?off>.0005||Math.abs(LK.vy)+Math.abs(LK.vp)>.0005:Math.abs(LK.vy)+Math.abs(LK.vp)>.002;   // a held view while paused costs no frames
+}
+function clampP(p){return Math.max(-.6,Math.min(.6,p))}
+// the film's aim, turned by the look offset: yaw about the vertical, pitch about the camera's right axis
+function lookAt(e,c){ if(!LK.yaw&&!LK.pitch) return c;
+  var d=V.sub(c,e), L=V.len(d), h=Math.hypot(d[0],d[2]), a=Math.atan2(d[2],d[0])+LK.yaw, p=Math.max(-1.45,Math.min(1.45,Math.atan2(d[1],h)+LK.pitch));
+  return V.add(e,[Math.cos(a)*Math.cos(p)*L,Math.sin(p)*L,Math.sin(a)*Math.cos(p)*L]); }
+(function(){
+  var fov=function(){return (cv.width<cv.height?62:46)*Math.PI/180*LK.fk};
+  cv.style.touchAction='none';
+  cv.addEventListener('pointerdown',function(e){LK.pts[e.pointerId]=[e.clientX,e.clientY]; cv.setPointerCapture(e.pointerId);
+    var ids=Object.keys(LK.pts); LK.drag=true; LK.home=false; LK.vy=LK.vp=LK.vf=0; LK.lx=e.clientX; LK.ly=e.clientY; LK.lt=performance.now();
+    if(ids.length===2){var a=LK.pts[ids[0]],b=LK.pts[ids[1]]; LK.d0=Math.hypot(a[0]-b[0],a[1]-b[1]); LK.f0=LK.fk}
+    hint(false); need=true});
+  cv.addEventListener('pointermove',function(e){ if(!LK.pts[e.pointerId]) return; var p=LK.pts[e.pointerId], ids=Object.keys(LK.pts);
+    if(ids.length===2){LK.pts[e.pointerId]=[e.clientX,e.clientY]; var a=LK.pts[ids[0]],b=LK.pts[ids[1]], d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+      if(LK.d0>10) LK.fk=Math.max(.3,Math.min(1,LK.f0*LK.d0/d)); need=true; return}
+    var k=fov()/innerHeight, dx=e.clientX-p[0], dy=e.clientY-p[1]; LK.pts[e.pointerId]=[e.clientX,e.clientY];
+    LK.yaw-=dx*k; LK.pitch=clampP(LK.pitch+dy*k);   // grab the world: drag right and the view turns left
+    var now=performance.now(), dt=Math.max(.008,(now-LK.lt)/1000); LK.vy=-dx*k/dt*.6+LK.vy*.4; LK.vp=dy*k/dt*.6+LK.vp*.4; LK.lt=now; need=true});
+  function up(e){ delete LK.pts[e.pointerId]; if(!Object.keys(LK.pts).length){LK.drag=false; if(performance.now()-LK.lt>80)LK.vy=LK.vp=0} need=true }
+  cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+  cv.addEventListener('wheel',function(e){e.preventDefault(); LK.fk=Math.max(.3,Math.min(1,LK.fk*Math.exp(e.deltaY*.0015))); LK.home=false; need=true},{passive:false});
+  $('recentre').onclick=function(){LK.home=true;need=true};
+  // one quiet tip, once, the first time the film plays
+  var tipT=0; function hint(on){var h=$('lookhint'); if(!h) return; h.classList.toggle('on',!!on); if(!on){clearTimeout(tipT); try{localStorage.setItem('trek-look-tip','1')}catch(e){}}}
+  $('play').addEventListener('click',function(){ var seen=false; try{seen=localStorage.getItem('trek-look-tip')==='1'}catch(e){}
+    if(playing&&!seen&&!capture){ hint(true); tipT=setTimeout(function(){hint(false)},4200) } });
+})();
+// ---------- camps (owner, 14 Dec: "small little cute camps" at each campsite stop) ----------
+// A few small tents pitched on the ground at each camp, set just ahead of the stop's camera so they sit in the lower part of
+// the frame, clear of the caption. Owner's pick (14 Dec, sheet option 2 + 7): grey A-frame ridge tents in every look, lantern-lit
+// doors, around a small self-lit campfire. ?camps=0 hides them; ?tent=dome|tipi,
+// ?tentcol=mix|white|grey and ?fire=0 bring back the other looks from the sheet.
+var CAMPS=null, CAMP_MODE=(/[?&]camps=(0)/.exec(location.search)||[])[1]||'3d';
+var QS=function(k,re,d){var m=new RegExp('[?&]'+k+'=('+re+')').exec(location.search);return m?m[1]:d};
+var TENT_SHAPE=QS('tent','aframe|dome|tipi','aframe'), TENT_PAL=QS('tentcol','mix|white|grey',''), TENT_FIRE=QS('fire','0|1','1')==='1';
+var TENT_PALS={mix:['#b8734a','#f6f3ec','#7d9a7e','#cf8f66'], white:['#f6f3ec','#fbf9f4','#efeae0','#dfe0e8'], grey:['#8d94a0','#5f6774','#a9b0ba','#7c838d']};   // all from the design tokens
+function tentCol(i,pal){var L=TENT_PALS[pal];return hex(L[i%L.length])}
+function campPal(){return TENT_PAL||'grey'}
+// the tents stand at the camp itself, which the stop's camera looks across from 220 m behind and 60 m above
+function campSpots(){
+  var out=[], seen={};
+  tl.forEach(function(s){ if(s.type!=='hold'||!s.h||seen[s.h.at]) return; var w=WPS[s.h.at]; if(!w||w.kind!=='camp') return; seen[s.h.at]=1;
+    var S=shot(s.t0+s.dur/2), p=holdPos(s.h), dx=S.at[0]-S.eye[0], dz=S.at[2]-S.eye[2];
+    out.push({id:s.h.at,p:[p[0],p[1],p[2],0],yaw:Math.atan2(dz,dx)}); });
+  return out;
+}
+function buildCamps(){
+  if(CAMP_MODE==='0') return; var spots=campSpots(); if(!spots.length) return;
+  var PT3=prog('vs-tent','fs-tent'), vas={};
+  [campPal()].forEach(function(pal){ vas[pal]=campMesh(spots,pal,PT3) });
+  CAMPS={prog:PT3,vas:vas,spots:spots};
+}
+// one mesh per colour set, so a theme switch only picks another buffer
+function campMesh(spots,pal,PT3){
+  var P=[],N=[],C=[], seed=7, rnd=function(){seed=(seed*16807)%2147483647;return seed/2147483647}, CEN=[0,0,0];
+  // every face is lit from outside: its normal is turned away from the middle of the tent it belongs to
+  function tri(a,b,c,col,glow){var u=V.sub(b,a),v=V.sub(c,a),n=V.norm(V.cross(u,v)), m=[(a[0]+b[0]+c[0])/3-CEN[0],(a[1]+b[1]+c[1])/3-CEN[1],(a[2]+b[2]+c[2])/3-CEN[2]];
+    if(n[0]*m[0]+n[1]*m[1]+n[2]*m[2]<0) n=[-n[0],-n[1],-n[2]];
+    [a,b,c].forEach(function(q){P.push(q[0],q[1],q[2]);N.push(n[0],n[1],n[2]);C.push(col[0],col[1],col[2],glow)})}
+  var dk=[47/255,53/255,64/255];
+  spots.forEach(function(s,si){ var n=4+si%2, base=s.p;
+    for(var k=0;k<n;k++){ var ang=k/n*Math.PI*2+rnd()*.8, r=k?8+rnd()*9:0, cx=base[0]+Math.cos(ang)*r, cz=base[2]+Math.sin(ang)*r;
+      var yaw=s.yaw+(rnd()-.5)*1.4+(k%2?Math.PI/2:0), sc=1.5+rnd()*.4, a=1.7*sc, b=1.25*sc, h=1.55*sc, col=tentCol(k+si,pal);
+      var gy=groundW([cx,0,cz]), ca=Math.cos(yaw), sa=Math.sin(yaw), y0=-.6;   // walls carry on a little below the ground, so a tent on a slope never floats
+      var Q=function(x,y,z){return [cx+x*ca-z*sa, gy+y, cz+x*sa+z*ca]}; CEN=Q(0,h*.35,0);
+      var shade=col.map(function(v){return v*.9});
+      if(TENT_SHAPE==='dome'){   // a low dome: eight panels in two bands, door on the front
+        var R=b*1.25, Hd=h*.95, seg=8, ring=function(j,y){var t=j/seg*Math.PI*2;return Q(Math.cos(t)*R*y[0],y[1],Math.sin(t)*R*y[0])};
+        var bands=[[1.08,y0],[.92,Hd*.5],[.5,Hd*.88]], top=Q(0,Hd,0);
+        for(var j=0;j<seg;j++){ for(var q=0;q<2;q++){ var p1=ring(j,bands[q]),p2=ring(j+1,bands[q]),p3=ring(j+1,bands[q+1]),p4=ring(j,bands[q+1]), cc=j%2?col:shade;
+            tri(p1,p2,p3,cc,0); tri(p1,p3,p4,cc,0); } tri(ring(j,bands[2]),ring(j+1,bands[2]),top,j%2?col:shade,0); }
+        var F=function(z,y){return Q(R*.96+.03,y,z)}; tri(F(-R*.3,0),F(0,Hd*.55),F(R*.3,0),dk,1);
+      } else if(TENT_SHAPE==='tipi'){   // a tall cone with its poles poking out of the top
+        var Rt=b*1.05, Ht=h*1.45, seg2=7, rim=function(j){var t=j/seg2*Math.PI*2;return Q(Math.cos(t)*Rt*1.08,y0,Math.sin(t)*Rt*1.08)}, tip=Q(0,Ht,0);
+        for(var j2=0;j2<seg2;j2++) tri(rim(j2),rim(j2+1),tip,j2%2?col:shade,0);
+        var pole=function(t){return [Q(Math.cos(t)*.12,Ht-.1,Math.sin(t)*.12),Q(Math.cos(t)*.5,Ht+.75,Math.sin(t)*.5)]};
+        [0,2.1,4.2].forEach(function(t){var pp=pole(t), w=Q(Math.cos(t+1.57)*.07,0,Math.sin(t+1.57)*.07); w=V.sub(w,Q(0,0,0)); tri(pp[0],pp[1],V.add(pp[1],w),dk,0); tri(pp[0],V.add(pp[1],w),V.add(pp[0],w),dk,0)});
+        var Fd=function(z,y){return Q(Rt*(1-y/Ht)+.04,y,z)}; tri(Fd(-Rt*.3,0),Fd(0,Ht*.4),Fd(Rt*.3,0),dk,1);
+      } else {   // the A-frame ridge tent
+        var bb=b*(1+.6/h), A=Q(-a,y0,-bb),B=Q(a,y0,-bb),Cc=Q(a,y0,bb),D=Q(-a,y0,bb),R1=Q(-a,h,0),R2=Q(a,h,0);
+        tri(A,R1,R2,col,0); tri(A,R2,B,col,0); tri(D,Cc,R2,col,0); tri(D,R2,R1,col,0);
+        tri(B,R2,Cc,shade,0); tri(A,D,R1,shade,0);
+        var Fa=function(z,y){return Q(a+.02,y,z)}; tri(Fa(-b*.38,0),Fa(0,h*.62),Fa(b*.38,0),dk,1);
+      }
+    }
+    if(TENT_FIRE){ var fx=base[0]+4, fz=base[2]+3, fy=groundW([fx,0,fz]); CEN=[fx,fy,fz];   // a little campfire: a glowing cone of embers
+      var fr=function(j){var t=j/5*Math.PI*2;return [fx+Math.cos(t)*1.1,fy-.1,fz+Math.sin(t)*1.1]}, ft=[fx,fy+1.7,fz], fc=hex('#ffc79e');
+      for(var j3=0;j3<5;j3++) tri(fr(j3),fr(j3+1),ft,fc,2); }
+    s.n=n;
+  });
+  var va=gl.createVertexArray(); gl.bindVertexArray(va);
+  [[P,3,'aP'],[N,3,'aN'],[C,4,'aC']].forEach(function(a){var loc=gl.getAttribLocation(PT3.p,a[2]); if(loc<0) return; var bf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,bf);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a[0]),gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,a[1],gl.FLOAT,false,0,0)});
+  gl.bindVertexArray(null); return {va:va,count:P.length/3};
+}
+function drawCamps(M,TH){ if(!CAMPS||!CAMPS.vas) return; var U=CAMPS.prog.u, S=sunDir(TH), mesh=CAMPS.vas[campPal()]||CAMPS.vas[Object.keys(CAMPS.vas)[0]];
+  gl.useProgram(CAMPS.prog.p); gl.uniformMatrix4fv(U.uMVP,false,M); gl.uniform3fv(U.uEye,cam.eye); gl.uniform3fv(U.uSunDir3,[S[0],S[2],-S[1]]);
+  gl.uniform3fv(U.uHor,hex(TH.skyHor)); gl.uniform3fv(U.uGlowC,hex(theme==='dark'?TH.copper:(TH.sunC||TH.copper))); gl.uniform1f(U.uGlowK,theme==='light'?.15:theme==='dawn'?.55:.85); gl.uniform3fv(U.uTint,theme==='dark'?hex('#dfe0e8').map(function(v){return v*.86}):[1,1,1]);
+  gl.uniform1f(U.uFar,GL_FAR); gl.uniform1f(U.uMaxD,MAXD); gl.uniform1f(U.uHaze,TH.haze); gl.uniform1f(U.uHazeP,TH.hazeP);
+  gl.disable(gl.CULL_FACE); gl.bindVertexArray(mesh.va); gl.drawArrays(gl.TRIANGLES,0,mesh.count); }
 function setIcon(){$('pi').setAttribute('d',playing?'M3 2h3.5v12H3zM9.5 2H13v12H9.5z':'M3 1.5v13l11-6.5z');$('play').setAttribute('aria-label',playing?'Pause':'Play')}
 $('play').onclick=function(){playing=!playing;if(playing&&t>=tAll){t=0;snap=true}setIcon();need=true};
 function seek(tt,hard){t=Math.max(0,Math.min(tAll,tt));if(hard)snap=true;need=true}
@@ -630,6 +817,14 @@ $('cred').textContent=T.attribution+' '+T.disclaimer;
 window.__fly={tick:function(dt){need=true;tick(dt)},seek:seek,get t(){return t},tFilm:tFilm,tAll:tAll,days:T.days,tl:tl,cam:function(){return cam},groundW:groundW,ready:false,play:function(){if(!playing)$('play').click()}};
 resize();
 var tLoad=performance.now(), nBytes=0;
+(function(){var P=$('poster'); if(/[?&](capture|noposter)/.test(location.search)){P.remove();return}
+  P.onerror=function(){P.remove()}; P.src='poster-'+theme+'-'+(innerWidth<innerHeight?'tall':'wide')+'.webp'})();
+// opened from the game's map (?from=map): a round map button goes back. The browser usually still holds the map page as it was,
+// so history.back() returns to the same camera; otherwise the map opens on this trek's postcard.
+(function(){ if(!/[?&]from=map/.test(location.search)) return; document.documentElement.classList.add('from-map');
+  $('back').onclick=function(){ var r=document.referrer||''; if(history.length>1&&r.indexOf(location.origin)===0&&r.indexOf('/treks/')<0){history.back();return}
+    location.href='../../../?trek='+encodeURIComponent((T&&T.id)||'')+'&nointro'; } })();
+function dropPoster(){var P=$('poster'); if(!P) return; P.classList.add('gone'); setTimeout(function(){P.remove()},1000)}
 // plain image loads (the artifact page may block fetch); file sizes come baked in from the build for the speed reading
 function fetchImg(u,n){return loadImg(u).then(function(i){nBytes+=(HM[n]&&HM[n].bytes)||0;return i})}
 var nDone=0,nAll=LV.length;
@@ -646,10 +841,11 @@ pNear.then(function(){
   // mesh density: close to one vertex per height sample on desktop, lighter on phones
   // texels per vertex: the near grid at full 25 m; the far ring at 180 m (its skylines come from the ridge patches in HD)
   var small=Math.min(innerWidth,innerHeight)<700, N={far:(HD||small)?2:1,mid:2,near:1};
-  LV.forEach(function(n,i){makeGrid(n,im[i],N[n])}); buildTrail(); window.__fly.loadMs=Math.round(performance.now());
+  LV.forEach(function(n,i){makeGrid(n,im[i],N[n])}); buildTrail(); try{buildCamps()}catch(e){console.warn('camps',e)} window.__fly.loadMs=Math.round(performance.now());
   // open high above the range; the spring brings the camera down onto the first stop
   var s0=shot(0); cam.eye=V.add(s0.eye,[6000,14000,24000]); cam.at=s0.at; snap=false; need=true; window.__fly.ready=true;
-  if(!capture) requestAnimationFrame(frame);
+  if(!capture) requestAnimationFrame(function(n){frame(n);requestAnimationFrame(dropPoster)});
+  try{localStorage.setItem('trek-hd',HD?'1':'0')}catch(e){}
   if(!capture&&!/[?&]still/.test(location.search)&&!reduce) setTimeout(function(){if(!playing&&t===0)$('play').click()},900);
 });
 }
