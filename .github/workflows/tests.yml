@@ -50,7 +50,7 @@ jobs:
     needs: plan
     if: ${{ needs.plan.outputs.mode == 'some' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45   # normally ~2 min; a PR that edits a slow test (landing ~10 min on a runner) runs that test here too
     defaults:
       run:
         working-directory: tests
@@ -70,7 +70,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Run tests
         env:
-          TEST_TIMEOUT_MS: 300000
+          TEST_TIMEOUT_MS: 1200000   # same per-test limit as the full suite, so an edited slow test can finish
         run: node run-all.js ${{ needs.plan.outputs.tests }}
       - name: Upload screenshots
         if: ${{ !cancelled() }}
