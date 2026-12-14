@@ -49,7 +49,7 @@ H.run('landing: night cabin → clouds → map → postcard → dive', async (ke
   await press('#home-brand');
   H.check(await waitVis('#lp-cabin'), 'the wordmark brings the cabin back');
   // the pull-back eases per frame and software GL draws the close-up window view slowly, so this can take minutes on CI
-  const tb = Date.now(), pulled = await page.waitForFunction(() => window.__cabin.p < .02, null, { timeout: 300000, polling: 500 }).then(() => true, () => false);
+  const tb = Date.now(), pulled = await page.waitForFunction(() => window.__cabin.p < .02, null, { timeout: 480000, polling: 500 }).then(() => true, () => false);
   H.check(pulled, `the clouds close and the window pulls back out (${((Date.now() - tb) / 1000).toFixed(0)} s, progress ${(await page.evaluate(() => window.__cabin.p)).toFixed(2)})`);
   await H.shot(page, 'landing-3b-back');
   await page.keyboard.press('End');
@@ -78,8 +78,9 @@ H.run('landing: night cabin → clouds → map → postcard → dive', async (ke
   H.check(!(await page.$('#lp-dive')) && !(await vis('#loader')), 'Dive in shows no loading screen');
   H.check(committed, 'the warm build is committed at the tap');
   await H.shot(page, 'landing-7-pull');
-  await page.waitForFunction(() => !document.getElementById('play').classList.contains('intro'), null, { timeout: 60000 });
-  H.check(await page.evaluate(() => window.__game.ready()), 'the pull ends in the panorama');
+  // the pull into the panorama also eases per frame: minutes on a CI runner (the pull-back above took 270 s there)
+  const landed = await page.waitForFunction(() => !document.getElementById('play').classList.contains('intro'), null, { timeout: 300000, polling: 500 }).then(() => true, () => false);
+  H.check(landed && await page.evaluate(() => window.__game.ready()), 'the pull ends in the panorama');
   await H.shot(page, 'landing-8-panorama');
   H.check(await page.evaluate(() => !!document.querySelector('#play .c-tl .lp-sound')), 'the panorama has a sound button');
 
