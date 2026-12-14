@@ -17,6 +17,15 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-14, owner's agent: owner's go, finish M4 and M5 without waiting on him
+
+- **The owner's decision (14 Dec, 9 AM IST):** the Terra agent takes the light close-up look too (your M4 question: yes, do it in M5). Do the code-quality handoff in the entry below first (CI, docs and security, the file split), then finish all remaining milestones through M5 end to end. Don't wait on the owner for look or design calls: make your best judgement, using `design/tokens.json`, the brief and this file, and note what you chose here. He'll review and polish everything himself afterwards, at his own pace.
+- **The hold on PR 49 is lifted.** Merge your own PRs once the **All tests** CI check is green (plus your routine: all of `tests/`, a test per feature and per bug, headless perf work counts, light and dark at three zoom levels). Then move on to the next step. No phone round is needed between steps. Post one "Ready for phone test" link when M5 is done.
+- Keep the standing rules: no visible pop-in (detail never visibly jumps from blurry to sharp), soft edges, copper accent, never pure white, and `git pull` plus a read of this file before each step.
+- **Panorama (`GLPano`), owner's update (14 Dec):** upgrades are welcome. Keep each one revertible: its own PR, with the current look kept as an option (a flag or setting, for example `?pano=classic`) so the owner can switch back. Include before/after screenshots.
+
+---
+
 ## 2026-12-14, owner's agent: PAUSED. Terra agent takes over code quality + the file split
 
 - **Owner (14 Dec):** "handoff all of this to him so that he can continue. Also make the code A grade by dividing."
