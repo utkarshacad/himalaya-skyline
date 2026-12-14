@@ -8,7 +8,7 @@ H.run('terra M3: score, attribution, keyboard nav and the rivers path all work o
   // rivers:true exercises the (default-off) rivers code path under Terra — it must not throw.
   const { page, browser, errors } = await H.open({ query: '?engine=terra', theme: 'light', rivers: true });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
 
   // score chip
   H.check(await page.evaluate(() => !!document.getElementById('home-score')), 'the score chip (#home-score) is present on the Terra map');
@@ -25,7 +25,8 @@ H.run('terra M3: score, attribution, keyboard nav and the rivers path all work o
   const t0 = await page.evaluate(() => ({ lon: window.__terra.t.lon, lat: window.__terra.t.lat }));
   await page.evaluate(() => window.focus());
   await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(200);
+  // wait (up to 5 s) for the flight to start moving the target: a fixed 200 ms raced the flight start on slower machines
+  await page.waitForFunction((t0) => Math.abs(window.__terra.t.lon - t0.lon) > 0.05 || Math.abs(window.__terra.t.lat - t0.lat) > 0.05, t0, { timeout: 5000, polling: 50 });
   const t1 = await page.evaluate(() => ({ lon: window.__terra.t.lon, lat: window.__terra.t.lat }));
   H.check(Math.abs(t1.lon - t0.lon) > 0.05 || Math.abs(t1.lat - t0.lat) > 0.05, `ArrowRight moved the camera toward a viewpoint (Δlon ${(t1.lon - t0.lon).toFixed(2)}, Δlat ${(t1.lat - t0.lat).toFixed(2)})`);
 
@@ -35,7 +36,7 @@ H.run('terra M3: score, attribution, keyboard nav and the rivers path all work o
   // ---- reduced motion: a viewpoint flight must JUMP, not ease (brief §6 / reduced-motion rule) ----
   const rctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1330, height: 640 } });
   const r = await H.open({ query: '?engine=terra', theme: 'light', browser, context: rctx });
-  await r.page.waitForFunction(() => window.__terra && window.__terra.ready, { timeout: 30000 });
+  await r.page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
   // click the last route pip and check the camera has already settled on it a moment later (no long ease)
   await r.page.evaluate(() => { const li = document.querySelectorAll('#lp-route li'); const b = li[li.length - 1] && li[li.length - 1].querySelector('button'); b && b.click(); });
   await r.page.waitForTimeout(150);

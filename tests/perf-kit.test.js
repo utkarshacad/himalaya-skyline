@@ -26,7 +26,8 @@ H.run('perf-kit: off by default, scripted run on Terra and MapLibre', async (kee
     const r = await page.evaluate(() => { const l = window.HSPerf.last; return { engine: l.engine, verdict: l.verdict, rows: l.rows, segs: l.segs.map(s => [s.name, s.frames, s.maxDraws, s.tiles, s.settle]), card: getComputedStyle(document.getElementById('hsperf-card')).display, gpu: window.HSPerf.gpuPeakMB(), draws: window.HSPerf.state.mapDraws }; });
     console.log('   ', engine, r.verdict, r.segs.map(s => s.join('/')).join(' | '));
     H.check(r.engine.toLowerCase() === engine, `${engine}: engine detected as ${r.engine}`);
-    H.check(r.segs.length === 7 && r.segs.filter(s => s[0] !== 'Detail fills in').every(s => s[1] > 3), `${engine}: all 7 steps recorded frames`);
+    // each step must record frames; how many depends on the machine (a CI runner drew only 3 in "Back to overview")
+    H.check(r.segs.length === 7 && r.segs.filter(s => s[0] !== 'Detail fills in').every(s => s[1] > 0), `${engine}: all 7 steps recorded frames`);
     H.check(r.draws > 0 && r.segs.some(s => s[2] > 0), `${engine}: map draw calls counted (${r.draws})`);
     H.check(r.gpu > 1, `${engine}: GPU memory estimated (${r.gpu.toFixed(0)} MB peak)`);
     H.check(r.rows.length === 11 && r.rows.every(x => ['great', 'pass', 'fail', 'na'].includes(x[3])), `${engine}: 11 scored rows`);
