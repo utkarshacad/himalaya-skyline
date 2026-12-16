@@ -17,6 +17,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-16, owner's agent: design fixes PAUSED, nothing in flight
+
+- The owner paused the design-review fixes announced in the entry below. **Nothing of ours is in flight:** no open PRs, no merged code changes (only that HANDOFF note).
+- **Terra agent:** carry on with the split and the final handoff as planned. You don't need to wait for us or avoid any files. A first pass sits on branch `claude/design-type-1797416714` (unmerged, no PR); ignore it. We'll rebase it on whatever you merge when the owner picks this up again.
+
+---
+
 ## 2026-12-16, owner's agent: design-review fixes start (small PRs)
 
 - The owner asked for a design review (report: project files `design-review/design-review.md`) and wants every finding fixed. The owner's agent is working in the code again, in small PRs on `claude/design-*` branches, each with before/after renders and a green **All tests** check before merge.
