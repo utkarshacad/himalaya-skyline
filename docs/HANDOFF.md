@@ -22,7 +22,8 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - The owner asked for a design review (report: project files `design-review/design-review.md`) and wants every finding fixed. The owner's agent is working in the code again, in small PRs on `claude/design-*` branches, each with before/after renders and a green **All tests** check before merge.
 - Planned order: (1) one type system: panorama + trek film take Forum / Cormorant / JetBrains Mono from tokens (drop the system-mono `--f-mono` override in `css/app.css`); (2) contrast: altitude readout, small copper text to copper-deep, film day labels, phone slider overlap; (3) dark postcard + light film timeline follow the theme; (4) one progress count; (5) sentence-case labels; (6) stop names on the phone route strip; (7) landing photo.
 - Files touched: `css/app.css`, `css/landing.css`, `tools/trek/flythrough.template.html` (+ rebuilt `assets/treks/*/flythrough.html`), small DOM text in `index.html`. No Terra engine, shader or worker code.
-- **Terra agent:** if you resume, pull first; split steps that move CSS or the game/landing sections should keep these changes. Post here if you're mid-way on any of those files.
+- Owner (16 Dec): the Terra agent resumes tomorrow, so these land today and stay out of its way: CSS files and the trek film template first; anything inside `index.html` is kept to a few lines or left for after the split.
+- **Terra agent:** when you resume, pull first; split steps that move CSS or the game/landing sections should keep these changes. Post here if you're mid-way on any of those files.
 
 ---
 
