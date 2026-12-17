@@ -1,0 +1,4693 @@
+{
+ "about": "Himalayan treks sorted by difficulty. Levels are provisional and hand-assigned (see docs/research/himalayan-treks-by-difficulty.md); \"verified\": false means at least one figure was not checked against a source. Status (open / restricted / closed) is read from the notes as of December 2026; check the notes before showing it.",
+ "levels": {
+  "1": "Easy",
+  "2": "Easy-Moderate",
+  "3": "Moderate",
+  "4": "Hard",
+  "5": "Very hard"
+ },
+ "asOf": "2026-12",
+ "count": 213,
+ "treks": [
+  {
+   "id": "baskochi-meadows",
+   "name": "Baskochi Meadows",
+   "level": 1,
+   "levelLabel": "Easy",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "range": "karakoram",
+   "highPoint": {
+    "m": null,
+    "text": "not stated"
+   },
+   "days": {
+    "min": 1,
+    "max": 1
+   },
+   "daysText": "day (3 h)",
+   "operatorGrades": "BBP Moderate",
+   "notes": "Little water",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "deoriatal",
+   "name": "Deoriatal (lake only)",
+   "level": 1,
+   "levelLabel": "Easy",
+   "country": "India",
+   "region": "Uttarakhand, Rudraprayag",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 2440,
+    "text": "~2,440†"
+   },
+   "days": {
+    "min": 1,
+    "max": 2
+   },
+   "daysText": "1-2†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "bijli-mahadev",
+   "name": "Bijli Mahadev",
+   "level": 1,
+   "levelLabel": "Easy",
+   "country": "India",
+   "region": "Himachal, Kullu",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 2460,
+    "text": "2,460"
+   },
+   "days": {
+    "min": 0.5,
+    "max": 0.5
+   },
+   "daysText": "½ (IH 3-day version)",
+   "operatorGrades": "TT Easy; IH Easy",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "malana",
+   "name": "Malana",
+   "level": 1,
+   "levelLabel": "Easy",
+   "country": "India",
+   "region": "Himachal, Kullu",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 2650,
+    "text": "~2,650"
+   },
+   "days": {
+    "min": 1,
+    "max": 2
+   },
+   "daysText": "1-2",
+   "operatorGrades": "TT Moderate",
+   "notes": "The scale reads one step softer than TT",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "prashar-lake",
+   "name": "Prashar Lake",
+   "level": 1,
+   "levelLabel": "Easy",
+   "country": "India",
+   "region": "Himachal, Mandi",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 2730,
+    "text": "2,730"
+   },
+   "days": {
+    "min": 1,
+    "max": 2
+   },
+   "daysText": "1-2",
+   "operatorGrades": "TT Easy",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "dainkund",
+   "name": "Dainkund",
+   "level": 1,
+   "levelLabel": "Easy",
+   "country": "India",
+   "region": "Himachal, Chamba",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 2755,
+    "text": "2,755"
+   },
+   "days": {
+    "min": 0.5,
+    "max": 0.5
+   },
+   "daysText": "½",
+   "operatorGrades": "TT Easy",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "triund",
+   "name": "Triund",
+   "level": 1,
+   "levelLabel": "Easy",
+   "country": "India",
+   "region": "Himachal, Kangra",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 2850,
+    "text": "2,850"
+   },
+   "days": {
+    "min": 2,
+    "max": 2
+   },
+   "daysText": "2",
+   "operatorGrades": "TT Easy",
+   "notes": "From 20 Dec 2026, winter trekking only with prior approval from the Kangra police chief (SP)",
+   "status": "restricted",
+   "verified": true
+  },
+  {
+   "id": "kareri-lake",
+   "name": "Kareri Lake",
+   "level": 1,
+   "levelLabel": "Easy",
+   "country": "India",
+   "region": "Himachal, Kangra",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 2930,
+    "text": "2,930"
+   },
+   "days": {
+    "min": 3,
+    "max": 3
+   },
+   "daysText": "3",
+   "operatorGrades": "TTH Easy; TT Moderate; IH page text \"moderate-level\"",
+   "notes": "Same Kangra winter exception, SP approval needed",
+   "status": "restricted",
+   "verified": true
+  },
+  {
+   "id": "kheerganga",
+   "name": "Kheerganga",
+   "level": 1,
+   "levelLabel": "Easy",
+   "country": "India",
+   "region": "Himachal, Kullu",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 2960,
+    "text": "2,960"
+   },
+   "days": {
+    "min": 1,
+    "max": 2
+   },
+   "daysText": "1-2",
+   "operatorGrades": "TT Easy",
+   "notes": "Camping prohibited",
+   "status": "restricted",
+   "verified": true
+  },
+  {
+   "id": "lidderwat",
+   "name": "Lidderwat",
+   "level": 1,
+   "levelLabel": "Easy",
+   "country": "India",
+   "region": "J&K, Anantnag",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3000,
+    "text": "~3,000†"
+   },
+   "days": {
+    "min": 1,
+    "max": 2
+   },
+   "daysText": "1-2†",
+   "operatorGrades": null,
+   "notes": "Aru area; 2026 status not confirmed",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "naltar-lakes",
+   "name": "Naltar Lakes",
+   "level": 1,
+   "levelLabel": "Easy",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "range": "karakoram",
+   "highPoint": {
+    "m": 3000,
+    "text": "~3,000"
+   },
+   "days": {
+    "min": 1,
+    "max": 1
+   },
+   "daysText": "day",
+   "operatorGrades": "BBP Easy",
+   "notes": "On the 3,000 m line",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "varsey-rhododendron",
+   "name": "Varsey (Barsey) Rhododendron",
+   "level": 1,
+   "levelLabel": "Easy",
+   "country": "India",
+   "region": "Sikkim, West",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3000,
+    "text": "~3,000†"
+   },
+   "days": {
+    "min": 2,
+    "max": 3
+   },
+   "daysText": "2-3†",
+   "operatorGrades": null,
+   "notes": "No source found at all",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "passu-glacier-borith-lake",
+   "name": "Passu Glacier / Borith Lake",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "range": "karakoram",
+   "highPoint": {
+    "m": null,
+    "text": "not stated"
+   },
+   "days": {
+    "min": 1,
+    "max": 1
+   },
+   "daysText": "day (3-6 h)",
+   "operatorGrades": "Dawn Novice; BBP Easy/intermediate",
+   "notes": "Loose moraine scramble",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "kalash-valleys",
+   "name": "Kalash valleys",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "range": "hindukush",
+   "highPoint": {
+    "m": 3000,
+    "text": "~3,000-3,500†"
+   },
+   "days": {
+    "min": 2,
+    "max": 4
+   },
+   "daysText": "2-4†",
+   "operatorGrades": null,
+   "notes": "Restricted; UK warns of cross-border risk south and west of Chitral",
+   "status": "restricted",
+   "verified": false
+  },
+  {
+   "id": "nag-tibba",
+   "name": "Nag Tibba",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3022,
+    "text": "3,022"
+   },
+   "days": {
+    "min": 2,
+    "max": 2
+   },
+   "daysText": "2",
+   "operatorGrades": "IH Moderate; BRS 1",
+   "notes": "Operators are two steps apart; the scale lands between them",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "dodital",
+   "name": "Dodital (lake)",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3024,
+    "text": "~3,024†"
+   },
+   "days": {
+    "min": 5,
+    "max": 6
+   },
+   "daysText": "5-6†",
+   "operatorGrades": "BRS 3",
+   "notes": "The Darwa Top variant is Level 3",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "tamang-heritage-trail",
+   "name": "Tamang Heritage Trail",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Nepal",
+   "region": "Nepal, Langtang",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3165,
+    "text": "3,165 (Nagthali)"
+   },
+   "days": {
+    "min": 8,
+    "max": 8
+   },
+   "daysText": "8",
+   "operatorGrades": "NHT Easy to Moderate",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "poon-hill-ghorepani",
+   "name": "Poon Hill / Ghorepani",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Nepal",
+   "region": "Nepal, Annapurna",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3210,
+    "text": "~3,210†"
+   },
+   "days": {
+    "min": 4,
+    "max": 5
+   },
+   "daysText": "4-5†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "haramosh-kutwal-lake",
+   "name": "Haramosh / Kutwal Lake",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "range": "karakoram",
+   "highPoint": {
+    "m": 3300,
+    "text": "~3,300† (Haramosh La ~4,800†)"
+   },
+   "days": {
+    "min": 4,
+    "max": 6
+   },
+   "daysText": "4-6†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "mohare-danda",
+   "name": "Mohare Danda",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Nepal",
+   "region": "Nepal, Myagdi",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3300,
+    "text": "~3,300†"
+   },
+   "days": {
+    "min": 5,
+    "max": 7
+   },
+   "daysText": "5-7†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "panwali-kantha",
+   "name": "Panwali Kantha",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3300,
+    "text": "~3,300†"
+   },
+   "days": {
+    "min": 4,
+    "max": 6
+   },
+   "daysText": "4-6†",
+   "operatorGrades": "BRS 3",
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "ultar-meadows",
+   "name": "Ultar Meadows",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "range": "karakoram",
+   "highPoint": {
+    "m": 3300,
+    "text": "~3,300†"
+   },
+   "days": {
+    "min": 2,
+    "max": 2
+   },
+   "daysText": "day-2†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "arun-valley-salpa-pass",
+   "name": "Arun Valley / Salpa Pass",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Nepal",
+   "region": "East Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3350,
+    "text": "~3,350-3,460†"
+   },
+   "days": {
+    "min": 12,
+    "max": 16
+   },
+   "daysText": "12-16†",
+   "operatorGrades": null,
+   "notes": "Long; some camping†",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "madhyamaheshwar",
+   "name": "Madhyamaheshwar (+ Budha)",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3497,
+    "text": "~3,497-3,900†"
+   },
+   "days": {
+    "min": 4,
+    "max": 5
+   },
+   "daysText": "4-5†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "georgia-atsunta-pass",
+   "name": "Georgia Atsunta Pass",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3530,
+    "text": "3,530"
+   },
+   "days": {
+    "min": 7,
+    "max": 7
+   },
+   "daysText": "7",
+   "operatorGrades": "IH Moderate-Difficult",
+   "notes": "IH grades it two steps above the altitude; the reason is not in the notes",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "har-ki-dun",
+   "name": "Har Ki Dun",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3536,
+    "text": "3,536"
+   },
+   "days": {
+    "min": 7,
+    "max": 7
+   },
+   "daysText": "7",
+   "operatorGrades": "IH Moderate; BRS 4",
+   "notes": "Govind Pashu Vihar park permit",
+   "status": "restricted",
+   "verified": true
+  },
+  {
+   "id": "gangabal-naranag",
+   "name": "Gangabal / Naranag",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "J&K, Ganderbal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3600,
+    "text": "~3,600"
+   },
+   "days": {
+    "min": 3,
+    "max": 4
+   },
+   "daysText": "3-4",
+   "operatorGrades": "TV Moderate",
+   "notes": "Steep first day. Reopened 31 Aug 2026; registered operator only",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "helambu",
+   "name": "Helambu",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Nepal",
+   "region": "Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3600,
+    "text": "~3,600-3,650†"
+   },
+   "days": {
+    "min": 5,
+    "max": 7
+   },
+   "daysText": "5-7†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "kalpeshwar-rudranath",
+   "name": "Kalpeshwar–Rudranath",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3600,
+    "text": "~3,600†"
+   },
+   "days": {
+    "min": 4,
+    "max": 6
+   },
+   "daysText": "4-6†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "ratti-gali-lake",
+   "name": "Ratti Gali Lake",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Pakistan",
+   "region": "Pakistan Himalaya, Neelum (AJK)",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3600,
+    "text": "3,600-3,683"
+   },
+   "days": {
+    "min": 1,
+    "max": 1
+   },
+   "daysText": "1 (3 via Jalkhad)",
+   "operatorGrades": "IG Easy to Moderate",
+   "notes": "UK advises against all but essential travel to AJK",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "ruinsara-tal",
+   "name": "Ruinsara Tal",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3600,
+    "text": "~3,600†"
+   },
+   "days": {
+    "min": 6,
+    "max": 7
+   },
+   "daysText": "6-7†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "shalu-nartang-and-lhasa-day-walks",
+   "name": "Shalu–Nartang and Lhasa day walks",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "China (Tibet)",
+   "region": "Tibet",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3600,
+    "text": "not stated (above 3,600 m)"
+   },
+   "days": {
+    "min": 1,
+    "max": 4
+   },
+   "daysText": "1-4",
+   "operatorGrades": "TTO \"moderately long\", \"relatively simple\"",
+   "notes": "Level provisional until altitude is known; Tibet permits",
+   "status": "restricted",
+   "verified": true
+  },
+  {
+   "id": "dayara-bugyal",
+   "name": "Dayara Bugyal",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3606,
+    "text": "3,606"
+   },
+   "days": {
+    "min": 4,
+    "max": 6
+   },
+   "daysText": "4-6",
+   "operatorGrades": "IH Easy-Moderate; BRS 1",
+   "notes": "Meadow camping allowed again since 20 Jul 2026",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "shey-phoksundo",
+   "name": "Shey Phoksundo (short)",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Nepal",
+   "region": "Nepal, Dolpa",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3611,
+    "text": "~3,611†"
+   },
+   "days": {
+    "min": 7,
+    "max": 9
+   },
+   "daysText": "7-9†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "sandakpur",
+   "name": "Sandakpur (Ilam)",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Nepal",
+   "region": "East Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3636,
+    "text": "3,636†"
+   },
+   "days": {
+    "min": 3,
+    "max": 5
+   },
+   "daysText": "3-5†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "chandrakhani-pass",
+   "name": "Chandrakhani Pass",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Himachal, Kullu",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3660,
+    "text": "3,660"
+   },
+   "days": {
+    "min": 3,
+    "max": 5
+   },
+   "daysText": "3-5",
+   "operatorGrades": "TTH Easy-Moderate; IH Moderate; TT Moderate",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "khopra-danda",
+   "name": "Khopra Danda",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Nepal",
+   "region": "Nepal, Annapurna",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3660,
+    "text": "3,660 (4,500 with Khayer Lake)"
+   },
+   "days": {
+    "min": 7,
+    "max": 8
+   },
+   "daysText": "7-8+",
+   "operatorGrades": "LWH Moderate; BRS 4",
+   "notes": "Level 3 with the Khayer Lake side trip",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "pindari-glacier",
+   "name": "Pindari Glacier (Zero Point)",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand, Bageshwar",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3660,
+    "text": "~3,660†"
+   },
+   "days": {
+    "min": 6,
+    "max": 6
+   },
+   "daysText": "6",
+   "operatorGrades": null,
+   "notes": "Moraine at Zero Point†",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "deoriatal-chandrashila",
+   "name": "Deoriatal–Chandrashila",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3683,
+    "text": "3,683 (IH); ~4,000† elsewhere"
+   },
+   "days": {
+    "min": 3,
+    "max": 6
+   },
+   "daysText": "3-6",
+   "operatorGrades": "IH Moderate",
+   "notes": "Altitudes disagree",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "rara-lake",
+   "name": "Rara Lake",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Nepal",
+   "region": "Nepal, Mugu",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3700,
+    "text": "~3,700†"
+   },
+   "days": {
+    "min": 7,
+    "max": 10
+   },
+   "daysText": "7-10†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "shandur",
+   "name": "Shandur",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "range": "hindukush",
+   "highPoint": {
+    "m": 3700,
+    "text": "~3,700†"
+   },
+   "days": {
+    "min": 2,
+    "max": 3
+   },
+   "daysText": "2-3†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "tsum-valley",
+   "name": "Tsum Valley",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Nepal",
+   "region": "Nepal, Gorkha",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3700,
+    "text": "~3,700†"
+   },
+   "days": {
+    "min": 12,
+    "max": 16
+   },
+   "daysText": "12-16†",
+   "operatorGrades": null,
+   "notes": "Restricted area: guide and agency required",
+   "status": "restricted",
+   "verified": false
+  },
+  {
+   "id": "brahmatal",
+   "name": "Brahmatal",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3734,
+    "text": "3,734"
+   },
+   "days": {
+    "min": 6,
+    "max": 6
+   },
+   "daysText": "6",
+   "operatorGrades": "IH Easy-Moderate; BRS 3",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "phulara-ridge",
+   "name": "Phulara Ridge",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3763,
+    "text": "3,763"
+   },
+   "days": {
+    "min": 6,
+    "max": 6
+   },
+   "daysText": "6",
+   "operatorGrades": "IH Moderate; BRS 2",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "pathibhara-temple",
+   "name": "Pathibhara Temple",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Nepal",
+   "region": "East Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3794,
+    "text": "3,794"
+   },
+   "days": {
+    "min": 4,
+    "max": 6
+   },
+   "daysText": "4-6†",
+   "operatorGrades": "AH Easy",
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "bumthang-owl-trek",
+   "name": "Bumthang Owl Trek",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Bhutan",
+   "region": "Bhutan",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3800,
+    "text": "~3,800†"
+   },
+   "days": {
+    "min": 3,
+    "max": 3
+   },
+   "daysText": "3",
+   "operatorGrades": "kimkim Easy",
+   "notes": "Bhutan SDF and guide rules",
+   "status": "restricted",
+   "verified": false
+  },
+  {
+   "id": "dev-kyara",
+   "name": "Dev Kyara",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3800,
+    "text": "~3,800†"
+   },
+   "days": {
+    "min": 10,
+    "max": 10
+   },
+   "daysText": "10",
+   "operatorGrades": "BRS 3",
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "jomsom-muktinath",
+   "name": "Jomsom–Muktinath",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Nepal",
+   "region": "Nepal, Mustang",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3800,
+    "text": "3,800"
+   },
+   "days": {
+    "min": 9,
+    "max": 10
+   },
+   "daysText": "9-10+",
+   "operatorGrades": "LWH Easy",
+   "notes": "Mostly road now",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "sham-valley",
+   "name": "Sham Valley",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Ladakh",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3800,
+    "text": "3,800"
+   },
+   "days": {
+    "min": 3,
+    "max": 4
+   },
+   "daysText": "3-4",
+   "operatorGrades": "G2L Easy",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "aancha-top",
+   "name": "Aancha Top",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3810,
+    "text": "3,810"
+   },
+   "days": {
+    "min": 6,
+    "max": 6
+   },
+   "daysText": "6",
+   "operatorGrades": "IH Easy-Moderate",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "kedarkantha",
+   "name": "Kedarkantha",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3810,
+    "text": "3,810"
+   },
+   "days": {
+    "min": 5,
+    "max": 6
+   },
+   "daysText": "5-6",
+   "operatorGrades": "IH Easy-Moderate; BRS 2",
+   "notes": "Winter summit day climbs more than 1,000 m in snow; the effort axis may lift it to Level 3",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "kuari-pass",
+   "name": "Kuari Pass",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3815,
+    "text": "3,815"
+   },
+   "days": {
+    "min": 6,
+    "max": 6
+   },
+   "daysText": "6",
+   "operatorGrades": "IH Moderate; BRS 3",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "ali-bedni-bugyal",
+   "name": "Ali–Bedni Bugyal",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3825,
+    "text": "3,825"
+   },
+   "days": {
+    "min": 6,
+    "max": 6
+   },
+   "daysText": "6",
+   "operatorGrades": "IH Easy-Moderate; BRS 3",
+   "notes": "Meadow camping allowed again",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "kalinchowk",
+   "name": "Kalinchowk",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Nepal",
+   "region": "East Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3842,
+    "text": "3,842†"
+   },
+   "days": {
+    "min": 2,
+    "max": 3
+   },
+   "daysText": "2-3†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "ruby-valley",
+   "name": "Ruby Valley (Pangsang La)",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Nepal",
+   "region": "Nepal, Ganesh Himal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3842,
+    "text": "3,842"
+   },
+   "days": {
+    "min": 7,
+    "max": 12
+   },
+   "daysText": "7-12",
+   "operatorGrades": "NAT Easy (7-day) / Moderate (circuit)",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "singba-rhododendron",
+   "name": "Singba Rhododendron",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "North Sikkim",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3850,
+    "text": "3,850"
+   },
+   "days": {
+    "min": 9,
+    "max": 9
+   },
+   "daysText": "9",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "api-base-camp-only",
+   "name": "Api Base Camp only",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Nepal",
+   "region": "Far-west Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3860,
+    "text": "~3,860†"
+   },
+   "days": {
+    "min": 14,
+    "max": 16
+   },
+   "daysText": "14-16†",
+   "operatorGrades": null,
+   "notes": "Long and remote",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "kafni-glacier",
+   "name": "Kafni Glacier",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3860,
+    "text": "~3,860†"
+   },
+   "days": {
+    "min": 5,
+    "max": 7
+   },
+   "daysText": "5-7†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "everest-view-panorama",
+   "name": "Everest View / Panorama",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Nepal",
+   "region": "Khumbu",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3870,
+    "text": "~3,870†"
+   },
+   "days": {
+    "min": 5,
+    "max": 8
+   },
+   "daysText": "5-8†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "milam-glacier",
+   "name": "Milam Glacier",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand, Pithoragarh",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3870,
+    "text": "~3,870†"
+   },
+   "days": {
+    "min": 8,
+    "max": 10
+   },
+   "daysText": "8-10†",
+   "operatorGrades": null,
+   "notes": "Landslide-prone gorge; Inner Line Permit plus ITBP clearance",
+   "status": "restricted",
+   "verified": false
+  },
+  {
+   "id": "makra-peak",
+   "name": "Makra Peak",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Pakistan",
+   "region": "Pakistan Himalaya, Kaghan",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3885,
+    "text": "~3,885†"
+   },
+   "days": {
+    "min": 1,
+    "max": 2
+   },
+   "daysText": "1-2†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "beas-kund",
+   "name": "Beas Kund",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Himachal, Kullu",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3893,
+    "text": "3,893 (IH) / 3,700 (TT)"
+   },
+   "days": {
+    "min": 2,
+    "max": 4
+   },
+   "daysText": "2-4",
+   "operatorGrades": "TTH Easy-Moderate; IH Moderate; TT Moderate; BRS 2",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "ranthan-kharak",
+   "name": "Ranthan Kharak",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3928,
+    "text": "3,928"
+   },
+   "days": {
+    "min": 7,
+    "max": 7
+   },
+   "daysText": "7",
+   "operatorGrades": "IH Moderate",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "surya-top",
+   "name": "Surya Top",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3932,
+    "text": "3,932"
+   },
+   "days": {
+    "min": 7,
+    "max": 7
+   },
+   "daysText": "7",
+   "operatorGrades": "IH Moderate",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "adi-kailash-om-parvat",
+   "name": "Adi Kailash / Om Parvat",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand, Pithoragarh",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3987,
+    "text": "3,987"
+   },
+   "days": {
+    "min": 9,
+    "max": 9
+   },
+   "daysText": "9 (pkg)",
+   "operatorGrades": "TMI moderate",
+   "notes": "Inner Line Permit; foreigners restricted",
+   "status": "restricted",
+   "verified": true
+  },
+  {
+   "id": "amarnath-yatra-route",
+   "name": "Amarnath Yatra route",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "J&K",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3880,
+    "text": "~3,880 cave; Mahagunas ~4,270†"
+   },
+   "days": {
+    "min": 1,
+    "max": 5
+   },
+   "daysText": "1-5†",
+   "operatorGrades": "not graded",
+   "notes": "Pilgrimage, ran 3 Jul – 28 Aug 2026",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "chitta-katha-lake",
+   "name": "Chitta Katha Lake",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Pakistan",
+   "region": "Pakistan Himalaya, Neelum (AJK)",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4000,
+    "text": "~4,000"
+   },
+   "days": {
+    "min": 2,
+    "max": 3
+   },
+   "daysText": "2-3",
+   "operatorGrades": "BBP Medium-Hard",
+   "notes": "Unmarked trail; foreigners \"may not get permission\"; AJK advisory",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "fairy-meadows-nanga-parbat-bc",
+   "name": "Fairy Meadows – Nanga Parbat (Raikot) BC",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Pakistan",
+   "region": "Pakistan Himalaya",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4000,
+    "text": "~4,000"
+   },
+   "days": {
+    "min": 2,
+    "max": 3
+   },
+   "daysText": "2-3",
+   "operatorGrades": "A&B Moderate; IG Moderate; BBP Medium; Dawn Beginner",
+   "notes": "UK advises against all travel on the KKH between Mansehra and Chilas",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "kolahoi-glacier",
+   "name": "Kolahoi Glacier",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "J&K, Anantnag",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4000,
+    "text": "~4,000+†"
+   },
+   "days": {
+    "min": 3,
+    "max": 4
+   },
+   "daysText": "3-4",
+   "operatorGrades": "TV Moderate",
+   "notes": "Closed",
+   "status": "closed",
+   "verified": false
+  },
+  {
+   "id": "milke-danda-jaljale",
+   "name": "Milke Danda / Jaljale",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Nepal",
+   "region": "East Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4000,
+    "text": "~4,000-4,700†"
+   },
+   "days": {
+    "min": 8,
+    "max": 12
+   },
+   "daysText": "8-12†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "nanda-devi-east-bc",
+   "name": "Nanda Devi East BC",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Uttarakhand, Pithoragarh",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4000,
+    "text": "4,000"
+   },
+   "days": {
+    "min": 17,
+    "max": 17
+   },
+   "daysText": "17 (pkg)",
+   "operatorGrades": "TMI moderate",
+   "notes": "Inner Line Permit plus ITBP clearance; remote",
+   "status": "restricted",
+   "verified": true
+  },
+  {
+   "id": "panch-kedar-circuit",
+   "name": "Panch Kedar circuit",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4000,
+    "text": "~4,000†"
+   },
+   "days": {
+    "min": 12,
+    "max": 12
+   },
+   "daysText": "12",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "rakaposhi-bc",
+   "name": "Rakaposhi BC",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "range": "karakoram",
+   "highPoint": {
+    "m": 4000,
+    "text": "~4,000"
+   },
+   "days": {
+    "min": 2,
+    "max": 4
+   },
+   "daysText": "2-4",
+   "operatorGrades": "A&B Moderate; BBP Medium",
+   "notes": "Steep moraine at the start; open zone",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "miyar-valley",
+   "name": "Miyar Valley",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Himachal, Lahaul",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4024,
+    "text": "4,024"
+   },
+   "days": {
+    "min": 7,
+    "max": 7
+   },
+   "daysText": "7",
+   "operatorGrades": "IH Moderate; BRS 4",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "tarsar-marsar",
+   "name": "Tarsar Marsar",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "J&K, Anantnag",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4024,
+    "text": "~4,024"
+   },
+   "days": {
+    "min": 6,
+    "max": 6
+   },
+   "daysText": "6",
+   "operatorGrades": "IH Moderate; TV Moderate; BRS 4",
+   "notes": "Closed since Apr 2025; IH called off 2026",
+   "status": "closed",
+   "verified": true
+  },
+  {
+   "id": "pikey-peak",
+   "name": "Pikey Peak",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Nepal",
+   "region": "Nepal, Solu",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4065,
+    "text": "4,065"
+   },
+   "days": {
+    "min": 7,
+    "max": 10
+   },
+   "daysText": "7-10",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "jomolhari-short-loop",
+   "name": "Jomolhari short / Loop",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Bhutan",
+   "region": "Bhutan, Paro",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4080,
+    "text": "Jangothang ~4,080†; passes to ~4,900†"
+   },
+   "days": {
+    "min": 6,
+    "max": 6
+   },
+   "daysText": "6",
+   "operatorGrades": "kimkim Easy; LP Medium",
+   "notes": "Level 3 or 4 depending on the unverified pass height",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "manimahesh-lake",
+   "name": "Manimahesh lake",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Himachal, Chamba",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4080,
+    "text": "~4,080†"
+   },
+   "days": {
+    "min": 2,
+    "max": 3
+   },
+   "daysText": "2-3†",
+   "operatorGrades": null,
+   "notes": "Pilgrimage season†",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "annapurna-base-camp",
+   "name": "Annapurna Base Camp",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Nepal",
+   "region": "Nepal, Annapurna",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4090,
+    "text": "4,090"
+   },
+   "days": {
+    "min": 8,
+    "max": 10
+   },
+   "daysText": "8-10+",
+   "operatorGrades": "LWH Moderate; BRS 4",
+   "notes": "National-park guide rule, loosely enforced",
+   "status": "restricted",
+   "verified": true
+  },
+  {
+   "id": "deosai-traverse-on-foot",
+   "name": "Deosai traverse on foot",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Pakistan",
+   "region": "Pakistan Himalaya",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4100,
+    "text": "~4,100-4,200†"
+   },
+   "days": {
+    "min": 3,
+    "max": 5
+   },
+   "daysText": "3-5†",
+   "operatorGrades": "IG Easy to Moderate (the crossing)",
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "kailash-kund",
+   "name": "Kailash Kund",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "J&K, Doda",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4100,
+    "text": "~4,100 (from a blog title only)"
+   },
+   "days": {
+    "min": 2,
+    "max": 3
+   },
+   "daysText": "2-3†",
+   "operatorGrades": null,
+   "notes": "Weak source",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "merak-sakteng",
+   "name": "Merak–Sakteng",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Bhutan",
+   "region": "Bhutan, east",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4100,
+    "text": "~4,100-4,200†"
+   },
+   "days": {
+    "min": 3,
+    "max": 4
+   },
+   "daysText": "3-4",
+   "operatorGrades": "LP Medium",
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "saipal-bc-only",
+   "name": "Saipal BC only",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Nepal",
+   "region": "Far-west Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4100,
+    "text": "~4,100†"
+   },
+   "days": null,
+   "daysText": "—",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "dodital-darwa-top",
+   "name": "Dodital–Darwa Top",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4150,
+    "text": "~4,150†"
+   },
+   "days": {
+    "min": 5,
+    "max": 6
+   },
+   "daysText": "5-6†",
+   "operatorGrades": "IH DIY \"difficult\"",
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "kgl",
+   "name": "KGL (Kashmir Great Lakes)",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "J&K, Ganderbal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4180,
+    "text": "4,180 (IH) / ~4,200 (TV)"
+   },
+   "days": {
+    "min": 6,
+    "max": 8
+   },
+   "daysText": "6-8",
+   "operatorGrades": "IH Moderate-Difficult; TV Moderate to Difficult; BRS 4",
+   "notes": "Closed (Tourism) or \"Restricted\" (Ganderbal); IH called off 2026",
+   "status": "closed",
+   "verified": true
+  },
+  {
+   "id": "druk-path",
+   "name": "Druk Path",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Bhutan",
+   "region": "Bhutan",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4200,
+    "text": "~4,200"
+   },
+   "days": {
+    "min": 4,
+    "max": 6
+   },
+   "daysText": "4-6",
+   "operatorGrades": "kimkim Easy; LP Medium",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "dzongri",
+   "name": "Dzongri",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "West Sikkim",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4200,
+    "text": "4,200"
+   },
+   "days": {
+    "min": 7,
+    "max": 7
+   },
+   "daysText": "7",
+   "operatorGrades": "TMI Moderate",
+   "notes": "Sikkim trekking permits",
+   "status": "restricted",
+   "verified": true
+  },
+  {
+   "id": "masherbrum-bc",
+   "name": "Masherbrum BC",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "range": "karakoram",
+   "highPoint": {
+    "m": 4200,
+    "text": "~4,200-4,500†"
+   },
+   "days": {
+    "min": 5,
+    "max": 7
+   },
+   "daysText": "5-7†",
+   "operatorGrades": null,
+   "notes": "Restricted (Hushe)",
+   "status": "restricted",
+   "verified": false
+  },
+  {
+   "id": "saiful-muluk-ansoo-lake",
+   "name": "Saiful Muluk – Ansoo Lake",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Pakistan",
+   "region": "Pakistan Himalaya, Kaghan",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4200,
+    "text": "~4,200†"
+   },
+   "days": {
+    "min": 1,
+    "max": 2
+   },
+   "daysText": "1-2†",
+   "operatorGrades": null,
+   "notes": "Snowfields into July†",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "sar-pass",
+   "name": "Sar Pass",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Himachal, Kullu",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4220,
+    "text": "4,220"
+   },
+   "days": {
+    "min": 4,
+    "max": 5
+   },
+   "daysText": "4-5",
+   "operatorGrades": "TTH Moderate; TT Moderate; BRS 3",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "upper-mustang",
+   "name": "Upper Mustang",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Nepal",
+   "region": "Nepal, Mustang",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4230,
+    "text": "4,230 (Lo Manthang ~3,840†)"
+   },
+   "days": {
+    "min": 10,
+    "max": 16
+   },
+   "daysText": "10-16",
+   "operatorGrades": "LWH Moderate",
+   "notes": "Restricted; US$50/day fee (start date not confirmed)",
+   "status": "restricted",
+   "verified": false
+  },
+  {
+   "id": "panchachuli-bc",
+   "name": "Panchachuli BC",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4260,
+    "text": "~4,260†"
+   },
+   "days": {
+    "min": 6,
+    "max": 8
+   },
+   "daysText": "6-8†",
+   "operatorGrades": null,
+   "notes": "Inner Line Permit",
+   "status": "restricted",
+   "verified": false
+  },
+  {
+   "id": "bhrigu-lake",
+   "name": "Bhrigu Lake",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Himachal, Kullu",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4270,
+    "text": "4,270 (IH) / 4,300 (TT)"
+   },
+   "days": {
+    "min": 3,
+    "max": 4
+   },
+   "daysText": "3-4",
+   "operatorGrades": "TTH Easy-Moderate; IH Moderate; TT Moderate; BRS 2",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "hampta-pass",
+   "name": "Hampta Pass",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Himachal, Kullu→Lahaul",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4287,
+    "text": "4,287 (IH) / 4,270 (TT)"
+   },
+   "days": {
+    "min": 5,
+    "max": 6
+   },
+   "daysText": "5-6",
+   "operatorGrades": "TTH, IH and TT all Moderate; BRS 4",
+   "notes": "₹50 check post",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "barah-broq",
+   "name": "Barah Broq",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "range": "karakoram",
+   "highPoint": {
+    "m": 4300,
+    "text": "4,300 (Moses Peak 5,350 optional)"
+   },
+   "days": {
+    "min": 4,
+    "max": 4
+   },
+   "daysText": "4",
+   "operatorGrades": "BBP Medium",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "broghil-to-karambar-lake",
+   "name": "Broghil → Karambar Lake",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "range": "hindukush",
+   "highPoint": {
+    "m": 4300,
+    "text": "~4,300†"
+   },
+   "days": {
+    "min": 2,
+    "max": 3
+   },
+   "daysText": "2-3",
+   "operatorGrades": "BBP Medium/Hard",
+   "notes": "Remote; borders the Wakhan Corridor",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "chandratal",
+   "name": "Chandratal",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Himachal, Spiti",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4300,
+    "text": "4,300"
+   },
+   "days": {
+    "min": 2,
+    "max": 4
+   },
+   "daysText": "2-4",
+   "operatorGrades": "TT Moderate",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "langtang-valley",
+   "name": "Langtang Valley",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Nepal",
+   "region": "Nepal, Langtang",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4300,
+    "text": "4,300 (Kyanjin Ri 4,773† optional)"
+   },
+   "days": {
+    "min": 7,
+    "max": 10
+   },
+   "daysText": "7-10",
+   "operatorGrades": "LWH Easy-Moderate",
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "valley-of-flowers-hemkund",
+   "name": "Valley of Flowers + Hemkund",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4300,
+    "text": "4,300"
+   },
+   "days": {
+    "min": 6,
+    "max": 6
+   },
+   "daysText": "6",
+   "operatorGrades": "IH Moderate",
+   "notes": "Hemkund day is about +1,100 m†; day entry only in the national park",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "indrahar-pass",
+   "name": "Indrahar Pass",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Himachal, Kangra→Chamba",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4316,
+    "text": "4,316 (IH) / 4,342 (TT)"
+   },
+   "days": {
+    "min": 4,
+    "max": 5
+   },
+   "daysText": "4-5",
+   "operatorGrades": "TT Difficult; IH \"fairly tough\" in monsoon",
+   "notes": "Boulder scramble† could lift it to Level 4. Effectively closed by the Kangra winter ban",
+   "status": "closed",
+   "verified": false
+  },
+  {
+   "id": "timbung-pokhari",
+   "name": "Timbung Pokhari",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Nepal",
+   "region": "East Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4335,
+    "text": "4,335"
+   },
+   "days": {
+    "min": 7,
+    "max": 9
+   },
+   "daysText": "7-9†",
+   "operatorGrades": "AH Easy",
+   "notes": "The scale is two steps harder than AH",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "deo-tibba-bc",
+   "name": "Deo Tibba BC",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Himachal, Kullu",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4480,
+    "text": "4,480"
+   },
+   "days": {
+    "min": 5,
+    "max": 6
+   },
+   "daysText": "5-6",
+   "operatorGrades": "TT Difficult; BRS 4",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "dagala-thousand-lakes",
+   "name": "Dagala Thousand Lakes",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Bhutan",
+   "region": "Bhutan",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4500,
+    "text": "~4,500†"
+   },
+   "days": {
+    "min": 5,
+    "max": 6
+   },
+   "daysText": "5-6",
+   "operatorGrades": "kimkim Easy; LP Medium",
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "mardi-himal",
+   "name": "Mardi Himal",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Nepal",
+   "region": "Nepal, Annapurna",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4500,
+    "text": "4,500"
+   },
+   "days": {
+    "min": 4,
+    "max": 7
+   },
+   "daysText": "4-7",
+   "operatorGrades": "LWH Moderate",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "snow-leopard-trek",
+   "name": "Snow Leopard trek (Rumbak)",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Ladakh",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4500,
+    "text": "4,500"
+   },
+   "days": {
+    "min": 10,
+    "max": 12
+   },
+   "daysText": "10-12",
+   "operatorGrades": "G2L Moderate",
+   "notes": "Jan–Feb cold",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "spiti-left-bank",
+   "name": "Spiti Left Bank",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Himachal, Spiti",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4500,
+    "text": "~4,500†"
+   },
+   "days": {
+    "min": 5,
+    "max": 6
+   },
+   "daysText": "5-6†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "kanari-khal",
+   "name": "Kanari Khal",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4515,
+    "text": "4,515"
+   },
+   "days": {
+    "min": 12,
+    "max": 12
+   },
+   "daysText": "12 (pkg)",
+   "operatorGrades": "TMI tough",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "tsho-rolpa",
+   "name": "Tsho Rolpa",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Nepal",
+   "region": "East Nepal, Rolwaling",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4540,
+    "text": "4,540 (4,700 with Dudhkunda)"
+   },
+   "days": {
+    "min": 7,
+    "max": 7
+   },
+   "daysText": "7",
+   "operatorGrades": "AH Moderate",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "dudh-kunda",
+   "name": "Dudh Kunda (Solu)",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Nepal",
+   "region": "East Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4560,
+    "text": "4,560-4,600"
+   },
+   "days": {
+    "min": 8,
+    "max": 12
+   },
+   "daysText": "8-12",
+   "operatorGrades": "AA \"Mid strenuous\"",
+   "notes": "Camping at the lake (no lodges)",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "satopanth-tal",
+   "name": "Satopanth Tal",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Uttarakhand, Mana",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4600,
+    "text": "~4,600†"
+   },
+   "days": {
+    "min": 6,
+    "max": 6
+   },
+   "daysText": "6",
+   "operatorGrades": "BRS 4",
+   "notes": "Moraine trail, cold camps",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "gosainkunda",
+   "name": "Gosainkunda (with Langtang)",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Nepal",
+   "region": "Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4610,
+    "text": "4,610"
+   },
+   "days": {
+    "min": 10,
+    "max": 14
+   },
+   "daysText": "10-14",
+   "operatorGrades": "LWH Moderate",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "gosainkunda-helambu-via-laurebina-la",
+   "name": "Gosainkunda–Helambu via Laurebina La",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Nepal",
+   "region": "Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4610,
+    "text": "~4,610†"
+   },
+   "days": {
+    "min": 7,
+    "max": 10
+   },
+   "daysText": "7-10†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "namtso-kora",
+   "name": "Namtso kora",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "China (Tibet)",
+   "region": "Tibet",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4718,
+    "text": "~4,718†"
+   },
+   "days": {
+    "min": 3,
+    "max": 7
+   },
+   "daysText": "3-7",
+   "operatorGrades": null,
+   "notes": "Tibet permits",
+   "status": "restricted",
+   "verified": false
+  },
+  {
+   "id": "kanchenjunga-south-bc",
+   "name": "Kanchenjunga South BC",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Nepal",
+   "region": "East Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4730,
+    "text": "~4,730†"
+   },
+   "days": {
+    "min": 12,
+    "max": 15
+   },
+   "daysText": "12-15†",
+   "operatorGrades": null,
+   "notes": "Restricted area; very basic teahouses†",
+   "status": "restricted",
+   "verified": false
+  },
+  {
+   "id": "chenap-valley",
+   "name": "Chenap Valley",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4750,
+    "text": "4,750"
+   },
+   "days": {
+    "min": 9,
+    "max": 9
+   },
+   "daysText": "9 (pkg)",
+   "operatorGrades": "TMI tough",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "batura-glacier",
+   "name": "Batura Glacier",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "range": "karakoram",
+   "highPoint": {
+    "m": 3500,
+    "text": "~3,500-4,000†"
+   },
+   "days": {
+    "min": 5,
+    "max": 8
+   },
+   "daysText": "5-8†",
+   "operatorGrades": null,
+   "notes": "Glacier crossing†",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "chadar",
+   "name": "Chadar (frozen Zanskar)",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Ladakh",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 3900,
+    "text": "3,900"
+   },
+   "days": {
+    "min": 8,
+    "max": 9
+   },
+   "daysText": "8-9",
+   "operatorGrades": "G2L Challenging (cold); BRS 5",
+   "notes": "Special-hazard minimum (ice). 2026 season cancelled; 2027 not announced",
+   "status": "closed",
+   "verified": true
+  },
+  {
+   "id": "vasuki-tal",
+   "name": "Vasuki Tal",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4150,
+    "text": "~4,150-4,300†"
+   },
+   "days": {
+    "min": 8,
+    "max": 8
+   },
+   "daysText": "8",
+   "operatorGrades": "BRS 5",
+   "notes": "Moraine, exposed traverse† (terrain sets the level)",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "patundas",
+   "name": "Patundas",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "range": "karakoram",
+   "highPoint": {
+    "m": 4170,
+    "text": "4,170"
+   },
+   "days": {
+    "min": 2,
+    "max": 3
+   },
+   "daysText": "2-3",
+   "operatorGrades": "BBP Medium-Hard",
+   "notes": "Crosses Passu Glacier",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "dharansi-pass",
+   "name": "Dharansi Pass",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4200,
+    "text": "~4,200-4,700†"
+   },
+   "days": {
+    "min": 7,
+    "max": 9
+   },
+   "daysText": "7-9†",
+   "operatorGrades": null,
+   "notes": "Exposure†; next to the closed Nanda Devi core",
+   "status": "closed",
+   "verified": false
+  },
+  {
+   "id": "sunderdhunga",
+   "name": "Sunderdhunga",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4300,
+    "text": "~4,300†"
+   },
+   "days": {
+    "min": 7,
+    "max": 9
+   },
+   "daysText": "7-9†",
+   "operatorGrades": "IH DIY \"difficult\"",
+   "notes": "Rough moraine†",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "gaumukh-tapovan",
+   "name": "Gaumukh–Tapovan",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Uttarakhand, Gangotri",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4329,
+    "text": "4,329 (IH) / 4,880 (TMI)"
+   },
+   "days": {
+    "min": 8,
+    "max": 8
+   },
+   "daysText": "8",
+   "operatorGrades": "IH Moderate-Difficult; TMI tough",
+   "notes": "Boulder moraine across the glacier snout. Gangotri permits above 4,000 m suspended",
+   "status": "closed",
+   "verified": true
+  },
+  {
+   "id": "warwan-valley",
+   "name": "Warwan Valley",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "J&K / Kargil",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4418,
+    "text": "4,418"
+   },
+   "days": {
+    "min": 7,
+    "max": 7
+   },
+   "daysText": "7",
+   "operatorGrades": "IH Difficult; BRS 5",
+   "notes": "Knee-deep icy streams, two waded crossings. IH \"may not run\" in 2026; Kishtwar side closed",
+   "status": "closed",
+   "verified": true
+  },
+  {
+   "id": "bagini-glacier",
+   "name": "Bagini Glacier",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4500,
+    "text": "~4,500†"
+   },
+   "days": {
+    "min": 6,
+    "max": 8
+   },
+   "daysText": "6-8†",
+   "operatorGrades": null,
+   "notes": "Moraine†; village-occupancy rule",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "buran-ghati",
+   "name": "Buran Ghati",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Himachal, Shimla→Kinnaur",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4572,
+    "text": "4,572 (IH) / 4,590 (TT)"
+   },
+   "days": {
+    "min": 7,
+    "max": 8
+   },
+   "daysText": "7-8",
+   "operatorGrades": "IH and TTH Moderate-Difficult; TT Difficult; BRS 4",
+   "notes": "Steep snow descent, rappel early in the season†",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "thalle-la",
+   "name": "Thalle La",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "range": "karakoram",
+   "highPoint": {
+    "m": 4572,
+    "text": "4,572 or 4,800 (Shingkang 5,100)"
+   },
+   "days": {
+    "min": 4,
+    "max": 4
+   },
+   "daysText": "4",
+   "operatorGrades": "Apricot \"one of the easiest\"",
+   "notes": "Level depends on which height is right",
+   "status": "open",
+   "verified": true,
+   "levelRange": [
+    3,
+    4
+   ]
+  },
+  {
+   "id": "pangarchulla-peak",
+   "name": "Pangarchulla Peak",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4593,
+    "text": "4,593"
+   },
+   "days": {
+    "min": 7,
+    "max": 7
+   },
+   "daysText": "7",
+   "operatorGrades": "IH Difficult; BRS 5",
+   "notes": "Boulder and snow summit. A ~13 h summit day† would make it Level 5",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "goechala",
+   "name": "Goechala (to Viewpoint 1)",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "West Sikkim",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4600,
+    "text": "~4,600 (pass 4,940, closed)"
+   },
+   "days": {
+    "min": 8,
+    "max": 10
+   },
+   "daysText": "8-10",
+   "operatorGrades": "IH Difficult; BRS 5; TMI Moderate",
+   "notes": "12-14 h summit day starting near midnight puts it on the Level 4/5 line",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "rupin-pass",
+   "name": "Rupin Pass",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Uttarakhand→Himachal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4657,
+    "text": "4,657"
+   },
+   "days": {
+    "min": 6,
+    "max": 8
+   },
+   "daysText": "6-8",
+   "operatorGrades": "IH Moderate-Difficult; BRS 4",
+   "notes": "Snow gully below the pass†",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "rush-lake",
+   "name": "Rush Lake",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "range": "karakoram",
+   "highPoint": {
+    "m": 4694,
+    "text": "4,694"
+   },
+   "days": {
+    "min": 4,
+    "max": 6
+   },
+   "daysText": "4-6†",
+   "operatorGrades": "IG Difficult",
+   "notes": "Glacier walking†",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "bara-bhangal",
+   "name": "Bara Bhangal (Kalihani Pass)",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Himachal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4700,
+    "text": "~4,700†"
+   },
+   "days": {
+    "min": 9,
+    "max": 11
+   },
+   "daysText": "9-11†",
+   "operatorGrades": "BRS 5",
+   "notes": "Long and remote",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "bharadsar-lake",
+   "name": "Bharadsar Lake",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4700,
+    "text": "~4,700†"
+   },
+   "days": {
+    "min": 9,
+    "max": 9
+   },
+   "daysText": "9",
+   "operatorGrades": "BRS 5; IH DIY \"difficult\"",
+   "notes": "Steep snowfields†",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "tirich-mir-bc",
+   "name": "Tirich Mir BC",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "range": "hindukush",
+   "highPoint": {
+    "m": 4700,
+    "text": "~4,700"
+   },
+   "days": {
+    "min": 8,
+    "max": 8
+   },
+   "daysText": "~8",
+   "operatorGrades": "Apricot Strenuous",
+   "notes": "Moraine; restricted",
+   "status": "restricted",
+   "verified": true
+  },
+  {
+   "id": "shimshal-pass",
+   "name": "Shimshal Pass",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "range": "karakoram",
+   "highPoint": {
+    "m": 4735,
+    "text": "4,735"
+   },
+   "days": {
+    "min": 6,
+    "max": 18
+   },
+   "daysText": "6 or 15-18 (different routes)",
+   "operatorGrades": "BBP Hard; IG Difficult; Dawn \"Moderate\" but \"strenuous\"",
+   "notes": "Precarious inclines",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "kinner-kailash-shivling",
+   "name": "Kinner Kailash shivling",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Himachal, Kinnaur",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4800,
+    "text": "~4,800†"
+   },
+   "days": {
+    "min": 2,
+    "max": 3
+   },
+   "daysText": "2-3",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "ripchar-valley",
+   "name": "Ripchar Valley",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Ladakh",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4800,
+    "text": "4,800"
+   },
+   "days": {
+    "min": 4,
+    "max": 5
+   },
+   "daysText": "4-5",
+   "operatorGrades": "G2L Easy-Moderate",
+   "notes": "Two steps above the operator (see disagreements)",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "thamsar-pass",
+   "name": "Thamsar Pass",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Himachal, Kangra",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4800,
+    "text": "~4,800†"
+   },
+   "days": {
+    "min": 6,
+    "max": 8
+   },
+   "daysText": "6-8†",
+   "operatorGrades": null,
+   "notes": "Kangra winter ban",
+   "status": "restricted",
+   "verified": false
+  },
+  {
+   "id": "nandi-kund",
+   "name": "Nandi Kund",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4805,
+    "text": "4,805"
+   },
+   "days": {
+    "min": 13,
+    "max": 13
+   },
+   "daysText": "13 (pkg)",
+   "operatorGrades": "TMI tough",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "jomolhari-main",
+   "name": "Jomolhari main (via Lingshi)",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Bhutan",
+   "region": "Bhutan",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4850,
+    "text": "~4,850-4,900†"
+   },
+   "days": {
+    "min": 7,
+    "max": 7
+   },
+   "daysText": "7",
+   "operatorGrades": "LP Medium-hard; kimkim Easy",
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "spituk-stok-via-stok-la",
+   "name": "Spituk–Stok via Stok La",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Ladakh",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4850,
+    "text": "~4,850†"
+   },
+   "days": {
+    "min": 6,
+    "max": 6
+   },
+   "daysText": "6",
+   "operatorGrades": "TMI Easy",
+   "notes": "Three steps above the operator, if the height is right",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "makalu-bc",
+   "name": "Makalu BC",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "East Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4870,
+    "text": "4,870"
+   },
+   "days": {
+    "min": 14,
+    "max": 21
+   },
+   "daysText": "14-21",
+   "operatorGrades": "NHT Strenuous; Horizon Difficult; AH Strenuous",
+   "notes": "Camping plus herders' teahouses; 4↑",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "kedartal",
+   "name": "Kedartal",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Uttarakhand, Gangotri",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4877,
+    "text": "4,877"
+   },
+   "days": {
+    "min": 7,
+    "max": 7
+   },
+   "daysText": "7",
+   "operatorGrades": "IH Difficult; BRS 4",
+   "notes": "Exposed scree†, rockfall. No permits; 8 people missing after the 27 Oct 2026 avalanche",
+   "status": "restricted",
+   "verified": false
+  },
+  {
+   "id": "numbur-cheese-circuit",
+   "name": "Numbur Cheese Circuit",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "East Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4880,
+    "text": "4,880 (Gyajo La)"
+   },
+   "days": {
+    "min": 11,
+    "max": 15
+   },
+   "daysText": "11-15",
+   "operatorGrades": "Breeze Moderate",
+   "notes": "Some nights in tents; the scale is two steps harder than Breeze",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "chandratal-baralacha-la",
+   "name": "Chandratal–Baralacha La",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Himachal, Lahaul",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4890,
+    "text": "~4,890†"
+   },
+   "days": {
+    "min": 4,
+    "max": 5
+   },
+   "daysText": "4-5†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "lamayuru-alchi",
+   "name": "Lamayuru–Alchi",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Ladakh",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4900,
+    "text": "4,900"
+   },
+   "days": {
+    "min": 4,
+    "max": 5
+   },
+   "daysText": "4-5",
+   "operatorGrades": "G2L Easy-Moderate",
+   "notes": "Two steps above the operator",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "lamayuru-chilling",
+   "name": "Lamayuru–Chilling",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Ladakh",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4900,
+    "text": "4,900"
+   },
+   "days": {
+    "min": 6,
+    "max": 7
+   },
+   "daysText": "6-7",
+   "operatorGrades": "G2L Moderate",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "limi-valley",
+   "name": "Limi Valley",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "Nepal, Humla",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4900,
+    "text": "4,900 / 4,990"
+   },
+   "days": {
+    "min": 15,
+    "max": 18
+   },
+   "daysText": "~15-18",
+   "operatorGrades": "kimkim moderate to strenuous",
+   "notes": "Camping; restricted area; 4↑",
+   "status": "restricted",
+   "verified": true
+  },
+  {
+   "id": "rumtse-tso-moriri",
+   "name": "Rumtse–Tso Moriri",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Ladakh",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4900,
+    "text": "4,900"
+   },
+   "days": {
+    "min": 7,
+    "max": 8
+   },
+   "daysText": "7-8†",
+   "operatorGrades": "TMI Moderate",
+   "notes": "Inner Line Permit†",
+   "status": "restricted",
+   "verified": false
+  },
+  {
+   "id": "pin-bhaba-pass",
+   "name": "Pin Bhaba Pass",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Himachal, Kinnaur→Spiti",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4915,
+    "text": "4,915"
+   },
+   "days": {
+    "min": 7,
+    "max": 9
+   },
+   "daysText": "7-9",
+   "operatorGrades": "IH Difficult; TTH Moderate-Difficult; TT Difficult",
+   "notes": "Steep snow descents†",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "api-saipal-bc",
+   "name": "Api–Saipal BC",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "Far-west Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4930,
+    "text": "4,930 (page header says 3,930)"
+   },
+   "days": {
+    "min": 28,
+    "max": 28
+   },
+   "daysText": "28",
+   "operatorGrades": "WNT \"Technical Challenging\" / \"Moderate to Challenging\"",
+   "notes": "Mixed camping; restricted area; 4↑",
+   "status": "restricted",
+   "verified": true
+  },
+  {
+   "id": "green-lake",
+   "name": "Green Lake",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "North Sikkim",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4935,
+    "text": "4,935"
+   },
+   "days": {
+    "min": 16,
+    "max": 16
+   },
+   "daysText": "16",
+   "operatorGrades": "TMI Tough",
+   "notes": "Zemu glacier approach",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "bali-pass",
+   "name": "Bali Pass",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4940,
+    "text": "4,940 (IH) / 4,800 (TMI)"
+   },
+   "days": {
+    "min": 8,
+    "max": 8
+   },
+   "daysText": "8",
+   "operatorGrades": "IH Difficult; TMI tough; BRS 5",
+   "notes": "Steep snow gully, rope often fixed† (Level 5 if a rope is needed)",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "bailey-trail",
+   "name": "Bailey Trail (Tse La)",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Arunachal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 4980,
+    "text": "~4,980"
+   },
+   "days": {
+    "min": 10,
+    "max": 10
+   },
+   "daysText": "10 (69 km)",
+   "operatorGrades": "Trekup Moderate to difficult",
+   "notes": "Army-regulated area; Inner Line Permit plus Protected Area Permit",
+   "status": "restricted",
+   "verified": true
+  },
+  {
+   "id": "k2-bc-concordia",
+   "name": "K2 BC / Concordia (out and back)",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "range": "karakoram",
+   "highPoint": {
+    "m": 5000,
+    "text": "~5,000"
+   },
+   "days": {
+    "min": 12,
+    "max": 14
+   },
+   "daysText": "12-14",
+   "operatorGrades": "IG Difficult; BBP Hard; Dawn \"Amateur\"",
+   "notes": "Long glacier walk; CKNP core zone (no solo trekking); restricted",
+   "status": "restricted",
+   "verified": true,
+   "likelyHarder": true
+  },
+  {
+   "id": "khatling-sahasratal-masar-tal",
+   "name": "Khatling–Sahasratal / Masar Tal",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5000,
+    "text": "5,000"
+   },
+   "days": {
+    "min": 16,
+    "max": 16
+   },
+   "daysText": "16 (pkg)",
+   "operatorGrades": "TMI tough",
+   "notes": "Moraine",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "lamayuru-padum",
+   "name": "Lamayuru–Padum",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Ladakh→Zanskar",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5000,
+    "text": "~5,000† (7 passes)"
+   },
+   "days": {
+    "min": 10,
+    "max": 20
+   },
+   "daysText": "10-20",
+   "operatorGrades": "TMI Difficult",
+   "notes": "4↑",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "laya-gasa",
+   "name": "Laya–Gasa",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Bhutan",
+   "region": "Bhutan",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5000,
+    "text": "Sinche La ~5,000†; scramble to ~4,880"
+   },
+   "days": {
+    "min": 10,
+    "max": 12
+   },
+   "daysText": "10-12",
+   "operatorGrades": "LP Medium-hard; kimkim Moderate to challenging",
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "shishapangma-bc",
+   "name": "Shishapangma BC",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "China (Tibet)",
+   "region": "Tibet",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5000,
+    "text": "~5,000-5,600†"
+   },
+   "days": null,
+   "daysText": "—",
+   "operatorGrades": null,
+   "notes": "Access not researched",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "roopkund",
+   "name": "Roopkund",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5029,
+    "text": "~5,029† (Junargali ~4,800†)"
+   },
+   "days": {
+    "min": 8,
+    "max": 8
+   },
+   "daysText": "8",
+   "operatorGrades": "IH formerly Moderate-Difficult†",
+   "notes": "Steep snow and ice†; camping at Bedni allowed again",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "kugti-pass",
+   "name": "Kugti Pass",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Himachal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5040,
+    "text": "~5,040†"
+   },
+   "days": {
+    "min": 6,
+    "max": 7
+   },
+   "daysText": "6-7†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "shingo-la",
+   "name": "Shingo La (Padum–Darcha)",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Zanskar→Lahaul",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5090,
+    "text": "5,090 (TMI's 4,060 is likely an error)"
+   },
+   "days": {
+    "min": 8,
+    "max": 10
+   },
+   "daysText": "8-10",
+   "operatorGrades": "G2L Challenging; TMI Difficult",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "mesokanto-la",
+   "name": "Mesokanto La",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "Nepal, Manang",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5100,
+    "text": "~5,100+†"
+   },
+   "days": null,
+   "daysText": "—",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "manaslu-circuit",
+   "name": "Manaslu Circuit",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "Nepal, Gorkha",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5106,
+    "text": "5,106 (NHT) / 5,213 (LWH)"
+   },
+   "days": {
+    "min": 14,
+    "max": 14
+   },
+   "daysText": "14 (10-18)",
+   "operatorGrades": "LWH Moderate",
+   "notes": "Restricted area; guide and agency. The scale is two steps harder than LWH",
+   "status": "restricted",
+   "verified": true
+  },
+  {
+   "id": "ganja-la",
+   "name": "Ganja La",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "Nepal, Langtang→Helambu",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5122,
+    "text": "5,122 / 5,132"
+   },
+   "days": {
+    "min": 11,
+    "max": 14
+   },
+   "daysText": "11-14",
+   "operatorGrades": "LWH Challenging / Difficult",
+   "notes": "3+ nights camping, ladder, microspikes Oct–Apr",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "kanchenjunga-circuit",
+   "name": "Kanchenjunga Circuit",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "East Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5143,
+    "text": "5,143"
+   },
+   "days": {
+    "min": 20,
+    "max": 25
+   },
+   "daysText": "20-25",
+   "operatorGrades": "NHT Strenuous to challenging; AH Challenging",
+   "notes": "4↑",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "kanchenjunga-north-bc",
+   "name": "Kanchenjunga North BC",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "East Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5143,
+    "text": "5,143"
+   },
+   "days": {
+    "min": 15,
+    "max": 19
+   },
+   "daysText": "15-19†",
+   "operatorGrades": "NHT Strenuous to challenging; AH Challenging",
+   "notes": "Restricted area; glacial terrain near Pangpema; 4↑",
+   "status": "restricted",
+   "verified": false
+  },
+  {
+   "id": "hemis-padum",
+   "name": "Hemis–Padum",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Ladakh→Zanskar",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5150,
+    "text": "5,150"
+   },
+   "days": {
+    "min": 14,
+    "max": 16
+   },
+   "daysText": "14-16",
+   "operatorGrades": "G2L Moderate-Challenging",
+   "notes": "4↑",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "tingri-to-everest-bc",
+   "name": "Tingri → Everest BC (north)",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "China (Tibet)",
+   "region": "Tibet",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5150,
+    "text": "5,150 (5,300 high point)"
+   },
+   "days": {
+    "min": 4,
+    "max": 4
+   },
+   "daysText": "4 (70 km)",
+   "operatorGrades": "TTO \"all fitness levels\" and also \"demanding\"",
+   "notes": "Tibet permits",
+   "status": "restricted",
+   "verified": true
+  },
+  {
+   "id": "upper-dolpo",
+   "name": "Upper Dolpo",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "Nepal, Dolpa",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5151,
+    "text": "5,151 (Kang La)"
+   },
+   "days": {
+    "min": 27,
+    "max": 27
+   },
+   "daysText": "27",
+   "operatorGrades": "kimkim \"challenging\" and \"strenuous\"",
+   "notes": "Camping; US$500 for 10 days then US$50/day; 4↑",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "lumba-sumba",
+   "name": "Lumba Sumba",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "East Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5160,
+    "text": "5,160 / 5,177"
+   },
+   "days": {
+    "min": 18,
+    "max": 25
+   },
+   "daysText": "18-25 (~200 km)",
+   "operatorGrades": "Breeze Moderate; Horizon \"very strenuous, borderline mountaineering\"",
+   "notes": "Camping; the largest disagreement in Nepal; 4↑",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "chillinji-karambar-crossing",
+   "name": "Chillinji / Karambar crossing",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "range": "hindukush",
+   "highPoint": {
+    "m": 5200,
+    "text": "~5,200†"
+   },
+   "days": {
+    "min": 8,
+    "max": 12
+   },
+   "daysText": "8-12†",
+   "operatorGrades": null,
+   "notes": "Restricted",
+   "status": "restricted",
+   "verified": false
+  },
+  {
+   "id": "kanchenjunga-bc",
+   "name": "Kanchenjunga BC (Sikkim listing)",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Sikkim",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5200,
+    "text": "5,200"
+   },
+   "days": {
+    "min": 11,
+    "max": 11
+   },
+   "daysText": "11",
+   "operatorGrades": "TMI Moderate",
+   "notes": "Route not described",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "markha-valley",
+   "name": "Markha Valley",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Ladakh",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5200,
+    "text": "5,200 (Kongmaru La)"
+   },
+   "days": {
+    "min": 7,
+    "max": 8
+   },
+   "daysText": "7-8",
+   "operatorGrades": "G2L Moderate; BRS 5 (winter 4)",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "kinner-kailash-parikrama",
+   "name": "Kinner Kailash Parikrama",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Himachal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5240,
+    "text": "~5,240†"
+   },
+   "days": {
+    "min": 6,
+    "max": 8
+   },
+   "daysText": "6-8†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "chandrabhaga-glaciers",
+   "name": "Chandrabhaga Glaciers",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Himachal, Lahaul",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5243,
+    "text": "5,243"
+   },
+   "days": {
+    "min": 7,
+    "max": 7
+   },
+   "daysText": "7",
+   "operatorGrades": "IH Moderate-Difficult",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "ganden-samye",
+   "name": "Ganden–Samye",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "China (Tibet)",
+   "region": "Tibet",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5250,
+    "text": "5,250"
+   },
+   "days": {
+    "min": 4,
+    "max": 5
+   },
+   "daysText": "4-5 (80 km)",
+   "operatorGrades": "WH Moderate to difficult; TTO \"leisure trek\"",
+   "notes": "Sources sharply disagree",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "mayali-pass",
+   "name": "Mayali Pass",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5300,
+    "text": "5,300"
+   },
+   "days": {
+    "min": 12,
+    "max": 12
+   },
+   "daysText": "12 (pkg)",
+   "operatorGrades": "TMI tough",
+   "notes": "Glacier pass (Level 5 if crevassed)",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "lower-dolpo",
+   "name": "Lower Dolpo",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "Nepal, Dolpa",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5309,
+    "text": "5,309 (Numa La)"
+   },
+   "days": {
+    "min": 18,
+    "max": 18
+   },
+   "daysText": "18",
+   "operatorGrades": "TIN Strenuous (4 of 5)",
+   "notes": "Camping; restricted area; 4↑",
+   "status": "restricted",
+   "verified": true
+  },
+  {
+   "id": "nar-phu",
+   "name": "Nar Phu",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "Nepal, Manang",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5322,
+    "text": "5,322"
+   },
+   "days": {
+    "min": 9,
+    "max": 9
+   },
+   "daysText": "9",
+   "operatorGrades": "LWH Moderate to Challenging",
+   "notes": "Restricted area",
+   "status": "restricted",
+   "verified": true
+  },
+  {
+   "id": "gama-kharta-valley",
+   "name": "Gama / Kharta Valley",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "China (Tibet)",
+   "region": "Tibet, Everest east",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5344,
+    "text": "5,344"
+   },
+   "days": {
+    "min": 7,
+    "max": 8
+   },
+   "daysText": "7-8 (~111 km)",
+   "operatorGrades": "WH Difficult; TTO Strenuous",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "lamayuru-darcha",
+   "name": "Lamayuru–Darcha",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Ladakh→Lahaul",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5350,
+    "text": "5,350"
+   },
+   "days": {
+    "min": 10,
+    "max": 12
+   },
+   "daysText": "10-12",
+   "operatorGrades": "G2L Challenging",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "gokyo-lakes-and-gokyo-ri",
+   "name": "Gokyo Lakes & Gokyo Ri",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "Khumbu",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5357,
+    "text": "~5,357†"
+   },
+   "days": {
+    "min": 11,
+    "max": 13
+   },
+   "daysText": "11-13†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "renjo-la",
+   "name": "Renjo La",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "Khumbu",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5360,
+    "text": "~5,360†"
+   },
+   "days": {
+    "min": 12,
+    "max": 14
+   },
+   "daysText": "12-14†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "nubra",
+   "name": "Nubra (Sabu→Diskit)",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Ladakh",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5400,
+    "text": "~5,400† (TMI's \"6,000\" is doubtful)"
+   },
+   "days": {
+    "min": 10,
+    "max": 12
+   },
+   "daysText": "10-12",
+   "operatorGrades": "TMI Moderate",
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "rupal-face-herrligkoffer-bc",
+   "name": "Rupal Face / Herrligkoffer BC",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Pakistan",
+   "region": "Pakistan Himalaya",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5400,
+    "text": "not stated; Mazeno La 5,400 optional"
+   },
+   "days": {
+    "min": 6,
+    "max": 9
+   },
+   "daysText": "6-9",
+   "operatorGrades": "A&B Moderate-hard; Apricot \"moderate expertise\"",
+   "notes": "Glacier-snout crossings (T4)",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "tsurphu-yangpachen",
+   "name": "Tsurphu–Yangpachen",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "China (Tibet)",
+   "region": "Tibet",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5400,
+    "text": "5,400"
+   },
+   "days": {
+    "min": 3,
+    "max": 4
+   },
+   "daysText": "3-4 (45 km)",
+   "operatorGrades": "WH Moderate to Challenging",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "mera-la-trek",
+   "name": "Mera La trek (no summit)",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "Khumbu",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5415,
+    "text": "~5,415†"
+   },
+   "days": {
+    "min": 12,
+    "max": 15
+   },
+   "daysText": "12-15†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "annapurna-circuit",
+   "name": "Annapurna Circuit (incl. road-free NATT)",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5416,
+    "text": "5,416 (Thorong La)"
+   },
+   "days": {
+    "min": 13,
+    "max": 20
+   },
+   "daysText": "13-20",
+   "operatorGrades": "LWH Moderate to Challenging; BRS 5",
+   "notes": "Tilicho side trip ~4,919†",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "kang-la",
+   "name": "Kang La (Miyar–Padum)",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Lahaul→Zanskar",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5450,
+    "text": "~5,450†"
+   },
+   "days": null,
+   "daysText": "—",
+   "operatorGrades": null,
+   "notes": "Glacier† (Level 5 if confirmed)",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "ebc-gokyo-cho-la",
+   "name": "EBC + Gokyo + Cho La",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "Khumbu",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5545,
+    "text": "5,545; Cho La 5,350 (5,420†)"
+   },
+   "days": {
+    "min": 17,
+    "max": 17
+   },
+   "daysText": "17 (128 km)",
+   "operatorGrades": "BRS 5",
+   "notes": "Icy Cho La; 4↑",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "everest-base-camp",
+   "name": "Everest Base Camp",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "Khumbu",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5545,
+    "text": "5,545 (Kala Patthar; 5,644† elsewhere)"
+   },
+   "days": {
+    "min": 12,
+    "max": 15
+   },
+   "daysText": "12-15",
+   "operatorGrades": "IH Difficult; BRS 5; Nepali operators \"Moderate\"†",
+   "notes": "Khumbu guide rule disputed",
+   "status": "restricted",
+   "verified": false
+  },
+  {
+   "id": "jiri-shivalaya-to-ebc",
+   "name": "Jiri / Shivalaya → EBC",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5545,
+    "text": "5,545-5,644†"
+   },
+   "days": {
+    "min": 19,
+    "max": 24
+   },
+   "daysText": "19-24†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "everest-three-passes",
+   "name": "Everest Three Passes",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "Khumbu",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5550,
+    "text": "5,550 (Chhukung Ri); Kongma La ~5,535†"
+   },
+   "days": {
+    "min": 18,
+    "max": 23
+   },
+   "daysText": "18-23",
+   "operatorGrades": "NHT Challenging",
+   "notes": "Moraine, icy Cho La; 4↑ (the hardest teahouse trek)",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "parang-la",
+   "name": "Parang La",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Spiti→Ladakh",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5580,
+    "text": "~5,580†"
+   },
+   "days": {
+    "min": 7,
+    "max": 9
+   },
+   "daysText": "7-9†",
+   "operatorGrades": "TMI Difficult (Rumtse–Kibber)",
+   "notes": "Glacier on the Spiti side†",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "snow-lake-out-and-back",
+   "name": "Snow Lake out and back",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "range": "karakoram",
+   "highPoint": {
+    "m": 4800,
+    "text": "~4,800-5,000†"
+   },
+   "days": {
+    "min": 10,
+    "max": 12
+   },
+   "daysText": "10-12†",
+   "operatorGrades": null,
+   "notes": "Roped glacier†",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "biafo-hispar-snow-lake",
+   "name": "Biafo–Hispar / Snow Lake",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "range": "karakoram",
+   "highPoint": {
+    "m": 5150,
+    "text": "5,150"
+   },
+   "days": {
+    "min": 10,
+    "max": 20
+   },
+   "daysText": "10-20",
+   "operatorGrades": "A&B Hard; Dawn Expert",
+   "notes": "Crevasses, roped travel; CKNP core zone",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "snowman-trek",
+   "name": "Snowman Trek",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "Bhutan",
+   "region": "Bhutan",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5230,
+    "text": "5,230 (infobox); 5,470 (race)"
+   },
+   "days": {
+    "min": 24,
+    "max": 30
+   },
+   "daysText": "24-30 (347 km, 11 passes)",
+   "operatorGrades": "LP Hard; kimkim Challenging",
+   "notes": "Camps above 5,000 m; \"fewer than half\" finish",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "panpatia-col",
+   "name": "Panpatia Col",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5260,
+    "text": "5,260"
+   },
+   "days": {
+    "min": 14,
+    "max": 14
+   },
+   "daysText": "14 (pkg)",
+   "operatorGrades": "TMI tough",
+   "notes": "Crevassed glacier, rope team",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "lamkhaga-pass",
+   "name": "Lamkhaga Pass",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "India",
+   "region": "Uttarakhand→Himachal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5286,
+    "text": "5,286"
+   },
+   "days": {
+    "min": 9,
+    "max": 11
+   },
+   "daysText": "9-11",
+   "operatorGrades": "TMI tough",
+   "notes": "Glacier, crevasses, rope; very remote; foreigners need PAP/ILP",
+   "status": "restricted",
+   "verified": true
+  },
+  {
+   "id": "pin-parvati-pass",
+   "name": "Pin Parvati Pass",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "India",
+   "region": "Himachal, Kullu→Spiti",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5319,
+    "text": "5,319"
+   },
+   "days": {
+    "min": 8,
+    "max": 11
+   },
+   "daysText": "8-11",
+   "operatorGrades": "TTH Challenging; TT Difficult; BRS 6",
+   "notes": "Glacier and crevasses near the pass†",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "dhaulagiri-circuit",
+   "name": "Dhaulagiri Circuit",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "Nepal",
+   "region": "Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5360,
+    "text": "5,360 (French Pass) or ~5,200 (Dhampus)"
+   },
+   "days": {
+    "min": 14,
+    "max": 23
+   },
+   "daysText": "14-23",
+   "operatorGrades": "LWH Challenging+; MIQ \"one of Nepal's most demanding\"",
+   "notes": "Ropes on days 8 and 11, crampons, ice axe, helmet; camping",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "borasu-pass",
+   "name": "Borasu Pass",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "India",
+   "region": "Uttarakhand→Himachal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5450,
+    "text": "~5,450†"
+   },
+   "days": {
+    "min": 7,
+    "max": 7
+   },
+   "daysText": "7",
+   "operatorGrades": "BRS 5; IH DIY \"difficult\"",
+   "notes": "Glacier, crevasses, rope†",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "auden-s-col",
+   "name": "Auden's Col",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5490,
+    "text": "5,490"
+   },
+   "days": {
+    "min": 18,
+    "max": 18
+   },
+   "daysText": "18 (pkg)",
+   "operatorGrades": "IH DIY \"difficult\"; BRS 6",
+   "notes": "Crevassed Khatling glacier, technical col",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "gondogoro-la",
+   "name": "Gondogoro La (Baltoro → Hushe)",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "range": "karakoram",
+   "highPoint": {
+    "m": 5585,
+    "text": "5,585"
+   },
+   "days": {
+    "min": 12,
+    "max": 14
+   },
+   "daysText": "12-14",
+   "operatorGrades": "A&B Very hard; GB Tourism \"Class 4 climbing with crampons\"",
+   "notes": "Up to 300 m of fixed rope, slopes to 50°; ropes in place only late June to late August",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "dhumdhar-kandi-pass",
+   "name": "Dhumdhar Kandi Pass",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5608,
+    "text": "5,608"
+   },
+   "days": {
+    "min": 14,
+    "max": 15
+   },
+   "daysText": "14-15",
+   "operatorGrades": "TMI tough",
+   "notes": "Glacier pass",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "kailash-kora",
+   "name": "Kailash kora",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "China (Tibet)",
+   "region": "Tibet, Ngari",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5630,
+    "text": "5,630 / 5,650 (Drolma La)"
+   },
+   "days": {
+    "min": 3,
+    "max": 3
+   },
+   "daysText": "3 (52 km)",
+   "operatorGrades": "WH Moderate to challenging; TTO \"daunting\"",
+   "notes": "One step above the operator words. Usually closes ~25 Oct; TTP, Alien's and Military permits",
+   "status": "restricted",
+   "verified": true
+  },
+  {
+   "id": "tashi-lapcha",
+   "name": "Tashi Lapcha (Rolwaling)",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "Nepal",
+   "region": "East Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5755,
+    "text": "5,755"
+   },
+   "days": {
+    "min": 15,
+    "max": 18
+   },
+   "daysText": "15-18",
+   "operatorGrades": "TIN Very Strenuous (5 of 5)",
+   "notes": "Glacier, rock scramble, tents",
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "amphu-labtsa",
+   "name": "Amphu Labtsa",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "Nepal",
+   "region": "Khumbu",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5845,
+    "text": "5,845"
+   },
+   "days": {
+    "min": 18,
+    "max": 22
+   },
+   "daysText": "18-22†",
+   "operatorGrades": null,
+   "notes": "Camping",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "kalindi-khal",
+   "name": "Kalindi Khal",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "India",
+   "region": "Uttarakhand",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 5946,
+    "text": "5,946"
+   },
+   "days": {
+    "min": 14,
+    "max": 18
+   },
+   "daysText": "14-18",
+   "operatorGrades": "TMI tough; BRS 6",
+   "notes": "Crevassed glacier. No new permits after Nov 2026",
+   "status": "closed",
+   "verified": true
+  },
+  {
+   "id": "saribung-pass",
+   "name": "Saribung Pass",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "Nepal",
+   "region": "Nepal, Mustang",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 6042,
+    "text": "~6,042†"
+   },
+   "days": {
+    "min": 22,
+    "max": 22
+   },
+   "daysText": "22†",
+   "operatorGrades": null,
+   "notes": "Technical†",
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "ght-east-high-route",
+   "name": "GHT East high route",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "Nepal",
+   "region": "East Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 6143,
+    "text": "6,143"
+   },
+   "days": {
+    "min": 40,
+    "max": 50
+   },
+   "daysText": "40-50+†",
+   "operatorGrades": null,
+   "notes": null,
+   "status": "open",
+   "verified": false
+  },
+  {
+   "id": "makalu-to-everest",
+   "name": "Makalu → Everest (Sherpani Col / West Col)",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "Nepal",
+   "region": "East Nepal",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 6143,
+    "text": "6,143"
+   },
+   "days": {
+    "min": 21,
+    "max": 21
+   },
+   "daysText": "21+",
+   "operatorGrades": "Horizon \"very strenuous, borderline mountaineering\"",
+   "notes": null,
+   "status": "open",
+   "verified": true
+  },
+  {
+   "id": "ebc-to-advanced-bc",
+   "name": "EBC → Advanced BC (north)",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "China (Tibet)",
+   "region": "Tibet",
+   "range": "himalaya",
+   "highPoint": {
+    "m": 6340,
+    "text": "6,340 / 6,500"
+   },
+   "days": {
+    "min": 5,
+    "max": 5
+   },
+   "daysText": "5",
+   "operatorGrades": null,
+   "notes": "Closed: no permits since 2018",
+   "status": "closed",
+   "verified": true
+  }
+ ]
+}
