@@ -3135,25 +3135,43 @@ async function prepareViewpoint(def, loud = true) {
   // snapped to a 6,112 m shoulder, so its name tag sat inside the mountain): when the terrain there is well below the
   // listed height, look up to 5 km out, but never take a neighbour clearly higher than this peak.
   vp.peaks = def.peaks.map(([name, lat, lon, h, fact], i) => {
-    let s = snapHigh(levels, lat, lon, 1600);
-    if (s.h < h - 250) { const w = snapHigh(levels, lat, lon, 5000, h + 250); if (w.h > s.h + 50) s = w; }
-    const [az, d] = azDist(vp.lat, vp.lon, s.lat, s.lon);
-    return { name, lat: s.lat, lon: s.lon, h, hs: s.h, az, d, fact, rank: i, visible: false };
+    const snap = (fine) => {
+      let s = snapHigh(levels, lat, lon, 1600, Infinity, fine);
+      if (s.h < h - 250) { const w = snapHigh(levels, lat, lon, 5000, h + 250, fine); if (w.h > s.h + 50) s = w; }
+      return s;
+    };
+    // The refined point places the name tag on the drawn summit. Whether the peak counts as visible is still decided
+    // on the coarse point: the sight-line check is tuned to it, and the refined, slightly higher top would let far peaks
+    // that the drawn terrain hides (Kamet from Kausani) through.
+    const s = snap(true), c = snap(false);
+    const [az, d] = azDist(vp.lat, vp.lon, s.lat, s.lon), [cAz, cD] = azDist(vp.lat, vp.lon, c.lat, c.lon);
+    return { name, lat: s.lat, lon: s.lon, h, hs: s.h, az, d, fact, rank: i, visible: false, los: { az: cAz, d: cD, h: c.h } };
   });
   return { vp, levels };
 }
-function snapHigh(levels, lat, lon, radius, hMax = Infinity) {
+function snapHigh(levels, lat, lon, radius, hMax = Infinity, refine = false) {
   let best = { lat, lon, h: -1e9 };
+  const mPerLon = (la) => K_DEG * Math.cos(la * Math.PI / 180);
+  const consider = (la, lo) => {
+    const h = elevAt(levels, lo, la, 0);
+    if (!(h === h && h > best.h && h <= hMax)) return;
+    // with a height cap, only a real top counts (not a point partway up a higher neighbour's slope)
+    if (hMax < Infinity && [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, -.7], [.7, -.7], [-.7, .7]].some(([u, v]) =>
+      elevAt(levels, lo + u * 250 / mPerLon(la), la + v * 250 / K_DEG, 0) > h)) return;
+    best = { lat: la, lon: lo, h };
+  };
   const n = Math.max(18, Math.round(radius / 90));       // about 90 m between samples
   for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
     const dy = i / n * radius, dx = j / n * radius; if (dx * dx + dy * dy > radius * radius) continue;
-    const la = lat + dy / K_DEG, lo = lon + dx / (K_DEG * Math.cos(la * Math.PI / 180));
-    const h = elevAt(levels, lo, la, 0);
-    if (!(h === h && h > best.h && h <= hMax)) continue;
-    // with a height cap, only a real top counts (not a point partway up a higher neighbour's slope)
-    if (hMax < Infinity && [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, -.7], [.7, -.7], [-.7, .7]].some(([u, v]) =>
-      elevAt(levels, lo + u * 250 / (K_DEG * Math.cos(la * Math.PI / 180)), la + v * 250 / K_DEG, 0) > h)) continue;
-    best = { lat: la, lon: lo, h };
+    const la = lat + dy / K_DEG; consider(la, lon + dx / mPerLon(la));
+  }
+  // Refine around the best sample at 15 m steps: the coarse grid is centred on the listed point, so without this
+  // a few metres' change to that point moved the snapped summit (Everest from Kala Patthar landed 5 m low, 27 m off).
+  if (refine && best.h > -1e8) {
+    const c = best, step = radius / n;
+    for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) {
+      const la = c.lat + i * step / 6 / K_DEG; consider(la, c.lon + j * step / 6 / mPerLon(la));
+    }
   }
   if (best.h < -1e8) best.h = 0;
   return best;
@@ -3194,7 +3212,7 @@ async function buildViewpoint(def, job, loud) {
   warmLive(job);
   const w0 = workers[0];
   // which quiz peaks can actually be seen (from the ground)
-  const vis = await new Promise((res) => { w0._los = res; w0.postMessage({ cmd: 'los', eye: vp.eye, items: vp.peaks.map(p => ({ az: p.az, d: p.d, h: p.hs })) }); });
+  const vis = await new Promise((res) => { w0._los = res; w0.postMessage({ cmd: 'los', eye: vp.eye, items: vp.peaks.map(p => p.los) }); });
   vp.peaks.forEach((p, i) => { p.visible = vis[i] && p.d < vp.maxD - 5000; });
   // rivers from the terrain (z10 mosaic)
   const lvl = levels.findIndex(l => l.z === 10);

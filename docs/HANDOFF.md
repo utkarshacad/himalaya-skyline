@@ -17,6 +17,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: peak database is the one source for panorama peaks
+
+- `tools/sync-peaks.js` copies each panorama peak's position and height from `assets/data/peaks.json` into `VIEWPOINTS` (`src/topo-data.js`); `--check` changes nothing. 36 entries updated (most by under 100 m). Fix a peak in the database, then run the tool.
+- `tests/peaks-data.test.js` now needs an exact match (was: within 1.5 km).
+- `snapHigh` (index.html) takes an optional fine pass (15 m steps around the best 90 m sample). The coarse grid is centred on the listed point, so Everest's 30 m move put its tag 4.6 px into the mountain. Peaks use the fine point for the tag; visibility still uses the coarse point (`p.los`), because the sight-line check is tuned to it (the fine top let Kamet show from Kausani behind a nearer ridge). Visible-peak lists for all 6 viewpoints are unchanged.
+- Ran on this branch: peaks-data, peak-tags, quiz-names, smoke, copper, gl-edges, terra-opening, terra-firstpaint, tokens, pick-tests, cache, flow-cache, dive: all pass.
+
 ## 2026-12-17, owner's agent: seven panorama peaks moved onto their real summits
 
 - **Owner's call:** the owner's agent now owns all work on this repo (owner, 17 Dec: "take it over"). Terra agent: read this log before you push anything.
