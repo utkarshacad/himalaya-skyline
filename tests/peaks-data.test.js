@@ -30,16 +30,28 @@ for (const p of D.peaks) {
 }
 for (const v of D.viewpoints) check(v.peaks.every(id => byId.has(id)) && byId.has(v.main) && v.peaks.includes(v.main), `viewpoint ${v.id}: ${v.peaks.length} peaks, main ${v.main}`);
 
-// the game's own viewpoint lists (index.html VIEWPOINTS) must all resolve to a database entry
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+// the game's own viewpoint lists (VIEWPOINTS in src/topo-data.js since the split) must all resolve to a database entry,
+// and each game peak must sit near the database summit: the page only snaps peaks within 900 m, so a point further off
+// tags the wrong ridge (seven peaks were 2-8 km off until Dec 2026).
+const MAX_KM = 1.5;
+const topo = fs.readFileSync(path.join(root, 'src/topo-data.js'), 'utf8');
 const names = new Map();
 for (const p of D.peaks) for (const n of [p.name, ...(p.aka || [])]) names.set(n.toLowerCase(), p);
-const src = html.slice(html.indexOf('const VIEWPOINTS = ['), html.indexOf('const SECTIONS'));
-for (const block of src.split(/\{ id: '/).slice(1)) {
+const km = (lat1, lon1, lat2, lon2) => {
+  const r = Math.PI / 180, x = (lon2 - lon1) * r * Math.cos((lat1 + lat2) / 2 * r), y = (lat2 - lat1) * r;
+  return 6371 * Math.hypot(x, y);
+};
+const src = topo.slice(topo.indexOf('const VIEWPOINTS = ['));
+const blocks = src.split(/\{ id: '/).slice(1);
+check(topo.includes('const VIEWPOINTS = [') && blocks.length >= 6, `found ${blocks.length} game viewpoints in src/topo-data.js`);
+for (const block of blocks) {
   const vp = block.slice(0, block.indexOf("'"));
-  const inGame = [...block.matchAll(/\['([^']+)', [\d.]+, [\d.]+, \d+, '/g)].map(m => m[1]);
-  const missing = inGame.filter(n => { const p = names.get(n.toLowerCase()); return !p || !p.seenFrom.includes(vp); });
+  const inGame = [...block.matchAll(/\['([^']+)', ([\d.]+), ([\d.]+), \d+, '/g)];
+  const missing = inGame.filter(m => { const p = names.get(m[1].toLowerCase()); return !p || !p.seenFrom.includes(vp); }).map(m => m[1]);
   check(inGame.length > 0 && !missing.length, `game viewpoint ${vp}: ${inGame.length} peaks found in the database${missing.length ? ', missing ' + missing.join(', ') : ''}`);
+  const off = inGame.map(m => { const p = names.get(m[1].toLowerCase()); return p && [m[1], km(+m[2], +m[3], p.lat, p.lon)]; })
+    .filter(x => x && x[1] > MAX_KM).map(([n, d]) => `${n} ${d.toFixed(1)} km`);
+  check(!off.length, `game viewpoint ${vp}: every peak within ${MAX_KM} km of its summit${off.length ? ', off: ' + off.join(', ') : ''}`);
 }
 console.log(fails ? `\n${fails} failed` : '\npeaks-data: all passed');
 process.exit(fails ? 1 : 0);
