@@ -62,9 +62,36 @@ function buildPolarMesh(levels, vp, o) {
         if (v === v && v < LOW[2]) { if (v < LOW[0]) { LOW[2] = LOW[1]; LOW[1] = LOW[0]; LOW[0] = v; } else if (v < LOW[1]) { LOW[2] = LOW[1]; LOW[1] = v; } else LOW[2] = v; }
       }
       attr[i * 6 + 4] = i16((LOW[0] + LOW[1] + LOW[2]) / 3);
+      if (o.sun) attr[i * 6 + 5] = bakeLight(levels, lon, lat, h, d, e, dLon, dLat, o.sun);
     }
   }
   return { cols, rows, r0, r1, rings, pos, attr };
+}
+// Baked light (prototype): soft cast shadow toward the sun + ambient occlusion from 8 horizon directions,
+// worked out once per viewpoint while the mesh is built. Packed: shadow·127 in the high byte, AO·255 in the low.
+var BAKE_PEN = 0.06;   // penumbra half-width (rad, ~2°): soft shadow edges
+var AO_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [.7071, .7071], [-.7071, -.7071], [.7071, -.7071], [-.7071, .7071]];
+function bakeLight(levels, lon, lat, h, d, e, dLon, dLat, sun) {
+  const sx = Math.sin(sun[0]), sy = Math.cos(sun[0]), te = Math.tan(sun[1]);
+  let sh = 1, s = Math.max(60, e * 0.8);
+  const sMax = Math.min(45000, 7000 / Math.max(te, 0.05));
+  while (s < sMax && sh > 0.002) {
+    const t = elevAt(levels, lon + sx * s * dLon, lat + sy * s * dLat, d);
+    if (t === t) { const a = Math.atan2(t - h - s * te, s); sh = Math.min(sh, Math.max(0, Math.min(1, 0.5 - a / (2 * BAKE_PEN)))); }
+    s *= 1.18;
+  }
+  const R = [e * 1.5, e * 4, e * 10, e * 24];
+  let occ = 0;
+  for (let j = 0; j < 8; j++) {
+    let best = 0;
+    for (let k = 0; k < 4; k++) {
+      const t = elevAt(levels, lon + AO_DIRS[j][0] * R[k] * dLon, lat + AO_DIRS[j][1] * R[k] * dLat, d);
+      if (t === t) best = Math.max(best, (t - h) / Math.hypot(t - h, R[k]));
+    }
+    occ += best;
+  }
+  const ao = 1 - occ / 8;
+  return Math.round(sh * 127) * 256 + Math.round(Math.max(0, Math.min(1, ao)) * 255);
 }
 // highest elevation angle along an azimuth (a fine CPU ray march, used to check the GPU skyline)
 function skylineAlt(az, eye, maxD) {

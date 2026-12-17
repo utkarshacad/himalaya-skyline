@@ -1538,7 +1538,7 @@ async function buildMesh(opts = {}) {
   const chain = async (w) => {
     while (next < nb) {
       const k = next++, r0 = Math.round(rows * k / nb), r1 = Math.round(rows * (k + 1) / nb);
-      const p = await ask(w, { cmd: 'mesh', cols, rows, r0, r1 });
+      const p = await ask(w, { cmd: 'mesh', cols, rows, r0, r1, sun: window.__bakeSun || null });
       live += p.pos.byteLength + p.attr.byteLength; peak = Math.max(peak, live + (n - 1) * (p.pos.byteLength + p.attr.byteLength));
       pos.set(new Float32Array(p.pos), r0 * cols * 3); attr.set(new Int16Array(p.attr), r0 * cols * 6);
       live -= p.pos.byteLength + p.attr.byteLength;
@@ -2055,7 +2055,7 @@ const GLPano = (() => {
       gl.uniform1f(u.uContA, P.art.contours ? (T.contA || 0) : 0); if (T.contCol) gl.uniform3fv(u.uContCol, T.contCol);
       gl.uniform1f(u.uContI, T.contI || 50); gl.uniform1f(u.uContLev, T.contLev != null ? T.contLev : 4);
       gl.uniform1f(u.uSliceA, P.style !== 'outline' ? (T.sliceA || 0) : 0); gl.uniform1f(u.uSliceN, T.sliceN || 20); gl.uniform3fv(u.uSliceCol, T.sliceCol || T.line);
-      gl.uniform3fv(u.uSunDir, T.sunDir); gl.uniform3fv(u.uLit, T.lit || T.glow); gl.uniform1f(u.uFlat, T.flat || 0); gl.uniform1f(u.uHazeP, T.hazeP || 1.6); gl.uniform1f(u.uAlpen, T.alpen || 0);
+      gl.uniform3fv(u.uSunDir, T.sunDir); { const B = window.__bake || {}; gl.uniform1f(u.uBake, B.on ? 1 : 0); gl.uniform1f(u.uShadowK, B.shadow != null ? B.shadow : 1); gl.uniform1f(u.uAoK, B.ao != null ? B.ao : 0.35); gl.uniform1f(u.uDbg, B.dbg ? 1 : 0); gl.uniform1f(u.uWarm, B.warm || 0); } gl.uniform3fv(u.uLit, T.lit || T.glow); gl.uniform1f(u.uFlat, T.flat || 0); gl.uniform1f(u.uHazeP, T.hazeP || 1.6); gl.uniform1f(u.uAlpen, T.alpen || 0);
       gl.uniform1f(u.uHaze, T.haze); gl.uniform1f(u.uMistK, T.mistK); gl.uniform1f(u.uMistLo, T.mistLo); gl.uniform1f(u.uMistHi, T.mistHi);
       // only the columns in view (x depends on azimuth alone), plus a margin; two ranges across the seam
       gl.bindVertexArray(vao);
