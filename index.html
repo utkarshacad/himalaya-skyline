@@ -1835,6 +1835,11 @@ const GL_THEMES = {
 // night, dawn, day, dusk). The panorama keeps plain paper unless timeOfDay.reach.panorama is set. DESIGN comes from design/tokens.json.
 const hexMix = (a, b, k) => '#' + [1, 3, 5].map((i) => { const x = parseInt(a.slice(i, i + 2), 16), y = parseInt(b.slice(i, i + 2), 16); return Math.round(x + (y - x) * k).toString(16).padStart(2, '0'); }).join('');
 function todNow() { const d = new Date(); return typeof DESIGN === 'undefined' ? null : DESIGN.tod(d.getHours() + d.getMinutes() / 60); }
+// The light panorama has two looks, the same two the trek fly-through offers: 'dawn' (default since 13 Dec) and 'paper'
+// (plain Ink & Mist paper, GL_THEMES.light). The choice is shared with the fly-through through its 'trek-theme' key,
+// so the paper look picked in a trek film is the look the next Dive in lands in, and the other way round.
+function panoLightLook() { let t = null; try { t = localStorage.getItem('trek-theme'); } catch (e) {} return t === 'light' ? 'paper' : 'dawn'; }
+function setPanoLightLook(v) { try { localStorage.setItem('trek-theme', v === 'paper' ? 'light' : 'dawn'); } catch (e) {} }
 function glTheme(name) {
   const t = GL_THEMES[name] || GL_THEMES.dark, tod = name === 'light' ? todNow() : null;
   const r = tod && DESIGN.timeOfDay.reach;
@@ -1911,7 +1916,8 @@ const GLPano = (() => {
   // every colour of a theme as a Float32Array, prepared once (nothing is converted per frame)
   P.setTheme = (name) => {
     // owner, 13 Dec: the light panorama is drawn in the Dawn look (the fly-through's palette); the chrome stays Ink & Mist
-    if (name === 'light' && !P.inkMist) name = 'dawn';
+    // owner, 18 Dec: the plain paper look is back as a choice (the fly-through's Light), picked with the panorama's theme button
+    if (name === 'light' && !P.inkMist && panoLightLook() !== 'paper') name = 'dawn';
     const t = glTheme(name); theme = { name: GL_THEMES[name] ? name : 'dark' };
     for (const k in t) theme[k] = typeof t[k] === 'string' ? new Float32Array(rgb(t[k])) : t[k];
     const az = (t.sunAz != null ? t.sunAz : 315) * Math.PI / 180, el = (t.sunEl != null ? t.sunEl : 40) * Math.PI / 180;
@@ -2985,7 +2991,24 @@ function setAppTheme(v) {
   if (CUR && !flying) newGen(); needDraw = true;
   for (const b of document.querySelectorAll('.lp-theme')) paintThemeBtn(b);
 }
+// the panorama's button steps through the fly-through's three looks: paper -> dawn -> dark -> paper (the map's button
+// stays a plain light / dark switch). Like the fly-through, it shows the look the next tap brings.
+const SUN_SVG = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
+const DAWN_SVG = '<svg viewBox="0 0 24 24"><path d="M2.5 18h19M6.5 15a5.5 5.5 0 0 1 11 0M12 4.5v3M4.6 8.6l1.8 1.8M19.4 8.6l-1.8 1.8"/></svg>';
+const MOON_SVG = '<svg viewBox="0 0 24 24"><path d="M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2z"/></svg>';
+const panoLook = () => PREFS.theme === 'dark' ? 'dark' : panoLightLook();
+function cyclePanoLook() {
+  const next = { paper: 'dawn', dawn: 'dark', dark: 'paper' }[panoLook()];
+  if (next !== 'dark') setPanoLightLook(next);
+  setAppTheme(next === 'dark' ? 'dark' : 'light');
+}
 function paintThemeBtn(b) {
+  if (b.id === 'theme-btn') {
+    const next = { paper: 'dawn', dawn: 'dark', dark: 'paper' }[panoLook()], name = { paper: 'Paper look', dawn: 'Dawn look', dark: 'Dark mode' }[next];
+    b.innerHTML = next === 'dark' ? MOON_SVG : next === 'dawn' ? DAWN_SVG : SUN_SVG;
+    b.setAttribute('aria-label', 'Switch to ' + name.toLowerCase()); b.title = name; b.dataset.look = panoLook();
+    b.setAttribute('aria-pressed', PREFS.theme === 'dark'); return;
+  }
   const dark = PREFS.theme === 'dark';
   b.innerHTML = dark ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>'
     : '<svg viewBox="0 0 24 24"><path d="M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2z"/></svg>';
@@ -4930,7 +4953,7 @@ function addHomeChrome() {
   const icons = document.createElement('div'); icons.className = 'lp-icons';
   icons.innerHTML = `<button class="lp-round lp-sound" type="button"></button><button class="lp-round lp-theme" type="button"></button><button class="lp-round" type="button" aria-haspopup="true" aria-label="Choose the lettering" title="Lettering">Aa</button>`;
   bar.append(icons);
-  for (const b of document.querySelectorAll('.lp-theme')) { paintThemeBtn(b); b.onclick = () => { setAppTheme(PREFS.theme === 'dark' ? 'light' : 'dark'); Sound.tick(); }; }
+  for (const b of document.querySelectorAll('.lp-theme')) { paintThemeBtn(b); b.onclick = () => { if (b.id === 'theme-btn') cyclePanoLook(); else setAppTheme(PREFS.theme === 'dark' ? 'light' : 'dark'); Sound.tick(); }; }
   icons.children[2].onclick = (e) => togglePop($l('lp-fonts'), e.currentTarget);
   // the panorama gets a sound button beside "back to the map"
   const tl = document.querySelector('#play .c-tl');
