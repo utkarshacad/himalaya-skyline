@@ -24,6 +24,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - `snapHigh` (index.html) takes an optional fine pass (15 m steps around the best 90 m sample). The coarse grid is centred on the listed point, so Everest's 30 m move put its tag 4.6 px into the mountain. Peaks use the fine point for the tag; visibility still uses the coarse point (`p.los`), because the sight-line check is tuned to it (the fine top let Kamet show from Kausani behind a nearer ridge). Visible-peak lists for all 6 viewpoints are unchanged.
 - Ran on this branch: peaks-data, peak-tags, quiz-names, smoke, copper, gl-edges, terra-opening, terra-firstpaint, tokens, pick-tests, cache, flow-cache, dive: all pass.
 
+## 2026-12-18, owner's agent: plain paper look back in the panorama (PR 73)
+
+- Owner missed the plain white paper look in Dive in (the trek fly-through still has it). Since PR 45 the light panorama always drew Dawn.
+- `index.html`: the panorama's `#theme-btn` now cycles Paper -> Dawn -> Dark like the fly-through (`cyclePanoLook`, `paintThemeBtn`); the map's theme button is still light/dark. `GLPano.setTheme` draws `GL_THEMES.light` when `panoLightLook()` is 'paper'.
+- The light look is shared with the fly-through through its localStorage key `trek-theme` ('light' = paper, else dawn). Dawn stays the default. Keep both in step.
+- Test: `tests/pano-paper.test.js`. Note: `gl-art` has 2 failures already on main (Dunagiri cap, light skyline ink line), not from this PR.
+
 ## 2026-12-17, owner's agent: seven panorama peaks moved onto their real summits
 
 - **Owner's call:** the owner's agent now owns all work on this repo (owner, 17 Dec: "take it over"). Terra agent: read this log before you push anything.
