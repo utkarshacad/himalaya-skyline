@@ -110,27 +110,31 @@ body #home .chip small { color: var(--lp-ink2); }
 body #home .bar { background: linear-gradient(180deg, rgba(246,243,236,.94), rgba(246,243,236,0)); color: var(--lp-ink); }
 #home .brand { font: var(--lp-d-weight) 17px/1 var(--f-display); letter-spacing: .12em; text-transform: uppercase; }
 #home .brand span { font: italic 400 14px/1 var(--f-serif); letter-spacing: 0; text-transform: none; font-size-adjust: .5; }
-/* viewpoints: just the line-art mountain and its name, no disc. A soft halo keeps them readable on snow and in valleys. */
-.vp-marker { gap: 3px; }
-.vp-marker > * { translate: var(--dx, 0px) var(--dy, 0px); transition: translate .35s ease; }
-.vp-marker .badge, body[data-theme] .vp-marker .badge { width: 40px; height: 30px; border-radius: 0; background: none; border: 0; box-shadow: none; }
-.vp-marker .mt { width: 34px; height: 24px; color: #f4f5f7; filter: drop-shadow(0 0 2px rgba(10,12,16,.9)) drop-shadow(0 1px 4px rgba(10,12,16,.55)); }
-.vp-marker .mt path { stroke: currentColor; stroke-width: 1.35; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+/* viewpoints: just the line-art mountain and its name, no disc. A soft halo keeps them readable on snow and in valleys.
+   Pinned like Google Maps place markers (owner, 18 Dec): one small screen size at every zoom, the icon's foot exactly on
+   its ground spot, and nothing ever slides it; hover and selection grow it from that foot. A pin that would overlap a
+   higher-ranked one tucks into a dot on its own spot (src/landing.js declutter). */
+.vp-marker { gap: 2px; }
+.vp-marker .badge, body[data-theme] .vp-marker .badge { width: 24px; height: 17px; border-radius: 0; background: none; border: 0; box-shadow: none; transform-origin: 50% 100%; transition: transform .2s ease, opacity .25s ease; }
+.vp-marker .mt { width: 24px; height: 17px; color: #f4f5f7; filter: drop-shadow(0 0 2px rgba(10,12,16,.9)) drop-shadow(0 1px 4px rgba(10,12,16,.55)); }
+.vp-marker .mt path { stroke: currentColor; stroke-width: 1.25; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .vp-marker .mt .body { fill: rgba(20,22,26,.35); }
 .vp-marker .mt .snow { fill: currentColor; }
-.vp-marker .nm, body[data-theme] .vp-marker .nm { background: none; box-shadow: none; padding: 0; font: italic 600 13px/1 var(--f-serif); letter-spacing: .01em; color: #f4f5f7;
-  text-shadow: 0 0 3px rgba(10,12,16,.95), 0 0 8px rgba(10,12,16,.6); transition: color .2s ease, transform .2s ease; font-size-adjust: .5; }
+.vp-marker .nm, body[data-theme] .vp-marker .nm { background: none; box-shadow: none; padding: 0; font: italic 600 12px/1 var(--f-serif); letter-spacing: .01em; color: #f4f5f7;
+  text-shadow: 0 0 3px rgba(10,12,16,.95), 0 0 8px rgba(10,12,16,.6); transition: color .2s ease, opacity .25s ease; font-size-adjust: .5; }
 body #home .vp-marker .mt { color: var(--lp-ink); filter: drop-shadow(0 0 2px rgba(246,243,236,.95)) drop-shadow(0 1px 5px rgba(246,243,236,.8)); }
 body #home .vp-marker .mt .body { fill: rgba(246,243,236,.55); }
 body #home .vp-marker .nm { color: var(--lp-ink); text-shadow: 0 0 3px #f6f3ec, 0 0 8px rgba(246,243,236,.9); }
-.vp-marker:hover .badge, .vp-marker.sel .badge, body[data-theme] .vp-marker:hover .badge, body[data-theme] .vp-marker.sel .badge { transform: translateY(-3px) scale(1.12); background: none; }
+.vp-marker:hover .badge, .vp-marker.sel .badge, body[data-theme] .vp-marker:hover .badge, body[data-theme] .vp-marker.sel .badge { transform: scale(1.15); background: none; }
 .vp-marker:hover .mt, .vp-marker.sel .mt, body[data-theme] .vp-marker:hover .mt, body[data-theme] .vp-marker.sel .mt { color: var(--lp-copper); }
 .vp-marker:hover .mt .body, .vp-marker.sel .mt .body, body[data-theme] .vp-marker:hover .mt .body, body[data-theme] .vp-marker.sel .mt .body { fill: rgba(184,115,74,.28); stroke: var(--lp-copper); }
-.vp-marker:hover .nm, .vp-marker.sel .nm { color: var(--lp-copper); transform: translateY(-2px); }
+.vp-marker:hover .nm, .vp-marker.sel .nm { color: var(--lp-copper); }
 .vp-marker.done .mt .body, body[data-theme] .vp-marker.done .mt .body { fill: rgba(184,115,74,.45); stroke: currentColor; }
 .vp-marker.earned .nm::before { content: "\25C6"; color: var(--lp-copper); margin-right: 5px; font-size: 9px; vertical-align: 1px; font-style: normal; }
 .vp-marker:focus-visible { outline: none; }
 .vp-marker:focus-visible .mt { color: var(--lp-copper); }
+.vp-marker.tucked:not(.sel):not(:hover) .nm { opacity: 0; pointer-events: none; }
+.vp-marker.tucked:not(.sel):not(:hover) .badge { transform: scale(.42); }
 #home #vp-card { display: none !important; }
 /* the route: six stops along a dashed copper line, west to east. It replaces the belts-and-sections grid. */
 #home #grid-panel { display: none !important; }
