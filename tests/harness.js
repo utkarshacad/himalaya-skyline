@@ -104,9 +104,14 @@ async function pixels(page) {
 // frame stepping (needs open({ clock: true })): freeze the page's time, then advance it n frames of ms each.
 // Each 16 ms step fires one animation frame with the stepped time, as a real frame would.
 async function pauseClock(page) {
-  const t = await page.evaluate(() => Date.now());
-  // 1 s ahead of the page (the clock can only move forward; timers due in that second fire on the way)
-  await page.clock.pauseAt(t + 1000);
+  // 1 s ahead of the page (the clock can only move forward; timers due in that second fire on the way). On a busy
+  // CI runner more than 1 s can pass between reading the page's time and pausing (then Playwright refuses with
+  // "Cannot fast-forward to the past"): read the time again and retry with a wider margin.
+  for (let tries = 0, ahead = 1000; ; tries++, ahead *= 3) {
+    const t = await page.evaluate(() => Date.now());
+    try { await page.clock.pauseAt(t + ahead); break; }
+    catch (e) { if (tries >= 2 || !/fast-forward to the past/.test(e.message)) throw e; }
+  }
   // the fake clock fires animation frames on a 16 ms grid of performance.now(); start on a grid point so a motion
   // begun now samples the same times in every run
   const now = await page.evaluate(() => performance.now()), r = now % FRAME_MS;
