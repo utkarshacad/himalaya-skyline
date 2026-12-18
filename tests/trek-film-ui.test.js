@@ -1,4 +1,5 @@
-// Trek film controls that sit over the 3D view (owner, 16-18 Dec): the line mini map in the top-right corner.
+// Trek film controls that sit over the 3D view (owner, 16-18 Dec): the line mini map in the top-right corner, and the
+// ~10 stops (numbered pins on the 3D trail + beads on the height bar; a click pauses the film at that stop).
 // Runs on both treks, since they share tools/trek/flythrough.template.html.
 const fs = require('fs');
 const path = require('path');
@@ -13,7 +14,10 @@ function copperCount(img, box) {
   return n;
 }
 
-H.run('trek film UI: mini map', async (keep) => {
+// Pangarchulla's stops, in film order (Bikat's Tugasi plan; Khulara is the camp you come back to three times)
+const PANG_STOPS = ['Tugasi', 'Guling', 'Khulara', 'Shrine at the fork', 'Kuari Pass', 'Khulara', 'Foot of the summit ridge', 'Pangarchulla summit', 'Khulara', 'Joshimath'];
+
+H.run('trek film UI: mini map and stops', async (keep) => {
   const { chromium } = require('playwright');
   const base = await H.serve();
   const browser = await chromium.launch({ args: H.LAUNCH_ARGS }); keep(browser);
@@ -48,6 +52,35 @@ H.run('trek film UI: mini map', async (keep) => {
       const me = document.querySelector('#mini .me'), vb = document.getElementById('mini').viewBox.baseVal, x = +me.getAttribute('cx'), y = +me.getAttribute('cy');
       return x >= 0 && x <= vb.width && y >= 0 && y <= vb.height; }));
     H.check(inside, `${trek}: the dot stays inside the mini map at the start and end of the film`);
+    // ---- stops ----
+    const stops = await page.evaluate(() => __fly.stops);
+    if (trek === 'pangarchulla') H.check(JSON.stringify(stops.map((s) => s.name)) === JSON.stringify(PANG_STOPS), `pangarchulla: the 10 planned stops in order (${stops.map((s) => s.name).join(', ')})`);
+    else H.check(stops.length >= 8 && stops.length <= 14, `${trek}: about ten stops (${stops.length})`);
+    H.check(stops.every((s, i) => !i || (s.t > stops[i - 1].t && s.km >= stops[i - 1].km)), `${trek}: stops run forward in time and distance`);
+    const beads = await page.evaluate(() => [...document.querySelectorAll('#beads button')].map((b) => { const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, w: r.width, done: b.classList.contains('done') }; }));
+    H.check(beads.length === stops.length && beads.every((b) => b.w >= 8), `${trek}: one visible bead per stop on the height bar (${beads.length})`);
+    H.check(beads.every((b, i) => !i || b.x > beads[i - 1].x), `${trek}: beads sit left to right in walking order`);
+    const doneAt = (f) => page.evaluate((f) => { __fly.seek(__fly.tFilm * f, true); __fly.tick(1 / 30); return document.querySelectorAll('#beads button.done').length; }, f);
+    const d1 = await doneAt(0.3), d2 = await doneAt(0.6);
+    H.check(d2 > d1 && d1 > 0, `${trek}: beads behind turn copper as the film goes (${d1} -> ${d2})`);
+    // a real click on bead 5 pauses the film right at that stop
+    await page.evaluate(() => { __fly.seek(0, true); __fly.play(); __fly.tick(1 / 30); });
+    await page.locator('#beads button').nth(4).click();
+    const clicked = await page.evaluate(() => { __fly.tick(1 / 30); return { t: __fly.t, playing: __fly.playing, here: [...document.querySelectorAll('#beads button')].findIndex((b) => b.classList.contains('here')) }; });
+    H.check(!clicked.playing && Math.abs(clicked.t - stops[4].t) < 0.05, `${trek}: clicking bead 5 pauses the film at ${stops[4].name} (t ${clicked.t.toFixed(1)} vs ${stops[4].t.toFixed(1)})`);
+    H.check(clicked.here === 4, `${trek}: the clicked stop's bead is marked`);
+    // pins: at a stop some numbered pins stand on the trail, and clicking one goes to one of its stops
+    for (let i = 0; i < 40; i++) await page.evaluate(() => __fly.tick(1 / 30));
+    const pin = await page.evaluate(() => { for (const b of document.querySelectorAll('.st.on button')) { const r = b.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+      if (document.elementFromPoint(x, y) === b) return { x, y, label: b.textContent }; } return null; });
+    H.check(!!pin, `${trek}: a numbered pin stands on the trail in view at a stop, on top` + (pin ? ` (first: ${pin.label})` : ''));
+    if (pin) {
+      await page.mouse.click(pin.x, pin.y);
+      const after = await page.evaluate(() => ({ t: __fly.t, playing: __fly.playing }));
+      const nums = pin.label.split(' · ').map(Number);
+      H.check(!after.playing && nums.some((n) => Math.abs(stops[n - 1].t - after.t) < 0.05), `${trek}: clicking pin ${pin.label} goes to its stop`);
+    }
+    await page.screenshot({ path: path.join(H.OUT, `trek-stops-${trek}.png`), timeout: 180000 });
     const end = await page.evaluate(() => { __fly.seek(__fly.tAll, true); __fly.tick(1 / 30); return document.getElementById('mini').style.opacity; });
     H.check(end === '0', `${trek}: mini map hides for the closing credits`);
     await page.close();
