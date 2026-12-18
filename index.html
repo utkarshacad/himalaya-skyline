@@ -1637,6 +1637,24 @@ function stopWorkers() { Flow.cancel(); for (const w of workers) w.terminate(); 
 
 // ---------- generations ----------
 function cssSize() { return { W: stage.clientWidth, H: stage.clientHeight }; }
+// Canvas sizes in device pixels (Swarm study, 18 Dec). A canvas whose buffer is a pixel off its on-screen size gets
+// resampled by the browser and looks soft. Sizes come from the fractional CSS box (clientWidth rounds), refined by
+// ResizeObserver's device-pixel-content-box where the browser reports it; that box only corrects rounding, so it
+// is ignored if it disagrees by more than a pixel (device emulation reports CSS pixels there).
+// Text and line overlays (compass, mini map) go up to 3x, so iPhones get them at full sharpness; they are cheap.
+const DPR_OVERLAY = 3, devBox = new WeakMap();
+const devObs = typeof ResizeObserver === 'function' ? new ResizeObserver((es) => {
+  for (const e of es) { const b = e.devicePixelContentBoxSize && e.devicePixelContentBoxSize[0]; if (b) devBox.set(e.target, [b.inlineSize, b.blockSize]); }
+}) : null;
+function devicePx(el, cap, cssW, cssH) {
+  const r = el.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, d = Math.min(cap, dpr);
+  const W = cssW != null ? cssW : r.width, H = cssH != null ? cssH : r.height;
+  let w = Math.max(1, Math.round(W * d)), h = Math.max(1, Math.round(H * d));
+  if (devObs && !devBox.has(el)) { devBox.set(el, null); try { devObs.observe(el, { box: 'device-pixel-content-box' }); } catch (e) {} }
+  const b = d === dpr && cssW == null && devBox.get(el);
+  if (b && Math.abs(b[0] - w) <= 1 && Math.abs(b[1] - h) <= 1) { w = b[0]; h = b[1]; }
+  return { w, h };
+}
 function dropGen(g) { if (g) for (const s of g.strips) if (s && s.bmp.close) s.bmp.close(); }
 function renderScale(W, H, cssPpr) {
   let s = Math.min(2, window.devicePixelRatio || 1);
@@ -2023,7 +2041,9 @@ const GLPano = (() => {
   }
   P.render = (v) => {
     if (!P.ok || !gl || gl.isContextLost()) return;
-    const s = P.bufferScale(v.W, v.H, v.dpr), bw = Math.max(1, Math.round(v.W * s)), bh = Math.max(1, Math.round(v.H * s));
+    const s = P.bufferScale(v.W, v.H, v.dpr);
+    let bw = Math.max(1, Math.round(v.W * s)), bh = Math.max(1, Math.round(v.H * s));
+    if (s >= Math.min(2, v.dpr || 1)) { const p = devicePx(P.canvas, 2); bw = p.w; bh = p.h; }   // full scale: match the screen exactly
     if (P.canvas.width !== bw || P.canvas.height !== bh) { P.canvas.width = bw; P.canvas.height = bh; }
     if (!target(bw, bh)) {
       // the colour/distance target can't be built at this size: halve the scale once, then hand over to v2.4
@@ -2676,8 +2696,8 @@ const flyGL = (() => {
     show() { cv.style.transition = 'none'; cv.style.opacity = '1'; cv.style.display = 'block'; },
     hide() { cv.style.transition = ''; cv.style.opacity = '0'; setTimeout(() => { if (!flying) cv.style.display = 'none'; }, 320); },
     draw(eye, wB) {
-      const { W, H } = cssSize(), dpr = Math.min(2, window.devicePixelRatio || 1);
-      if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+      const { W, H } = cssSize(), px = devicePx(cv, 2, W, H);
+      if (cv.width !== px.w || cv.height !== px.h) { cv.width = px.w; cv.height = px.h; }
       gl.viewport(0, 0, cv.width, cv.height);
       const bg = hexRGB(TH().bg); gl.clearColor(bg[0] / 255, bg[1] / 255, bg[2] / 255, 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -3302,10 +3322,9 @@ function showPlay() {
   setTimeout(revealPano, 2500);   // never leave the veil up
 }
 function resizeCanvases() {
-  const { W, H } = cssSize(), dpr = Math.min(2, window.devicePixelRatio || 1);
-  for (const c of [pano, fx]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
-  const cw = compassC.clientWidth; compassC.width = Math.round(cw * dpr); compassC.height = Math.round(30 * dpr);
-  const mw = mini.clientWidth || 168; mini.width = Math.round(mw * dpr); mini.height = Math.round(mw * dpr);
+  for (const c of [pano, fx]) { const p = devicePx(c, 2); c.width = p.w; c.height = p.h; }
+  const cp = devicePx(compassC, DPR_OVERLAY, compassC.clientWidth, 30); compassC.width = cp.w; compassC.height = cp.h;
+  const mw = mini.clientWidth || 168, mp = devicePx(mini, DPR_OVERLAY, mw, mw); mini.width = mp.w; mini.height = mp.h;
 }
 function goHome(selectNext) {
   closeGuess(); closeTune(); hideInfo();
