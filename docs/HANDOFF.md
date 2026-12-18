@@ -17,6 +17,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: anti-banding dither
+
+- New `glsl-dither-lib` (src/shaders.js) with `dither8(c)`: about one 8-bit level of triangular noise fixed to the pixel (no shimmer). Pulled in with `// #include dither-lib` by GLPano's `src()` and Terra's `_src()`.
+- Used where colour is written: panorama terrain + sky (into the colour target, before it is rounded to 8 bits), edge and outline composites, Terra ground, detail and sky. New shaders with soft gradients should call it too.
+- No 16-bit targets: dithering at each 8-bit write hides the bands without doubling GPU memory (it would be about +66 MB at the new 8.3 M px still size).
+- Test: `tests/anti-banding.test.js` (fails on the old code: 100% flat sky rows); `gl-art` grain limit raised to σ < 1.5.
+
 ## 2026-12-18, owner's agent: self-hosted fonts
 
 - Google Fonts are gone from index.html: the same 11 families are in `assets/fonts/` (Latin only, plus Devanagari for Rozha One) with `@font-face` rules in `css/fonts.css`, built by `python3 tools/fetch-fonts.py`. Forum and Cormorant are preloaded.
