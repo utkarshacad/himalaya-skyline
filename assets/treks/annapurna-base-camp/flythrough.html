@@ -57,6 +57,18 @@
   #credits.on{opacity:1}
   #credits div{text-align:center;max-width:560px;padding:24px;font-size:12px;color:var(--ink-2);text-shadow:0 0 6px var(--halo)}
   #credits h2{font:400 34px/1.1 var(--serif);color:var(--ink);margin:0 0 10px;letter-spacing:.06em}
+  /* scripted film (Deep Time pattern, owner 18 Dec): a tiny timed line while the film plays (place and height, never the
+     story), and at the very end the view is handed over: "Yours now", drag to turn the whole route */
+  #beat{position:fixed;left:24px;top:92px;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .8s cubic-bezier(.16,1,.3,1),transform .8s cubic-bezier(.16,1,.3,1)}
+  #beat.on{opacity:1;transform:none}
+  #beat{isolation:isolate} #beat::before{content:'';position:absolute;inset:-44px -80px -34px -64px;z-index:-1;background:radial-gradient(closest-side,var(--chrome) 55%,transparent)}
+  #beat .n{font:500 10px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--copper);text-shadow:0 0 6px var(--halo)}
+  #beat .t{font:italic 500 17px/1.2 var(--cap);margin-top:6px;color:var(--ink);text-shadow:0 0 8px var(--halo),0 0 14px var(--halo)}
+  :root:not([data-film=play]) #beat{opacity:0}
+  #yours{position:fixed;left:50%;bottom:112px;transform:translate(-50%,6px);text-align:center;pointer-events:none;opacity:0;transition:opacity 1.2s cubic-bezier(.16,1,.3,1),transform 1.2s cubic-bezier(.16,1,.3,1)}
+  #yours.on{opacity:1;transform:translate(-50%,0)}
+  #yours h2{font:400 30px/1.1 var(--serif);letter-spacing:.06em;margin:0 0 6px;color:var(--ink);text-shadow:0 0 10px var(--halo)}
+  #yours p{margin:0;font:500 12px/1.4 var(--sans);color:var(--ink-2);text-shadow:0 0 6px var(--halo)}
   #theme{position:fixed;right:18px;top:16px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--chrome);cursor:pointer;display:grid;place-items:center}
   #theme svg{width:20px;height:20px;fill:var(--ink)}
   #recentre{position:fixed;right:18px;top:70px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--chrome);color:var(--ink);cursor:pointer;display:grid;place-items:center;
@@ -72,7 +84,7 @@
   #back svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}
   :root.from-map #back{display:grid} :root.from-map header{left:76px}
   :root[data-theme=dawn] #back{--ink:#2f3540;--line:rgba(47,53,64,.14);--chrome:rgba(246,243,236,.55)}
-  :root[data-theme=dawn] header,:root[data-theme=dawn] #note,:root[data-theme=dawn] #mini,:root[data-theme=dawn] #theme,:root[data-theme=dawn] #labels,:root[data-theme=dawn] #chip,:root[data-theme=dawn] #card{--ink:#2f3540;--ink-2:#5f6774;--ink-3:#5f6774;--halo:rgba(246,243,236,.55);--chrome:rgba(246,243,236,.55);--line:rgba(47,53,64,.14);color:var(--ink)}
+  :root[data-theme=dawn] header,:root[data-theme=dawn] #note,:root[data-theme=dawn] #mini,:root[data-theme=dawn] #theme,:root[data-theme=dawn] #labels,:root[data-theme=dawn] #chip,:root[data-theme=dawn] #card,:root[data-theme=dawn] #beat,:root[data-theme=dawn] #yours{--ink:#2f3540;--ink-2:#5f6774;--ink-3:#5f6774;--halo:rgba(246,243,236,.55);--chrome:rgba(246,243,236,.55);--line:rgba(47,53,64,.14);color:var(--ink)}
   #err{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);max-width:min(420px,86vw);padding:18px 20px;border-radius:14px;background:var(--chrome);border:1px solid var(--line);color:var(--ink);font:15px/1.45 var(--sans);text-align:center;z-index:9}
   #err button{margin-top:10px;font:600 13px var(--sans);padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
   :root[data-theme=dawn] #cap{--chrome:rgba(47,53,64,.42)}
@@ -112,13 +124,13 @@
   #beads button.done::after{background:var(--copper);border-color:var(--paper)}
   #beads button.here::after{width:10px;height:10px;box-shadow:0 0 0 4px color-mix(in srgb,var(--copper) 28%,transparent)}
   #beads button:focus-visible{outline:2px solid var(--copper);outline-offset:1px;border-radius:50%}
-  @media (max-width:640px){#mini{right:14px;top:120px;width:104px;height:155px}#mini text{display:none}#mini .done{stroke-width:3.5}#card,#chip{left:18px;top:78px}#card{max-width:calc(100vw - 36px)}:root[data-film=rest] #mini{filter:opacity(0)}#row{bottom:86px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;max-width:calc(100vw - 24px)}#cap .t{font-size:19px;margin:5px 0}#cap .s{font-size:13px;line-height:1.45}h1{font-size:22px}#note{display:none}#day{display:none}}
+  @media (max-width:640px){#mini{right:14px;top:120px;width:104px;height:155px}#mini text{display:none}#mini .done{stroke-width:3.5}#card,#chip{left:18px;top:78px}#card{max-width:calc(100vw - 36px)}:root[data-film=rest] #mini{filter:opacity(0)}#row{bottom:86px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;max-width:calc(100vw - 24px)}#beat{left:18px;top:78px;max-width:calc(100vw - 150px)}#beat .t{font-size:15px}#cap .t{font-size:19px;margin:5px 0}#cap .s{font-size:13px;line-height:1.45}h1{font-size:22px}#note{display:none}#day{display:none}}
   /* paused view (owner, 16 Dec): no story while the film flies; on pause an "ink line" card at the top left (words on the
      sky, a copper rule, one fine copper line down to the stop's pin) and a numbered row of stops above the bar.
      Looking around: the row and card step aside (the card becomes a small chip), the line map dims; back after 2 s still. */
   #card{position:fixed;left:24px;top:92px;max-width:min(330px,calc(100vw - 48px));transition:opacity .42s cubic-bezier(.16,1,.3,1),transform .42s cubic-bezier(.16,1,.3,1),visibility 0s}
   #card::before{content:'';position:absolute;inset:-60px -90px -40px -70px;z-index:-1;background:radial-gradient(closest-side,var(--chrome) 55%,transparent);pointer-events:none}
-  :root[data-theme=dawn] #card{--chrome:rgba(246,243,236,.8)}   /* the dawn ink set comes from the shared dawn list; a denser paper haze keeps the story readable over dark ground */
+  :root[data-theme=dawn] #card,:root[data-theme=dawn] #beat{--chrome:rgba(246,243,236,.8)}   /* the dawn ink set comes from the shared dawn list; a denser paper haze keeps the story readable over dark ground */
   #card #cap::before{display:none}
   #card{isolation:isolate}
   #card .acts{display:flex;align-items:center;gap:6px;margin-top:12px;pointer-events:auto}
@@ -141,7 +153,7 @@
   :root[data-film=rest] .st.on span{opacity:1}
   :root[data-film=look] #mini{filter:opacity(.35)}
   #mini{transition:opacity .8s cubic-bezier(.16,1,.3,1),filter .6s cubic-bezier(.16,1,.3,1)}
-  @media (prefers-reduced-motion:reduce){.pk,.st,.st span,#cap,#credits,#ink,:root[data-film] #card,:root[data-film] #chip,:root[data-film] #row{transition:none}}
+  @media (prefers-reduced-motion:reduce){.pk,.st,.st span,#cap,#credits,#beat,#yours,#ink,:root[data-film] #card,:root[data-film] #chip,:root[data-film] #row{transition:none}}
 </style>
 </head>
 <body>
@@ -160,6 +172,8 @@
 <svg id="ink" aria-hidden="true"><path d=""/><circle r="2.5"/></svg>
 <div id="row" role="group" aria-label="Stops"></div>
 <div id="credits"><div><h2>Annapurna Base Camp</h2><p id="cred"></p></div></div>
+<div id="beat" aria-hidden="true"><div class="n"></div><div class="t"></div></div>
+<div id="yours" role="status" aria-hidden="true"><h2>Yours now</h2><p>Drag to turn the whole route · scroll to look closer · ▶ to watch again</p></div>
 <div id="bar">
   <button id="play" aria-label="Play"><svg viewBox="0 0 16 16"><path id="pi" d="M3 1.5v13l11-6.5z"/></svg></button>
   <svg id="prof" tabindex="0" aria-label="Altitude profile: drag to move through the trek" viewBox="0 0 1000 46" preserveAspectRatio="none"></svg>
@@ -554,7 +568,8 @@ function holdPos(h){var w=WPS[h.at];return W(w.lonlat[0],w.lonlat[1],ground(w.lo
 // where the camera wants to be at film time t
 function shot(t){
   if(t>=tFilm){ // closing wide shot over the whole route
-    var E=T.film.end, c=W(E.center[0],E.center[1],E.center[2]); return {eye:V.add(c,E.offset),at:V.add(c,[0,-300,0]),mode:'end',s:tl[tl.length-1],km:kmAll,p:holdPos({at:E.home})} }
+    var E=T.film.end, c=W(E.center[0],E.center[1],E.center[2]), yours=t>=tAll;
+    return {eye:V.add(c,yours?orbit(E.offset):E.offset),at:V.add(c,[0,-300,0]),mode:'end',yours:yours,s:tl[tl.length-1],km:kmAll,p:holdPos({at:E.home})} }
   var s=seg(t), u=Math.min(1,Math.max(0,(t-s.t0)/(s.dur||1)));
   if(s.type==='hold'){
     var p=holdPos(s.h), main=s.h.look_at&&s.h.peaks.find(function(v){return v.id===s.h.look_at});
@@ -654,6 +669,24 @@ Object.keys(stEl).forEach(function(id){ var p=stEl[id], w=WPS[id], b=p.el.queryS
 // a tap on a stop: pause, drop any look-around, and let the camera spring glide there
 function goStop(st){ playing=false; setIcon(); LK.home=true; seek(st.t,false); need=true }
 function stopAt(t){ for(var i=0;i<STOPS.length;i++) if(Math.abs(STOPS[i].t-t)<.6) return STOPS[i]; return null }
+// ---------- scripted beats: one tiny timed line while the film plays (the day as it starts, then each place and its height) ----------
+var BEATS=(function(){ var out=[], KIND={summit:'Summit',pass:'Pass',camp:'Camp',town:'Town'};
+  T.days.forEach(function(d){ out.push({t:d.t0+.3,d:3.2,n:'Day '+d.day+' of '+T.days.length,s:d.title}) });
+  tl.forEach(function(s){ if(s.type!=='hold') return; var w=WPS[s.h.at]; if(!w) return;
+    out.push({t:s.t0+.5,d:Math.max(1.6,Math.min(3.6,s.dur-.8)),n:KIND[s.h.kind]||'',s:w.name+(w.ele?' · '+w.ele.toLocaleString('en-US')+' m':'')}) });
+  return out.sort(function(a,b){return a.t-b.t}); })();
+var beatOn=null;
+function beatStep(t,show){ var b=null; if(show) for(var i=0;i<BEATS.length;i++){ if(BEATS[i].t>t) break; if(t<BEATS[i].t+BEATS[i].d) b=BEATS[i] }
+  if(b===beatOn) return; beatOn=b; var el=$('beat');
+  if(b){ el.querySelector('.n').textContent=b.n; el.querySelector('.t').textContent=b.s }
+  el.classList.toggle('on',!!b) }
+// ---------- "Yours now": when the film has ended, drag turns the camera round the whole route ----------
+var ORB={yaw:0,pitch:0,zoom:1,used:false,was:false};
+function handback(){ return t>=tAll&&!playing }
+function orbP0(){ var o=T.film.end.offset; return Math.asin(o[1]/V.len(o)) }
+function orbReset(){ ORB.yaw=ORB.pitch=0; ORB.zoom=1 }
+function orbit(o){ var r=V.len(o), a=Math.atan2(o[2],o[0])+ORB.yaw, p=Math.max(.12,Math.min(1.35,Math.asin(o[1]/r)+ORB.pitch)); r*=ORB.zoom;
+  return [Math.cos(a)*Math.cos(p)*r,Math.sin(p)*r,Math.sin(a)*Math.cos(p)*r] }
 function proj(M,p){var x=M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],y=M[1]*p[0]+M[5]*p[1]+M[9]*p[2]+M[13],w=M[3]*p[0]+M[7]*p[1]+M[11]*p[2]+M[15];
   if(w<=1)return null;return [(x/w*.5+.5)*innerWidth,(.5-y/w*.5)*innerHeight]}
 function place(el,q){if(!q){el.style.visibility='hidden';return}el.style.visibility='';el.style.transform='translate('+q[0].toFixed(1)+'px,'+q[1].toFixed(1)+'px)'}
@@ -785,13 +818,17 @@ function frame(now){
 function tick(dt){
   if(playing){t+=dt; if(t>=tAll){t=tAll;playing=false;setIcon()}}
   var S=shot(Math.min(t,tAll)), day=S.s.day, u=S.mode==='end'?1:Math.min(1,Math.max(0,(t-day.t0)/(day.t1-day.t0)));
-  if(!cam.eye||snap||reduce){cam.eye=S.eye;cam.at=S.at;cam.ve=[0,0,0];cam.va=[0,0,0];snap=false}
-  else{var half=S.mode==='hold'?.9:S.mode==='end'?1.6:HALF; var r=spring(cam.eye,cam.ve,S.eye,dt,half);cam.eye=r[0];cam.ve=r[1]; r=spring(cam.at,cam.va,S.at,dt,half*.8);cam.at=r[0];cam.va=r[1];
+  var yb=handback();
+  if(yb&&!ORB.was){ LK.home=true }                          // handed over: any look offset from the paused film springs away
+  if(!yb&&t<tAll&&(ORB.used||ORB.yaw||ORB.pitch||ORB.zoom!==1)){ orbReset(); ORB.used=false }   // back in the film by any route: the orbit is forgotten
+  ORB.was=yb;
+  if(!cam.eye||snap||reduce){cam.eye=S.eye;cam.at=S.at;cam.ve=[0,0,0];cam.va=[0,0,0];snap=false; var g0=groundW(cam.eye)+12; if(cam.eye[1]<g0)cam.eye[1]=g0}
+  else{var half=S.mode==='hold'?.9:S.mode==='end'?(S.yours&&ORB.used?.22:1.6):HALF; var r=spring(cam.eye,cam.ve,S.eye,dt,half);cam.eye=r[0];cam.ve=r[1]; r=spring(cam.at,cam.va,S.at,dt,half*.8);cam.at=r[0];cam.va=r[1];
     var gmin=groundW(cam.eye)+12; if(cam.eye[1]<gmin)cam.eye[1]=gmin}
   var looking=lookStep(dt), moving=playing||looking||V.len(cam.ve)>.5||V.len(cam.va)>.5;
   if(!moving&&!need) return;
   need=false;
-  var here=stopAt(t); Rest.step(here,t>=tFilm+.5); caption(day,playing?null:here); setHead(S.km); var fin=t>=tFilm+.5; $('credits').classList.toggle('on',fin); $('cap').style.visibility=fin?'hidden':''; LB.style.opacity=fin?0:1; Mini.step(t,S.p,fin);
+  var here=stopAt(t); Rest.step(here,t>=tFilm+.5); caption(day,playing?null:here); setHead(S.km); var fin=t>=tFilm+.5, yours=handback(); beatStep(t,playing&&t<tFilm); $('credits').classList.toggle('on',fin&&!yours); var yo=yours&&!ORB.used; $('yours').classList.toggle('on',yo); $('yours').setAttribute('aria-hidden',yo?'false':'true'); $('cap').style.visibility=fin?'hidden':''; LB.style.opacity=fin?0:1; Mini.step(t,S.p,fin);
   var TH=THEMES[theme], asp=cv.width/cv.height, Pm=persp((asp<1?62:46)*Math.PI/180*LK.fk,asp,8,260000), Vm=look(cam.eye,lookAt(cam.eye,cam.at)), M=mmul(Pm,Vm);
   targets(); gl.bindFramebuffer(gl.FRAMEBUFFER,fbo); gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
   gl.viewport(0,0,cv.width,cv.height); gl.enable(gl.DEPTH_TEST); gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -863,7 +900,7 @@ function lookStep(dt){
       r=springS(LK.fk-1,LK.vf,dt,.6);LK.fk=1+r[0];LK.vf=r[1]}
     if(off<.002&&Math.abs(LK.vy)+Math.abs(LK.vp)<.002){LK.yaw=LK.pitch=LK.vy=LK.vp=LK.vf=0;LK.fk=1;LK.home=false} }
   else{ var f=Math.exp(-dt/.12); LK.vy*=f; LK.vp*=f; LK.yaw+=LK.vy*dt; LK.pitch=clampP(LK.pitch+LK.vp*dt) }   // paused: a short coast, then it stays
-  $('recentre').classList.toggle('on',!playing&&off>.03);
+  $('recentre').classList.toggle('on',!playing&&(off>.03||handback()&&(ORB.yaw!==0||ORB.pitch!==0||ORB.zoom!==1)));
   return back?off>.0005||Math.abs(LK.vy)+Math.abs(LK.vp)>.0005:Math.abs(LK.vy)+Math.abs(LK.vp)>.002;   // a held view while paused costs no frames
 }
 function clampP(p){return Math.max(-.6,Math.min(.6,p))}
@@ -880,14 +917,16 @@ function lookAt(e,c){ if(!LK.yaw&&!LK.pitch) return c;
     hint(false); need=true});
   cv.addEventListener('pointermove',function(e){ if(!LK.pts[e.pointerId]) return; var p=LK.pts[e.pointerId], ids=Object.keys(LK.pts);
     if(ids.length===2){LK.pts[e.pointerId]=[e.clientX,e.clientY]; var a=LK.pts[ids[0]],b=LK.pts[ids[1]], d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+      if(handback()){ if(LK.d0>10) ORB.zoom=Math.max(.35,Math.min(1.6,ORB.zoom*Math.pow(LK.d0/d,.5))); LK.d0=d; ORB.used=true; need=true; return }
       if(LK.d0>10) LK.fk=Math.max(.3,Math.min(1,LK.f0*LK.d0/d)); need=true; return}
     var k=fov()/innerHeight, dx=e.clientX-p[0], dy=e.clientY-p[1]; LK.pts[e.pointerId]=[e.clientX,e.clientY];
+    if(handback()){ var p0=orbP0(); ORB.yaw+=dx*.005; ORB.pitch=Math.max(.12-p0,Math.min(1.35-p0,ORB.pitch+dy*.004)); ORB.used=true; need=true; return }   // yours now: turn round the route
     LK.yaw-=dx*k; LK.pitch=clampP(LK.pitch+dy*k);   // grab the world: drag right and the view turns left
     var now=performance.now(), dt=Math.max(.008,(now-LK.lt)/1000); LK.vy=-dx*k/dt*.6+LK.vy*.4; LK.vp=dy*k/dt*.6+LK.vp*.4; LK.lt=now; need=true});
   function up(e){ delete LK.pts[e.pointerId]; if(!Object.keys(LK.pts).length){LK.drag=false; if(performance.now()-LK.lt>80)LK.vy=LK.vp=0} need=true }
   cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
-  cv.addEventListener('wheel',function(e){e.preventDefault(); LK.fk=Math.max(.3,Math.min(1,LK.fk*Math.exp(e.deltaY*.0015))); LK.home=false; need=true},{passive:false});
-  $('recentre').onclick=function(){LK.home=true;need=true};
+  cv.addEventListener('wheel',function(e){e.preventDefault(); if(handback()){ORB.zoom=Math.max(.35,Math.min(1.6,ORB.zoom*Math.exp(e.deltaY*.0012))); ORB.used=true; need=true; return} LK.fk=Math.max(.3,Math.min(1,LK.fk*Math.exp(e.deltaY*.0015))); LK.home=false; need=true},{passive:false});
+  $('recentre').onclick=function(){LK.home=true; if(handback())orbReset(); need=true};
   // one quiet tip, once, the first time the film plays
   var tipT=0; function hint(on){var h=$('lookhint'); if(!h) return; h.classList.toggle('on',!!on); if(!on){clearTimeout(tipT); try{localStorage.setItem('trek-look-tip','1')}catch(e){}}}
   $('play').addEventListener('click',function(){ var seen=false; try{seen=localStorage.getItem('trek-look-tip')==='1'}catch(e){}
@@ -967,7 +1006,7 @@ function drawCamps(M,TH){ if(!CAMPS||!CAMPS.vas) return; var U=CAMPS.prog.u, S=s
   gl.uniform1f(U.uFar,GL_FAR); gl.uniform1f(U.uMaxD,MAXD); gl.uniform1f(U.uHaze,TH.haze); gl.uniform1f(U.uHazeP,TH.hazeP);
   gl.disable(gl.CULL_FACE); gl.bindVertexArray(mesh.va); gl.drawArrays(gl.TRIANGLES,0,mesh.count); }
 function setIcon(){$('pi').setAttribute('d',playing?'M3 2h3.5v12H3zM9.5 2H13v12H9.5z':'M3 1.5v13l11-6.5z');$('play').setAttribute('aria-label',playing?'Pause':'Play')}
-$('play').onclick=function(){playing=!playing;if(playing&&t>=tAll){t=0;snap=true}setIcon();need=true};
+$('play').onclick=function(){playing=!playing;if(playing&&t>=tAll){t=0;snap=true;orbReset();ORB.used=false}setIcon();need=true};
 function seek(tt,hard){t=Math.max(0,Math.min(tAll,tt));if(hard)snap=true;need=true}
 function scrub(e){var b=P.getBoundingClientRect(),K=(e.clientX-b.left)/b.width*kmAll,best=0,bd=1e9;
   for(var tt=0;tt<tFilm;tt+=.1){var d=Math.abs(shot(tt).km-K);if(d<bd-1e-6){bd=d;best=tt}} seek(best,false)}
@@ -985,7 +1024,7 @@ function themeIcon(){var n=NEXT[theme];$('ti').setAttribute('d',n==='dark'?MOON:
 $('theme').onclick=function(){setTheme(NEXT[theme]);themeIcon()}; setTheme(theme); themeIcon();
 $('cred').textContent=T.attribution+' '+T.disclaimer;
 
-window.__fly={tick:function(dt){need=true;tick(dt)},seek:seek,get t(){return t},tFilm:tFilm,tAll:tAll,days:T.days,tl:tl,stops:STOPS.map(function(st){return {n:st.n,id:st.id,name:st.w.name,t:st.t,km:st.km}}),get playing(){return playing},cam:function(){return cam},groundW:groundW,ready:false,play:function(){if(!playing)$('play').click()}};
+window.__fly={tick:function(dt){need=true;tick(dt)},seek:seek,get t(){return t},tFilm:tFilm,tAll:tAll,days:T.days,tl:tl,stops:STOPS.map(function(st){return {n:st.n,id:st.id,name:st.w.name,t:st.t,km:st.km}}),get playing(){return playing},beats:BEATS,get handback(){return handback()},orb:ORB,cam:function(){return cam},groundW:groundW,ready:false,play:function(){if(!playing)$('play').click()}};
 resize(); layoutHud();
 var tLoad=performance.now(), nBytes=0;
 (function(){var P=$('poster'); if(/[?&](capture|noposter)/.test(location.search)){P.remove();return}
