@@ -17,6 +17,12 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: Terra dark close-ups keep the dark, gain the detail
+
+- Owner's pick (18 Dec, renders in `docs/decisions/dark-closeup/`): "Mix". In the dark theme Terra keeps the Summit Noir tones near the eye but lights the ridges and boosts relief, so the Khumbu and Everest ground shows its detail without going grey.
+- Files: `src/terra.js` (`Terra.darkCloseLook()`, `Terra.DARK_CLOSE_LOOK`, the dark branch of `setDayNight`). Old look: `&dclose=flat`; also `silver`, `plain`.
+- Test: `tests/terra-closeup-contrast.test.js` now checks the dark default has more terrain detail (luma deviation 27.8 vs 18.7) without getting lighter; fails on the old code.
+
 ## 2026-12-18, owner's agent: M4, Dive in through a mist veil, both ways
 
 - Owner's pick (18 Dec, from renders in `docs/decisions/dive-transition/`): the map no longer greys during Dive in. A veil of the panorama's mist rises over it from 40% to 80% of the pull (`GLPano.veil`), then the ranges sweep in through it. Back to the map: the panorama sinks into the mist (far first), then the mist thins off the rising map.

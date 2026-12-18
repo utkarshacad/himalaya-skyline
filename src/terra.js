@@ -618,6 +618,12 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       if (isLight){ const L = Terra.closeLook(), d = GL_THEMES.dawn;
         if (L === 'paper') Object.assign(this._pano, { blend: 0, boost: 1.5 });
         else if (L === 'dawn') this._pano = { near: hex(d.near), far: hex(d.far), lit: hex(d.lit), litK: 0.35, blend: 1, boost: 1.5 }; }   // §13.4 reuse the panorama's ink-wash / Summit-Noir range tones
+      // 18 Dec (owner: keep the darker feel, but show the terrain detail): the dark close-up look, picked from renders
+      // (docs/decisions). Default 'mix' = today's Summit Noir tones + lit ridges; &dclose=flat|silver|plain to compare.
+      if (!isLight){ const L = Terra.darkCloseLook(), dk = GL_THEMES.dark;
+        if (L === 'mix') Object.assign(this._pano, { lit: hex(dk.glow), litK: 0.3, boost: 1.5 });
+        else if (L === 'silver') this._pano = { near: hex(dk.far), far: hex(dk.mist), lit: hex(dk.glow), litK: 0.35, blend: 1, boost: 1.5 };
+        else if (L === 'plain') Object.assign(this._pano, { blend: 0, boost: 1.5 }); }
       if (isLight){ this._applyTod(); this._todTimer = setInterval(() => this._applyTod(), 60000); }   // step the sky forward through the day
       return this; }
     _todPalette(h){ h = ((h % 24) + 24) % 24; let i = 0; for (; i < TOD.length; i++){ const a = TOD[i], b = TOD[(i + 1) % TOD.length];
@@ -1042,6 +1048,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
   Terra.pitchCap = (z) => 35 + 54 * clamp((z - 5.5) / 2, 0, 1);
   Terra.closeLook = () => { const m = /[?&]close=(ink|paper|dawn)/.exec(location.search); return m ? m[1] : Terra.CLOSE_LOOK; };
   Terra.CLOSE_LOOK = 'dawn';  // light-theme close-up look (round 12, owner's pick 13 Dec: Dawn); 'ink' (ink-wash, until round 11) and 'paper' stay for &close=
+  Terra.darkCloseLook = () => { const m = /[?&]dclose=(flat|mix|silver|plain)/.exec(location.search); return m ? m[1] : Terra.DARK_CLOSE_LOOK; };
+  Terra.DARK_CLOSE_LOOK = 'mix';  // dark-theme close-up look (owner's pick 18 Dec: Mix = Summit Noir tones + lit ridges); 'flat' (until 18 Dec), 'silver', 'plain' stay for &dclose=
   Terra.DETAIL_LEAN = 0.3;
   Terra.PATCH_CORE = 0.9;    // round 12: inside this fraction of the patch the overview mesh never hides the detail   // round 12: how far the detail patch leans from the look-at point toward the eye when tilted
   Terra.BACKDROP = 1.0; // §13 #5 + backdrop: the ground mesh extends this fraction of the mosaic past each side as a low misty field
