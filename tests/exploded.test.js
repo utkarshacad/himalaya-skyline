@@ -13,7 +13,7 @@ H.run('exploded: the ground around a viewpoint in height bands', async (keep) =>
   const s = await page.evaluate(() => window.__game.exploded());
   H.check(s.km > 9 && s.km < 13, `about 11 km across (${s.km.toFixed(1)} km)`);
   H.check(s.lo > 1.2 && s.lo < 2.5 && s.hi > 4.3 && s.hi < 5.2, `real heights: ${Math.round(s.lo * 1000)} to ${Math.round(s.hi * 1000)} m (Pangarchulla is 4,590 m)`);
-  H.check(s.exTo === 0.75 && s.ex > .3 && s.frames > 2, `the sheets drift apart on the spring (${s.frames} frames, explode ${s.ex} on its way to ${s.exTo})`);
+  H.check(s.exTo === 1 && s.ex > .3 && s.frames > 2, `the sheets drift apart on the spring (${s.frames} frames, explode ${s.ex} on its way to ${s.exTo})`);
   H.check(s.walls > 1000, `each sheet has a cut wall along its contour (${s.walls} wall vertices)`);
   H.check(await page.evaluate(() => !document.getElementById('ex-sun')), 'no sun slider (owner, 19 Dec)');
   H.check(s.legs > 0, `the Tugasi trek is drawn (${s.legs} pieces inside the square)`);

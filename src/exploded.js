@@ -9,7 +9,7 @@
 // =====================================================================================
 const Exploded = (() => {
   const Z = 13, HALF_KM = 5.5, C = 160, N = 12, OMEGA = 7.7;
-  const TH = .0011, GAP = .62 / N, EX0 = .75;   // card thickness and the widest gap between sheets, as parts of the width; opening spread
+  const TH = .0098, GAP = .036, EX0 = 1;   // each sheet's full thickness and its widest gap, as parts of the width; opening spread
   let ui = null, st = null, gen = 0, glc = null, opener = null;   // st is set only while a view is ready to draw
 
   // ---------- heights: an evenly spaced C x C grid (km), north up, centred on the viewpoint ----------
@@ -43,7 +43,7 @@ const Exploded = (() => {
   // through the sheets above, so each sheet throws its shadow on the ones below and on the paper under it all.
   const HEAD = `#version 300 es
 precision highp float;
-uniform sampler2D uH; uniform mat4 uM; uniform float uK, uLo, uStep, uTh, uZ[${N}];
+uniform sampler2D uH; uniform mat4 uM; uniform float uK, uLo, uStep, uZ[${N}], uT[${N}];   // uZ: top of each sheet, uT: its thickness
 uniform vec3 uSun;
 float hAt(vec2 uv){ return texture(uH, clamp(uv, 0., 1.)).r; }
 vec3 world(vec2 uv, float z){ return vec3((uv.x - .5) * uK, (.5 - uv.y) * uK, z); }
@@ -60,7 +60,7 @@ float sunVis(vec2 uv, float z, int from){
   vec2 d = uSun.xy / max(uSun.z, .05); float dl = length(d), vis = 1.;
   for (int j = 0; j < ${N}; j++) {
     if (j < from) continue;
-    float dz = uZ[j] - uTh - z; if (dz <= uTh * .2) continue;
+    float dz = uZ[j] - uT[j] - z; if (dz <= uK * .0004) continue;
     vec2 q = uv + vec2(d.x, -d.y) * dz / uK;
     float run = dz * dl, pw = uK * .002 + run * .03;
     float m = min(min(q.x, 1. - q.x), min(q.y, 1. - q.y)) * uK;      // km inside the square
@@ -89,9 +89,9 @@ void main(){
   alb = mix(alb, uSnow, smoothstep(4.15, 4.45, lev) * .55);
   float ao = 1.;
   if (b < ${N - 1}) {                                                 // shade under the sheet above, strongest at its edge
-    float gapUp = uZ[b + 1] - uTh - uZ[b], din = (lev + uStep - h) / g;
+    float gapUp = uZ[b + 1] - uT[b + 1] - uZ[b], din = (lev + uStep - h) / g;
     float open = smoothstep(0., uK * .02, gapUp);                    // lying flat there is only the card's own step
-    ao = 1. - mix(.1 * exp(-max(din, 0.) / (uK * .0012)), min(.24, .6 * edgeOcc(din, gapUp * .35 + uTh * 3.)), open);
+    ao = 1. - mix(.1 * exp(-max(din, 0.) / (uK * .0012)), min(.24, .6 * edgeOcc(din, gapUp * .35 + uT[b + 1] * 1.5 + uK * .002)), open);
   }
   float vis = sunVis(vUv, vP.z, b + 1);
   vec3 c = alb * mix(vec3(.8, .81, .86) + .04 * uDark, uSunC, vis) * ao;
@@ -105,20 +105,24 @@ void main(){
   // cut walls: vertical strips along each sheet's contour, one card thick
   const W_VS = HEAD + `
 in vec2 aUv; in vec2 aN; in vec2 aBF; out vec2 vUv; out vec2 vN; out float vF; out float vB; out float vZ;
-void main(){ int b = int(aBF.x); vec3 p = world(aUv, uZ[b] - aBF.y * uTh); vUv = aUv; vN = aN; vF = aBF.y; vB = aBF.x; vZ = p.z; gl_Position = uM * vec4(p, 1.); }`;
+void main(){ int b = int(aBF.x); vec3 p = world(aUv, uZ[b] - aBF.y * uT[b]); vUv = aUv; vN = aN; vF = aBF.y; vB = aBF.x; vZ = p.z; gl_Position = uM * vec4(p, 1.); }`;
   const W_FS = HEAD + LIGHT + `
 in vec2 vUv; in vec2 vN; in float vF; in float vB; in float vZ; out vec4 o;
 void main(){
   vec3 n = normalize(vec3(vN, .12)); float ndl = max(dot(n, normalize(uSun)), 0.);
   float vis = sunVis(vUv + vec2(vN.x, -vN.y) * .004, vZ, int(vB + .5) + 1);
-  vec3 alb = mix(uLo3, uHi3, pow(vB / ${(N - 1).toFixed(1)}, .85)) * uWall;
-  vec3 c = alb * (.66 + .42 * ndl * vis * uSunC) * (1. + .06 * (1. - vF));
+  vec3 alb = mix(uLo3, uHi3, pow(vB / ${(N - 1).toFixed(1)}, .85));
+  alb = mix(alb, uWall, .38) * .955;                                   // the cut card: a paler fibrous core
+  vec2 wp = vUv * uK;
+  alb *= 1. + (vnoise(vec2(dot(wp, vec2(31., 23.)), vZ / uK * 900. + vB * 5.)) - .5) * .05;   // faint laminations
+  alb *= 1. + .06 * (1. - smoothstep(0., .22, vF));                   // burnished top edge
+  vec3 c = alb * (.55 + .55 * ndl * vis * uSunC) * (1. - .22 * vF * vF);
   o = vec4(finish(c), 1.);
 }`;
   // the paper under it all, which takes the whole stack's shadow
   const P_VS = HEAD + `
 in vec2 aUv; out vec2 vUv; out vec3 vP;
-void main(){ vUv = aUv; vec3 p = world(aUv, -uTh * 1.02); vP = p; gl_Position = uM * vec4(p, 1.); }`;
+void main(){ vUv = aUv; vec3 p = world(aUv, uZ[0] - uT[0] - uK * .0004); vP = p; gl_Position = uM * vec4(p, 1.); }`;
   const P_FS = HEAD + LIGHT + `
 in vec2 vUv; in vec3 vP; out vec4 o;
 void main(){
@@ -130,7 +134,7 @@ void main(){
 }`;
   const R_VS = HEAD + `
 in vec3 aP; in float aB;
-void main(){ vec3 p = world(aP.xy, uZ[int(aB)] + uTh * .5 + uK * .0006); gl_Position = uM * vec4(p, 1.); }`;
+void main(){ vec3 p = world(aP.xy, uZ[int(aB)] + uK * .0008); gl_Position = uM * vec4(p, 1.); }`;
   const R_FS = `#version 300 es
 precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol, 1.); }`;
 
@@ -140,8 +144,8 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     const T = DESIGN.themes[dark ? 'dark' : 'light'], A = DESIGN.alert[dark ? 'dark' : 'light'];
     // lo/hi = the lowest and highest sheet, wall = how much darker the cut card core is, line = the cut edges.
     // Dark is Summit Noir: charcoal sheets with white edges.
-    return dark ? { lo: hex(T.paperHigh), hi: hex('#4a525d'), snow: hex(T.snow), wall: [.72, .74, .78], line: hex(T.ridgeLine), bg: hex(T.paper), route: hex(A.danger), sunC: [1.05, 1.03, 1], dark }
-      : { lo: hex('#ebe5d9'), hi: hex(T.paperHigh), snow: hex('#eef0f2'), wall: [.9, .86, .8], line: hex(T.ink), bg: hex(T.paper), route: hex(A.danger), sunC: [1.04, 1.01, .96], dark };
+    return dark ? { lo: hex(T.paperHigh), hi: hex('#4a525d'), snow: hex(T.snow), wall: hex(T.groundDeep), line: hex(T.ridgeLine), bg: hex(T.paper), route: hex(A.danger), sunC: [1.05, 1.03, 1], dark }
+      : { lo: hex(T.groundFar), hi: hex(T.paperHigh), snow: hex('#eef0f2'), wall: [.87, .78, .68], line: hex(T.ink), bg: hex(T.paper), route: hex(A.danger), sunC: [1.04, 1.01, .96], dark };
   }
 
   // contour of the height grid at one level, as segments in uv. The grid is padded with a very low rim, so a
@@ -275,7 +279,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
       if (k.uv[0] > .02 && k.uv[0] < .98 && k.uv[1] > .02 && k.uv[1] < .98 && !marks.some((o) => near(o, k))) marks.push(k);
     }
     const tags = marks.map((m) => { const e = document.createElement('div'); e.className = 'ex-tag' + (m.here ? ' here' : m.stop ? ' stop' : ''); e.textContent = m.here ? 'You are here' : m.n; tagsEl.append(e); return { m, e }; });
-    st = { gl, cv, g, km: hd.km, lo, hi, step, hAt, tags, pal: palette(), ex: { u: 0, v: 0, to: EX0, omega: OMEGA }, yaw: 1.25, pitch: .42, dist: 2.5 * hd.km, need: true, raf: 0, last: 0, legs: legsIn.length };
+    st = { gl, cv, g, km: hd.km, lo, hi, step, hAt, tags, pal: palette(), ex: { u: 0, v: 0, to: EX0, omega: OMEGA }, yaw: 1.25, pitch: .58, dist: 2.5 * hd.km, need: true, raf: 0, last: 0, legs: legsIn.length };
     ui.querySelector('#ex-ex').value = EX0;
     ui.querySelector('#ex-note').textContent = `${Math.round(hd.km)} × ${Math.round(hd.km)} km · ${N} sheets of ${Math.round(step * 1000)} m` + (legsIn.length ? ' · red: the trek' : '');
     ui.classList.remove('loading');
@@ -284,20 +288,30 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     return true;
   }
 
-  const zOf = (km, ex) => { const th = TH * km, gap = GAP * km * ex; return [...Array(N).keys()].map((b) => b * (th + gap)); };
+  // Pulling apart runs in two parts: up to 0.4 the flat sheets gain thickness, lowest first, and stack into a solid
+  // mountain; after that gaps open between them, from the top down. Returns each sheet's top and its thickness.
+  const sm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+  const zOf = (km, ex) => {
+    const a = ex / .4, b = (ex - .4) / .6, Z = [], T = []; let z = 0;
+    for (let k = 0; k < N; k++) {
+      const u = k / (N - 1), th = TH * km * sm(a * 1.5 - .5 * u), gap = b <= 0 ? 0 : GAP * km * sm(b * 1.6 - .6 * (1 - u));
+      z += th + (k ? gap : 0) + km * .00006; Z.push(z); T.push(th);
+    }
+    return [Z, T];
+  };
   function frame() {
     const { gl, cv, g, km, lo, step, pal } = st;
     const dpr = Math.min(2, devicePixelRatio || 1), w = Math.max(1, Math.round(cv.clientWidth * dpr)), h = Math.max(1, Math.round(cv.clientHeight * dpr));
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h);
-    const ex = st.ex.u, Zs = st.Zs = zOf(km, Math.max(0, ex)), th = TH * km, zc = Zs[N - 1] / 2;
+    const ex = st.ex.u, [Zs, Ts] = zOf(km, Math.max(0, ex)), zc = Zs[N - 1] * .4; st.Zs = Zs; st.Ts = Ts;
     const tgt = [0, 0, zc - km * .04], e = [st.dist * Math.cos(st.pitch) * Math.sin(st.yaw), -st.dist * Math.cos(st.pitch) * Math.cos(st.yaw), zc + st.dist * Math.sin(st.pitch)];
     const M = st.M = mul(persp(.62, w / h, km * .05, km * 14), lookAt(e, tgt, [0, 0, 1]));
     gl.clearColor(pal.bg[0], pal.bg[1], pal.bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
     // one fixed afternoon sun from the north-west, the way maps are lit, low enough for long shadows
     const az = -Math.PI / 4, el = .62, sun = [Math.cos(el) * Math.sin(az), Math.cos(el) * Math.cos(az), Math.sin(el)];
     const common = (U) => {
-      gl.uniformMatrix4fv(U.uM, false, M); gl.uniform1f(U.uK, km); gl.uniform1f(U.uLo, lo); gl.uniform1f(U.uStep, step); gl.uniform1f(U.uTh, th);
+      gl.uniformMatrix4fv(U.uM, false, M); gl.uniform1f(U.uK, km); gl.uniform1f(U.uLo, lo); gl.uniform1f(U.uStep, step); gl.uniform1fv(U.uT, st.Ts);
       gl.uniform1fv(U.uZ, Zs); if (U.uSun) gl.uniform3fv(U.uSun, sun);
       for (const [u, v] of [['uBg', pal.bg], ['uLo3', pal.lo], ['uHi3', pal.hi], ['uSnow', pal.snow], ['uWall', pal.wall], ['uLine', pal.line], ['uSunC', pal.sunC]]) if (U[u]) gl.uniform3fv(U[u], v);
       if (U.uDark) gl.uniform1f(U.uDark, pal.dark ? 1 : 0);
@@ -311,7 +325,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     gl.bindVertexArray(null);
     const r = cv.getBoundingClientRect();
     for (const t of st.tags) {
-      const hh = st.hAt(t.m.uv[0], t.m.uv[1]), b = Math.max(0, Math.min(N - 1, Math.floor((hh - lo) / step))), z = Zs[b] + th + km * .002;
+      const hh = st.hAt(t.m.uv[0], t.m.uv[1]), b = Math.max(0, Math.min(N - 1, Math.floor((hh - lo) / step))), z = Zs[b] + km * .002;
       const p = [(t.m.uv[0] - .5) * km, (.5 - t.m.uv[1]) * km, z], c = [0, 0, 0, 0];
       for (let i = 0; i < 4; i++) c[i] = M[i] * p[0] + M[4 + i] * p[1] + M[8 + i] * p[2] + M[12 + i];
       const x = (c[0] / c[3] * .5 + .5) * r.width, y = (.5 - c[1] / c[3] * .5) * r.height;
