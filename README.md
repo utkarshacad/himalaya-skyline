@@ -11,7 +11,7 @@ It draws the mountains in the style of the PeakFinder app, as clean ridgelines r
 Live at **https://utkarshacad.github.io/himalaya-skyline/**. Locally, serve the repo folder over http (for example `npx serve .`) and open `index.html` in a recent Chrome, Edge or Safari with an internet connection. The elevation data streams from a public server, so the game won't load inside preview panes that block outside data.
 
 1. **Landing.** A night window seat over the range: scroll down through the clouds onto the map. Light theme ("Ink & Mist") by default; the moon button switches to dark ("Summit Noir").
-2. **Home map.** A relief map of the Himalaya with rivers and six viewpoints, shown as postcards. Trek fly-through routes can be toggled on with the **Trails** switch. The default map engine is MapLibre; `?engine=terra` switches to Terra, the project's own WebGL2 map engine (in progress, milestones in `docs/terra-m4-m5-handoff.md`).
+2. **Home map.** A relief map of the Himalaya with rivers and six viewpoints, shown as postcards. Trek fly-through routes can be toggled on with the **Trails** switch. The map engine is Terra, the project's own WebGL2 map engine; MapLibre takes over with `?engine=maplibre`, on browsers without WebGL2, or if Terra fails to start.
 3. **Dive in.** Pick a postcard and press *Dive in*: the camera swoops from the map straight into that viewpoint's panorama, with no loading screen.
 4. **Name the Skyline.** You see the full 360° panorama, drawn on the GPU. Drag to look around and scroll or pinch to zoom. Peak names show by default; the round **?** button starts the quiz, where every peak you can actually see carries a **?** marker. Click one and type its name.
    - Scoring: 3 points on the first try, 2 on the second, 1 after a hint. *Show me* reveals the answer for 0 points.
@@ -40,14 +40,14 @@ Only peaks with a clear line of sight from the viewpoint become questions.
 
 | Path | What it is |
 |---|---|
-| `index.html` | The game, a single self-contained file with no build step. MapLibre (the only library) loads from a CDN. |
+| `index.html` | The page, with no build step: it loads `css/` and the `src/` files in order. MapLibre (the only library) loads from a CDN only when it is needed. |
 | `assets/` | Bundled data: peak facts (`data/peaks.json`), the Terra overview mosaic (`terrain/`), landing and postcard photos, share images, trek fly-through data (`treks/`). |
 | `design/` | Design tokens (`tokens.json`, the source of every colour, font, size and easing) and the preview board. |
 | `docs/CONTEXT.md` | How the project came about and every decision so far. **Start here.** |
 | `docs/engineering-principles.md` | The code, test, PR and review rules every contributor and agent follows. |
 | `docs/HANDOFF.md` | Running log between the two coding agents; newest entry first. |
 | `docs/technical-design.md` | How the renderers, Terra, rivers, line-of-sight and loading work. |
-| `docs/terra-m4-m5-handoff.md` | Current plan for the Terra map engine. |
+| `docs/terra-final-handoff.md` | Plan for the last Terra steps (M5). |
 | `docs/research-*.md`, `docs/research-notes/` | Background research on the Himalaya, peak recognition and PeakFinder. |
 | `docs/phone-perf-checklist.md`, `perf/` | Phone performance targets and the `?perf` kit that measures them. |
 | `docs/treks.md`, `tools/trek/` | Trek fly-through data format and its build scripts. |

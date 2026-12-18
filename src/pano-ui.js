@@ -652,8 +652,14 @@ function drawIntro(W, H) {
 }
 function stepIntroGL(t) {
   const f = intro; if (f.stage !== 'sweep') return;
-  const u = f.dur ? Math.min(1, (t - f.t0) / f.dur) : 1, e = easeIO(u);
-  GLPano.sweep = Math.max(0.002, Math.pow(e, 2.2)); GLPano.skyAlpha = Math.max(0, Math.min(1, (u - 0.8) / 0.2));
+  const u = f.dur ? Math.min(1, (t - f.t0) / f.dur) : 1, e = easeIO(f.back ? 1 - u : u);
+  if (f.back) {                                          // the way back (mist): the sky goes first, then the far ranges, the nearest last
+    GLPano.sweep = Math.max(0.002, Math.pow(e, 2.2)); GLPano.skyAlpha = Math.max(0, Math.min(1, (1 - u - 0.8) / 0.2)); GLPano.veil(1);
+    GLPano.moving(); needDraw = true; if (u >= 1) f.done = true; return;
+  }
+  if (f.look === 'dissolve') { GLPano.sweep = 4; GLPano.skyAlpha = 1; GLPano.canvas.style.opacity = e; }   // &dive=dissolve: all at once
+  else { GLPano.sweep = Math.max(0.002, Math.pow(e, 2.2)); GLPano.skyAlpha = Math.max(0, Math.min(1, (u - 0.8) / 0.2)); }
+  if (f.look === 'mist') GLPano.veil(1);                 // the veil is fully up before the ranges sweep in through it
   GLPano.moving(); needDraw = true;                      // the sweep is motion: budgeted frames, sharp once it settles
   if (u >= 1) f.done = true;
 }

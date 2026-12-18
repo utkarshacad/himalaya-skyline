@@ -87,13 +87,11 @@
 </div></div>
 
 <script>
-// The module lives in index.html (#skyscape-src) so the game and this page share one copy. The inline fallback is
-// used when this page is opened on its own (for example as a shared preview).
+// The module lives in src/skyscape.js (the game page doesn't load it until the dive sound is switched on).
 async function loadSkyscape() {
   if (window.Skyscape) return window.Skyscape;
-  const html = await (await fetch('../index.html')).text();
-  const src = new DOMParser().parseFromString(html, 'text/html').getElementById('skyscape-src').textContent;
-  return new Function(src + '\nreturn Skyscape;')();
+  await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../src/skyscape.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+  return window.Skyscape;
 }
 
 const PLACES = [

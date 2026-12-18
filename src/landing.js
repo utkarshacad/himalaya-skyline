@@ -645,7 +645,9 @@ let diving = false;
 // the peak, and if the build or the map engine isn't ready yet it eases to a stop at HOLD_U, a calm finished frame, then
 // carries on when everything is in. The path's end is the eye-level camera at the viewpoint, first estimated from the
 // postcard's own numbers and blended to the exact one when the build is in.
-const DIVE = { DUR: 7600, ACC: 2.2, HOLD_U: .12, PANO_U: .7, SWEEP_U: .8, SWEEP_MS: 2600, BLEND_MS: 1400 };
+// LOOK: the hand-off look (GLPano.handoff; owner's pick 18 Dec 'mist': a veil of the panorama's mist rises from VEIL_U,
+// then the ranges sweep in through it)
+const DIVE = { DUR: 7600, ACC: 2.2, HOLD_U: .12, PANO_U: .7, SWEEP_U: .8, SWEEP_MS: 2600, BLEND_MS: 1400, VEIL_U: [.4, .8], LOOK: GLPano.handoff };
 // Hooks for the map engine (Terra). All optional, none needed by MapLibre:
 //  map.prepareDive(endCam) -> Promise   the dive holds at its calm opening pose until this resolves (at most 15 s)
 //  window events 'hs-dive' with detail { phase: 'start' | 'hold' | 'swoop' | 'land', id, end }
@@ -680,7 +682,7 @@ async function diveInto(v) {
   build.then((ok) => {
     if (!ok || !CUR || CUR.def !== v) return;
     // the panorama, set up for its sweep (transparent until then); the path's end becomes the exact eye-level camera
-    intro = { stage: 'wait', gl: true }; GLPano.sweep = 0; GLPano.skyAlpha = 0;
+    intro = { stage: 'wait', gl: true, look: DIVE.LOOK }; GLPano.sweep = 0; GLPano.skyAlpha = 0;
     play.classList.add('intro'); play.classList.remove('fade'); resizeCanvases();
     view.pitch = pitch0; view.hfov = fovTarget = hfov; needDraw = true;
     endReal = camOf(eyeCamera(view.heading, view.pitch)); tReal = performance.now();
@@ -706,20 +708,21 @@ async function diveInto(v) {
       if (gate < 1 && u >= gate - 1e-3 && vel < 1e-3 && !held) { held = true; diveStats.last.held = true; diveStats.last.holdReason = !ready ? 'build' : !engineReady ? 'engine' : 'pano'; diveEvent('hold', v, end); }
       if (u !== lastU || end !== lastEnd) { lastU = u; lastEnd = end; map.jumpTo(camLerp(start, end, u)); }   // held still: the map can sleep
       if (routeK > 0) routeFade(1 - smoother(Math.min(1, u / .3)));
-      if (ready && !graded && u > 0) { graded = true; home.classList.add('grade', 'native'); mapGradeTo(1, RMd ? 0 : 2400); diveEvent('swoop', v, endReal); }
+      if (intro && DIVE.LOOK === 'mist' && !sweepOn) GLPano.veil(smoother(Math.max(0, Math.min(1, (u - DIVE.VEIL_U[0]) / (DIVE.VEIL_U[1] - DIVE.VEIL_U[0])))));
+      if (ready && !graded && u > 0) { graded = true; home.classList.add('grade', 'native'); mapGradeTo(DIVE.LOOK === 'grey' ? 1 : 0, RMd ? 0 : 2400); diveEvent('swoop', v, endReal); }
       if (!sweepOn && intro && u >= DIVE.SWEEP_U) { sweepOn = true; intro.stage = 'sweep'; intro.t0 = now; intro.dur = RMd ? 0 : DIVE.SWEEP_MS; }
       if (u >= 1 && (!intro || intro.done || !sweepOn)) return resolve();
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
   });
-  if (failed || !intro) { done(false); routeFade(1); return; }
+  if (failed || !intro) { GLPano.veil(-1); done(false); routeFade(1); return; }
   await waitFor(() => !intro || intro.done, 8000);
   done(!!intro);
   if (!intro) return;
   diveEvent('land', v, endReal);
   home.classList.add('fade');
-  GLPano.sweep = null; intro = null; play.classList.remove('intro'); Ripple.play(play); needDraw = true; viewMoved();
+  GLPano.sweep = null; intro = null; GLPano.veil(-1); GLPano.canvas.style.opacity = ''; play.classList.remove('intro'); Ripple.play(play); needDraw = true; viewMoved();
   setTimeout(() => { home.classList.remove('grade', 'native'); home.classList.add('gone'); mapGradeTo(0, 0); routeFade(1); }, 800);
   animateTo(view.heading, CUR.startPitch, 1800);
 }

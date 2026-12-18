@@ -16,6 +16,7 @@ H.run('csp-sri: pinned MapLibre hashes, tampered copy refused, no policy violati
   H.check(js === sri('maplibre-gl.js'), 'maplibre-gl.js hash in src/game.js matches 5.24.0');
   H.check(css === sri('maplibre-gl.css'), 'maplibre-gl.css hash in src/game.js matches 5.24.0');
   H.check(/http-equiv="Content-Security-Policy"/.test(html), 'index.html carries a Content Security Policy');
+  H.check(!/'unsafe-eval'/.test((html.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/) || [])[1] || "'unsafe-eval'"), "the policy does not allow 'unsafe-eval' (nothing evaluates strings as code)");
 
   // 2. a normal load: MapLibre runs, the panorama builds, nothing is blocked
   let { page, browser, errors } = await H.open({ theme: 'light' });

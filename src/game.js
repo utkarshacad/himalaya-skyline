@@ -281,14 +281,16 @@ function goHome(selectNext) {
   if (map && map.isTerra) map.suppressDetail(false);   // back on the map: let the streamed detail patch stream again
   if (scopeOn) $('scope-btn').click();
   flying = null; intro = null; GLPano.sweep = null; Flow.cancel(); GLPano.grid = null;
-  const home = $('home'), play = $('play'), back = map && CUR && !reduced;
+  const home = $('home'), play = $('play'), back = map && CUR && !reduced, mist = back && GLPano.ok && GLPano.handoff === 'mist';
   if (back) {
-    // put the map exactly where the panorama is looking, grey, then let the panorama dissolve into it
-    home.classList.remove('gone'); home.classList.add('instant', 'grade', 'native'); home.classList.remove('fade'); mapGradeTo(1, 0);
+    // put the map exactly where the panorama is looking (grey in the old look), then let the panorama go into it
+    home.classList.remove('gone'); home.classList.add('instant', 'grade', 'native'); home.classList.remove('fade'); mapGradeTo(mist ? 0 : 1, 0);
     map.jumpTo(eyeCamera(view.heading, view.pitch));
     void home.offsetWidth; home.classList.remove('instant');
   } else { home.classList.remove('gone'); home.classList.remove('fade'); }
-  play.classList.add('fade');
+  // mist (the dive in reverse): the panorama sinks into its mist, far ranges first; then the mist thins off the map as it rises
+  if (mist) { play.classList.add('intro'); GLPano.veil(1); intro = { stage: 'sweep', gl: true, look: 'mist', back: true, t0: performance.now(), dur: DIVE_BACK.SINK_MS }; }
+  else play.classList.add('fade');
   refreshHome();
   const v = CUR && CUR.def;
   Warm.job = null;                                         // this panorama's build is spent; the next postcard warms its own
@@ -297,11 +299,19 @@ function goHome(selectNext) {
       stopWorkers();
       if (GLPano.ok) { GLPano.clearMesh(); GLPano.clearLines(); }
     }
-    home.classList.remove('grade'); if (back) mapGradeTo(0, reduced ? 0 : 2400);   // colour returns with the flight, drawn by the map itself
+    home.classList.remove('grade'); if (back && !mist) mapGradeTo(0, reduced ? 0 : 2400);   // colour returns with the flight, drawn by the map itself
+    if (mist) {                                            // the veil thins as the camera rises, then the panorama layer goes
+      intro = null; const t0 = performance.now();
+      const thin = (now) => { const k = Math.min(1, (now - t0) / DIVE_BACK.THIN_MS);
+        if (play.classList.contains('intro')) GLPano.veil(1 - easeIO(k));
+        if (k < 1) requestAnimationFrame(thin); else { play.classList.add('fade'); play.classList.remove('intro'); GLPano.veil(-1); GLPano.sweep = null; } };
+      requestAnimationFrame(thin);
+    }
     if (map && v) map.flyTo({ center: [v.lon, v.lat], zoom: 6.4, pitch: 30, bearing: 0, duration: reduced ? 0 : 3600, curve: 1.3, easing: glideIO });
     if (selectNext) setTimeout(() => selectVp(selectNext), reduced ? 0 : 1800);
-  }, back ? 750 : 0);
+  }, mist ? DIVE_BACK.SINK_MS : back ? 750 : 0);
 }
+const DIVE_BACK = { SINK_MS: 1400, THIN_MS: 1600 };   // the way back in the mist look
 $('to-map').onclick = () => goHome();
 
 // =====================================================================================
@@ -957,15 +967,20 @@ function startMap() {
     mapUnavailable(noGL ? 'webgl' : 'error');
   }
 }
+// MapLibre loads only for its own engine: ?engine=maplibre, no WebGL2, or Terra failing to start (then it takes over)
+function startMapLibre() {
+  return loadMapLibre().then((ok) => {
+    if (ok) startMap();
+    else mapUnavailable('library');
+    refreshHome();
+  });
+}
 if (window.ENGINE_TERRA) {
-  startMap();
+  try { initMap(); } catch (e) { console.warn('map: Terra could not start, falling back to MapLibre:', e && e.message); map = null; }
+  if (!map) { window.ENGINE_TERRA = false; $('map').replaceChildren(); startMapLibre(); }
   if (map && map.overview) { const rb = $('map-reset'); rb.hidden = false; rb.onclick = () => { if (typeof Glide !== 'undefined' && Glide.stop) Glide.stop(); map.overview(reduced ? 0 : 1400); try { Sound.tick(); } catch (e) {} }; }
-  refreshHome();
-} else loadMapLibre().then((ok) => {
-  if (ok) startMap();
-  else mapUnavailable('library');
-  refreshHome();
-});
+  if (map) refreshHome();
+} else startMapLibre();
 window.__game = { VIEWPOINTS, exploded: () => Exploded.state(), motion: () => Motion.state(), springStep: Motion.step, ripple: () => Ripple.state(), get CUR() { return CUR; }, view, selectVp, enterViewpoint, showPlay, onViewChanged, goHome, animateTo,
   diveStats: () => window.__diveStats && window.__diveStats.last, warmState: () => (Warm.job ? { id: Warm.job.def.id, ready: !!Warm.job.S, ms: Warm.job.tReady ? Math.round(Warm.job.tReady - Warm.job.t0) : null } : null),
   ready: () => !!(CUR && (GLPano.ok ? GLPano.ready : (G && visibleReady(G)))),

@@ -17,6 +17,35 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: M5, Terra is the default map
+
+- `window.ENGINE_TERRA` is now true unless `?engine=maplibre` is set or the browser has no WebGL2 (`src/terra.js`). If Terra throws while starting, `initMap` clears `#map` and calls `startMapLibre()` (`src/game.js`), so a user never gets an empty map. MapLibre is only fetched in those cases.
+- Tests: `tests/harness.js` pins a query with no engine to `?engine=maplibre` so older MapLibre tests keep their meaning; pass `engine=default` to get the real default. New `tests/engine-default.test.js` (Terra default with no MapLibre request, `?engine=maplibre`, no WebGL2, Terra failing).
+- perf kit links: Terra is the bare link, MapLibre is `?engine=maplibre`.
+
+## 2026-12-18, owner's agent: Terra dark close-ups keep the dark, gain the detail
+
+- Owner's pick (18 Dec, renders in `docs/decisions/dark-closeup/`): "Mix". In the dark theme Terra keeps the Summit Noir tones near the eye but lights the ridges and boosts relief, so the Khumbu and Everest ground shows its detail without going grey.
+- Files: `src/terra.js` (`Terra.darkCloseLook()`, `Terra.DARK_CLOSE_LOOK`, the dark branch of `setDayNight`). Old look: `&dclose=flat`; also `silver`, `plain`.
+- Test: `tests/terra-closeup-contrast.test.js` now checks the dark default has more terrain detail (luma deviation 27.8 vs 18.7) without getting lighter; fails on the old code.
+
+## 2026-12-18, owner's agent: M4, Dive in through a mist veil, both ways
+
+- Owner's pick (18 Dec, from renders in `docs/decisions/dive-transition/`): the map no longer greys during Dive in. A veil of the panorama's mist rises over it from 40% to 80% of the pull (`GLPano.veil`), then the ranges sweep in through it. Back to the map: the panorama sinks into the mist (far first), then the mist thins off the rising map.
+- Files: `src/pano.js` (`P.handoff`, `P.veil`), `src/pano-ui.js` (`stepIntroGL`: `back`, `dissolve`), `src/landing.js` (`DIVE.VEIL_U`, `DIVE.LOOK`), `src/game.js` (`goHome` mist path, `DIVE_BACK`). Old look: `&dive=grey`; also `colour`, `dissolve`.
+- A pixel-exact skyline hand-off (handoff §5.1) isn't reachable: Terra's z7 ground at eye level is far coarser than the panorama, and Terra's soft floor tilts the camera near the ground. The veil hides the join instead; logged in `docs/decisions/README.md` (new).
+- Test: `tests/dive-mist.test.js` (light + dark, way back, `&dive=grey`); fails on the old code (6 checks). dive, dive-hold, terra-journey, treks, landing, gl-fly, springs, ripple, exploded pass.
+
+## 2026-12-18, owner's agent: split 2.9, 'unsafe-eval' gone from the CSP
+
+- Nothing on the page evaluates strings as code any more (no `eval`, `new Function`, string timers), so `script-src` no longer allows `'unsafe-eval'`. `'unsafe-inline'` stays (three tiny inline scripts in `<head>`, inline styles).
+- `tests/csp-sri.test.js` now fails if the policy allows `'unsafe-eval'` (fails on the old page, passes now). Don't add `eval`/`new Function` back; MapLibre, both workers and Terra's streaming run clean under it.
+
+## 2026-12-18, owner's agent: dead code out of the page (Skyscape, dusk theme, inkMist)
+
+- `Skyscape` (the dormant dive sound, never started by the game) moved from `<script id="skyscape-src">` to `src/skyscape.js`, which `index.html` no longer loads (~380 lines less to parse on every visit). Kept, not deleted: the owner's sound work is parked, not dropped (`docs/decisions/README.md`). `prototypes/altitude-sound.html` loads the file directly; `tests/skyscape.test.js` still drives it. To switch the sound on later, add `<script src="src/skyscape.js">` before `src/landing.js`.
+- `GL_THEMES.dusk` removed (nothing could select it: `setTheme` only gets light/dark). `P.inkMist` removed from `GLPano.setTheme` (never set anywhere).
+
 ## 2026-12-18, owner's agent: baked light in the panorama ("First light")
 
 - Owner's pick 18 Dec: "C: First light" (renders in project files baked-light/, before/after in friday-batch/12-baked-light/).
