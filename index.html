@@ -209,6 +209,7 @@
   <div class="lc-ui">
     <div class="lc-title"><h1 id="lc-word">Himalayas</h1><p id="lc-line">Where heaven rests its weight</p></div>
     <div class="lc-cap" id="lc-cap"></div>
+    <div class="lc-credit" id="lc-credit"></div>
     <div class="lc-cue" aria-hidden="true"><span>scroll to<br>descend</span><i></i></div>
   </div>
 </div>
@@ -4876,7 +4877,10 @@ function parseTopo() {
 // each window photo carries the map camera it was taken from, so the clouds part onto the same mountains, seen the same way
 // (cam: where the eye is, its height in metres, heading and tilt; 90° tilt = level)
 const WINDOW_VIEWS = [
-  { src: 'assets/landing/window-everest.jpg', hz: .6, cl: .6,      // [mountain line, cloud line] from the top of the photo
+  // Everest and Lhotse from the air: "EVEREST DESDE EL AIRE" by Manuel Velazquez, CC BY 3.0, via Wikimedia Commons
+  // (owner's pick 18 Dec, 3840 px so the push-in stays crisp; was a 588 px upload)
+  { src: 'assets/landing/window-everest.jpg', hz: .36, cl: .62,    // [mountain line, cloud line] from the top of the photo
+    credit: { by: 'Manuel Velazquez', lic: 'CC BY 3.0', licUrl: 'https://creativecommons.org/licenses/by/3.0/', file: 'EVEREST_DESDE_EL_AIRE_-_panoramio.jpg' },
     cam: { from: [86.92, 27.80], alt: 9400, bearing: 1, pitch: 86 } },     // from an aircraft south of Everest, looking north at Everest and Lhotse
   { src: 'assets/landing/window-massif.jpg', hz: .38, cl: .8,
     cam: { from: [88.22, 27.25], alt: 5200, bearing: -8, pitch: 87 } },    // the Kangchenjunga massif from the Darjeeling side, over the cloud bank
@@ -4999,14 +5003,15 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
       const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       const U = {}, u = (k) => U[k] || (U[k] = gl.getUniformLocation(pr, k));
-      const tex = (unit, w, h, data, fmt, wrap) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+      const tex = (unit, w, h, data, fmt, wrap, mip) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
         if (data instanceof Uint8Array) gl.texImage2D(gl.TEXTURE_2D, 0, fmt, w, h, 0, fmt, gl.UNSIGNED_BYTE, data); else gl.texImage2D(gl.TEXTURE_2D, 0, fmt, fmt, gl.UNSIGNED_BYTE, data);
-        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, wrap], [gl.TEXTURE_WRAP_T, wrap]]) gl.texParameteri(gl.TEXTURE_2D, k, v); };
+        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, wrap], [gl.TEXTURE_WRAP_T, wrap]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+        if (mip) gl.generateMipmap(gl.TEXTURE_2D); };   // the big window photo is shown small until the push-in: mipmaps keep it from shimmering
       const n = noise(); tex(1, n.N, n.N, n.out, gl.RGBA, gl.REPEAT);
       tex(0, 1, 1, new Uint8Array([158, 184, 220, 255]), gl.RGBA, gl.CLAMP_TO_EDGE);
       gl.uniform1i(u('uImg'), 0); gl.uniform1i(u('uNoise'), 1);
       const view = WINDOW_VIEW, s = { el, gl, u, cv, view, aspect: 1, hasImg: 0, scale: 1 };
-      const img = new Image(); img.onload = () => { tex(0, 0, 0, img, gl.RGB, gl.CLAMP_TO_EDGE); s.aspect = img.width / img.height; s.hasImg = 1; }; img.src = view.src;
+      const img = new Image(); img.onload = () => { tex(0, 0, 0, img, gl.RGB, gl.CLAMP_TO_EDGE, true); s.aspect = img.width / img.height; s.hasImg = 1; }; img.src = view.src;
       return s;
     } catch (e) { console.warn('cabin', e); return { el, gl: null }; }
   }
@@ -5040,6 +5045,8 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
     addEventListener('pointermove', move, { passive: true }); addEventListener('resize', resize);
     const off = () => { el.removeEventListener('wheel', wheel); el.removeEventListener('touchstart', tstart); el.removeEventListener('touchmove', tmove); el.removeEventListener('touchend', tend);
       removeEventListener('keydown', key); removeEventListener('pointermove', move); removeEventListener('resize', resize); };
+    const cr = WINDOW_VIEW.credit, crEl = $l('lc-credit');   // CC BY: name the photographer, link the file and licence
+    if (cr) crEl.innerHTML = `Photo: <a href="https://commons.wikimedia.org/wiki/File:${cr.file}" target="_blank" rel="noopener">${cr.by}</a>, <a href="${cr.licUrl}" target="_blank" rel="noopener">${cr.lic}</a>`;
     const cap = $l('lc-cap'), tick = () => { cap.innerHTML = `<b>✈ over the Himalaya · 10,600 m</b><br>${new Date().toLocaleTimeString('en-GB')} local`; };
     tick(); const clock = setInterval(tick, 1000);
     el.focus({ preventScroll: true });
