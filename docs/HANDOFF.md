@@ -24,6 +24,10 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - `src/pano.js`: `buildMesh` always bakes with the Dawn sun (`bakeSun()`, az `sunAz`, elevation `bake.sunEl` 12°); the Dawn theme's `bake: { shadow, ao, warm, sunEl }` turns it on in the shader, other themes (dark, paper light) ignore it, so a theme switch needs no rebuild. `stats.meshMs` added.
 - `src/shaders.js`: shadow pulls lit faces to the shade value and cools them, low openness darkens gullies and valleys (both fade with distance), warm `uLit` on sunlit rock below the snowline (snow keeps its alpenglow so the skyline stays an ink line; `gl-art` checks that).
 - Test: `tests/baked-light.test.js`. Screenshots `docs/screenshots/baked-light.png` (before: `baked-light-before.png`).
+## 2026-12-18, owner's agent: split 2.8, landing moved to src/landing.js
+
+- Move only: the `#landing-js` IIFE is now `src/landing.js`, loaded by a plain `<script src>` at the end of `<body>` (same place). Byte-identical. `index.html` is now ~650 lines: head, CSP, markup and the list of scripts.
+- `tools/share/data.js` reads the postcard credits (`CARDS`) by text out of `index.html` too: they are now in `src/landing.js` (same broken-since-PR-66 note as above).
 
 ## 2026-12-18, owner's agent: split 2.7, panorama and game code moved to src/
 
