@@ -17,6 +17,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: "can't show this here" notice when the map can't start
+
+- Before: with no WebGL at all the home map stayed blank and MapLibre's "Failed to initialize WebGL" was an uncaught console error.
+- `startMap()` (index.html) wraps `initMap()` for both engines; a WebGL failure sets `map = null` and calls `mapUnavailable('webgl')`, which puts a centred status card (`.card.map-off`, css/app.css) in `#map`. The old "library didn't load" card now uses the same function.
+- Viewpoints still play from the route bar (Dive in falls back to the older reveal, panorama uses the strip renderer).
+- Test: `tests/no-webgl.test.js` (fails on the old code: no notice).
+
 ## 2026-12-18, owner's agent: gl-art green again after the peak fixes
 
 - The full suite on main went red after PR 72/75: only `gl-art` (Dunagiri cap, Pangarchulla valley mist, light skyline ink). Cause: the panorama opens facing the main peak and tilted up to it, so moving Dunagiri's snapped summit by a few metres turned the opening view by about 0.1°, and those checks pick fixed pixels from that view. No change to the rendering itself.
