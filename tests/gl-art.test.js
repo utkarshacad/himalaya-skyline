@@ -1,6 +1,11 @@
 // Stage 2 art in the terrain shader: snow tone, mist above the local valley floor, the light theme.
 const { H, lum, hex, cdist, quiet, art, box, grid, capAndFlank } = require('./art-util');
 const MIST_DARK = hex('#3a414b');
+// The opening view faces the main peak and tilts up to it, so a few metres' change to a peak's snapped summit turns
+// and tilts it. Every check below picks pixels from that view, so face the view the checks were tuned on (Pangarchulla
+// before the Dec 2026 peak fixes) instead.
+const PANG_VIEW = { heading: 1.19822, pitch: 0.05119 };
+const face = (page, v) => page.evaluate((v) => { window.__game.view.heading = v.heading; window.__game.view.pitch = v.pitch; window.__game.onViewChanged(); }, v);
 
 // lowest visible ground and a high point at a similar distance, in [lo, hi] metres
 function valleyAndRidge(g, lo, hi) {
@@ -16,10 +21,11 @@ H.run('gl-art: snow, valley mist', async (keep) => {
   keep(browser);
   await H.enter(page, 'pangarchulla'); await quiet(page);
   await art(page, { edges: false, flow: false, rivers: false });
-  const img = await H.pixels(page);
+  let img = await H.pixels(page);
   const { pk, cap, flank } = await capAndFlank(page, 'Dunagiri');
   const lc = lum(box(img, cap.x, cap.y)), lf = lum(box(img, flank.x, flank.y));
   H.check(lc - lf >= 25, `Dunagiri's cap (${lc.toFixed(0)}) is ≥ 25 brighter than the face ${Math.round(pk.h - flank.h)} m lower (${lf.toFixed(0)})`);
+  await face(page, PANG_VIEW); await art(page, {}); img = await H.pixels(page);
 
   // the snowline dips on lit ground: snow adds more to sun-facing slopes than to shaded ones at the same height
   const g = await grid(page);
@@ -65,7 +71,7 @@ H.run('gl-art: snow, valley mist', async (keep) => {
   // ---- Ink & Mist (light): warm paper, ink-wash ranges that lighten with distance, never pure white, no grain
   ({ page, browser, errors } = await H.open({ theme: 'light', noMap: true }));
   keep(browser);
-  await H.enter(page, 'pangarchulla'); await quiet(page);
+  await H.enter(page, 'pangarchulla'); await quiet(page); await face(page, PANG_VIEW);
   await art(page, { edges: true, flow: false, rivers: false });
   const li = await H.pixels(page), lg = await grid(page);
   const top = box(li, li.width / 2, 10, 8);

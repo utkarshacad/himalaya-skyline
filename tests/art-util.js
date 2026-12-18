@@ -20,7 +20,12 @@ const grid = (page) => page.evaluate(() => window.__game.gridInfo());
 async function capAndFlank(page, name, drop = 1800) {
   const g = await grid(page);
   const pk = await page.evaluate((name) => { const p = window.__game.CUR.peaks.find(q => q.name === name), s = window.__game.project(p.az, p.d, p.hs); return { x: s.x, y: s.y, d: p.d, h: p.hs }; }, name);
-  const col = g.filter(c => Math.abs(c.x - pk.x) < 3 && c.y > pk.y && c.d > pk.d * 0.6 && c.d < pk.d * 1.3).sort((a, b) => a.y - b.y);
+  // measure down the drawn summit's column: the projected summit point can sit a few px off the drawn tip (the mesh is
+  // coarser than the terrain there), and on a sharp peak that puts a fixed column on the shaded side of the tip
+  const near = (c) => c.d > pk.d * 0.6 && c.d < pk.d * 1.3;
+  const top = g.filter(c => Math.abs(c.x - pk.x) <= 8 && near(c)).reduce((a, c) => (!a || c.y < a.y ? c : a), null);
+  const x0 = top ? top.x : pk.x;
+  const col = g.filter(c => Math.abs(c.x - x0) < 3 && c.y > pk.y && near(c)).sort((a, b) => a.y - b.y);
   const cap = col.find(c => c.h < pk.h - 120) || col[0], flank = col.find(c => c.h < pk.h - drop);
   return { pk, cap, flank };
 }
