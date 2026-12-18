@@ -1,0 +1,22 @@
+# Terra M5 acceptance (brief §11)
+
+Terra became the default home map on 18 Dec 2026 (PR 96). This table maps each acceptance point of the engine brief (§11) to the test or picture that proves it. "Full suite" means `cd tests && npm test` (CI: the Tests workflow, 6 shards), and all of it is green on `main`.
+
+| Criterion (brief §11) | Proof | Status |
+|---|---|---|
+| **No patchwork or seams.** The overview is complete from the first frame, with no blank or square regions. Detail blends in, there are no cracks between levels, and no seam between the range and the backdrop. | `terra-firstpaint`, `terra-stream`, `terra-detail`, `terra-softedge`, `terra-blend`; reference images `tests/golden/terra-*` | pass |
+| **Smooth.** No stepped zoom and no speed jump on release. | Headless perf kit at 393×852 (touch phone, `?perf&nointro`, default engine), 19 Dec: 3 draw calls per frame at peak, 52 MB GPU estimate (≤ 300), 155 tile requests in the scripted run (≤ 300), 1.0 redraws/s while still (≤ 2), first picture 178 ms (≤ 3 s), detail done 0 ms after the dive (≤ 5 s). Frame times are meaningless in headless software GL, so the owner's iPhone run decides those rows (`docs/phone-perf-checklist.md`). `springs`, `terra-drag`, `terra-gestures`. | pass headless; phone run pending |
+| **Free camera** down to standing height, never underground, no snapping. | `terra-camera` (also when the finer mosaic swaps in, fixed in PR 95), `terra-journey`, `terra-level` | pass |
+| **Opening.** Clouds part onto the window photo's view with no jump. | `terra-opening`, `terra-reveal` | pass |
+| **Close-up look** matches the panorama in the current theme. | Light: `Terra.CLOSE_LOOK = 'dawn'` (owner's pick 13 Dec). Dark: `Terra.DARK_CLOSE_LOOK = 'mix'` (owner's pick 18 Dec). `terra-closeup-contrast`; renders in `docs/decisions/dark-closeup/` | pass |
+| **No spoilers** on the map. | `terra-labels`, `quiz-names` | pass |
+| **Themes.** Light and dark switch in one frame with no stale colours, before and after moving. | `terra-theme-switch` (new, M5): a switch mid-flight must match a fresh load of that theme. It found that a switch to dark kept the light theme's sun and mist; fixed in `setDayNight`. | pass |
+| **Dive** hand-off, and the way back in reverse. | `dive-mist` (light and dark, both ways), `dive`, `dive-hold`. A pixel-exact skyline join is not reachable (Terra's ground at eye level is far coarser than the panorama), so the mist veil hides the join. Logged in `docs/decisions/README.md`. | pass (veil, not pixel join) |
+| **Parity.** Everything in brief §6 works, and the full suite passes. | `terra-m3-parity`, `map-keys`, `treks`, `engine-default`, full suite green on `main` | pass |
+| **Fallback.** No WebGL2, or Terra failing to start, gives MapLibre, never an empty map. MapLibre loads only then. | `engine-default`, `fallback`, `no-webgl` | pass |
+| **Budget.** At most 6 MB extra, no API keys, no new library, no build step. | Headless cold load, 19 Dec: the Terra default page downloads 3.9 MB before the first picture and on phones, against 3.3 MB for the old MapLibre page (+0.6 MB). On larger non-touch screens, the full-size mosaic (5.8 MB) follows once the map has been still for 3 s (9.7 MB in all, +6.4 MB). That is just over the 6 MB line, but it is not on the first-load path. No keys. MapLibre is still the only library, and is now lazy. No build step. | pass on first load; note the desktop idle upgrade |
+| **Looks right to the owner.** | Side-by-sides of MapLibre and Terra in `docs/decisions/terra-default/` (made 18 Dec, before the dark Mix look). The owner chose to make Terra the default after the dark close-up fix. Reference images in `tests/golden/` (see the decision log). | owner approved |
+
+## Reference images
+
+`tests/golden.test.js` renders 9 views: Terra in light and dark at overview, mid and close-up, the MapLibre fallback in light, and the panorama in light and dark. It compares each with `tests/golden/*.png`. A view fails when more than 0.5% of its pixels are off by more than 16 in any channel. Software WebGL on two machines can round a few edge pixels differently, and a real look change moves far more than that. A solid frame of the same mean colour fails (sabotage check). The light theme's hour palette is pinned to 10:00 in the test. To change a reference image on purpose, run `GOLDEN_UPDATE=1 node golden.test.js` and add a row to `docs/decisions/README.md`.

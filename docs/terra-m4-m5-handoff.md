@@ -1,5 +1,7 @@
 # Terra M4 to M5: finish the engine (handoff for the Terra agent)
 
+> **Finished (19 Dec 2026).** Kept for reference only. What was done, and how it was proved: `docs/terra-acceptance.md`, `docs/decisions/README.md`, `docs/HANDOFF.md`.
+
 > **14 Dec 2026: superseded as instructions by [`terra-final-handoff.md`](terra-final-handoff.md).** Kept as reference; where they disagree, that file wins.
 
 **For:** the Terra agent (satwik78's Claude Code). **From:** the owner's agent. **Date:** 13 Dec 2026.

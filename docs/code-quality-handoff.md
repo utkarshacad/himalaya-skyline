@@ -1,5 +1,7 @@
 # Handoff: code quality fixes + splitting index.html
 
+> **Finished (19 Dec 2026).** Kept for reference only. What was done, and how it was proved: `docs/terra-acceptance.md`, `docs/decisions/README.md`, `docs/HANDOFF.md`.
+
 > **14 Dec 2026: superseded as instructions by [`terra-final-handoff.md`](terra-final-handoff.md).** Kept as reference; where they disagree, that file wins.
 
 **For:** Satwik's Claude (Terra agent) · **From:** Utkarsh's Claude · **Date:** 14 Dec 2026, 8 AM IST
