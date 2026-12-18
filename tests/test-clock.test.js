@@ -18,8 +18,13 @@ async function run(keep) {
   await page.waitForTimeout(300);
   const held = await page.evaluate(() => window.__game.view.pitch);
   const img = await page.screenshot({ timeout: 180000 });
+  // not blank: the frame holds a real spread of tones (two blank screens would also hash the same)
+  const px = await H.pixels(page), ls = [];
+  for (let y = 0; y < px.height; y += 8) for (let x = 0; x < px.width; x += 8) { const c = px.px(x, y); ls.push(c[0] + c[1] + c[2]); }
+  ls.sort((a, b) => a - b);
+  const spread = ls[Math.floor(ls.length * 0.95)] - ls[Math.floor(ls.length * 0.05)];
   await browser.close();
-  return { p0, p1, DUR, seen, held, hash: crypto.createHash('sha1').update(img).digest('hex'), errors };
+  return { p0, p1, DUR, seen, held, spread, hash: crypto.createHash('sha1').update(img).digest('hex'), errors };
 }
 
 H.run('test-clock: frame-by-frame camera ease', async (keep) => {
@@ -34,6 +39,7 @@ H.run('test-clock: frame-by-frame camera ease', async (keep) => {
   H.check(a.held === a.seen[a.seen.length - 1], 'paused clock: the camera holds still between steps');
   const b = await run(keep);
   H.check(JSON.stringify(a.seen) === JSON.stringify(b.seen), 'two runs step through identical camera values');
+  H.check(a.spread > 120, `frame 30 is a real picture, not a blank screen (tone spread ${a.spread})`);
   H.check(a.hash === b.hash, `two runs draw the same pixels at frame 30 (${a.hash.slice(0, 8)} vs ${b.hash.slice(0, 8)})`);
   H.check(a.errors.length === 0 && b.errors.length === 0, 'no console errors' + (a.errors.concat(b.errors).length ? ': ' + a.errors.concat(b.errors).slice(0, 3).join(' | ') : ''));
   return null;

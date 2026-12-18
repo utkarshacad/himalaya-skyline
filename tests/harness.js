@@ -105,7 +105,8 @@ async function pixels(page) {
 // Each 16 ms step fires one animation frame with the stepped time, as a real frame would.
 async function pauseClock(page) {
   const t = await page.evaluate(() => Date.now());
-  await page.clock.pauseAt(t + 1000);   // ahead of the page: the clock can only move forward
+  // 1 s ahead of the page (the clock can only move forward; timers due in that second fire on the way)
+  await page.clock.pauseAt(t + 1000);
   // the fake clock fires animation frames on a 16 ms grid of performance.now(); start on a grid point so a motion
   // begun now samples the same times in every run
   const now = await page.evaluate(() => performance.now()), r = now % FRAME_MS;
