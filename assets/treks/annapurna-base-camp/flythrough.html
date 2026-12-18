@@ -76,7 +76,7 @@
   #back svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}
   :root.from-map #back{display:grid} :root.from-map header{left:76px}
   :root[data-theme=dawn] #back{--ink:#2f3540;--line:rgba(47,53,64,.14);--chrome:rgba(246,243,236,.55)}
-  :root[data-theme=dawn] header,:root[data-theme=dawn] #note,:root[data-theme=dawn] #theme,:root[data-theme=dawn] #labels{--ink:#2f3540;--ink-2:#5f6774;--ink-3:#5f6774;--halo:rgba(246,243,236,.55);--chrome:rgba(246,243,236,.55);--line:rgba(47,53,64,.14);color:var(--ink)}
+  :root[data-theme=dawn] header,:root[data-theme=dawn] #note,:root[data-theme=dawn] #mini,:root[data-theme=dawn] #theme,:root[data-theme=dawn] #labels{--ink:#2f3540;--ink-2:#5f6774;--ink-3:#5f6774;--halo:rgba(246,243,236,.55);--chrome:rgba(246,243,236,.55);--line:rgba(47,53,64,.14);color:var(--ink)}
   #err{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);max-width:min(420px,86vw);padding:18px 20px;border-radius:14px;background:var(--chrome);border:1px solid var(--line);color:var(--ink);font:15px/1.45 var(--sans);text-align:center;z-index:9}
   #err button{margin-top:10px;font:600 13px var(--sans);padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
   :root[data-theme=dawn] #cap{--chrome:rgba(47,53,64,.42)}
@@ -87,7 +87,19 @@
   #load i{display:block;height:100%;width:8%;background:var(--copper);transition:width .6s cubic-bezier(.16,1,.3,1)}
   #load.done{opacity:0}
   #note{position:fixed;right:76px;top:30px;font-size:11.5px;color:var(--ink-3);text-align:right;text-shadow:0 0 6px var(--halo);pointer-events:none}
-  @media (max-width:640px){#cap{bottom:88px;left:18px;max-width:calc(100vw - 36px)}#cap .t{font-size:19px;margin:5px 0}#cap .s{font-size:13px;line-height:1.45}h1{font-size:22px}#note{display:none}#day{display:none}}
+  /* the trail as one fine line in the corner while the film plays (owner, 16 Dec: "just the line", no map behind it) */
+  #mini{position:fixed;right:22px;top:124px;width:168px;height:250px;pointer-events:none;overflow:hidden;transition:opacity .8s cubic-bezier(.16,1,.3,1);
+    -webkit-mask-image:linear-gradient(transparent,#000 14%);mask-image:linear-gradient(transparent,#000 14%)}
+  #mini path:not(.done),#mini circle{vector-effect:non-scaling-stroke}   /* not .done: pathLength dashes and non-scaling strokes disagree across browsers */
+  #mini .halo{fill:none;stroke:var(--halo);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+  #mini .way{fill:none;stroke:var(--ink);stroke-opacity:.72;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+  #mini .road{fill:none;stroke:var(--ink);stroke-opacity:.4;stroke-width:1;stroke-dasharray:1.5 3;stroke-linecap:round}
+  #mini .done{fill:none;stroke:var(--copper);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  #mini .mk{fill:var(--ink);stroke:none} #mini .pass{fill:var(--paper);stroke:var(--ink);stroke-width:1}
+  #mini .top{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round}
+  #mini .me{fill:var(--paper);stroke:var(--copper);stroke-width:2} #mini .glow{fill:var(--copper);fill-opacity:.18}
+  #mini text{font:italic 500 11px "Cormorant Garamond","Cormorant",Georgia,serif;fill:var(--ink);paint-order:stroke;stroke:var(--halo);stroke-width:3px}
+  @media (max-width:640px){#mini{right:14px;top:120px;width:104px;height:155px}#mini text{display:none}#mini .done{stroke-width:3.5}#cap{bottom:88px;left:18px;max-width:calc(100vw - 36px)}#cap .t{font-size:19px;margin:5px 0}#cap .s{font-size:13px;line-height:1.45}h1{font-size:22px}#note{display:none}#day{display:none}}
   @media (prefers-reduced-motion:reduce){.pk,.wp,#cap,#credits{transition:none}}
 </style>
 </head>
@@ -101,6 +113,7 @@
 <div id="lookhint">Drag to look around · pinch to look closer</div>
 <button id="theme" aria-label="Change the look"><svg viewBox="0 0 24 24"><path id="ti" d=""/></svg></button>
 <div id="note">Terrain: Copernicus GLO-30 heights · trail: OpenStreetMap</div>
+<svg id="mini" viewBox="0 0 168 250" preserveAspectRatio="xMaxYMin meet" aria-hidden="true"></svg>
 <div id="cap"></div>
 <div id="credits"><div><h2>Annapurna Base Camp</h2><p id="cred"></p></div></div>
 <div id="bar">
@@ -599,6 +612,46 @@ sv('path',{'class':'area',d:pl+'L1000,46L0,46Z'}); var done=sv('path',{'class':'
 function setHead(k){var x=px(k);head.setAttribute('x1',x);head.setAttribute('x2',x);
   done.setAttribute('d',pts.filter(function(p){return p[0]<=k}).map(function(p,i){return (i?'L':'M')+px(p[0]).toFixed(1)+','+py(p[1]).toFixed(1)}).join('')+'L'+x+',46L0,46Z')}
 
+// ---------- mini map: the whole trail as one line, north up, the walked part in copper ----------
+// Built once from the route; each frame only moves the dot and the copper's end, and only when they change.
+var Mini=(function(){
+  var el=$('mini'), W0=168, H0=250, pad=16;
+  var walk=R.features.filter(function(f){return f.properties.mode==='walk'});
+  if(!el||!walk.length) return {step:function(){}};
+  var cs=[]; walk.forEach(function(f){cs=cs.concat(f.geometry.coordinates)});
+  var lo=[1e9,1e9,-1e9,-1e9]; cs.forEach(function(c){lo[0]=Math.min(lo[0],c[0]);lo[1]=Math.min(lo[1],c[1]);lo[2]=Math.max(lo[2],c[0]);lo[3]=Math.max(lo[3],c[1])});
+  var kx=KX/1000, ky=KY/1000, bw=(lo[2]-lo[0])*kx||1, bh=(lo[3]-lo[1])*ky||1, k=Math.min((W0-2*pad)/bw,(H0-2*pad)/bh);
+  var ox=W0-pad-bw*k, oy=pad+(H0-2*pad-bh*k)/2;   // hug the right edge, under the round buttons
+  function xy(lon,lat){return [ox+(lon-lo[0])*kx*k, oy+(lo[3]-lat)*ky*k]}
+  function d(cc){return cc.map(function(c,i){var q=xy(c[0],c[1]);return (i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)}).join('')}
+  function add(tag,at){var e=document.createElementNS(NSV,tag);for(var a in at)e.setAttribute(a,at[a]);el.appendChild(e);return e}
+  R.features.forEach(function(f){if(f.properties.mode==='drive')add('path',{'class':'road',d:d(f.geometry.coordinates)})});
+  var seen={}, uniq=walk.filter(function(f){var key=[f.properties.from,f.properties.to].sort().join('|');if(seen[key])return false;return seen[key]=true});   // out-and-back legs drawn once
+  uniq.forEach(function(f){add('path',{'class':'halo',d:d(f.geometry.coordinates)})});
+  uniq.forEach(function(f){add('path',{'class':'way',d:d(f.geometry.coordinates)})});
+  var copper=walk.map(function(f){var m=tl.filter(function(x){return x.f===f})[0];return {fi:R.features.indexOf(f),L:m?m.cum[m.cum.length-1]:1,e:add('path',{'class':'done',d:d(f.geometry.coordinates),pathLength:1,'stroke-dasharray':'0 1'}),u:0}});
+  var names=[];
+  T.waypoints.forEach(function(w){ var q=xy(w.lonlat[0],w.lonlat[1]), x=q[0], y=q[1];
+    if(w.kind==='camp') add('path',{'class':'mk',d:'M'+(x-4)+' '+(y+3)+'L'+x+' '+(y-4)+'L'+(x+4)+' '+(y+3)+'Z'});
+    else if(w.kind==='summit') add('path',{'class':'top',d:'M'+(x-5)+' '+(y+3)+'L'+x+' '+(y-5)+'L'+(x+5)+' '+(y+3)});
+    else if(w.kind==='pass') add('circle',{'class':'pass',cx:x,cy:y,r:2.2}); else return;
+    names.push({w:w,x:x,y:y}) });
+  // names never collide: the highest places are named first, and a name that would sit on one already placed is left out
+  var used=[]; names.sort(function(a,b){return (b.w.kind==='summit')-(a.w.kind==='summit')||b.w.ele-a.w.ele}).forEach(function(n){
+    if(used.some(function(y){return Math.abs(y-n.y)<13})) return; used.push(n.y);
+    var left=n.x>W0*.55, tx=add('text',{x:left?n.x-7:n.x+7,y:n.y+4,'text-anchor':left?'end':'start'}); tx.textContent=n.w.name.replace(' summit','') });
+  var glow=add('circle',{'class':'glow',r:7}), me=add('circle',{'class':'me',r:3.6}), last='', lastFin=null;
+  function inBox(q){return [Math.max(pad/2,Math.min(W0-pad/2,q[0])),Math.max(pad/2,Math.min(H0-pad/2,q[1]))]}   // drive legs can run off the walk's box: park the dot at its edge
+  return {step:function(t,p,fin){
+    if(fin!==lastFin){lastFin=fin;el.style.opacity=fin?0:1}
+    var pr=progress(Math.min(t,tFilm)), q=inBox(xy(p[0]/KX+lon0,-p[2]/KY+lat0)), key=pr[0]+':'+pr[1].toFixed(0)+':'+q[0].toFixed(1)+':'+q[1].toFixed(1);
+    if(key===last) return; last=key;
+    copper.forEach(function(c){var u=c.fi<pr[0]?1:c.fi===pr[0]?(c.L>0?Math.min(1,pr[1]/c.L):1):0;
+      if(u!==c.u){c.u=u;c.e.setAttribute('stroke-dasharray',u+' 1')}});
+    [glow,me].forEach(function(e){e.setAttribute('cx',q[0].toFixed(1));e.setAttribute('cy',q[1].toFixed(1))});
+  }};
+})();
+
 // ---------- frame ----------
 var t=0, playing=false, last=0, need=true, sky=null, snap=true, reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 gl.bindAttribLocation(PS.p,0,'aP'); gl.bindAttribLocation(PE.p,0,'aP'); gl.linkProgram(PE.p); PE=(function(){var u={},n=gl.getProgramParameter(PE.p,gl.ACTIVE_UNIFORMS);for(var i=0;i<n;i++){var a=gl.getActiveUniform(PE.p,i);u[a.name]=gl.getUniformLocation(PE.p,a.name)}return {p:PE.p,u:u}})(); var skyVA=gl.createVertexArray(); gl.bindVertexArray(skyVA); var sb=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,sb);
@@ -625,7 +678,7 @@ function tick(dt){
   var looking=lookStep(dt), moving=playing||looking||V.len(cam.ve)>.5||V.len(cam.va)>.5;
   if(!moving&&!need) return;
   need=false;
-  caption(day); setHead(S.km); var fin=t>=tFilm+.5; $('credits').classList.toggle('on',fin); $('cap').style.visibility=fin?'hidden':''; LB.style.opacity=fin?0:1;
+  caption(day); setHead(S.km); var fin=t>=tFilm+.5; $('credits').classList.toggle('on',fin); $('cap').style.visibility=fin?'hidden':''; LB.style.opacity=fin?0:1; Mini.step(t,S.p,fin);
   var TH=THEMES[theme], asp=cv.width/cv.height, Pm=persp((asp<1?62:46)*Math.PI/180*LK.fk,asp,8,260000), Vm=look(cam.eye,lookAt(cam.eye,cam.at)), M=mmul(Pm,Vm);
   targets(); gl.bindFramebuffer(gl.FRAMEBUFFER,fbo); gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
   gl.viewport(0,0,cv.width,cv.height); gl.enable(gl.DEPTH_TEST); gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
