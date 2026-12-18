@@ -43,6 +43,11 @@ H.run('trek film UI: mini map', async (keep) => {
     await page.evaluate(() => { for (const id of ['gl', 'labels']) document.getElementById(id).style.visibility = ''; });
     H.check(n > 40, `${trek}: copper line visible in the mini map (${n} px)`);
     await page.screenshot({ path: path.join(H.OUT, `trek-mini-${trek}.png`), timeout: 180000 });
+    // the opening and closing drives can run off the walk's box; the dot must stay on the card, never clipped away
+    const inside = await page.evaluate(() => [0.5, __fly.tFilm - 0.5].every((tt) => { __fly.seek(tt, true); __fly.tick(1 / 30);
+      const me = document.querySelector('#mini .me'), vb = document.getElementById('mini').viewBox.baseVal, x = +me.getAttribute('cx'), y = +me.getAttribute('cy');
+      return x >= 0 && x <= vb.width && y >= 0 && y <= vb.height; }));
+    H.check(inside, `${trek}: the dot stays inside the mini map at the start and end of the film`);
     const end = await page.evaluate(() => { __fly.seek(__fly.tAll, true); __fly.tick(1 / 30); return document.getElementById('mini').style.opacity; });
     H.check(end === '0', `${trek}: mini map hides for the closing credits`);
     await page.close();

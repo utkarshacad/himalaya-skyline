@@ -90,7 +90,7 @@
   /* the trail as one fine line in the corner while the film plays (owner, 16 Dec: "just the line", no map behind it) */
   #mini{position:fixed;right:22px;top:124px;width:168px;height:250px;pointer-events:none;overflow:hidden;transition:opacity .8s cubic-bezier(.16,1,.3,1);
     -webkit-mask-image:linear-gradient(transparent,#000 14%);mask-image:linear-gradient(transparent,#000 14%)}
-  #mini path,#mini circle{vector-effect:non-scaling-stroke}
+  #mini path:not(.done),#mini circle{vector-effect:non-scaling-stroke}   /* not .done: pathLength dashes and non-scaling strokes disagree across browsers */
   #mini .halo{fill:none;stroke:var(--halo);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
   #mini .way{fill:none;stroke:var(--ink);stroke-opacity:.72;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
   #mini .road{fill:none;stroke:var(--ink);stroke-opacity:.4;stroke-width:1;stroke-dasharray:1.5 3;stroke-linecap:round}
@@ -99,7 +99,7 @@
   #mini .top{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round}
   #mini .me{fill:var(--paper);stroke:var(--copper);stroke-width:2} #mini .glow{fill:var(--copper);fill-opacity:.18}
   #mini text{font:italic 500 11px "Cormorant Garamond","Cormorant",Georgia,serif;fill:var(--ink);paint-order:stroke;stroke:var(--halo);stroke-width:3px}
-  @media (max-width:640px){#mini{right:14px;top:120px;width:104px;height:155px}#mini text{display:none}#cap{bottom:88px;left:18px;max-width:calc(100vw - 36px)}#cap .t{font-size:19px;margin:5px 0}#cap .s{font-size:13px;line-height:1.45}h1{font-size:22px}#note{display:none}#day{display:none}}
+  @media (max-width:640px){#mini{right:14px;top:120px;width:104px;height:155px}#mini text{display:none}#mini .done{stroke-width:3.5}#cap{bottom:88px;left:18px;max-width:calc(100vw - 36px)}#cap .t{font-size:19px;margin:5px 0}#cap .s{font-size:13px;line-height:1.45}h1{font-size:22px}#note{display:none}#day{display:none}}
   @media (prefers-reduced-motion:reduce){.pk,.wp,#cap,#credits{transition:none}}
 </style>
 </head>
@@ -640,12 +640,13 @@ var Mini=(function(){
   var used=[]; names.sort(function(a,b){return (b.w.kind==='summit')-(a.w.kind==='summit')||b.w.ele-a.w.ele}).forEach(function(n){
     if(used.some(function(y){return Math.abs(y-n.y)<13})) return; used.push(n.y);
     var left=n.x>W0*.55, tx=add('text',{x:left?n.x-7:n.x+7,y:n.y+4,'text-anchor':left?'end':'start'}); tx.textContent=n.w.name.replace(' summit','') });
-  var glow=add('circle',{'class':'glow',r:7}), me=add('circle',{'class':'me',r:3.6}), last='';
+  var glow=add('circle',{'class':'glow',r:7}), me=add('circle',{'class':'me',r:3.6}), last='', lastFin=null;
+  function inBox(q){return [Math.max(pad/2,Math.min(W0-pad/2,q[0])),Math.max(pad/2,Math.min(H0-pad/2,q[1]))]}   // drive legs can run off the walk's box: park the dot at its edge
   return {step:function(t,p,fin){
-    el.style.opacity=fin?0:1;
-    var pr=progress(Math.min(t,tFilm)), q=xy(p[0]/KX+lon0,-p[2]/KY+lat0), key=pr[0]+':'+pr[1].toFixed(0)+':'+q[0].toFixed(1)+':'+q[1].toFixed(1);
+    if(fin!==lastFin){lastFin=fin;el.style.opacity=fin?0:1}
+    var pr=progress(Math.min(t,tFilm)), q=inBox(xy(p[0]/KX+lon0,-p[2]/KY+lat0)), key=pr[0]+':'+pr[1].toFixed(0)+':'+q[0].toFixed(1)+':'+q[1].toFixed(1);
     if(key===last) return; last=key;
-    copper.forEach(function(c){var u=c.fi<pr[0]?1:c.fi===pr[0]?Math.min(1,pr[1]/c.L):0;
+    copper.forEach(function(c){var u=c.fi<pr[0]?1:c.fi===pr[0]?(c.L>0?Math.min(1,pr[1]/c.L):1):0;
       if(u!==c.u){c.u=u;c.e.setAttribute('stroke-dasharray',u+' 1')}});
     [glow,me].forEach(function(e){e.setAttribute('cx',q[0].toFixed(1));e.setAttribute('cy',q[1].toFixed(1))});
   }};
