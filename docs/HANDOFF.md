@@ -17,6 +17,14 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: split 2.6, Terra engine moved to src/terra.js
+
+- The friend has left the project; the owner's agent now finishes `docs/terra-final-handoff.md` (split, M4, M5). Nobody else is working on Terra.
+- Move only: the whole Terra `<script>` (IIFE + `window.ENGINE_TERRA`) is now `src/terra.js`, loaded by a plain `<script src>` in the same place (after `src/exploded.js`, before `src/topo-data.js`). Byte-identical to the old block (`diff` clean). `index.html` is ~4,600 lines.
+- Flat `src/terra.js` (not `src/terra/engine.js`) so `copper.test.js`'s one-level `src/` scan covers it.
+- Pixel check before/after (Terra overview + z11, MapLibre, both themes): identical except 0.02-0.03% at z11 (tile arrival timing).
+- Next: game sections out (3 PRs), landing out, dead code, drop `'unsafe-eval'`, docs.
+
 ## 2026-12-18, owner's agent: map shortcuts, open on the whole range, clickable panorama compass (PR 81)
 
 - **Map keys + Shift+drag** (`index.html`): `MapNav`, `rangeCam()`, `mapMouseTurn()` next to `smoothMap()`; the key handler (`KEYS`, `toggleKeys`) sits in the landing script by the route strip. Arrows pan, Shift+arrows turn/tilt, +/- zoom, N, U, 0 (whole range), [ ] route stops, ? key list. Shift+drag turns/tilts on MapLibre and Terra; MapLibre's boxZoom and keyboard handler are off. Inside `#lp-route` the arrows still step stops.
