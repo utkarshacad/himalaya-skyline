@@ -206,7 +206,7 @@ body[data-theme=light] #home.grade:not(.native) #map { filter: grayscale(1) brig
 /* ripple reveal (Ripple in index.html): for the two frames before the wave starts the containers show at once and
    their children wait; then each child rises out of a soft blur, ordered by distance from where you came in */
 #play.ripple .corner, #play.ripple #compass, #play.ripple #labels, #play.ripple #vpbar { transition: none; }
-#play.ripple .corner:not(.cam-ui) > *, #play.ripple #compass > *, #play.ripple #labels > * { opacity: 0; }
+#play.ripple .corner:not(.cam-ui) > *, #play.ripple #compass > *, #play.ripple #labels > * { opacity: 0 !important; }   /* !important: beats a spring's inline opacity (an open mini map) for the two held frames */
 #play.ripple #vpbar { filter: opacity(0); }   /* the pill itself ripples in; filter, so its opacity transition never starts */
 body[data-theme=light] #home .bar { background: linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,0)); color: #15171a; }
 body[data-theme=light] .brand span { color: #5b6370; }

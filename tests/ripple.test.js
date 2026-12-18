@@ -16,7 +16,7 @@ H.run('ripple: the panorama opens in a wave from where you came in', async (keep
   await page.evaluate(() => {
     const R = window.__R = { seen: null };
     (function tick() {
-      const st = window.__game.ripple();
+      const st = window.__game.ripple && window.__game.ripple();
       if (st && st.count) {
         const btn = document.querySelector('#play .c-tl > *'), play = document.getElementById('play');
         R.seen = { st, cornerOpacity: btn ? +getComputedStyle(btn).opacity : null, introGone: !play.classList.contains('intro') };
@@ -29,7 +29,8 @@ H.run('ripple: the panorama opens in a wave from where you came in', async (keep
   await page.waitForFunction(() => window.__R.seen, null, { timeout: 240000, polling: 200 });
   const r = await page.evaluate(() => window.__R.seen), it = r.st.items;
 
-  H.check(r.introGone && r.st.count >= 6 && r.st.animations === r.st.count, `after the dive ${r.st.count} pieces ripple in (${it.filter((i) => i.tag).length} tags)`);
+  H.check(r.introGone && r.st.count >= 6 && r.st.animations === r.st.count, `after the dive ${r.st.count} pieces ripple in (${it.filter((i) => i.tag).length} tags, ${it.filter((i) => i.hidden).length} of them still hidden and joining when shown)`);
+  H.check(it.some((i) => i.tag) && it.some((i) => !i.tag), 'the wave covers both tags and buttons');
   H.check(r.st.origin[0] === Math.round(PHONE.width / 2) && Math.abs(r.st.origin[1] - PHONE.height / 2) < 2, `the wave starts at the screen centre (${r.st.origin})`);
   const sorted = it.slice().sort((a, b) => a.d - b.d);
   let ordered = true; for (let i = 1; i < sorted.length; i++) if (sorted[i].delay < sorted[i - 1].delay) ordered = false;

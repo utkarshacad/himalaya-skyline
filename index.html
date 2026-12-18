@@ -2968,35 +2968,48 @@ function stepIntroGL(t) {
 // =====================================================================================
 const Ripple = (() => {
   const SEL = '#play .corner:not(.cam-ui) > *, #compass > *, #vpbar, #labels > *';   // children of the containers, which keep their own CSS fades
-  let anims = [], last = null;
+  const RP = (typeof DESIGN !== 'undefined' && DESIGN.motion && DESIGN.motion.ripple) || { start: 120, spread: 900, duration: 700, rise: 10, blur: 6 };
+  let anims = [], last = null, gen = 0;
+  function cancel() { gen++; anims.forEach((a) => a.cancel()); anims = []; const p = $('play'); if (p) p.classList.remove('ripple'); }
   function play(el, ox, oy) {
-    anims.forEach((a) => a.cancel()); anims = [];
+    cancel();
     if (reduced || !el.animate) { last = { count: 0, reduced: true }; return; }
+    const my = gen;
     el.classList.add('ripple');                     // containers shown at once, their children held back
     requestAnimationFrame(() => requestAnimationFrame(() => {   // labels get their places in the first frames
+      if (my !== gen) return;                       // left or restarted meanwhile
       const { W, H } = cssSize(), diag = Math.hypot(W, H), ease = DESIGN.motion.ease.glide.value;
       if (ox == null) { ox = W / 2; oy = H / 2; }
       el.classList.remove('ripple');                 // same task as the animations below: no frame is painted between
       const host = el.getBoundingClientRect(), items = [];
       for (const n of el.querySelectorAll(SEL)) {
-        if (n.hidden || n.classList.contains('off')) continue;
-        const cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue;   // put-away panels stay away
-        const r = n.getBoundingClientRect(); if (!r.width && !r.height && !n.classList.contains('pk')) continue;   // a tag's box is its anchor point
-        const cx = r.left - host.left + r.width / 2, cy = r.top - host.top + r.height / 2;
+        const tag = !!n.closest('#labels');
+        let cx, cy;
+        if (tag && n.hidden) {
+          // tags hidden now may show while the pitch settles: they join the wave at the point it reaches them
+          const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px/.exec(n.style.transform || ''); if (!m) continue;
+          cx = +m[1]; cy = +m[2];
+        } else {
+          if (n.hidden || n.classList.contains('off')) continue;
+          const cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue;   // put-away panels stay away
+          const r = n.getBoundingClientRect(); if (!r.width && !r.height && !n.classList.contains('pk')) continue;   // a tag's box is its anchor point
+          cx = r.left - host.left + r.width / 2; cy = r.top - host.top + r.height / 2;
+        }
         if (cx < -40 || cy < -40 || cx > W + 40 || cy > H + 40) continue;
         const d = Math.hypot(cx - ox, cy - oy) / diag;          // 0 at the origin, about .5-.7 at the corners
-        items.push({ n, d, delay: 120 + 900 * d });
+        items.push({ n, d, tag, delay: RP.start + RP.spread * d });
       }
-      for (const { n, delay } of items) {
-        // one keyframe: each element ends on its own opacity (some tags are dimmed), not on 1
-        anims.push(n.animate([{ offset: 0, opacity: 0, translate: '0 10px', filter: 'blur(6px)' }],
-          { duration: 700, delay, easing: ease, fill: 'backwards' }));
+      for (const { n, tag, delay } of items) {
+        // one keyframe: each piece ends on its own opacity (some tags are dimmed), not on 1. Tags skip the blur:
+        // there can be dozens of them, and a blur each is costly on a phone while the camera settles
+        const from = { offset: 0, opacity: 0, translate: `0 ${RP.rise}px` }; if (!tag) from.filter = `blur(${RP.blur}px)`;
+        anims.push(n.animate([from], { duration: RP.duration, delay, easing: ease, fill: 'backwards' }));
       }
       last = { count: items.length, animations: anims.length, origin: [Math.round(ox), Math.round(oy)], t0: performance.now(),
-        items: items.map((i) => ({ d: +i.d.toFixed(3), delay: Math.round(i.delay), tag: !!i.n.closest('#labels') })) };
+        items: items.map((i) => ({ d: +i.d.toFixed(3), delay: Math.round(i.delay), tag: i.tag, hidden: !!i.n.hidden })) };
     }));
   }
-  return { play, state: () => last, running: () => anims.some((a) => a.playState === 'running') };
+  return { play, cancel, state: () => last };
 })();
 async function playIntroGL() {
   const play = $('play'), home = $('home');
@@ -3511,6 +3524,7 @@ function resizeCanvases() {
   const mw = mini.clientWidth || 168, mp = measureDevice(mini, DPR_OVERLAY, mw, mw); mini.width = mp.w; mini.height = mp.h;
 }
 function goHome(selectNext) {
+  Ripple.cancel();
   closeGuess(); closeTune(); hideInfo();
   if (map && map.isTerra) map.suppressDetail(false);   // back on the map: let the streamed detail patch stream again
   if (scopeOn) $('scope-btn').click();
