@@ -13,8 +13,13 @@ H.run('csp-sri: pinned MapLibre hashes, tampered copy refused, no policy violati
   const dist = path.join(__dirname, 'node_modules', 'maplibre-gl', 'dist');
   const sri = (f) => 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(path.join(dist, f))).digest('base64');
   const js = (game.match(/js: '(sha384-[^']+)'/) || [])[1], css = (game.match(/css: '(sha384-[^']+)'/) || [])[1];
-  H.check(js === sri('maplibre-gl.js'), 'maplibre-gl.js hash in src/game.js matches 5.24.0');
-  H.check(css === sri('maplibre-gl.css'), 'maplibre-gl.css hash in src/game.js matches 5.24.0');
+  H.check(js === sri('maplibre-gl.js'), 'maplibre-gl.js hash in src/game.js matches 5.24.1');
+  H.check(css === sri('maplibre-gl.css'), 'maplibre-gl.css hash in src/game.js matches 5.24.1');
+  // the CDN URLs ask for the same version the hashes (and the harness copy) come from: 5.24.1 or later carries the
+  // DOM.sanitize XSS fix (GHSA advisory, Dependabot alert 1)
+  const want = require('maplibre-gl/package.json').version, asked = [...game.matchAll(/maplibre-gl@([\d.]+)\/dist/g)].map(m => m[1]);
+  H.check(asked.length === 4 && asked.every(v => v === want), `loadMapLibre asks the CDNs for maplibre-gl@${want} (asks ${[...new Set(asked)].join(', ')})`);
+  H.check(want.split('.').map(Number).reduce((a, n) => a * 1000 + n, 0) >= 5024001, `MapLibre is 5.24.1 or later (sanitize fix), have ${want}`);
   H.check(/http-equiv="Content-Security-Policy"/.test(html), 'index.html carries a Content Security Policy');
   H.check(!/'unsafe-eval'/.test((html.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/) || [])[1] || "'unsafe-eval'"), "the policy does not allow 'unsafe-eval' (nothing evaluates strings as code)");
 

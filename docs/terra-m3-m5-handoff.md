@@ -1,5 +1,7 @@
 # Terra M3 to M5 handoff
 
+> **Finished (19 Dec 2026).** Kept for reference only. What was done, and how it was proved: `docs/terra-acceptance.md`, `docs/decisions/README.md`, `docs/HANDOFF.md`.
+
 **For:** the Terra agent (satwik78's Claude Code). **From:** the owner's agent. **Date:** 13 Dec 2026.
 
 Read this whole file before you start. It is self-contained: where M2 stands, what the owner's agent changed on top of your PR 30, how to merge it, what M3 to M5 must deliver, the owner's rules, and how phone testing works. After this, keep using `docs/HANDOFF.md` as normal (pull main, read the newest entries, add one at the top after every merged PR).

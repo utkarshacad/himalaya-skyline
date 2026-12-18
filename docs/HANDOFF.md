@@ -17,6 +17,17 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-19, owner's agent: M5 done (reference images, theme switch, acceptance table)
+
+- `tests/golden.test.js` + `tests/golden/` (9 reference images, rule and sabotage check in the file). Changing one needs a decision-log row.
+- `tests/terra-theme-switch.test.js`: a theme switch mid-flight must match a fresh load. Fixed what it found: a switch to dark kept the light theme's sun and mist (`setDayNight`, `Terra.NIGHT_SUN`).
+- `docs/terra-acceptance.md`: brief §11 table with proof per row, headless perf numbers and the download budget (+0.6 MB on first load; desktop idle upgrade +5.8 MB later).
+- Old handoff files are marked finished at the top. Open: the owner's iPhone perf run on the default page.
+
+## 2026-12-19, owner's agent: MapLibre 5.24.0 -> 5.24.1 (security)
+
+- Dependabot alert 1 (critical): XSS sanitizer bypass in MapLibre's `DOM.sanitize`, fixed in 5.24.1. Bumped the CDN URLs and both SRI hashes in `loadMapLibre()` (`src/game.js`) and `tests/package.json`. MapLibre is only the fallback now, but it still loads with `?engine=maplibre` or without WebGL2.
+- `tests/csp-sri.test.js` now also checks the CDN URLs ask for the installed version and that it is 5.24.1 or later.
 ## 2026-12-18, owner's agent: map pins stay on their spot (Google Maps style)
 
 - Owner: the map's viewpoint buttons "move too much"; keep them fixed and fairly small, like Google Maps.
