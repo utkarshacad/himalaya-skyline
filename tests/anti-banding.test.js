@@ -34,8 +34,11 @@ H.run('anti-banding: dithered gradients, no shimmer', async (keep) => {
   H.check(sky[0] + sky[1] + sky[2] > 300, `the patch is sky (${sky})`);
   H.check(same / pairs < 0.8, `sideways neighbours in the sky differ (${(100 * same / pairs).toFixed(0)}% identical; a banded or blank gradient is ~100%)`);
   H.check(dev <= 4, `the grain is too fine to see (at most ${dev.toFixed(1)} levels from the row mean)`);
+  const f0 = await page.evaluate(() => window.__game.stats().glFrames);
   await page.evaluate(() => { window.__game.onViewChanged(); });   // redraw the same view
   await page.waitForTimeout(800);
+  const f1 = await page.evaluate(() => window.__game.stats().glFrames);
+  H.check(f1 > f0, `the view really was drawn again (${f1 - f0} frames)`);
   const b = await patch();
   let diff = 0; for (let i = 0; i < a.length; i++) diff += Math.abs(a[i][0] - b[i][0]) + Math.abs(a[i][1] - b[i][1]) + Math.abs(a[i][2] - b[i][2]);
   H.check(diff === 0, `the grain is fixed to the pixel: redrawing the same view gives the same pixels (diff ${diff})`);

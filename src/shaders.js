@@ -158,7 +158,6 @@ uniform float uFar, uMaxD, uEdgeK, uSkyA, uRidgeA, uSweepR, uSkyAlpha, uAccK, uF
 uniform float uRho;
 uniform vec3 uLine, uFlowCol, uGlowCol;
 out vec4 o;
-// #include dither-lib
 float dist(ivec2 p) {
   ivec2 sz = textureSize(uDep, 0);
   if (p.y >= sz.y) return 1e9;                         // above the top edge: treat as sky
@@ -201,15 +200,17 @@ void main() {
   c = min(c, vec3(uMaxC));                               // never pure white (dark: lines + outlines stay soft)
   // fly-in sweep: ranges appear nearest first out to uSweepR, the sky last (uSweepR < 0: no sweep)
   float d = dist(p), al = d > 1e8 ? uSkyAlpha : (uSweepR < 0.0 ? 1.0 : 1.0 - smoothstep(0.75 * uSweepR, uSweepR + 1.0, d));
-  o = vec4(dither8(c) * al, al);
+  o = vec4(c * al, al);                                 // c is already dithered (terrain and sky write it so)
 }`;
 window.GLSL['glsl-dither-lib'] = `// anti-banding (Swarm study): about one step of an 8-bit channel of triangular noise, fixed to the pixel so it
 // never shimmers. Soft gradients (dawn sky, haze, mist) break into grain too fine to see instead of visible bands.
-float ditherHash(uvec2 q) { q *= uvec2(1597334673u, 3812015801u); return float((q.x ^ q.y) * 1597334673u) / 4294967296.0; }
+// The hash needs 32-bit integers: fragment ints default to mediump, which may be 16 bits on phone GPUs.
+// Call it once per pixel, on the value that is about to be rounded (for premultiplied output, on c * alpha).
+float ditherHash(highp uvec2 q) { q *= uvec2(1597334673u, 3812015801u); highp uint n = (q.x ^ q.y) * 1597334673u; return float(n) / 4294967296.0; }
 vec3 dither8(vec3 c) {
   vec2 p = gl_FragCoord.xy;
   float a = fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));   // interleaved gradient noise
-  return c + (a + ditherHash(uvec2(p)) - 1.0) / 255.0;
+  return clamp(c + (a + ditherHash(uvec2(p)) - 1.0) / 255.0, 0.0, 1.0);
 }`;
 window.GLSL['glsl-depth-lib'] = `uniform sampler2D uDep;
 uniform float uFar;
@@ -287,7 +288,9 @@ void main() {
   vec3 c = mix(mix(fill, cam ? uSkyLine : uLine, a), uSkyLine, max(sa, ga));
   float al = cam ? 1.0 : max(uFillA, max(a, max(sa, ga)));
   if (uSweepR >= 0.0) al *= d > 1e8 ? uSkyAlpha : 1.0 - smoothstep(0.75 * uSweepR, uSweepR + 1.0, d);
-  o = vec4(dither8(c) * al, al);
+  // the sky comes from the colour target, already dithered; the paper fill and the camera picture are dithered here
+  vec3 pc = c * al;
+  o = vec4(cam || d <= 1e8 ? min(dither8(pc), vec3(al)) : pc, al);
 }`;
 window.GLSL['glsl-terra-ground-vs'] = `#version 300 es
 precision highp float;
