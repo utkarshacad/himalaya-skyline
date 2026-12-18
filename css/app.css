@@ -253,6 +253,9 @@ body:not([data-theme=dark]) #home .bar .chip, body:not([data-theme=dark]) #home 
   background: var(--chrome); border: 1px solid var(--chrome-line); border-radius: 14px;
   padding: 16px; display: grid; gap: 10px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
 }
+.card.map-off { left: 50%; top: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%); width: min(400px, calc(100vw - 28px)); }
+.card.map-off, .card.map-off p { color: var(--text); }
+body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 .card h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
 .card .meta { font: 12px/1.4 var(--f-mono); color: var(--muted); }
 .card p { margin: 0; font-size: 14px; line-height: 1.5; color: #d5dde8; }
