@@ -729,6 +729,17 @@ const GLPano = (() => {
     return r;
   };
   const mv = { level: 0, good: 0, ceil: 0, up: false, ms: new Array(30).fill(0), n: 0, last: 0 };
+  // Dive in, mist veil (owner's pick 18 Dec): the canvas's own background turns the theme's mist colour (k 0..1, at most
+  // .92) while the panorama is still transparent, so the coarse map behind it fades into haze and the ranges sweep in
+  // through it. k < 0 clears it. The colour is the look the panorama is about to draw (dark, paper or dawn).
+  // the dive's hand-off look, both ways: 'mist' (default), or &dive=grey (until 18 Dec: the map greys itself), colour, dissolve
+  P.handoff = (/[?&]dive=(grey|colour|dissolve|mist)\b/.exec(location.search) || [])[1] || 'mist';
+  P.veil = (k) => {
+    if (!P.canvas) return;
+    if (k < 0) { P.canvas.style.background = ''; return; }
+    const t = GL_THEMES[PREFS.theme === 'dark' ? 'dark' : panoLightLook() === 'paper' ? 'light' : 'dawn'].mist, n = parseInt(t.slice(1), 16);
+    P.canvas.style.background = `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${(0.92 * Math.max(0, Math.min(1, k))).toFixed(3)})`;
+  };
   P.moving = () => { if (P.still) { P.still = false; mv.n = 0; mv.last = 0; } };   // each gesture times its own frames
   P.settle = () => { P.still = true; mv.last = 0; };
   P.frameTime = (t) => {                                 // gaps over 50 ms are pauses in the input, not slow frames

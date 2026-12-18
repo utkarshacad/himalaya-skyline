@@ -80,6 +80,7 @@ Spec: `docs/superpowers/specs/2026-11-15-webgl-renderer-v3-design.md`. Plan: `do
 
 ### Fly-in
 - As v2.1 (the map lands at eye level, greys), then the ranges sweep in: the composite pass gives terrain beyond a growing radius (`maxD · e^2.2` over 2 s) zero alpha and the sky fades in last, over the map.
+- **Mist veil (default since 18 Dec, owner's pick, M4):** the map keeps its colours; from `DIVE.VEIL_U[0]` (40% of the pull) to `[1]` (80%) `GLPano.veil(k)` turns the GL canvas's own CSS background into the panorama's mist colour (`GL_THEMES.dark|light|dawn.mist`, at most 92%), so the coarse ground near the eye fades into haze; then the ranges sweep in through it. The way back (`goHome`) plays it in reverse: `intro.back` sinks the panorama into a full veil (sky first, nearest ranges last, `DIVE_BACK.SINK_MS`), then the veil thins off the map while it rises (`THIN_MS`). `GLPano.handoff` holds the look: `&dive=grey` (the old grey map), `colour`, `dissolve`. Test: `tests/dive-mist.test.js`. Decision log: `docs/decisions/README.md`.
 
 ### Context loss and fallback
 - On `webglcontextlost` the page stops drawing; on `webglcontextrestored` the programs are rebuilt and the mesh is rebuilt from the workers (they keep the terrain). If the context isn't back within 8 s the v2.4 strip renderer takes over for the session.

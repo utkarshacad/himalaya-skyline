@@ -17,6 +17,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: M4, Dive in through a mist veil, both ways
+
+- Owner's pick (18 Dec, from renders in `docs/decisions/dive-transition/`): the map no longer greys during Dive in. A veil of the panorama's mist rises over it from 40% to 80% of the pull (`GLPano.veil`), then the ranges sweep in through it. Back to the map: the panorama sinks into the mist (far first), then the mist thins off the rising map.
+- Files: `src/pano.js` (`P.handoff`, `P.veil`), `src/pano-ui.js` (`stepIntroGL`: `back`, `dissolve`), `src/landing.js` (`DIVE.VEIL_U`, `DIVE.LOOK`), `src/game.js` (`goHome` mist path, `DIVE_BACK`). Old look: `&dive=grey`; also `colour`, `dissolve`.
+- A pixel-exact skyline hand-off (handoff §5.1) isn't reachable: Terra's z7 ground at eye level is far coarser than the panorama, and Terra's soft floor tilts the camera near the ground. The veil hides the join instead; logged in `docs/decisions/README.md` (new).
+- Test: `tests/dive-mist.test.js` (light + dark, way back, `&dive=grey`); fails on the old code (6 checks). dive, dive-hold, terra-journey, treks, landing, gl-fly, springs, ripple, exploded pass.
+
 ## 2026-12-18, owner's agent: split 2.9, 'unsafe-eval' gone from the CSP
 
 - Nothing on the page evaluates strings as code any more (no `eval`, `new Function`, string timers), so `script-src` no longer allows `'unsafe-eval'`. `'unsafe-inline'` stays (three tiny inline scripts in `<head>`, inline styles).
