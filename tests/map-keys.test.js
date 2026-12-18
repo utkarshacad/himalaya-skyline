@@ -17,7 +17,13 @@ async function shiftDrag(page, dx, dy) {
   await page.mouse.up(); await page.keyboard.up('Shift');
   await page.waitForTimeout(250);
 }
-async function key(page, k, ms) { await page.keyboard.press(k); await settle(page, ms); }
+// wait for the camera to come to rest (the zoom spring, an ease or a flight) instead of a fixed sleep: slow CI runners
+// take longer than a fast laptop (the + / - checks failed on CI after 900 ms)
+async function key(page, k, ms = 300) {
+  await page.keyboard.press(k); await settle(page, Math.min(ms, 300));
+  await page.waitForFunction(() => !Glide.raf && !(map.isEasing && map.isEasing()) && !(map.isMoving && map.isMoving()), null, { timeout: 30000, polling: 100 });
+  await settle(page, 100);
+}
 
 async function suite(label, query) {
   const { page, browser, errors } = await H.open({ theme: 'light', query });
