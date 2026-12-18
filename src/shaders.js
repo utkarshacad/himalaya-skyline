@@ -3,28 +3,30 @@ window.GLSL['glsl-terrain-vs'] = `#version 300 es
 precision highp float;
 in vec3 aPos;             // east, north, height (m)
 in vec4 aAttr;            // int16: nx·32767, ny·32767, conv·2000, rel m  (rel = −32768 marks a hole)
-in vec2 aFloor;           // int16: valley floor m, spare
+in vec2 aFloor;           // int16: valley floor m, baked light (shadow·127 high byte, openness·255 low byte)
 uniform float uHeading, uPitch, uPpr, uEye, uW, uH, uCurv, uFar;
 out float vD, vH, vBehind, vFloor;
-out vec4 vAttr;
+out vec4 vAttr; out vec2 vBake;
 const float PI = 3.14159265358979, TAU = 6.28318530717959;
 void main() {
   float d = length(aPos.xy);
   float dx = mod(atan(aPos.x, aPos.y) - uHeading + PI, TAU) - PI;
   float alt = atan(aPos.z - d * d * uCurv - uEye, max(d, 1.0));
   vD = d; vH = aPos.z; vAttr = vec4(aAttr.xy / 32767.0, aAttr.z / 2000.0, aAttr.w); vFloor = aFloor.x;
+  { float b = aFloor.y < 0.0 ? aFloor.y + 65536.0 : aFloor.y; vBake = vec2(floor(b / 256.0) / 127.0, mod(b, 256.0) / 255.0); }
   vBehind = abs(dx) > 2.2 ? 1.0 : 0.0;          // triangles across the seam behind the viewer are dropped
   gl_Position = vec4(dx * uPpr / (uW * 0.5), (alt - uPitch) * uPpr / (uH * 0.5), clamp(d / uFar, 0.0, 1.0) * 2.0 - 1.0, 1.0);
 }`;
 window.GLSL['glsl-terrain-fs'] = `#version 300 es
 precision highp float;
 in float vD, vH, vBehind, vFloor;
-in vec4 vAttr;
+in vec4 vAttr; in vec2 vBake;
 uniform float uMaxD, uFar;
 uniform vec3 uNear, uFarC, uGlow, uDeep, uMist, uHor, uSnow;
 uniform float uGlowK, uDeepK, uSun, uCurvK, uHaze, uMistK, uMistLo, uMistHi, uSnowK, uSnowLine, uContA, uContI, uContLev, uSliceA, uSliceN;
 uniform vec3 uContCol, uSliceCol;
 uniform vec3 uSunDir, uLit; uniform float uFlat, uHazeP, uAlpen;   // Dawn / Dusk look (from the trek fly-through)
+uniform float uBake, uShadowK, uAoK, uWarm;                       // baked light (theme field bake; 0 = off)
 layout(location = 0) out vec4 oCol;
 layout(location = 1) out vec4 oDep;
 // #include dither-lib
@@ -38,11 +40,18 @@ void main() {
   vec3 n = normalize(vec3(vAttr.x, vAttr.y, sqrt(max(0.0, 1.0 - vAttr.x * vAttr.x - vAttr.y * vAttr.y))));
   vec3 SUN = uSunDir;                                   // Ink & Mist / Summit Noir: north-west, 40° up
   float sh = dot(n, SUN) - SUN.z;
-  float L = clamp(0.5 + sh * 1.4 * uSun + tanh(vAttr.z * uCurvK) * 0.45, 0.0, 1.0);
+  // baked light: in cast shadow a lit face drops to the shade value; low openness darkens gullies and valley floors
+  float S = mix(1.0, vBake.x, uBake), AO = mix(1.0, vBake.y, uBake);
+  sh = mix(sh, mix(min(sh, -0.12), sh, S), uShadowK);
+  float L = clamp(0.5 + sh * 1.4 * uSun + tanh(vAttr.z * uCurvK) * 0.45 - (1.0 - AO) * uAoK, 0.0, 1.0);
   L = mix(L, 0.5, pow(fd, 0.8) * uFlat);                // far ranges flatten into layered silhouettes
   vec3 c = mix(uNear, uFarC, pow(fd, 0.7));
   c = mix(c, uGlow, L * uGlowK * (1.0 - fd * 0.7));
   c = mix(c, uDeep, (1.0 - L) * uDeepK * (1.0 - fd));
+  c = mix(c, uDeep, (1.0 - S) * uShadowK * 0.42 * (1.0 - fd));          // cast shadow cools and darkens (fades with distance)
+  c *= 1.0 - (1.0 - AO) * uAoK * 0.9 * (1.0 - 0.8 * fd);
+  // first light: sunlit rock turns warm; the snow keeps its own alpenglow, so the summits still read as an ink line on the sky
+  c = mix(c, uLit, uWarm * S * smoothstep(-0.05, 0.35, sh) * (1.0 - 0.6 * fd) * (1.0 - smoothstep(uSnowLine - 900.0, uSnowLine + 300.0, vH)));
   c = mix(c, uHor, pow(fd, uHazeP) * uHaze);
   // snow tone: the snowline dips on lit, convex ground and pulls back in shadow and in gullies
   float sl = uSnowLine - 450.0 * (L - 0.5) - 260.0 * tanh(0.6 * vAttr.z);
