@@ -17,6 +17,11 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: split 2.8, landing moved to src/landing.js
+
+- Move only: the `#landing-js` IIFE is now `src/landing.js`, loaded by a plain `<script src>` at the end of `<body>` (same place). Byte-identical. `index.html` is now ~650 lines: head, CSP, markup and the list of scripts.
+- `tools/share/data.js` reads the postcard credits (`CARDS`) by text out of `index.html` too: they are now in `src/landing.js` (same broken-since-PR-66 note as above).
+
 ## 2026-12-18, owner's agent: split 2.7, panorama and game code moved to src/
 
 - Move only: the main `<script>` (helpers through `window.__game`) is now three classic scripts loaded in the same place, in order: `src/pano.js` (helpers, Motion, streaming, strip panorama, flow lines, projection, GLPano), `src/pano-ui.js` (rivers, labels, info bar, mini map, fly-up, fly-in, Ripple, interaction), `src/game.js` (guessing, loading a viewpoint, camera stencil, home map, `loadMapLibre`, `__game`). Their concatenation is byte-identical to the old block.
