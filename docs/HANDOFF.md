@@ -17,6 +17,11 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-19, owner's agent: MapLibre 5.24.0 -> 5.24.1 (security)
+
+- Dependabot alert 1 (critical): XSS sanitizer bypass in MapLibre's `DOM.sanitize`, fixed in 5.24.1. Bumped the CDN URLs and both SRI hashes in `loadMapLibre()` (`src/game.js`) and `tests/package.json`. MapLibre is only the fallback now, but it still loads with `?engine=maplibre` or without WebGL2.
+- `tests/csp-sri.test.js` now also checks the CDN URLs ask for the installed version and that it is 5.24.1 or later.
+
 ## 2026-12-18, owner's agent: M5, Terra is the default map
 
 - `window.ENGINE_TERRA` is now true unless `?engine=maplibre` is set or the browser has no WebGL2 (`src/terra.js`). If Terra throws while starting, `initMap` clears `#map` and calls `startMapLibre()` (`src/game.js`), so a user never gets an empty map. MapLibre is only fetched in those cases.

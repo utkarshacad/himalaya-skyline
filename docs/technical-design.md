@@ -1,6 +1,6 @@
 # Technical design
 
-No build step and no bundler: GitHub Pages serves the repo as plain files. MapLibre GL JS 5.24.0 loads from unpkg, falling back to jsDelivr; it is the only outside library.
+No build step and no bundler: GitHub Pages serves the repo as plain files. MapLibre GL JS 5.24.1 loads from unpkg, falling back to jsDelivr; it is the only outside library.
 
 ### Files (split finished 18 Dec 2026)
 

@@ -61,7 +61,7 @@ Only peaks with a clear line of sight from the viewpoint become questions.
 
 - **Elevation:** Mapzen / AWS Terrain Tiles (Terrarium encoding; SRTM, GMTED, ETOPO1), streamed at runtime.
 - **Rivers:** traced live from the terrain using flow accumulation. The overview map uses Natural Earth 1:50m rivers (public domain).
-- **Map engine:** [MapLibre GL JS](https://maplibre.org/) 5.24.0 (BSD-3).
+- **Map engine:** [MapLibre GL JS](https://maplibre.org/) 5.24.1 (BSD-3).
 - **Peak positions:** approximate coordinates from public sources, snapped to the highest nearby terrain cell. Heights shown are the published heights.
 - **Trails:** OpenStreetMap contributors, ODbL (trek fly-through data in `assets/treks/`).
 - **Postcard photos:** Wikimedia Commons, each credited on its card with its own licence.
