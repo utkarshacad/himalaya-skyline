@@ -24,6 +24,16 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - **Panorama compass**: `COMPASS_H` = 46 px (was 30), bigger type; `#cmp-left` / `#cmp-right` buttons turn by half the field of view (`compassTurn`). Corner controls, `#tune`, `#info`, `#vpbar` moved up to 56 px (`css/app.css`).
 - Tests: new `map-keys`, `compass`; `terra-opening` rewritten for the new opening.
 
+## 2026-12-18, owner's agent: exploded mountain (terrain bands) in the panorama
+
+- New `src/exploded.js` (`Exploded` module, loaded after `src/shaders.js`): the real ground around a viewpoint, 11 x 11 km from z13 Terrarium tiles (through the page's `loadTile`, shared cache), cut into 12 height bands that drift apart on a critically damped spring (`Motion.step`, omega 7.7). Sun slider marches shadows over the height field; drag turns, wheel/pinch zooms; renders only while something moves. Owner's pick 18 Dec: "Terrain bands".
+- Opens from a new layers button `#ex-btn` (bottom-left of the panorama, before the sliders). Closes with its round button, Escape, or leaving the panorama (`goHome`). The overlay is on demand only, never permanent.
+- Where a trek ends at the viewpoint, its trail (red, `DESIGN.alert.danger`) and named stops from `trek.json` waypoints are drawn inside the square. The trek list is read from `window.__landing.treks` (the landing script owns `TREKS`; added to the existing object, no new global).
+- Quiz mode: only peaks the player has already named get tags. Tags that would overlap wait until there is room.
+- Themes: light = paper and ink; dark = Summit Noir (charcoal ground `groundFar`/`groundDeep`, white edges `ridgeLine`).
+- `__game.exploded()` returns state for tests. Test: `tests/exploded.test.js` (slow in software GL, about 3 minutes). Screenshots `docs/screenshots/exploded.png`, `exploded-dark.png`.
+- Next: open it from trek film stops too, depending on the owner's answer.
+
 ## 2026-12-18, owner's agent: cabin window photo C (3840 px, credited)
 
 - `assets/landing/window-everest.jpg` is now "EVEREST DESDE EL AIRE" by Manuel Velazquez (CC BY 3.0, Wikimedia Commons), 3840×2550, q72 (600 KB), one dust spot in the sky patched. Owner's pick from friday-batch/08-landing-photos. `WINDOW_VIEWS[0]` got `hz .36, cl .62` and a `credit` object; the massif view (owner's own photo) has none.
