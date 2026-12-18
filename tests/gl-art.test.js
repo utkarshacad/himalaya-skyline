@@ -84,7 +84,9 @@ H.run('gl-art: snow, valley mist', async (keep) => {
   for (let j = -8; j < 8; j++) for (let i = -8; i < 8; i++) sd += (lum(li.px(li.width / 2 + i, 10 + j)) - m0) ** 2;
   sd = Math.sqrt(sd / 256);
   H.check(white === 0, `light: no pure-white pixel (${white})`);
-  H.check(sd < 0.5, `light: the sky is smooth, no grain (σ ${sd.toFixed(2)})`);
+  // the anti-banding dither (18 Dec) adds about one 8-bit level of fixed noise (σ ≈ 0.9), too fine to see; a visible
+  // grain texture would be several levels
+  H.check(sd < 1.2, `light: the sky is smooth, no visible grain (σ ${sd.toFixed(2)})`);
   await art(page, { edges: false });
   // the opening view faces the main peak; if its massif hides every range at 60–100 km, turn until some show
   let lw = await H.pixels(page), lg2 = lg, used = 0;
