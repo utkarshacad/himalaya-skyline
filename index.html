@@ -1317,6 +1317,69 @@ const angDiff = (a, b) => { let d = wrap(a - b); if (d > Math.PI) d -= TAU; retu
 const COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 const dirWord = (az) => COMPASS[Math.round(wrap(az) / TAU * 16) % 16];
 
+// =====================================================================================
+//  Motion: critically damped springs for panels and cards (motion kit, owner's pick 18 Dec)
+// =====================================================================================
+// x'' = -k(x - to) - 2*sqrt(k)*x'  with k = omega^2: settles fast and never overshoots, and it keeps the
+// speed it already has, so a panel opened and closed again mid-way turns round smoothly instead of
+// restarting a fixed-time ease. One value u per element: 0 = shown, 1 = put away.
+//   Motion.panel(el, { x, y, s, base })  follows the element's .off class (the class stays the state).
+//   Motion.enter(el, { y, s })           springs in each time the hidden attribute is removed.
+const Motion = (() => {
+  const SP = (typeof DESIGN !== 'undefined' && DESIGN.motion && DESIGN.motion.spring) || { omega: 16 };
+  const live = new Set(), all = [];
+  let raf = 0, last = 0;
+  // one step of the spring; pure, so tests can call it. Returns true while still moving.
+  function step(s, dt) {
+    const k = s.omega * s.omega, a = -k * (s.u - s.to) - 2 * Math.sqrt(k) * s.v;
+    s.v += a * dt; s.u += s.v * dt;
+    if (Math.abs(s.u - s.to) < 1e-3 && Math.abs(s.v) < 1e-2) { s.u = s.to; s.v = 0; return false; }
+    return true;
+  }
+  function paint(s) {
+    const u = s.u, c = s.closed;
+    s.el.style.transform = `${s.base} translate(${(c.x * u).toFixed(2)}px, ${(c.y * u).toFixed(2)}px) scale(${(1 - (1 - c.s) * u).toFixed(4)})`;
+    s.el.style.opacity = Math.max(0, Math.min(1, 1.15 * (1 - u))).toFixed(3);
+  }
+  function tick(t) {
+    const dt = Math.min(1 / 30, Math.max(1 / 240, (t - (last || t - 16.7)) / 1000)); last = t;
+    for (const s of live) { const more = s.drag || step(s, dt); paint(s); if (!more) { live.delete(s); if (s.done) s.done(s); } }
+    raf = live.size ? requestAnimationFrame(tick) : 0; if (!raf) last = 0;
+  }
+  function wake(s) {
+    if (reduced) { s.u = s.to; s.v = 0; paint(s); if (s.done) s.done(s); return; }
+    live.add(s); if (!raf) raf = requestAnimationFrame(tick);
+  }
+  function make(el, o) {
+    const s = { el, u: 0, v: 0, to: 0, omega: o.omega || SP.omega, base: o.base || '', drag: false,
+      closed: { x: o.x || 0, y: o.y || 0, s: o.s == null ? 1 : o.s } };
+    el.style.transition = 'none'; all.push(s); return s;
+  }
+  function panel(el, o = {}) {
+    const s = make(el, o), off = () => el.classList.contains('off') ? 1 : 0;
+    s.u = s.to = off(); paint(s);
+    new MutationObserver(() => { const to = off(); if (to !== s.to && !s.drag) { s.to = to; wake(s); } })
+      .observe(el, { attributes: true, attributeFilter: ['class'] });
+    return s;
+  }
+  function enter(el, o = {}) {
+    const s = make(el, o);
+    // the CSS transform (e.g. translateX(-50%) for a centred card) is read each time, with the spring's own cleared
+    s.done = (q) => { if (q.to === 0) { q.el.style.transform = ''; q.el.style.opacity = ''; } };
+    new MutationObserver(() => {
+      if (el.hidden) { live.delete(s); s.u = s.to = 1; s.v = 0; return; }
+      el.style.transform = ''; const m = getComputedStyle(el).transform; s.base = m && m !== 'none' ? m : '';
+      s.u = 1; s.v = 0; s.to = 0; paint(s); wake(s);
+    }).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+    return s;
+  }
+  // drag a panel by hand (pixels along its closed direction); on release it keeps the fling speed
+  function dragBy(s, du, vu) { s.drag = true; s.u = Math.max(-0.2, Math.min(1.2, du)); s.v = vu; paint(s); wake(s); }
+  function release(s, to) { s.drag = false; s.to = to; wake(s); }
+  const state = () => all.map((s) => ({ id: s.el.id, u: +s.u.toFixed(4), v: +s.v.toFixed(4), to: s.to, moving: live.has(s) }));
+  return { step, panel, enter, dragBy, release, state, omega: SP.omega };
+})();
+
 // ---------- progress (per browser) ----------
 let SAVE = { solved: {}, score: 0 };
 try { const s = JSON.parse(localStorage.getItem('himalaya-skyline') || 'null'); if (s && s.solved) SAVE = s; } catch (e) {}
@@ -2438,6 +2501,34 @@ function updateLabels() {
 // =====================================================================================
 const info = $('info');
 let infoTimer = null, infoPeak = null;
+// panels and cards move on springs (Motion); the .off class / hidden attribute stays the state
+const infoSpring = Motion.panel(info, { base: 'translateX(-50%)', y: 48 });
+Motion.panel($('tune'), { x: -6, y: 10, s: .94 });
+Motion.panel($('mini'), { s: .4 });
+Motion.enter($('guess'), { y: 14, s: .97 });
+Motion.enter($('done'), { y: 14, s: .97 });
+Motion.enter($('vp-card'), { y: 18 });
+// drag the info bar down to put it away; a flick keeps its speed
+{
+  let d = null;
+  info.addEventListener('pointerdown', (e) => {
+    if (e.button || e.target.closest('button, a, input') || info.classList.contains('off')) return;
+    d = { y0: e.clientY, ly: e.clientY, lt: e.timeStamp, v: 0, moved: false }; info.setPointerCapture(e.pointerId);
+  });
+  info.addEventListener('pointermove', (e) => {
+    if (!d) return;
+    if (!d.moved && Math.abs(e.clientY - d.y0) < 4) return;
+    d.moved = true; clearTimeout(infoTimer);
+    const dt = Math.max(1, e.timeStamp - d.lt); d.v = (e.clientY - d.ly) / dt * 1000; d.ly = e.clientY; d.lt = e.timeStamp;
+    Motion.dragBy(infoSpring, (e.clientY - d.y0) / 48, d.v / 48);
+  });
+  const up = () => {
+    if (!d) return; const was = d; d = null; if (!was.moved) return;
+    if (infoSpring.u > .4 || was.v > 600) hideInfo();
+    Motion.release(infoSpring, info.classList.contains('off') ? 1 : 0);
+  };
+  info.addEventListener('pointerup', up); info.addEventListener('pointercancel', up);
+}
 const ICON = {
   fav: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
   flag: '<svg viewBox="0 0 24 24"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6"/></svg>',
@@ -4017,7 +4108,7 @@ if (window.ENGINE_TERRA) {
   else mapUnavailable('library');
   refreshHome();
 });
-window.__game = { VIEWPOINTS, get CUR() { return CUR; }, view, selectVp, enterViewpoint, showPlay, onViewChanged, goHome, animateTo,
+window.__game = { VIEWPOINTS, motion: () => Motion.state(), springStep: Motion.step, get CUR() { return CUR; }, view, selectVp, enterViewpoint, showPlay, onViewChanged, goHome, animateTo,
   diveStats: () => window.__diveStats && window.__diveStats.last, warmState: () => (Warm.job ? { id: Warm.job.def.id, ready: !!Warm.job.S, ms: Warm.job.tReady ? Math.round(Warm.job.tReady - Warm.job.t0) : null } : null),
   ready: () => !!(CUR && (GLPano.ok ? GLPano.ready : (G && visibleReady(G)))),
   glActive: () => GLPano.ok && !!GLPano.mesh,
