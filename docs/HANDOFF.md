@@ -17,6 +17,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: gl-art green again after the peak fixes
+
+- The full suite on main went red after PR 72/75: only `gl-art` (Dunagiri cap, Pangarchulla valley mist, light skyline ink). Cause: the panorama opens facing the main peak and tilted up to it, so moving Dunagiri's snapped summit by a few metres turned the opening view by about 0.1°, and those checks pick fixed pixels from that view. No change to the rendering itself.
+- `tests/gl-art.test.js`: the Pangarchulla checks now face the view they were tuned on (`PANG_VIEW`, the pre-fix heading and pitch). The cap check stays on the opening view.
+- `tests/art-util.js` `capAndFlank`: measures down the drawn summit's column (top-most terrain within 8 px of the projected summit). The projected point can sit a few px off a sharp drawn tip.
+- Ran: `gl-art`, `gl-lines` pass (both fail or are unaffected on main as noted in the PR).
+
 ## 2026-12-18, owner's agent: trek catalog data (213 treks by difficulty), data only
 
 - New `assets/data/treks-catalog.json`: 213 treks across India, Nepal, Pakistan, Bhutan and Tibet, sorted easiest to hardest on the research's 5 levels. Each has name, country, region, range (Pakistan's Karakoram and Hindu Kush flagged), high point, days, operator grades, notes, status (open / restricted / closed, Dec 2026) and `verified`. 103 treks have at least one unchecked figure (`verified: false`).
