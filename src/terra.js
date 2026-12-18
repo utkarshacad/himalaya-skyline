@@ -175,7 +175,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       this.grade = 0; this.anim = null; this.coasting = false; this.ready = false; this._needDraw = true;
       this.ev = {}; this._sources = {}; this._layers = []; this._images = {}; this._markers = [];
       this.sky = { top: [.9, .93, .96], horizon: [.96, .92, .89] };
-      this.hill = { sun: norm([-0.6, 0.35, 0.72]), lit: hex('#ffffff'), shade: hex('#a6a9bb'), str: 0.2 };
+      this.hill = { sun: norm(Terra.NIGHT_SUN), lit: hex('#ffffff'), shade: hex('#a6a9bb'), str: 0.2 };
       this.ramp = { range: [-400, 7000], tex: null, stops: [[-400, '#dce5e9'], [7000, '#faf9f6']] };
       this.contour = { col: hex('#544840'), int: 500, amt: 0 };
       this._pano = { near: hex('#4b4844'), far: hex('#d8d3c8') }; this._panoBlend = 0;   // §13.4 panorama palette + altitude blend
@@ -613,6 +613,9 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     // §13.7: drive the light-theme sky/sun/mist by the local hour; a fixed Summit Noir night in dark. applyMapTheme
     // calls this for Terra after it has set the base theme, so the hour palette overrides the static light sky.
     setDayNight(isLight){ this._light = isLight; clearInterval(this._todTimer); this._todTimer = null;
+      // the light theme's hour palette moves the sun and tints the detail mist (_applyTod); dark keeps the fixed sun and
+      // the horizon mist, or a switch to dark (even mid-flight) kept the light theme's sun and mist (M5 theme-switch test)
+      if (!isLight){ this.hill.sun = norm(Terra.NIGHT_SUN); this._mistCol = null; }
       const gt = GL_THEMES[isLight ? 'light' : 'dark']; this._pano = { near: hex(gt.near), far: hex(gt.far), lit: hex(gt.near), litK: 0, blend: 1, boost: 0 };
       // round 12 (owner: near hills dark and blobby): the light close-up look, picked from renders; &close=ink|paper|dawn to compare
       if (isLight){ const L = Terra.closeLook(), d = GL_THEMES.dawn;
@@ -1047,6 +1050,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
   // gestures can tilt at most 35° when zoomed out, opening up to 89° by zoom 7.5 (scripted flights are not limited)
   Terra.pitchCap = (z) => 35 + 54 * clamp((z - 5.5) / 2, 0, 1);
   Terra.closeLook = () => { const m = /[?&]close=(ink|paper|dawn)/.exec(location.search); return m ? m[1] : Terra.CLOSE_LOOK; };
+  Terra.NIGHT_SUN = [-0.6, 0.35, 0.72];   // the fixed hillshade sun (dark theme, and before the light theme's hour palette)
   Terra.CLOSE_LOOK = 'dawn';  // light-theme close-up look (round 12, owner's pick 13 Dec: Dawn); 'ink' (ink-wash, until round 11) and 'paper' stay for &close=
   Terra.darkCloseLook = () => { const m = /[?&]dclose=(flat|mix|silver|plain)/.exec(location.search); return m ? m[1] : Terra.DARK_CLOSE_LOOK; };
   Terra.DARK_CLOSE_LOOK = 'mix';  // dark-theme close-up look (owner's pick 18 Dec: Mix = Summit Noir tones + lit ridges); 'flat' (until 18 Dec), 'silver', 'plain' stay for &dclose=

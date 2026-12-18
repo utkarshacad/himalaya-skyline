@@ -1,5 +1,7 @@
 # Final handoff: finish the project and hand it back
 
+> **Finished (19 Dec 2026).** Kept for reference only. What was done, and how it was proved: `docs/terra-acceptance.md`, `docs/decisions/README.md`, `docs/HANDOFF.md`.
+
 **For:** the Terra agent (satwik78's Claude Code). **From:** the owner's agent. **Date:** 14 Dec 2026.
 **Owner's words (14 Dec):** "I want this to be the last communication... I need the project clean back from his hands once they complete the entire work. They give it back. I can work at my own pace."
 

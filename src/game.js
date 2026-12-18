@@ -912,15 +912,15 @@ function applyMapTheme(gradeOnly) {
 
 // Load MapLibre from the first CDN that answers. The game still works without it (no fly-in).
 function loadMapLibre() {
-  // sha384 of maplibre-gl@5.24.0 dist/maplibre-gl.js and .css (npm tarball = what unpkg and jsdelivr serve);
+  // sha384 of maplibre-gl@5.24.1 dist/maplibre-gl.js and .css (npm tarball = what unpkg and jsdelivr serve);
   // tests/csp-sri.test.js checks them against tests/node_modules/maplibre-gl.
   const MAPLIBRE_SRI = {
-    js: 'sha384-5+cfbwT0iiub6VsQAdn6yz16nr6sDiQoHx6tm4O8OVYXHYOxcffFmCJBL0dgdvGp',
+    js: 'sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL',
     css: 'sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK',
   };
   const SRC = [
-    ['https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js', 'https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css'],
-    ['https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js', 'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css'],
+    ['https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js', 'https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css'],
+    ['https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js', 'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css'],
   ];
   return new Promise((resolve) => {
     let i = 0;
@@ -928,7 +928,7 @@ function loadMapLibre() {
       if (window.maplibregl) return resolve(true);
       if (i >= SRC.length) return resolve(false);
       const [js, css] = SRC[i++];
-      // Subresource Integrity: the browser refuses a copy whose bytes differ from the pinned 5.24.0 release (a tampered
+      // Subresource Integrity: the browser refuses a copy whose bytes differ from the pinned 5.24.1 release (a tampered
       // or swapped CDN file then counts as a failed CDN and the next one is tried). Update both hashes with the version.
       const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = css; l.integrity = MAPLIBRE_SRI.css; l.crossOrigin = 'anonymous'; document.head.append(l);
       const s = document.createElement('script'); s.src = js; s.integrity = MAPLIBRE_SRI.js; s.crossOrigin = 'anonymous'; s.onload = () => resolve(!!window.maplibregl); s.onerror = next; document.head.append(s);
