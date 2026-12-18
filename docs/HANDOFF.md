@@ -17,6 +17,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: pixel-exact canvas sizes
+
+- `measureDevice(el, cap)` / `deviceSize(el)` (index.html, next to `cssSize`): canvas buffer sizes from the fractional CSS box, refined by ResizeObserver `device-pixel-content-box` (ignored if it disagrees by more than 1 px). Measured in `resizeCanvases()` only; per-frame code reads the cached size, no allocation. The observer refits once when the exact box arrives.
+- GLPano at full scale uses the stage's exact size and sets `s = bw / v.W`; the 4.2 M px budget is unchanged (next PR).
+- Compass strip and mini map go up to 3x (`DPR_OVERLAY`), so iPhones draw them sharp. Their draw code already scales from the canvas size.
+- Test: `tests/pixel-exact.test.js` (fails on the old code: 3x overlays and a fractional box at 1.25x).
+
 ## 2026-12-18, owner's agent: "can't show this here" notice when the map can't start
 
 - Before: with no WebGL at all the home map stayed blank and MapLibre's "Failed to initialize WebGL" was an uncaught console error.
