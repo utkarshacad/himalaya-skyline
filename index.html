@@ -3722,7 +3722,7 @@ function initMap() {
   map = window.ENGINE_TERRA ? new Terra(mapOpts) : new maplibregl.Map(mapOpts);
   if (!window.ENGINE_TERRA) map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
   const Mk = window.ENGINE_TERRA ? Terra.Marker : maplibregl.Marker;
-  smoothMap();
+  smoothMap(); mapMouseTurn();
   map.once('style.load', applyMapTheme); map.on('load', applyMapTheme);
   for (const v of VIEWPOINTS) {
     const el = document.createElement('div'); el.className = 'vp-marker';
@@ -3806,6 +3806,7 @@ function smoothMap() {
     Glide.tz = Math.max(lo, Math.min(hi, (Glide.tz == null ? map.getZoom() : Glide.tz) + dz)); Glide.around = around;
     if (!Glide.raf) { last = performance.now(); Glide.raf = requestAnimationFrame(step); }
   };
+  Glide.push = push;   // the keyboard's + and - feed the same spring
   // any other camera move (a flight, the dive, a drag) takes over from the spring
   map.on('movestart', (e) => { if (!Glide.own && Glide.raf && !(e.originalEvent && e.originalEvent.type === 'wheel')) Glide.stop(); });
   const box = map.getCanvasContainer();
@@ -3825,6 +3826,57 @@ function smoothMap() {
     cp.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); Glide.stop(); map.easeTo({ bearing: 0, pitch: 0, duration: 1100, easing: glideIO }); }, true);
   };
   wire();
+}
+
+// Desktop map controls, like a photo map: Shift+drag (or right-drag) turns and tilts, and the keyboard moves the camera.
+// One small set of camera steps that work the same on MapLibre and on Terra; the landing's key handler calls them.
+const RANGE = { w: 72.5, e: 96, s: 26, n: 36.5 };   // the whole range, Nanga Parbat to Namcha Barwa, with the plains below
+const mercDeg = (lat) => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * 180 / Math.PI;
+// the camera that shows the whole range on this screen (zoomed so it fits, with a margin), facing north, lightly tilted
+function rangeCam() {
+  const el = map ? (map.getContainer ? map.getContainer() : map.container) : null, W = (el && el.clientWidth) || innerWidth, H = (el && el.clientHeight) || innerHeight;
+  const zw = Math.log2(W * 360 / (512 * (RANGE.e - RANGE.w))), zh = Math.log2(H * 360 / (512 * (mercDeg(RANGE.n) - mercDeg(RANGE.s))));
+  const lo = map && map.getMinZoom ? map.getMinZoom() : 0;
+  return { center: [(RANGE.w + RANGE.e) / 2, (RANGE.s + RANGE.n) / 2], zoom: Math.max(lo, Math.min(zw, zh) - 0.25), pitch: 20, bearing: 0 };
+}
+const MapNav = {
+  maxPitch() { return map.isTerra ? Terra.pitchCap(map.getZoom()) : Math.min(85, map.getMaxPitch()); },
+  ease(cam, ms = 320) { if (Glide.raf) Glide.stop(); map.easeTo({ ...cam, duration: reduced ? 0 : ms, easing: glide }); },
+  // a step of the screen in pixels: turned by the bearing into a move of the centre (good enough at every zoom on the range)
+  pan(dx, dy) {
+    const c = map.getCenter(), b = map.getBearing() * Math.PI / 180, k = 360 / (512 * Math.pow(2, map.getZoom()));
+    const ex = dx * Math.cos(b) - dy * Math.sin(b), ny = dx * Math.sin(b) + dy * Math.cos(b);
+    this.ease({ center: [c.lng + ex * k, c.lat - ny * k * Math.cos(c.lat * Math.PI / 180)] }, 260);
+  },
+  zoom(dz) { if (Glide.push) Glide.push(dz, null); else this.ease({ zoom: Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), map.getZoom() + dz)) }, 380); },
+  turn(deg) { this.ease({ bearing: map.getBearing() + deg }); },
+  tilt(deg) { this.ease({ pitch: Math.max(0, Math.min(this.maxPitch(), map.getPitch() + deg)) }); },
+  north() { this.ease({ bearing: 0 }, 900); },
+  flat() { this.ease({ pitch: 0 }, 900); },
+  range() { if (Glide.raf) Glide.stop(); map.flyTo({ ...rangeCam(), duration: reduced ? 0 : 1600, curve: 1.2, easing: glideIO, essential: true }); },
+};
+// Shift+drag with the mouse: across turns the map, up and down tilts it. Caught before the map's own handlers, so
+// MapLibre's Shift box-zoom and Terra's pan never start.
+function mapMouseTurn() {
+  const host = map.getContainer ? map.getContainer() : map.container; let d = null;
+  try { if (map.boxZoom) map.boxZoom.disable(); if (map.keyboard) map.keyboard.disable(); } catch (e) {}   // the page's own keys drive both engines (see KEYS)
+  const down = (e) => {
+    if (!e.shiftKey || e.button !== 0 || (e.pointerType && e.pointerType !== 'mouse')) return;
+    if (e.target.closest('.vp-marker, .maplibregl-ctrl, button, a')) return;
+    const home = document.getElementById('home'); if (home && home.classList.contains('gone')) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.type === 'mousedown') return;   // the pointerdown already started it
+    if (Glide.raf) Glide.stop(); map.stop();
+    d = { x: e.clientX, y: e.clientY, b: map.getBearing(), p: map.getPitch() }; document.body.classList.add('map-turning');
+  };
+  host.addEventListener('pointerdown', down, true); host.addEventListener('mousedown', down, true);
+  addEventListener('pointermove', (e) => {
+    if (!d) return;
+    const b = d.b + (e.clientX - d.x) * 0.5, p = Math.max(0, Math.min(MapNav.maxPitch(), d.p - (e.clientY - d.y) * 0.4));
+    map.jumpTo({ bearing: b, pitch: p });
+  });
+  const up = () => { if (!d) return; d = null; document.body.classList.remove('map-turning'); };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up); addEventListener('blur', up);
 }
 
 // Light / dark home map, matching the panorama theme
@@ -4973,7 +5025,7 @@ function reveal() {
   if (!seen) setTimeout(coach, RM ? 300 : 2600);
 }
 const COACH = [
-  ['Travel the range', 'Drag to roam 2,400 km of mountains. Scroll or pinch to zoom, and right-drag or use two fingers to tilt.',
+  ['Travel the range', 'Drag to roam 2,400 km of mountains. Scroll or pinch to zoom. Shift-drag (or two fingers) to tilt and turn, and press ? for the keys.',
     '<svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="25" fill="#dfe7ee"/><path d="M14 27h26M27 14v26M18 23l-4 4 4 4M36 23l4 4-4 4M23 18l4-4 4 4M23 36l4 4 4-4" fill="none" stroke="#2f3540" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'],
   ['Open a postcard', 'Tap a glowing viewpoint to see the view from there. Then dive in and name the peaks to win its summit badge.',
     '<svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="25" fill="#f4e2d4"/><circle cx="27" cy="27" r="10" fill="none" stroke="#b8734a" stroke-width="1.6"/><circle cx="27" cy="27" r="16" fill="none" stroke="#b8734a" stroke-width="1" opacity=".5"/><path d="M19 32l6-8 3 4 3-5 5 9z" fill="#2f3540"/></svg>'],
@@ -5370,10 +5422,32 @@ function paintRoute() {
   for (const li of document.querySelectorAll('#lp-route li')) { const v = VIEWPOINTS.find(x => x.id === li.dataset.id);
     li.classList.toggle('on', selected === v); li.classList.toggle('earned', earned(v)); li.querySelector('button').setAttribute('aria-current', selected === v ? 'step' : 'false'); }
 }
+// ---------- keyboard on the map ----------
+// Arrows move the map (with Shift they turn and tilt), + and - zoom, N faces north, U looks straight down, 0 shows the
+// whole range, [ and ] step along the route stops, ? lists the keys. Inside the route strip the arrows still step.
+const KEYS = [['', '← ↑ → ↓', 'Move the map'], ['Shift', '← →', 'Turn'], ['Shift', '↑ ↓', 'Tilt'], ['', '+ −', 'Zoom in and out'], ['Shift', 'drag', 'Turn and tilt with the mouse'],
+  ['', 'N', 'Face north'], ['', 'U', 'Look straight down'], ['', '0', 'The whole range'], ['', '[ ]', 'Previous and next stop'], ['', 'Esc', 'Close'], ['', '?', 'These keys']];
+function toggleKeys() {
+  let k = $l('lp-keys');
+  if (!k) { k = document.createElement('div'); k.className = 'lp-pop'; k.id = 'lp-keys'; k.setAttribute('role', 'dialog'); k.setAttribute('aria-label', 'Keyboard shortcuts'); k.hidden = true;
+    k.innerHTML = '<h4>Keys</h4><dl>' + KEYS.map(([m, ks, what]) => `<div><dt>${m ? `<kbd>${m}</kbd><i>+</i>` : ''}${ks.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</dt><dd>${what}</dd></div>`).join('') + '</dl>';
+    document.body.append(k); }
+  const open = k.hidden; for (const p of document.querySelectorAll('.lp-pop, #lp-shelf')) p.hidden = true; k.hidden = !open;
+}
 document.addEventListener('keydown', (e) => {
-  if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.target.closest('input, textarea') || !$l('home') || $l('home').classList.contains('gone') || diving) return;
-  if (document.activeElement && document.activeElement.classList.contains('maplibregl-canvas')) return;   // the map keeps its own arrow keys
-  step(e.key === 'ArrowRight' ? 1 : -1);
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable]')) return;
+  if (!$l('home') || $l('home').classList.contains('gone') || diving || Cabin.open || typeof map === 'undefined' || !map) return;
+  const k = e.key, inRoute = e.target.closest('#lp-route');
+  if (inRoute && (k === 'ArrowLeft' || k === 'ArrowRight')) { step(k === 'ArrowRight' ? 1 : -1); return; }
+  const P = 120, act = {
+    ArrowLeft: () => e.shiftKey ? MapNav.turn(-15) : MapNav.pan(-P, 0), ArrowRight: () => e.shiftKey ? MapNav.turn(15) : MapNav.pan(P, 0),
+    ArrowUp: () => e.shiftKey ? MapNav.tilt(10) : MapNav.pan(0, -P), ArrowDown: () => e.shiftKey ? MapNav.tilt(-10) : MapNav.pan(0, P),
+    '+': () => MapNav.zoom(0.75), '=': () => MapNav.zoom(0.75), '-': () => MapNav.zoom(-0.75), '_': () => MapNav.zoom(-0.75),
+    n: () => MapNav.north(), N: () => MapNav.north(), u: () => MapNav.flat(), U: () => MapNav.flat(), 0: () => MapNav.range(), Home: () => MapNav.range(),
+    '[': () => step(-1), ']': () => step(1), '?': toggleKeys,
+  }[k];
+  if (!act) return;
+  e.preventDefault(); act();
 });
 
 // ---------- start ----------
