@@ -2969,6 +2969,56 @@ function stepIntroGL(t) {
   GLPano.moving(); needDraw = true;                      // the sweep is motion: budgeted frames, sharp once it settles
   if (u >= 1) f.done = true;
 }
+// =====================================================================================
+//  Ripple reveal (motion kit, owner's pick 18 Dec): when the panorama opens, its tags, buttons and compass
+//  appear in a wave from the point you came in (the screen centre after a dive), each rising a few pixels and
+//  sharpening from a soft blur. Under reduced motion everything simply fades in as before.
+// =====================================================================================
+const Ripple = (() => {
+  const SEL = '#play .corner:not(.cam-ui) > *, #compass > *, #vpbar, #labels > *';   // children of the containers, which keep their own CSS fades
+  const RP = (typeof DESIGN !== 'undefined' && DESIGN.motion && DESIGN.motion.ripple) || { start: 120, spread: 900, duration: 700, rise: 10, blur: 6 };
+  let anims = [], last = null, gen = 0;
+  function cancel() { gen++; anims.forEach((a) => a.cancel()); anims = []; const p = $('play'); if (p) p.classList.remove('ripple'); }
+  function play(el, ox, oy) {
+    cancel();
+    if (reduced || !el.animate) { last = { count: 0, reduced: true }; return; }
+    const my = gen;
+    el.classList.add('ripple');                     // containers shown at once, their children held back
+    requestAnimationFrame(() => requestAnimationFrame(() => {   // labels get their places in the first frames
+      if (my !== gen) return;                       // left or restarted meanwhile
+      const { W, H } = cssSize(), diag = Math.hypot(W, H), ease = DESIGN.motion.ease.glide.value;
+      if (ox == null) { ox = W / 2; oy = H / 2; }
+      el.classList.remove('ripple');                 // same task as the animations below: no frame is painted between
+      const host = el.getBoundingClientRect(), items = [];
+      for (const n of el.querySelectorAll(SEL)) {
+        const tag = !!n.closest('#labels');
+        let cx, cy;
+        if (tag && n.hidden) {
+          // tags hidden now may show while the pitch settles: they join the wave at the point it reaches them
+          const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px/.exec(n.style.transform || ''); if (!m) continue;
+          cx = +m[1]; cy = +m[2];
+        } else {
+          if (n.hidden || n.classList.contains('off')) continue;
+          const cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue;   // put-away panels stay away
+          const r = n.getBoundingClientRect(); if (!r.width && !r.height && !n.classList.contains('pk')) continue;   // a tag's box is its anchor point
+          cx = r.left - host.left + r.width / 2; cy = r.top - host.top + r.height / 2;
+        }
+        if (cx < -40 || cy < -40 || cx > W + 40 || cy > H + 40) continue;
+        const d = Math.hypot(cx - ox, cy - oy) / diag;          // 0 at the origin, about .5-.7 at the corners
+        items.push({ n, d, tag, delay: RP.start + RP.spread * d });
+      }
+      for (const { n, tag, delay } of items) {
+        // one keyframe: each piece ends on its own opacity (some tags are dimmed), not on 1. Tags skip the blur:
+        // there can be dozens of them, and a blur each is costly on a phone while the camera settles
+        const from = { offset: 0, opacity: 0, translate: `0 ${RP.rise}px` }; if (!tag) from.filter = `blur(${RP.blur}px)`;
+        anims.push(n.animate([from], { duration: RP.duration, delay, easing: ease, fill: 'backwards' }));
+      }
+      last = { count: items.length, animations: anims.length, origin: [Math.round(ox), Math.round(oy)], t0: performance.now(),
+        items: items.map((i) => ({ d: +i.d.toFixed(3), delay: Math.round(i.delay), tag: i.tag, hidden: !!i.n.hidden })) };
+    }));
+  }
+  return { play, cancel, state: () => last };
+})();
 async function playIntroGL() {
   const play = $('play'), home = $('home');
   intro = { stage: 'wait', gl: true };
@@ -2988,7 +3038,7 @@ async function playIntroGL() {
   await waitFor(() => !intro || intro.done, 6000);
   if (!intro) return;
   home.classList.add('fade');
-  GLPano.sweep = null; intro = null; play.classList.remove('intro'); needDraw = true; viewMoved();
+  GLPano.sweep = null; intro = null; play.classList.remove('intro'); Ripple.play(play); needDraw = true; viewMoved();
   setTimeout(() => { home.classList.remove('grade'); home.classList.add('gone'); }, 800);
   animateTo(view.heading, CUR.startPitch, 1600);
 }
@@ -3013,7 +3063,7 @@ async function playIntro() {
   if (!intro) return;
   home.classList.add('fade');
   for (const b of intro.frames) b.close && b.close();
-  intro = null; play.classList.remove('intro'); needDraw = true;
+  intro = null; play.classList.remove('intro'); Ripple.play(play); needDraw = true;
   setTimeout(() => { home.classList.remove('grade'); home.classList.add('gone'); }, 800);
   animateTo(view.heading, CUR.startPitch, 1600);
 }
@@ -3482,6 +3532,7 @@ function resizeCanvases() {
   const mw = mini.clientWidth || 168, mp = measureDevice(mini, DPR_OVERLAY, mw, mw); mini.width = mp.w; mini.height = mp.h;
 }
 function goHome(selectNext) {
+  Ripple.cancel();
   closeGuess(); closeTune(); hideInfo();
   if (map && map.isTerra) map.suppressDetail(false);   // back on the map: let the streamed detail patch stream again
   if (scopeOn) $('scope-btn').click();
@@ -4171,7 +4222,7 @@ if (window.ENGINE_TERRA) {
   else mapUnavailable('library');
   refreshHome();
 });
-window.__game = { VIEWPOINTS, motion: () => Motion.state(), springStep: Motion.step, get CUR() { return CUR; }, view, selectVp, enterViewpoint, showPlay, onViewChanged, goHome, animateTo,
+window.__game = { VIEWPOINTS, motion: () => Motion.state(), springStep: Motion.step, ripple: () => Ripple.state(), get CUR() { return CUR; }, view, selectVp, enterViewpoint, showPlay, onViewChanged, goHome, animateTo,
   diveStats: () => window.__diveStats && window.__diveStats.last, warmState: () => (Warm.job ? { id: Warm.job.def.id, ready: !!Warm.job.S, ms: Warm.job.tReady ? Math.round(Warm.job.tReady - Warm.job.t0) : null } : null),
   ready: () => !!(CUR && (GLPano.ok ? GLPano.ready : (G && visibleReady(G)))),
   glActive: () => GLPano.ok && !!GLPano.mesh,
@@ -5353,7 +5404,7 @@ async function diveInto(v) {
   if (!intro) return;
   diveEvent('land', v, endReal);
   home.classList.add('fade');
-  GLPano.sweep = null; intro = null; play.classList.remove('intro'); needDraw = true; viewMoved();
+  GLPano.sweep = null; intro = null; play.classList.remove('intro'); Ripple.play(play); needDraw = true; viewMoved();
   setTimeout(() => { home.classList.remove('grade', 'native'); home.classList.add('gone'); mapGradeTo(0, 0); routeFade(1); }, 800);
   animateTo(view.heading, CUR.startPitch, 1800);
 }
