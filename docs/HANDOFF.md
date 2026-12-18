@@ -17,6 +17,14 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: "can't show this here" notice when the map can't start
+
+- Before: with no WebGL at all the home map stayed blank and MapLibre's "Failed to initialize WebGL" was an uncaught console error.
+- `startMap()` (index.html) wraps `initMap()` for both engines. If the map object never got built it shows `mapUnavailable('webgl')` (no WebGL at all, probed) or `mapUnavailable('error')`, a centred status card (`.card.map-off`, css/app.css) in `#map`; a late error after the map exists only logs, as before. The old "library didn't load" card uses the same function.
+- `window.ENGINE_TERRA` is now also false when the browser has no WebGL2, so `?engine=terra` on WebGL1 gets MapLibre (the documented fallback).
+- Viewpoints still play from the route bar (Dive in falls back to the older reveal, panorama uses the strip renderer).
+- Test: `tests/no-webgl.test.js` (fails on the old code: no notice).
+
 ## 2026-12-18, owner's agent: frame-stepping test hook
 
 - `tests/harness.js`: `open({ clock: true })` installs Playwright's fake clock; `pauseClock(page)` freezes the page's time on the 16 ms frame grid, `stepFrames(page, n)` advances it n animation frames. No app code fakes time.

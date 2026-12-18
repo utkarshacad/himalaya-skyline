@@ -259,7 +259,8 @@
 // bundled height mosaic as a finished picture, with a spring camera. Exposes the subset of the MapLibre
 // verbs the app uses (camera, project, events, theme, overlays) so index.html changes very little.
 // Behind ?engine=terra; MapLibre stays the default and the no-WebGL2 fallback. See docs + the engine brief.
-window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'terra';
+// Terra needs WebGL2; MapLibre is its fallback (CLAUDE.md), so a WebGL1-only browser gets MapLibre, not a notice
+window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'terra' && !!document.createElement('canvas').getContext('webgl2');
 (() => {
   const R = 6378137, TILE = 512, D2R = Math.PI / 180, FOVY = 36.87 * D2R;
   const mercX = (lon) => R * lon * D2R;
@@ -3940,13 +3941,36 @@ function setGrid(open) {
 $('gp-tab').onclick = () => setGrid($('grid-panel').classList.contains('tucked'));
 setTimeout(() => setGrid(true), reduced ? 0 : 900);
 buildGrid();
+// "Can't show this here": when the map can't start (its library didn't load, the browser has no WebGL, or the
+// engine failed to build), say so plainly in the map's place and point to what still works. The viewpoints play
+// without the map.
+const MAP_OFF_TEXT = {
+  webgl: 'This browser can\'t draw the 3D map: WebGL is switched off or not supported here. Pick a viewpoint below to play. Turning on hardware acceleration, or opening the page in Chrome, Edge or Safari, brings the map back.',
+  library: 'The map library didn\'t load, so there\'s no fly-in. Pick a viewpoint below to play.',
+  error: 'The map couldn\'t start in this browser. Pick a viewpoint below to play.',
+};
+function mapUnavailable(why) {
+  const box = document.createElement('div'), tag = document.createElement('span'), p = document.createElement('p');
+  box.className = 'card map-off'; box.setAttribute('role', 'status'); tag.className = 'tag';
+  tag.textContent = 'Map unavailable'; p.textContent = MAP_OFF_TEXT[why] || MAP_OFF_TEXT.error;
+  box.append(tag, p); $('map').replaceChildren(box);
+}
+function canvasHas(type) { try { return !!document.createElement('canvas').getContext(type); } catch (e) { return false; } }
+function startMap() {
+  try { initMap(); } catch (e) {
+    if (map) { console.error(e); return; }                // a late error: the map itself is up and stays usable
+    const noGL = !canvasHas('webgl2') && !canvasHas('webgl');
+    if (noGL) console.warn('map: no WebGL', e && e.message); else console.error(e);
+    mapUnavailable(noGL ? 'webgl' : 'error');
+  }
+}
 if (window.ENGINE_TERRA) {
-  try { initMap(); } catch (e) { console.error(e); }
+  startMap();
   if (map && map.overview) { const rb = $('map-reset'); rb.hidden = false; rb.onclick = () => { if (typeof Glide !== 'undefined' && Glide.stop) Glide.stop(); map.overview(reduced ? 0 : 1400); try { Sound.tick(); } catch (e) {} }; }
   refreshHome();
 } else loadMapLibre().then((ok) => {
-  if (ok) { try { initMap(); } catch (e) { console.error(e); } }
-  else { $('map').innerHTML = '<div class="card" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);right:auto;bottom:auto"><span class="tag">Map unavailable</span><p>The map library didn\'t load, so there\'s no fly-in. Pick a viewpoint from the grid to play.</p></div>'; }
+  if (ok) startMap();
+  else mapUnavailable('library');
   refreshHome();
 });
 window.__game = { VIEWPOINTS, get CUR() { return CUR; }, view, selectVp, enterViewpoint, showPlay, onViewChanged, goHome, animateTo,
