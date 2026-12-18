@@ -24,6 +24,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - **Panorama compass**: `COMPASS_H` = 46 px (was 30), bigger type; `#cmp-left` / `#cmp-right` buttons turn by half the field of view (`compassTurn`). Corner controls, `#tune`, `#info`, `#vpbar` moved up to 56 px (`css/app.css`).
 - Tests: new `map-keys`, `compass`; `terra-opening` rewritten for the new opening.
 
+## 2026-12-18, owner's agent: trek film beats and "Yours now" handback
+
+- `tools/trek/flythrough.template.html` (both treks rebuilt): `BEATS` (built from the timeline: each day's start, then each hold's place and height) drive `#beat`, one tiny line at the top left while `data-film=play` only (never story text; the paused `#card` takes the same corner).
+- At `t >= tAll` with the film stopped, `handback()` is true: `#yours` ("Yours now") shows instead of the credits, and drags/wheel/pinch turn `ORB` (yaw, pitch, zoom) round `T.film.end` instead of the look offset. Play restarts from 0 and resets `ORB`. Recentre also resets it.
+- `__fly.beats`, `__fly.handback`, `__fly.orb` added to the test hook. Test: `tests/trek-film-script.test.js`.
+- trek-data / trek-abc preview checks now ignore the test server's missing favicon (was red on main too).
+
 ## 2026-12-18, owner's agent: trek film paused view
 
 - PR 85 (merged) added the stops; this PR adds the paused view, all in `tools/trek/flythrough.template.html`.

@@ -62,7 +62,7 @@ H.run('trek data: pangarchulla', async (keep) => {
   const base = await H.serve();
   const browser = await chromium.launch({ args: H.LAUNCH_ARGS }); keep(browser);
   const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
-  const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && !/favicon/.test((m.location() || {}).url || '') && errors.push(m.text()));   // the test server has no favicon
   await page.goto(base + 'assets/treks/pangarchulla/preview.html');
   await page.waitForTimeout(400);
   H.check(errors.length === 0, 'preview opens without errors' + (errors.length ? ': ' + errors[0] : ''));
