@@ -17,6 +17,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: panorama sharp when still, budgeted while moving
+
+- `GLPano.still` / `GLPano.moveK` (index.html). Still: buffer up to 3x DPR and 8.3 M px (`PANO_STILL_PX`). Moving: 4.2 M px (`PANO_MOVE_PX`) times an adaptive level from `PANO_MOVE_LEVELS` [1, .8, .64, .5], stepped by `panoMoveStep(level, ms)` on the median of 30 moving frames (>21 ms down, <12 ms up).
+- `viewMoved()` and `stepIntroGL()` set `still=false`; `glSettle()` sets `still=true` and draws one sharp frame before `readDepthGrid`.
+- The panorama and fx 2D layers stay at 2x max. HTML tags/compass/buttons were already sharp, so Swarm items "sharp top layer" and "lower res while moving" are this one change.
+- Test: `tests/sharp-still.test.js`; `gl-terrain` and `pixel-exact` updated to the new caps.
+
 ## 2026-12-18, owner's agent: pixel-exact canvas sizes
 
 - `measureDevice(el, cap)` / `deviceSize(el)` (index.html, next to `cssSize`): canvas buffer sizes from the fractional CSS box, refined by ResizeObserver `device-pixel-content-box` (ignored if it disagrees by more than 1 px). Measured in `resizeCanvases()` only; per-frame code reads the cached size, no allocation. The observer refits once when the exact box arrives.

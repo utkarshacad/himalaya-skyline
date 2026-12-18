@@ -1,6 +1,6 @@
 // Pixel-exact canvas sizes (Swarm study, 18 Dec): every panorama canvas's buffer matches its on-screen size in
 // device pixels, so the browser never resamples it (soft look). Text and line overlays (compass, mini map) go up
-// to 3x so an iPhone (devicePixelRatio 3) draws them at full sharpness; the GL panorama keeps its 2x cap.
+// to 3x so an iPhone (devicePixelRatio 3) draws them at full sharpness, as does the settled GL panorama.
 const H = require('./harness');
 
 async function sizes(page) {
@@ -29,7 +29,8 @@ H.run('pixel-exact: canvas buffers match the screen', async (keep) => {
     const s = await sizes(page), tag = `${vw}×${vh} @${dpr}${frac ? ' (fractional box)' : ''}`;
     if (frac) H.check(s.gl.cw % 1 !== 0, `${tag}: the panorama box really is fractional (${s.gl.cw} css px)`);
     for (const id of ['gl', 'pano', 'fx']) {
-      const d = Math.min(2, dpr), o = s[id], ew = Math.round(o.cw * d), eh = Math.round(o.ch * d);
+      // the GL panorama goes up to 3x when still (sharp-still, 18 Dec); the 2D canvases keep 2x
+      const d = Math.min(id === 'gl' ? 3 : 2, dpr), o = s[id], ew = Math.round(o.cw * d), eh = Math.round(o.ch * d);
       H.check(o.w === ew && o.h === eh, `${tag} ${id}: ${o.w}×${o.h} for ${o.cw}×${o.ch} css (want ${ew}×${eh})`);
     }
     for (const id of ['compass-c', 'mini']) {
