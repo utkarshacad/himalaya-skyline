@@ -17,6 +17,12 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: ripple reveal when the panorama opens (motion kit)
+
+- New `Ripple` module in `index.html` (just before `playIntroGL`). `Ripple.play(play)` runs where each of the three intros removes `#play.intro` (GL intro, 2D intro, dive landing). For two frames `#play.ripple` holds the corner buttons, compass, tags and the place pill back; then each piece rises 10 px out of a 6 px blur (Web Animations on `opacity`, `translate`, `filter`), delayed by its distance from the screen centre (glide ease). One keyframe, so dimmed pieces end on their own opacity. Hidden/.off/opacity-0 pieces are skipped (the closed mini map stays closed). Reduced motion: no ripple, the old fades.
+- Timings live in the new token `motion.ripple` (start 120, spread 900, duration 700 ms, rise 10 px, blur 6 px). Tags skip the blur (phones); tags hidden at the start join the wave from their last position. `goHome` calls `Ripple.cancel()`.
+- `__game.ripple()` returns the last wave (count, origin, items with distance and delay). Test: `cd tests && node ripple.test.js` (real dive, phone). Keep the `translate` property (not `transform`) for the rise, or it fights the tags' positioning.
+
 ## 2026-12-18, owner's agent: springs for panels and cards (motion kit)
 
 - New `Motion` module in `index.html` (after the shared helpers): one critically damped spring per element (`DESIGN.motion.spring.omega` = 16, new token), no overshoot, keeps its speed when reversed. `Motion.panel(el, {x, y, s, base})` follows the `.off` class; `Motion.enter(el, {y, s})` springs a card in each time `hidden` is removed (hiding stays instant).
