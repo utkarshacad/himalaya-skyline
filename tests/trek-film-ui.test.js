@@ -57,9 +57,10 @@ H.run('trek film UI: mini map and stops', async (keep) => {
     if (trek === 'pangarchulla') H.check(JSON.stringify(stops.map((s) => s.name)) === JSON.stringify(PANG_STOPS), `pangarchulla: the 10 planned stops in order (${stops.map((s) => s.name).join(', ')})`);
     else H.check(stops.length >= 8 && stops.length <= 14, `${trek}: about ten stops (${stops.length})`);
     H.check(stops.every((s, i) => !i || (s.t > stops[i - 1].t && s.km >= stops[i - 1].km)), `${trek}: stops run forward in time and distance`);
-    const beads = await page.evaluate(() => [...document.querySelectorAll('#beads button')].map((b) => { const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, w: r.width, done: b.classList.contains('done') }; }));
+    const beads = await page.evaluate(() => { const pr = document.getElementById('prof').getBoundingClientRect(); return [...document.querySelectorAll('#beads button')].map((b) => { const r = b.getBoundingClientRect(), y = r.y + r.height / 2; return { x: r.x + r.width / 2, w: r.width, onBar: y >= pr.top && y <= pr.bottom, done: b.classList.contains('done') }; }); });
     H.check(beads.length === stops.length && beads.every((b) => b.w >= 8), `${trek}: one visible bead per stop on the height bar (${beads.length})`);
     H.check(beads.every((b, i) => !i || b.x > beads[i - 1].x), `${trek}: beads sit left to right in walking order`);
+    H.check(beads.every((b) => b.onBar), `${trek}: every bead sits on the height bar, none below it`);
     const doneAt = (f) => page.evaluate((f) => { __fly.seek(__fly.tFilm * f, true); __fly.tick(1 / 30); return document.querySelectorAll('#beads button.done').length; }, f);
     const d1 = await doneAt(0.3), d2 = await doneAt(0.6);
     H.check(d2 > d1 && d1 > 0, `${trek}: beads behind turn copper as the film goes (${d1} -> ${d2})`);

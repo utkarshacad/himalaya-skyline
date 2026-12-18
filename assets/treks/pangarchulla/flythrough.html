@@ -638,7 +638,8 @@ function caption(day){ if(day===capDay)return; capDay=day; var c=$('cap'); c.sty
     c.style.opacity=1; $('day').textContent='Day '+day.day+' of '+T.days.length; },360) }
 var P=$('prof'), NSV='http://www.w3.org/2000/svg';
 function sv(tag,at){var e=document.createElementNS(NSV,tag);for(var k in at)e.setAttribute(k,at[k]);P.appendChild(e);return e}
-var pts=T.profile.points, hmin=1800, hmax=4800, px=function(k){return k/kmAll*1000}, py=function(h){return 4+38*(1-(h-hmin)/(hmax-hmin))};
+var pts=T.profile.points, hmin=Math.min(1800,Math.floor(Math.min.apply(null,pts.map(function(p){return p[1]}))/100)*100-100),   // ABC starts lower than 1,800 m
+   hmax=4800, px=function(k){return k/kmAll*1000}, py=function(h){return 4+38*(1-(h-hmin)/(hmax-hmin))};
 var pl=pts.map(function(p,i){return (i?'L':'M')+px(p[0]).toFixed(1)+','+py(p[1]).toFixed(1)}).join('');
 T.days.forEach(function(d){var r=pts.filter(function(p){return p[2]===d.day});if(r.length)sv('line',{'class':'tick',x1:px(r[0][0]),x2:px(r[0][0]),y1:0,y2:46})});
 sv('path',{'class':'area',d:pl+'L1000,46L0,46Z'}); var done=sv('path',{'class':'done',d:''}); sv('path',{'class':'line',d:pl}); var head=sv('line',{'class':'head',y1:0,y2:46});
@@ -778,7 +779,7 @@ function tick(dt){
     el.className='pk on'+(p.id===on.look_at?' main':'')+(v.seen!=='clear'?' edge':''); place(el,proj(M,W(p.lonlat[0],p.lonlat[1],p.ele)))});
   var here=stopAt(t);
   Object.keys(stEl).forEach(function(id){var w=WPS[id], el=stEl[id].el, q=proj(M,W(w.lonlat[0],w.lonlat[1],ground(w.lonlat[0],w.lonlat[1])+4)), d=q&&V.len(V.sub(W(w.lonlat[0],w.lonlat[1],0),[cam.eye[0],0,cam.eye[2]]));
-    var under=q&&miniR&&q[0]>miniR.left-24&&q[0]<miniR.right+24&&q[1]>miniR.top-40&&q[1]<miniR.bottom;
+    var under=q&&(q[0]<20||q[0]>innerWidth-20)||q&&miniR&&q[0]>miniR.left-24&&q[0]<miniR.right+24&&q[1]>miniR.top-40&&q[1]<miniR.bottom;
     el.classList.toggle('on',!!q&&!under&&d>250&&d<16000&&!(on&&on.at===id)); el.classList.toggle('here',!!here&&here.id===id); place(el,q)});
   Beads.step(t);
   var mq=S.mode==='end'?null:proj(M,[S.p[0],Math.max(S.p[1],groundW(S.p))+9,S.p[2]]); $('me').style.visibility=(mq&&!(on&&on.kind!=='town'))?'':'hidden'; if(mq)place($('me'),mq);
