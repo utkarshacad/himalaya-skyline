@@ -13,7 +13,7 @@ H.run('skyscape: altitude-aware sound', async (keep) => {
   await page.goto(url + 'prototypes/altitude-sound.html');
   await page.click('#gate');
   await page.waitForFunction(() => window.__sky && window.__sky.on, null, { timeout: 20000 });
-  H.check(true, 'the listening page loads the module from index.html and starts');
+  H.check(true, 'the listening page loads the module from src/skyscape.js and starts');
 
   // the mix, as pure numbers
   const m = await page.evaluate(() => {

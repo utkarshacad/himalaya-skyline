@@ -608,12 +608,6 @@ const GL_THEMES = {
           snow: '#dfe0e8', snowK: .3, snowLine: 4900, lit: '#e9b9a0', alpen: .9, sunC: '#ffc79e', sunK: .55, sunAz: 100, sunEl: 8, maxC: 1,
           contA: .3, contCol: '#2f3540',
           paper: '#f6dccb', paperFar: '#efe3dc', inkLine: '#2f3540', skyLine: '#a5623b' },
-  // Dusk: the same layered look with tokens timeOfDay.dusk (lilac sky, peach horizon, sun low in the west)
-  dusk: { skyTop: '#b9b2d2', skyHor: '#f7cdb2', near: '#2f3540', far: '#7f7f9e', glow: '#a2acc7', deep: '#2f3540', mist: '#eedad0',
-          glowK: .12, deepK: .45, sun: 1, curvK: .3, haze: .85, hazeP: .75, flat: .85, mistK: .35, mistLo: 120, mistHi: 1100, line: '#f7cdb2', skyA: .22, ridgeA: .1,
-          snow: '#dfe0e8', snowK: .3, snowLine: 4900, lit: '#e3a587', alpen: .9, sunC: '#ffb07c', sunK: .6, sunAz: 255, sunEl: 6, maxC: 1,
-          contA: .3, contCol: '#2f3540',
-          paper: '#f7cdb2', paperFar: '#eedad0', inkLine: '#2f3540', skyLine: '#a5623b' },
 };
 // Design tokens (owner, 12 Dec 2026): in the light theme the map's sky follows the viewer's clock (four quarters:
 // night, dawn, day, dusk). The panorama keeps plain paper unless timeOfDay.reach.panorama is set. DESIGN comes from design/tokens.json.
@@ -701,7 +695,7 @@ const GLPano = (() => {
   P.setTheme = (name) => {
     // owner, 13 Dec: the light panorama is drawn in the Dawn look (the fly-through's palette); the chrome stays Ink & Mist
     // owner, 18 Dec: the plain paper look is back as a choice (the fly-through's Light), picked with the panorama's theme button
-    if (name === 'light' && !P.inkMist && panoLightLook() !== 'paper') name = 'dawn';
+    if (name === 'light' && panoLightLook() !== 'paper') name = 'dawn';
     const t = glTheme(name); theme = { name: GL_THEMES[name] ? name : 'dark' };
     for (const k in t) theme[k] = typeof t[k] === 'string' ? new Float32Array(rgb(t[k])) : t[k];
     const az = (t.sunAz != null ? t.sunAz : 315) * Math.PI / 180, el = (t.sunEl != null ? t.sunEl : 40) * Math.PI / 180;

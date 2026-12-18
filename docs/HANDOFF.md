@@ -17,6 +17,11 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: dead code out of the page (Skyscape, dusk theme, inkMist)
+
+- `Skyscape` (the dormant dive sound, never started by the game) moved from `<script id="skyscape-src">` to `src/skyscape.js`, which `index.html` no longer loads (~380 lines less to parse on every visit). Kept, not deleted: the owner's sound work is parked, not dropped (`docs/decisions/README.md`). `prototypes/altitude-sound.html` loads the file directly; `tests/skyscape.test.js` still drives it. To switch the sound on later, add `<script src="src/skyscape.js">` before `src/landing.js`.
+- `GL_THEMES.dusk` removed (nothing could select it: `setTheme` only gets light/dark). `P.inkMist` removed from `GLPano.setTheme` (never set anywhere).
+
 ## 2026-12-18, owner's agent: split 2.8, landing moved to src/landing.js
 
 - Move only: the `#landing-js` IIFE is now `src/landing.js`, loaded by a plain `<script src>` at the end of `<body>` (same place). Byte-identical. `index.html` is now ~650 lines: head, CSP, markup and the list of scripts.
