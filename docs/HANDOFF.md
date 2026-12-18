@@ -28,6 +28,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 - Dependabot alert 1 (critical): XSS sanitizer bypass in MapLibre's `DOM.sanitize`, fixed in 5.24.1. Bumped the CDN URLs and both SRI hashes in `loadMapLibre()` (`src/game.js`) and `tests/package.json`. MapLibre is only the fallback now, but it still loads with `?engine=maplibre` or without WebGL2.
 - `tests/csp-sri.test.js` now also checks the CDN URLs ask for the installed version and that it is 5.24.1 or later.
+## 2026-12-18, owner's agent: map pins stay on their spot (Google Maps style)
+
+- Owner: the map's viewpoint buttons "move too much"; keep them fixed and fairly small, like Google Maps.
+- Cause: the declutter in `src/landing.js` pushed close pins (Pangarchulla, Kausani) ~38 px sideways via `--dx` with a 0.35 s slide, and they swapped sides as the zoom changed.
+- Now: no pin ever moves off its ground spot. On a clash the lower-ranked pin gets `.tucked` (a dot on its own spot, name hidden; hover shows it). Rank: selected, then `RANK` in `src/landing.js`. `--dx`/`--dy` are gone.
+- `css/landing.css`: icon 34x24 -> 24x17, name 13 -> 12 px, hover/selected scale from the foot with no lift.
+- Test: `tests/map-pins.test.js`. Screenshot `docs/screenshots/map-pins-before-after.png`.
 
 ## 2026-12-18, owner's agent: M5, Terra is the default map
 

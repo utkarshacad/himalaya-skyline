@@ -928,17 +928,25 @@ goHome = function (...a) { closeCard(); return baseGoHome.apply(this, a); };
   };
   if (map.isStyleLoaded()) add(); else map.once('load', add);
   map.on('click', () => { if (!$l('lp-card').hidden) { closeCard(); selected = null; refreshHome(); } });
-  // pins that sit close together (Pangarchulla and Kausani are 65 km apart) slide apart sideways, so no icon covers another
+  // Pins stay pinned (owner, 18 Dec: "keep them fixed in place ... treat them how Google Maps does"): every icon sits
+  // exactly on its ground spot at one small screen size and never slides. When two would overlap (Pangarchulla and
+  // Kausani are 65 km apart, a few pixels at the overview), the one that matters less tucks into a small dot on its own
+  // spot and drops its name, like a lower-ranked place on Google Maps; zooming in pulls them apart and it opens again.
+  // Rank: the selected pin (it never tucks, see css/landing.css), then high viewpoints before towns. A tucked pin opens only once it is clear by TUCK_GAP
+  // more pixels, so a pin on the edge of a clash does not flicker.
+  const RANK = ['kalapatthar', 'pangarchulla', 'abc', 'gulmarg', 'tigerhill', 'kausani'], TUCK_GAP = 10;
   let dq = 0;
   const declutter = () => {
-    dq = 0; const P = VIEWPOINTS.map(v => ({ v, p: map.project([v.lon, v.lat]), dx: 0 }));
-    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
-      const a = P[i], b = P[j], ddx = b.p.x - a.p.x, ddy = b.p.y - a.p.y;
-      if (Math.abs(ddy) > 46 || Math.abs(ddx) > 76) continue;
-      const push = (76 - Math.abs(ddx)) / 2, west = ddx > 0 || (ddx === 0 && ddy > 0) ? a : b, east = west === a ? b : a;
-      west.dx -= push; east.dx += push;
+    dq = 0; const placed = [];
+    const order = VIEWPOINTS.slice().sort((a, b) => (b === selected) - (a === selected) || RANK.indexOf(a.id) - RANK.indexOf(b.id));
+    for (const v of order) {
+      const el = vpMarkerEls[v.id]; if (!el) continue;
+      const p = map.project([v.lon, v.lat]), w = el.offsetWidth, h = el.offsetHeight, was = el.classList.contains('tucked'), m = was ? TUCK_GAP : 0;
+      const box = { x: p.x - w / 2 - m, y: p.y - h - m, w: w + 2 * m, h: h + 2 * m };
+      const hit = placed.some(b => box.x < b.x + b.w && box.x + box.w > b.x && box.y < b.y + b.h && box.y + box.h > b.y);
+      el.classList.toggle('tucked', hit);
+      if (!hit) placed.push({ x: p.x - w / 2, y: p.y - h, w, h });
     }
-    for (const q of P) { const el = vpMarkerEls[q.v.id]; if (el) el.style.setProperty('--dx', Math.round(q.dx) + 'px'); }
   };
   map.on('move', () => { if (!dq) dq = requestAnimationFrame(declutter); });
   map.once('idle', declutter); declutter();
