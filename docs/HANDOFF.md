@@ -17,6 +17,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: trek film paused view
+
+- PR 85 (merged) added the stops; this PR adds the paused view, all in `tools/trek/flythrough.template.html`.
+- `<html data-film="play|rest|look">` drives the UI. play: no story at all. rest (paused): `#card` (holds `#cap` + Walk on, prev/next) at the top left, `#row` of numbered stops above the bar, pin names show, `#ink` copper line from the card to the current stop's pin. look (paused and the view moved within 2 s): `#chip` "<place> BACK" instead of the card, row hidden, `#mini` dimmed.
+- `caption(day, st)` now takes the stop (heads the card with "Stop 05 · Day 4 · 3,814 m"). `#cap` is no longer position:fixed; `#card` places it. Friday thread: build on `#card`/`caption()` from here.
+- Stops now rest at the arrival moment (end of the move), so the place's pin is in view; Walk on continues into the hold's panorama.
+- Test: `tests/trek-film-ui.test.js` (reduced motion emulated so states switch at once).
 ## 2026-12-18, owner's agent: trek film mini map + clickable stops
 
 - PR 80 (merged): `#mini` line map in the top-right of the trek film (`Mini` module in `tools/trek/flythrough.template.html`); walked legs turn copper, dot parks at the box edge during drives, hidden for credits; smaller, no names on phones.

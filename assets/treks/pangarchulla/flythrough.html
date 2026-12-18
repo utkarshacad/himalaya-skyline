@@ -33,11 +33,11 @@
   header div{font-size:12.5px;color:var(--ink-2);letter-spacing:.04em;margin-top:4px;text-shadow:0 0 6px var(--halo)}
   /* the day's caption: small and quiet, a line of type set over the film (owner, 13 Dec: the old one sat too big) */
   #cap::before{content:'';position:absolute;inset:-46px -70px -34px -64px;z-index:-1;background:radial-gradient(closest-side,var(--chrome),transparent)}
-  #cap{position:fixed;left:24px;bottom:94px;isolation:isolate;max-width:min(340px,calc(100vw - 48px));pointer-events:none;transition:opacity .8s cubic-bezier(.16,1,.3,1);
+  #cap{position:relative;isolation:isolate;pointer-events:none;transition:opacity .8s cubic-bezier(.16,1,.3,1);
     --cap:"Cormorant Garamond","Cormorant",Georgia,serif}
-  #cap .n{font:600 9.5px/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--copper);text-shadow:0 0 6px var(--halo)}
+  #cap .n{font:500 10px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--copper);text-shadow:0 0 6px var(--halo)}
   #cap .t{font:italic 500 23px/1.05 var(--cap);letter-spacing:.01em;margin:7px 0 7px;text-shadow:0 0 10px var(--halo)}
-  #cap .s{font:500 14.5px/1.5 var(--cap);opacity:.92;text-shadow:0 0 6px var(--halo),0 0 12px var(--halo)}
+  #cap .s{font:500 14.5px/1.5 var(--cap);opacity:.92;border-left:1px solid var(--copper);padding-left:12px;text-shadow:0 0 6px var(--halo),0 0 12px var(--halo)}
   #cap .a{display:flex;gap:7px;align-items:center;margin-top:9px;font:500 10.5px/1 var(--sans);letter-spacing:.04em;color:var(--ink-2);text-shadow:0 0 6px var(--halo)}
   #cap .a i{width:7px;height:7px;border-radius:50%;flex:none}
   #bar{position:fixed;left:16px;right:16px;bottom:16px;height:62px;display:flex;gap:12px;align-items:center;
@@ -72,7 +72,7 @@
   #back svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}
   :root.from-map #back{display:grid} :root.from-map header{left:76px}
   :root[data-theme=dawn] #back{--ink:#2f3540;--line:rgba(47,53,64,.14);--chrome:rgba(246,243,236,.55)}
-  :root[data-theme=dawn] header,:root[data-theme=dawn] #note,:root[data-theme=dawn] #mini,:root[data-theme=dawn] #theme,:root[data-theme=dawn] #labels{--ink:#2f3540;--ink-2:#5f6774;--ink-3:#5f6774;--halo:rgba(246,243,236,.55);--chrome:rgba(246,243,236,.55);--line:rgba(47,53,64,.14);color:var(--ink)}
+  :root[data-theme=dawn] header,:root[data-theme=dawn] #note,:root[data-theme=dawn] #mini,:root[data-theme=dawn] #theme,:root[data-theme=dawn] #labels,:root[data-theme=dawn] #chip,:root[data-theme=dawn] #card{--ink:#2f3540;--ink-2:#5f6774;--ink-3:#5f6774;--halo:rgba(246,243,236,.55);--chrome:rgba(246,243,236,.55);--line:rgba(47,53,64,.14);color:var(--ink)}
   #err{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);max-width:min(420px,86vw);padding:18px 20px;border-radius:14px;background:var(--chrome);border:1px solid var(--line);color:var(--ink);font:15px/1.45 var(--sans);text-align:center;z-index:9}
   #err button{margin-top:10px;font:600 13px var(--sans);padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
   :root[data-theme=dawn] #cap{--chrome:rgba(47,53,64,.42)}
@@ -112,8 +112,36 @@
   #beads button.done::after{background:var(--copper);border-color:var(--paper)}
   #beads button.here::after{width:10px;height:10px;box-shadow:0 0 0 4px color-mix(in srgb,var(--copper) 28%,transparent)}
   #beads button:focus-visible{outline:2px solid var(--copper);outline-offset:1px;border-radius:50%}
-  @media (max-width:640px){#mini{right:14px;top:120px;width:104px;height:155px}#mini text{display:none}#mini .done{stroke-width:3.5}#cap{bottom:88px;left:18px;max-width:calc(100vw - 36px)}#cap .t{font-size:19px;margin:5px 0}#cap .s{font-size:13px;line-height:1.45}h1{font-size:22px}#note{display:none}#day{display:none}}
-  @media (prefers-reduced-motion:reduce){.pk,.st,.st span,#cap,#credits{transition:none}}
+  @media (max-width:640px){#mini{right:14px;top:120px;width:104px;height:155px}#mini text{display:none}#mini .done{stroke-width:3.5}#card,#chip{left:18px;top:78px}#card{max-width:calc(100vw - 36px)}:root[data-film=rest] #mini{filter:opacity(0)}#row{bottom:86px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;max-width:calc(100vw - 24px)}#cap .t{font-size:19px;margin:5px 0}#cap .s{font-size:13px;line-height:1.45}h1{font-size:22px}#note{display:none}#day{display:none}}
+  /* paused view (owner, 16 Dec): no story while the film flies; on pause an "ink line" card at the top left (words on the
+     sky, a copper rule, one fine copper line down to the stop's pin) and a numbered row of stops above the bar.
+     Looking around: the row and card step aside (the card becomes a small chip), the line map dims; back after 2 s still. */
+  #card{position:fixed;left:24px;top:92px;max-width:min(330px,calc(100vw - 48px));transition:opacity .42s cubic-bezier(.16,1,.3,1),transform .42s cubic-bezier(.16,1,.3,1),visibility 0s}
+  #card::before{content:'';position:absolute;inset:-60px -90px -40px -70px;z-index:-1;background:radial-gradient(closest-side,var(--chrome) 55%,transparent);pointer-events:none}
+  :root[data-theme=dawn] #card{--chrome:rgba(246,243,236,.8)}   /* the dawn ink set comes from the shared dawn list; a denser paper haze keeps the story readable over dark ground */
+  #card #cap::before{display:none}
+  #card{isolation:isolate}
+  #card .acts{display:flex;align-items:center;gap:6px;margin-top:12px;pointer-events:auto}
+  #card .acts button{height:30px;border-radius:999px;border:1px solid var(--line);background:var(--chrome);color:var(--ink);cursor:pointer;font:500 12px/1 var(--sans);letter-spacing:.03em}
+  #walk{padding:0 14px 0 11px;display:flex;align-items:center;gap:7px} #walk svg{width:9px;height:9px;fill:var(--copper)}
+  #card .acts #prev,#card .acts #next{width:30px;font-size:15px}
+  #card .acts button:disabled{opacity:.35;cursor:default}
+  #chip{position:fixed;left:24px;top:92px;height:30px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--chrome);color:var(--ink);cursor:pointer;
+    font:italic 500 15px/1 var(--cap);opacity:0;transform:translateY(-4px);pointer-events:none;visibility:hidden;transition:opacity .42s cubic-bezier(.16,1,.3,1),transform .42s cubic-bezier(.16,1,.3,1),visibility 0s .42s}
+  #chip b{font:500 10px var(--mono);letter-spacing:.12em;color:var(--copper);margin-left:6px;font-style:normal}
+  #ink{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .6s cubic-bezier(.16,1,.3,1)}
+  #ink path{fill:none;stroke:var(--copper);stroke-width:1} #ink circle{fill:var(--copper)} #ink.on{opacity:.9}
+  #row{position:fixed;left:50%;bottom:90px;transform:translate(-50%,6px);display:flex;gap:4px;justify-content:center;opacity:0;pointer-events:none;visibility:hidden;
+    transition:opacity .42s cubic-bezier(.16,1,.3,1),transform .42s cubic-bezier(.16,1,.3,1),visibility 0s .42s}
+  #row button{flex:none;min-width:30px;height:26px;padding:0 6px;border-radius:999px;border:0;background:var(--chrome);color:var(--ink-2);cursor:pointer;font:500 10.5px/26px var(--mono);letter-spacing:.06em}
+  #row button.here{background:var(--copper);color:var(--paper)} #row button:hover{color:var(--ink)}
+  :root[data-film=play] #card,:root[data-film=look] #card{opacity:0;transform:translateY(-6px);pointer-events:none;visibility:hidden;transition:opacity .42s cubic-bezier(.16,1,.3,1),transform .42s cubic-bezier(.16,1,.3,1),visibility 0s .42s}
+  :root[data-film=look] #chip{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition-delay:0s}
+  :root[data-film=rest] #row{opacity:1;transform:translate(-50%,0);pointer-events:auto;visibility:visible;transition-delay:0s}
+  :root[data-film=rest] .st.on span{opacity:1}
+  :root[data-film=look] #mini{filter:opacity(.35)}
+  #mini{transition:opacity .8s cubic-bezier(.16,1,.3,1),filter .6s cubic-bezier(.16,1,.3,1)}
+  @media (prefers-reduced-motion:reduce){.pk,.st,.st span,#cap,#credits,#ink,:root[data-film] #card,:root[data-film] #chip,:root[data-film] #row{transition:none}}
 </style>
 </head>
 <body>
@@ -127,7 +155,10 @@
 <button id="theme" aria-label="Change the look"><svg viewBox="0 0 24 24"><path id="ti" d=""/></svg></button>
 <div id="note">Terrain: free Terrarium heights · trail: OpenStreetMap</div>
 <svg id="mini" viewBox="0 0 168 250" preserveAspectRatio="xMaxYMin meet" aria-hidden="true"></svg>
-<div id="cap"></div>
+<div id="card"><div id="cap"></div><div class="acts"><button id="walk" type="button"><svg viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg>Walk on</button><button id="prev" type="button" aria-label="Previous stop">‹</button><button id="next" type="button" aria-label="Next stop">›</button></div></div>
+<button id="chip" type="button" aria-label="Back to the film's view"></button>
+<svg id="ink" aria-hidden="true"><path d=""/><circle r="2.5"/></svg>
+<div id="row" role="group" aria-label="Stops"></div>
 <div id="credits"><div><h2>Pangarchulla</h2><p id="cred"></p></div></div>
 <div id="bar">
   <button id="play" aria-label="Play"><svg viewBox="0 0 16 16"><path id="pi" d="M3 1.5v13l11-6.5z"/></svg></button>
@@ -610,7 +641,7 @@ var STOPS=(function(){ var out=[], seen={}, moves=tl.filter(function(s){return s
     var endOfDay=moves.filter(function(x){return x.day===s.day}).pop()===s, night=endOfDay&&s.day.sleep===to;
     if(seen[to]&&!night&&s!==lastMove) return; seen[to]=1;
     var i=tl.indexOf(s), h=tl[i+1]&&tl[i+1].type==='hold'&&tl[i+1].h.at===to?tl[i+1]:null;
-    out.push({n:out.length+1,id:to,w:w,day:s.day,t:h?h.t0+h.dur*.5:s.t0+s.dur-.01,km:h?h.km0:s.km0+(s.walk?s.cum[s.cum.length-1]/1000:0)}) });
+    out.push({n:out.length+1,id:to,w:w,day:s.day,t:s.t0+s.dur-.05,km:h?h.km0:s.km0+(s.walk?s.cum[s.cum.length-1]/1000:0)}) });
   return out })();
 var stEl={};   // one pin per place; a camp you come back to carries all its numbers ("03 · 06 · 09")
 STOPS.forEach(function(st){ if(stEl[st.id]){stEl[st.id].stops.push(st);return}
@@ -628,14 +659,15 @@ function proj(M,p){var x=M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],y=M[1]*p[0]+M[5]*p[
 function place(el,q){if(!q){el.style.visibility='hidden';return}el.style.visibility='';el.style.transform='translate('+q[0].toFixed(1)+'px,'+q[1].toFixed(1)+'px)'}
 
 // ---------- caption + profile ----------
-var ALERT={fine:'var(--alert-fine)',caution:'var(--alert-caution)',danger:'var(--alert-danger)'}, capDay=null;
-function caption(day){ if(day===capDay)return; capDay=day; var c=$('cap'); c.style.opacity=0;
+var ALERT={fine:'var(--alert-fine)',caution:'var(--alert-caution)',danger:'var(--alert-danger)'}, capDay=null, capKey='';
+// the paused card: the day's story, headed by the stop when paused at one
+function caption(day,st){ var key=day.day+':'+(st?st.n:0); if(key===capKey)return; capKey=key; capDay=day; var c=$('cap'); c.style.opacity=0;
   setTimeout(function(){ var a=day.acclimatisation;
     c.innerHTML='<div class="n"></div><div class="t"></div><div class="s"></div>'+(a?'<div class="a"><i></i><span></span></div>':'');
-    c.querySelector('.n').textContent='Day '+day.day+(day.start_time?' · '+day.start_time:'')+(day.walk_km?' · '+(day.published&&day.published.walk_km?day.published.walk_km:day.walk_km)+' km':'')+(day.ascent_m?' · ↑ '+day.ascent_m.toLocaleString('en-IN')+' m':'');
-    c.querySelector('.t').textContent=day.title; c.querySelector('.s').textContent=day.story;
+    c.querySelector('.n').textContent=st?'Stop '+(st.n<10?'0':'')+st.n+' · Day '+day.day+(st.w.kind==='roadhead'?'':' · '+st.w.ele.toLocaleString('en-IN')+' m'):'Day '+day.day+(day.start_time?' · '+day.start_time:'')+(day.walk_km?' · '+(day.published&&day.published.walk_km?day.published.walk_km:day.walk_km)+' km':'')+(day.ascent_m?' · ↑ '+day.ascent_m.toLocaleString('en-IN')+' m':'');
+    c.querySelector('.t').textContent=st?st.w.name:day.title; c.querySelector('.s').textContent=day.story;
     if(a){c.querySelector('.a i').style.background=ALERT[a.level];c.querySelector('.a span').textContent='Sleep at '+a.sleep_m.toLocaleString('en-IN')+' m'+(a.level!=='fine'?' · '+a.level:'')}
-    c.style.opacity=1; $('day').textContent='Day '+day.day+' of '+T.days.length; },360) }
+    c.style.opacity=1; $('day').textContent='Day '+day.day+' of '+T.days.length; Rest.measure(); need=true },360) }   // one more frame redraws the ink line to the new card
 var P=$('prof'), NSV='http://www.w3.org/2000/svg';
 function sv(tag,at){var e=document.createElementNS(NSV,tag);for(var k in at)e.setAttribute(k,at[k]);P.appendChild(e);return e}
 var pts=T.profile.points, hmin=Math.min(1800,Math.floor(Math.min.apply(null,pts.map(function(p){return p[1]}))/100)*100-100),   // ABC starts lower than 1,800 m
@@ -655,8 +687,40 @@ var Beads=(function(){ var box=$('beads'), els=STOPS.map(function(st){ var b=doc
   return {layout:layout, step:function(t){ var here=stopAt(t), n=0; while(n<STOPS.length&&STOPS[n].t<=t+.01) n++; var key=n*100+(here?here.n:0); if(key===last) return; last=key;   // no allocation per frame
     STOPS.forEach(function(st,i){els[i].classList.toggle('done',st.t<=t+.01);els[i].classList.toggle('here',st===here)}) }};
 })();
+// ---------- paused view: the card's buttons, the numbered row, the look-around chip and the ink line ----------
+// Three states on <html data-film>: play (film runs, no story), rest (paused: card + row), look (paused and the
+// view is being moved, or was in the last 2 s: card folds to a chip, row steps aside, line map dims).
+var Rest=(function(){
+  var root=document.documentElement, row=$('row'), chip=$('chip'), ink=$('ink'), path=ink.querySelector('path'), dot=ink.querySelector('circle');
+  var mode='', tMoved=-1e9, timer=0, cardL=0, cardB=0, hereN=-1, inkOn=false, chipKey='';
+  var btns=STOPS.map(function(st){ var b=document.createElement('button'); b.type='button'; b.textContent=(st.n<10?'0':'')+st.n; b.title=st.w.name;
+    b.setAttribute('aria-label','Stop '+st.n+': '+st.w.name); b.onclick=function(){goStop(st)}; row.appendChild(b); return b });
+  function near(dir){ var i; if(dir>0){for(i=0;i<STOPS.length;i++) if(STOPS[i].t>t+.6) return STOPS[i]} else {for(i=STOPS.length-1;i>=0;i--) if(STOPS[i].t<t-.6) return STOPS[i]} return null }
+  $('walk').onclick=function(){ playing=true; setIcon(); LK.home=true; need=true };
+  $('prev').onclick=function(){ var st=near(-1); if(st) goStop(st) };
+  $('next').onclick=function(){ var st=near(1); if(st) goStop(st) };
+  chip.onclick=function(){ LK.home=true; tMoved=-1e9; need=true };
+  function measure(){ var r=$('card').getBoundingClientRect(); if(r.width){ cardL=r.left; cardB=r.bottom } }
+  return {measure:measure, get mode(){return mode},
+    step:function(here,fin){
+      var now=performance.now();
+      if(LK.drag||(!LK.home&&!playing&&Math.abs(LK.vy)+Math.abs(LK.vp)+Math.abs(LK.vf)>.002)) tMoved=now;   // your own moves only, not the spring back home
+      var m=playing||fin?'play':now-tMoved<2000?'look':'rest';
+      if(m==='look'){ clearTimeout(timer); timer=setTimeout(function(){need=true},2050-(now-tMoved)) }   // a held view costs no frames, so wake once to come back
+      if(m!==mode){ mode=m; root.setAttribute('data-film',m); if(m==='rest') measure();
+        var a=document.activeElement; if(a&&a!==document.body&&(m!=='rest'&&($('card').contains(a)||row.contains(a))||m!=='look'&&a===chip)) a.blur() }   // no focus left on a hidden button (Space would press it)
+      var n=here?here.n:0;
+      if(n!==hereN){ hereN=n; btns.forEach(function(b,i){b.classList.toggle('here',i+1===n)}); $('prev').disabled=!near(-1); $('next').disabled=!near(1) }
+      var ck=here?here.w.name:capDay?capDay.title:''; if(ck!==chipKey){ chipKey=ck; chip.innerHTML=''; chip.appendChild(document.createTextNode(ck)); var b=document.createElement('b'); b.textContent='BACK'; chip.appendChild(b) }
+    },
+    // one fine copper line from the foot of the card's rule down to the stop's pin (only at rest, only when the pin shows)
+    ink:function(q){ var on=!!q&&mode==='rest'&&cardB>0;
+      if(on){ var x=q[0], y=q[1]-58; path.setAttribute('d','M'+(cardL+.5).toFixed(1)+' '+(cardB+10).toFixed(1)+'L'+x.toFixed(1)+' '+y.toFixed(1)); dot.setAttribute('cx',x.toFixed(1)); dot.setAttribute('cy',y.toFixed(1)) }
+      if(on!==inkOn){ inkOn=on; ink.classList.toggle('on',on) } }
+  };
+})();
 // the mini map's box, so a pin that drifts under it hides instead of sitting on the line map
-var miniR=null; function layoutHud(){Beads.layout(); var r=$('mini').getBoundingClientRect(); miniR=r.width?r:null}
+var miniR=null; function layoutHud(){Beads.layout(); Rest.measure(); var r=$('mini').getBoundingClientRect(); miniR=r.width?r:null; need=true}
 addEventListener('resize',layoutHud); if(document.fonts) document.fonts.ready.then(layoutHud);   // the profile's width settles once the fonts are in
 function setHead(k){var x=px(k);head.setAttribute('x1',x);head.setAttribute('x2',x);
   done.setAttribute('d',pts.filter(function(p){return p[0]<=k}).map(function(p,i){return (i?'L':'M')+px(p[0]).toFixed(1)+','+py(p[1]).toFixed(1)}).join('')+'L'+x+',46L0,46Z')}
@@ -727,7 +791,7 @@ function tick(dt){
   var looking=lookStep(dt), moving=playing||looking||V.len(cam.ve)>.5||V.len(cam.va)>.5;
   if(!moving&&!need) return;
   need=false;
-  caption(day); setHead(S.km); var fin=t>=tFilm+.5; $('credits').classList.toggle('on',fin); $('cap').style.visibility=fin?'hidden':''; LB.style.opacity=fin?0:1; Mini.step(t,S.p,fin);
+  var here=stopAt(t); Rest.step(here,t>=tFilm+.5); caption(day,playing?null:here); setHead(S.km); var fin=t>=tFilm+.5; $('credits').classList.toggle('on',fin); $('cap').style.visibility=fin?'hidden':''; LB.style.opacity=fin?0:1; Mini.step(t,S.p,fin);
   var TH=THEMES[theme], asp=cv.width/cv.height, Pm=persp((asp<1?62:46)*Math.PI/180*LK.fk,asp,8,260000), Vm=look(cam.eye,lookAt(cam.eye,cam.at)), M=mmul(Pm,Vm);
   targets(); gl.bindFramebuffer(gl.FRAMEBUFFER,fbo); gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
   gl.viewport(0,0,cv.width,cv.height); gl.enable(gl.DEPTH_TEST); gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -777,10 +841,11 @@ function tick(dt){
   var on=S.mode==='hold'&&S.s.h?S.s.h:null, vis={}; if(on)on.peaks.forEach(function(v){vis[v.id]=v});
   T.peaks.forEach(function(p){var el=pkEl[p.id], v=vis[p.id]; el.classList.toggle('on',!!v); if(!v)return;
     el.className='pk on'+(p.id===on.look_at?' main':'')+(v.seen!=='clear'?' edge':''); place(el,proj(M,W(p.lonlat[0],p.lonlat[1],p.ele)))});
-  var here=stopAt(t);
   Object.keys(stEl).forEach(function(id){var w=WPS[id], el=stEl[id].el, q=proj(M,W(w.lonlat[0],w.lonlat[1],ground(w.lonlat[0],w.lonlat[1])+4)), d=q&&V.len(V.sub(W(w.lonlat[0],w.lonlat[1],0),[cam.eye[0],0,cam.eye[2]]));
     var under=q&&(q[0]<20||q[0]>innerWidth-20)||q&&miniR&&q[0]>miniR.left-24&&q[0]<miniR.right+24&&q[1]>miniR.top-40&&q[1]<miniR.bottom;
-    el.classList.toggle('on',!!q&&!under&&d>250&&d<16000&&!(on&&on.at===id)); el.classList.toggle('here',!!here&&here.id===id); place(el,q)});
+    var shown=!!q&&!under&&d>250&&d<16000&&!(on&&on.at===id); el.classList.toggle('on',shown); el.classList.toggle('here',!!here&&here.id===id); place(el,q);
+    if(here&&here.id===id) Rest.ink(shown?q:null) });
+  if(!here) Rest.ink(null);
   Beads.step(t);
   var mq=S.mode==='end'?null:proj(M,[S.p[0],Math.max(S.p[1],groundW(S.p))+9,S.p[2]]); $('me').style.visibility=(mq&&!(on&&on.kind!=='town'))?'':'hidden'; if(mq)place($('me'),mq);
 }
