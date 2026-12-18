@@ -1,5 +1,6 @@
 // Trek film controls that sit over the 3D view (owner, 16-18 Dec): the line mini map in the top-right corner, and the
-// ~10 stops (numbered pins on the 3D trail + beads on the height bar; a click pauses the film at that stop).
+// ~10 stops (numbered pins on the 3D trail + beads on the height bar; a click pauses the film at that stop), and the paused
+// view (story card with an ink line to the stop's pin, numbered row; both step aside while you look around).
 // Runs on both treks, since they share tools/trek/flythrough.template.html.
 const fs = require('fs');
 const path = require('path');
@@ -82,6 +83,36 @@ H.run('trek film UI: mini map and stops', async (keep) => {
       H.check(!after.playing && nums.some((n) => Math.abs(stops[n - 1].t - after.t) < 0.05), `${trek}: clicking pin ${pin.label} goes to its stop`);
     }
     await page.screenshot({ path: path.join(H.OUT, `trek-stops-${trek}.png`), timeout: 180000 });
+    // ---- paused view (owner, 16 Dec): no story while flying; on pause the ink-line card + numbered row; looking around folds them ----
+    await page.emulateMedia({ reducedMotion: 'reduce' });   // states switch at once, so computed styles are final
+    const ui = () => page.evaluate(() => { const v = (id) => { const c = getComputedStyle(document.getElementById(id)); return c.visibility !== 'hidden' && +c.opacity > 0.5; };
+      return { film: document.documentElement.dataset.film, card: v('card'), chip: v('chip'), row: v('row'), ink: v('ink'), t: __fly.t, playing: __fly.playing,
+        name: document.querySelector('#cap .t') && document.querySelector('#cap .t').textContent, chipText: document.getElementById('chip').textContent,
+        rowN: document.querySelectorAll('#row button').length, rowHere: [...document.querySelectorAll('#row button')].findIndex((b) => b.classList.contains('here')) }; });
+    const settle = async () => { for (let i = 0; i < 4; i++) await page.evaluate(() => __fly.tick(1 / 30)); await page.waitForTimeout(500); await page.evaluate(() => __fly.tick(1 / 30)); };
+    await page.evaluate(() => { __fly.seek(1, true); __fly.play(); __fly.tick(1 / 30); });
+    let u = await ui();
+    H.check(u.film === 'play' && !u.card && !u.row, `${trek}: while the film flies there is no story card and no row (${u.film})`);
+    await page.locator('#beads button').nth(4).click(); await settle();
+    u = await ui();
+    H.check(u.film === 'rest' && u.card && u.name === stops[4].name, `${trek}: paused at a stop, the card shows ${stops[4].name} (${u.name})`);
+    H.check(u.row && u.rowN === stops.length && u.rowHere === 4, `${trek}: the numbered row shows all ${stops.length} stops, stop 5 marked`);
+    if (trek === 'pangarchulla') H.check(u.ink, 'pangarchulla: the copper ink line runs from the card to the Kuari Pass pin');
+    await page.click('#next'); await settle(); u = await ui();
+    H.check(!u.playing && Math.abs(u.t - stops[5].t) < 0.05 && u.name === stops[5].name, `${trek}: › goes to the next stop (${u.name})`);
+    await page.click('#prev'); await settle(); u = await ui();
+    H.check(Math.abs(u.t - stops[4].t) < 0.05, `${trek}: ‹ goes back a stop`);
+    // look around: drag the view; the card folds to a chip, the row steps aside; 2 s still and they come back
+    const c = await page.evaluate(() => [innerWidth * 0.72, innerHeight * 0.5]);
+    await page.mouse.move(c[0], c[1]); await page.mouse.down(); await page.mouse.move(c[0] + 140, c[1] + 10, { steps: 6 });
+    await page.evaluate(() => __fly.tick(1 / 30)); u = await ui();
+    H.check(u.film === 'look' && !u.card && !u.row && u.chip && u.chipText.includes(stops[4].name), `${trek}: looking around folds the card to a chip (${u.chipText}) and hides the row` + (u.film === 'look' ? '' : ` [${JSON.stringify(u)}]`));
+    // let go, let the coast die out (frames), then hold still for 2 s
+    await page.mouse.up(); await page.evaluate(() => { for (let i = 0; i < 40; i++) __fly.tick(1 / 30); }); await page.waitForTimeout(2200); await page.evaluate(() => __fly.tick(1 / 30)); u = await ui();
+    H.check(u.film === 'rest' && u.card && u.row, `${trek}: after 2 s still the card and row come back`);
+    await page.click('#walk'); await page.evaluate(() => __fly.tick(1 / 30)); u = await ui();
+    H.check(u.playing && u.film === 'play' && !u.card, `${trek}: Walk on plays the film and puts the card away`);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     const end = await page.evaluate(() => { __fly.seek(__fly.tAll, true); __fly.tick(1 / 30); return document.getElementById('mini').style.opacity; });
     H.check(end === '0', `${trek}: mini map hides for the closing credits`);
     await page.close();
