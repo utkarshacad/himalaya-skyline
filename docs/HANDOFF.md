@@ -17,6 +17,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: trek catalog data (213 treks by difficulty), data only
+
+- New `assets/data/treks-catalog.json`: 213 treks across India, Nepal, Pakistan, Bhutan and Tibet, sorted easiest to hardest on the research's 5 levels. Each has name, country, region, range (Pakistan's Karakoram and Hindu Kush flagged), high point, days, operator grades, notes, status (open / restricted / closed, Dec 2026) and `verified`. 103 treks have at least one unchecked figure (`verified: false`).
+- Built by `python3 tools/trek/build-catalog.py` from the master tables in `docs/research/himalayan-treks-by-difficulty.md` (the deep-research report, copied in). Edit the report table, then rebuild.
+- Nothing loads it yet; the on-screen list comes later, from the owner's design. Levels are hand-assigned and provisional: calibrate against operator grades before showing them.
+- Test: `node tests/trek-catalog.test.js`.
+
 ## 2026-12-18, owner's agent: peak database is the one source for panorama peaks
 
 - `tools/sync-peaks.js` copies each panorama peak's position and height from `assets/data/peaks.json` into `VIEWPOINTS` (`src/topo-data.js`); `--check` changes nothing. 36 entries updated (most by under 100 m). Fix a peak in the database, then run the tool.
