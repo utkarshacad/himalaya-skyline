@@ -14,6 +14,9 @@ node run-all.js terra       # only files whose name contains 'terra'
 - Screenshots go to `tests/out/` (git-ignored).
 - Automated browsers skip the landing intro; `open({ query: '?intro' })` keeps it (see `landing.test.js`).
 - Frame timing in headless runs is not meaningful (software rasteriser); check smoothness on a real device.
+- **Frame stepping:** `open({ clock: true })` puts the page's time under the test's control. Time flows normally
+  until `H.pauseClock(page)`; after that only `H.stepFrames(page, n)` moves it, one 16 ms animation frame per step,
+  so a motion can be checked frame by frame and two runs draw the same pixels. See `test-clock.test.js`.
 
 ## CI
 
