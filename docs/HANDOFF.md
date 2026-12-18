@@ -24,6 +24,12 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - **Panorama compass**: `COMPASS_H` = 46 px (was 30), bigger type; `#cmp-left` / `#cmp-right` buttons turn by half the field of view (`compassTurn`). Corner controls, `#tune`, `#info`, `#vpbar` moved up to 56 px (`css/app.css`).
 - Tests: new `map-keys`, `compass`; `terra-opening` rewritten for the new opening.
 
+## 2026-12-18, owner's agent: springs for panels and cards (motion kit)
+
+- New `Motion` module in `index.html` (after the shared helpers): one critically damped spring per element (`DESIGN.motion.spring.omega` = 16, new token), no overshoot, keeps its speed when reversed. `Motion.panel(el, {x, y, s, base})` follows the `.off` class; `Motion.enter(el, {y, s})` springs a card in each time `hidden` is removed (hiding stays instant).
+- On springs: `#info` (y 48, and it can be dragged down to put it away), `#tune`, `#mini`, `#guess`, `#done`, `#vp-card`. The `.off` class / `hidden` attribute are still the state: keep toggling those, don't set these elements' inline transform/opacity or CSS transitions (the spring owns them).
+- `__game.motion()` and `__game.springStep` added. Test: `tests/springs.test.js`. Under reduced motion the spring jumps to its end. The spring sets `transition: none` inline only while it moves, and the CSS transitions for `#info`, `#tune`, `#mini` are gone (`#info` has `touch-action: none` for the drag).
+
 ## 2026-12-18, owner's agent: trek film beats and "Yours now" handback
 
 - `tools/trek/flythrough.template.html` (both treks rebuilt): `BEATS` (built from the timeline: each day's start, then each hold's place and height) drive `#beat`, one tiny line at the top left while `data-film=play` only (never story text; the paused `#card` takes the same corner).
