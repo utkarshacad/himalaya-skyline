@@ -8,7 +8,7 @@
      same src/*.js modules the page loads, so no eval is needed any more; 'unsafe-eval' is kept only until it is dropped
      in the final CSP tidy-up (split Phase 2.9). The policy's job here is the host list. Add a host here before the app
      uses it. tests/csp-sri.test.js fails on any violation. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://s3.amazonaws.com https://elevation-tiles-prod.s3.amazonaws.com; connect-src 'self' data: blob: https://s3.amazonaws.com https://elevation-tiles-prod.s3.amazonaws.com; worker-src 'self' blob:; child-src 'self' blob:; media-src 'self' blob: mediastream:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; font-src 'self'; img-src 'self' data: blob: https://s3.amazonaws.com https://elevation-tiles-prod.s3.amazonaws.com; connect-src 'self' data: blob: https://s3.amazonaws.com https://elevation-tiles-prod.s3.amazonaws.com; worker-src 'self' blob:; child-src 'self' blob:; media-src 'self' blob: mediastream:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <style>html, body { touch-action: manipulation; }</style>
 <script>
 // round 11 (owner: the peak card was cut off on the iPhone): a pinch that started on a card or button zoomed the whole
@@ -38,12 +38,10 @@
 <meta property="og:image:alt" content="HIMALAYAS, Where heaven rests its weight">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://utkarshacad.github.io/himalaya-skyline/assets/share/home.jpg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- fonts load without blocking the first paint or the scripts below (they swap in when ready; display=swap) -->
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Forum&family=Pinyon+Script&family=JetBrains+Mono:wght@400;500&family=Cinzel:wght@500;700&family=Cinzel+Decorative:wght@700&family=Rozha+One&family=Big+Shoulders+Display:wght@500;800&family=Bowlby+One&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&display=swap">
-<link id="gfonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Forum&family=Pinyon+Script&family=JetBrains+Mono:wght@400;500&family=Cinzel:wght@500;700&family=Cinzel+Decorative:wght@700&family=Rozha+One&family=Big+Shoulders+Display:wght@500;800&family=Bowlby+One&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Forum&family=Pinyon+Script&family=JetBrains+Mono:wght@400;500&family=Cinzel:wght@500;700&family=Cinzel+Decorative:wght@700&family=Rozha+One&family=Big+Shoulders+Display:wght@500;800&family=Bowlby+One&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&display=swap"></noscript>
+<!-- self-hosted fonts (css/fonts.css): no third-party request; the two the first screen needs are preloaded -->
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/forum.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/cormorant-garamond.woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/landing.css">
 <script src="src/tokens.js"></script>
@@ -3763,9 +3761,10 @@ function initMap() {
   }
   // a light hand of geography so the plains read as India from above: a few cities and the great physical regions (no borders)
   // drawn by the map itself (a symbol layer of small pre-rendered images), so they move with the map on the GPU instead of as page elements
-  // the font stylesheet no longer blocks the page, so wait for it (at most 4 s) and for Fraunces before drawing the label sprites
-  const fontsIn = () => new Promise((res) => { const l = document.getElementById('gfonts'); if (!l || l.media === 'all') return res(); l.addEventListener('load', res, { once: true }); l.addEventListener('error', res, { once: true }); setTimeout(res, 4000); })
-    .then(() => document.fonts ? Promise.all([document.fonts.load('500 12px Fraunces'), document.fonts.load('italic 400 12px Fraunces')]).catch(() => {}).then(() => document.fonts.ready) : null);
+  // the label sprites are drawn with Fraunces: wait for it (at most 4 s) so they never bake in a fallback font
+  const fontsIn = () => (document.fonts ? Promise.race([
+    Promise.all([document.fonts.load('500 12px Fraunces'), document.fonts.load('italic 400 12px Fraunces')]).catch(() => {}),
+    new Promise((res) => setTimeout(res, 4000))]) : Promise.resolve());
   map.once('load', () => { fontsIn().then(addPlaceLabels); });
   for (const [name, lat, lon] of RIVERS_ON ? MAJOR_RIVERS : []) {
     const el = document.createElement('div'); el.className = 'river-lbl'; el.textContent = name;

@@ -17,6 +17,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: self-hosted fonts
+
+- Google Fonts are gone from index.html: the same 11 families are in `assets/fonts/` (Latin only, plus Devanagari for Rozha One) with `@font-face` rules in `css/fonts.css`, built by `python3 tools/fetch-fonts.py`. Forum and Cormorant are preloaded.
+- CSP: `fonts.googleapis.com` / `fonts.gstatic.com` removed, `font-src 'self'`. Don't add a Google Fonts link back; add a family to the tool instead.
+- `fontsIn()` (map label sprites) waits for Fraunces via `document.fonts.load`, max 4 s.
+- Still on Google Fonts, separate pages: `design/board.html`, prototypes, `assets/treks/*/flythrough.html`; `design/tokens.json` keeps a `googleFonts` note.
+- Test: `tests/fonts.test.js` (fails on the old code).
 ## 2026-12-18, owner's agent: pixel-exact canvas sizes
 
 - `measureDevice(el, cap)` / `deviceSize(el)` (index.html, next to `cssSize`): canvas buffer sizes from the fractional CSS box, refined by ResizeObserver `device-pixel-content-box` (ignored if it disagrees by more than 1 px). Measured in `resizeCanvases()` only; per-frame code reads the cached size, no allocation. The observer refits once when the exact box arrives.
