@@ -1,6 +1,27 @@
 # Technical design
 
-`index.html` is one file with no build step. MapLibre GL JS 5.24.0 loads from unpkg, falling back to jsDelivr. Everything else is inline.
+No build step and no bundler: GitHub Pages serves the repo as plain files. MapLibre GL JS 5.24.0 loads from unpkg, falling back to jsDelivr; it is the only outside library.
+
+### Files (split finished 18 Dec 2026)
+
+`index.html` (~270 lines) holds the CSP, the markup and the list of scripts. Classic `<script src>` files, in load order, share one global scope: code that runs **while a file loads** may use only earlier files; function bodies may use anything.
+
+| File | What |
+|---|---|
+| `css/fonts.css`, `css/app.css`, `css/landing.css` | self-hosted fonts; app layout and design-token variables; landing, trek and badge styles |
+| `src/tokens.js` | `DESIGN` (built from `design/tokens.json` by `tools/build-tokens.js`) |
+| `src/shared.js`, `src/mesh.js`, `src/flow.js` | code shared by the page and the render worker (`var` globals) |
+| `src/worker.js` | render worker only (`makeWorker()` builds a `blob:` that `importScripts` shared, worker, mesh, flow) |
+| `src/shaders.js` | every GLSL program as `window.GLSL[id]` |
+| `src/exploded.js` | `Exploded`: terrain bands around a viewpoint |
+| `src/terra.js` | `Terra`: the WebGL2 home-map engine, and `window.ENGINE_TERRA` |
+| `src/topo-data.js` | `VIEWPOINTS`, sections, rivers, tile URLs, contour data `TOPO` |
+| `src/pano.js` | helpers, `Motion`, terrain streaming, strip panorama, flow lines, projection, `GLPano` |
+| `src/pano-ui.js` | rivers, labels, info bar, mini map, fly-up, fly-in, `Ripple`, interaction |
+| `src/game.js` | guessing, loading a viewpoint, camera stencil, home map (`initMap`, `loadMapLibre`), `window.__game` |
+| `src/landing.js` | landing IIFE: cabin, postcards, sound, route strip, dive, treks |
+| `src/skyscape.js` | dormant dive sound, not loaded by the page |
+
 
 ## Data
 
@@ -39,7 +60,7 @@ Spec: `docs/superpowers/specs/2026-11-15-webgl-renderer-v3-design.md`. Plan: `do
 - `loadTile` first looks in the Cache API store `hs-tiles-v1` (keyed by the first tile URL) and stores every PNG it fetches. A revisit streams nothing. If the Cache API is missing or refuses (file://, private mode) tiles just stream.
 - Tiles that never arrive stay **NaN** in the level mosaics (they were 0 m before), so `elevAt` falls through to the coarser level instead of drawing a pit.
 
-### Polar mesh (`#mesh-src`, worker command `mesh`)
+### Polar mesh (`src/mesh.js`, worker command `mesh`)
 - 2,048 azimuth columns × 600 rings. Ring `r` sits at `12 m · (235 km / 12 m)^(r/599)`: about 1.7 % of the distance apart, so screen density is even at every range.
 - Each vertex stays on its column's ray but moves to the **highest of 5 points inside its ring cell**, so a summit between two rings is never cut off the skyline (without this a sharp peak 36 km out drew 3–4 px low).
 - Per vertex: east, north, height (m) and `nx, ny, conv, rel` — normal from the level-spaced gradient, v2.4 curvature at 2.5× spacing, relief above the mean of 8 samples at `max(1.2 km, 6 % of d)`. Missing heights are `h = −1e4` with `rel = −1e9`; the shader drops them, nothing is NaN.
@@ -210,7 +231,7 @@ An original, dependency-free WebGL2 terrain engine for the home map, in `src/ter
 
 ## Landing: night cabin, clouds, postcards (December 2026)
 
-A window seat over the range, then a scroll down through the clouds onto the map with pop-up stops. Original art and copy. All of it lives in three blocks of `index.html`: `<style id="landing-css">`, the `#lp-*` markup before the shared sources, and `<script id="landing-js">` after the main script.
+A window seat over the range, then a scroll down through the clouds onto the map with pop-up stops. Original art and copy. It lives in `css/landing.css`, the `#lp-*` markup in `index.html`, and `src/landing.js` (loaded last).
 
 - **Flow:** `#lp-cabin` (a dark, grainy cabin with one tall aircraft window; no button) → scrolling pushes in to the window, clouds rise and close over it, then part from the middle onto the live map → a slow camera move and two coach marks (shown once, `himalaya-skyline-coached`). The scroll runs only as far as the full cloud (progress .62); the parting then plays by itself, and only once the map's style and tiles have loaded (15 s at most), so the map is never revealed half-drawn. Esc or End jumps to the cloud. Without WebGL2 the clouds are skipped.
 - **Cabin (built for smoothness):** one WebGL2 canvas (`#lc-gl`) draws everything: the wall, the window (superellipse surround, reveal and pane, so it stays sharp at any zoom), the shade, the drifting photo from `assets/landing/` (one of `WINDOW_VIEWS`, at random), the clouds and the grain. Every change is a uniform: nothing is laid out, resized or repainted while it moves, and the type above it only changes opacity and transform. Noise comes from a 256² tileable fbm texture built once on the CPU (R billows, G detail). Scrolling is virtual and eased, in the spirit of Lenis: wheel, touch (with a flick) and keys move a target that the view follows with frame-rate-independent damping, at the display's refresh rate. The canvas renders at up to 1.75x device pixels (1.5x on phones) and steps down by 15% when frames run past ~21 ms, stepping back up once they are fast again. Type: Forum, Pinyon Script, JetBrains Mono.
@@ -234,7 +255,7 @@ A window seat over the range, then a scroll down through the clouds onto the map
 - **Epic theme:** an original horn tune (D E F# A B, so it sits on the drone) doubled an octave down over swelling strings on a D pedal, with soft timpani. It plays now and then below 14 km and on `sky.cue('epic')`, which the dive should call as it begins. Other cues: `'call'`, `'chatter'`, `'flute'`.
 - **Score:** a high shimmer (A4 D5 E5 A5) that takes over as you climb, and a low voice by mood: `raga` (the owner's pick: tanpura Pa-Sa-Sa-Sa in D plus the far bansuri in Bhupali, panned and sent to the mountain echo), `sky` (the landing swell's open fifths held as pads, with the horn call now and then) or `none`. `sky.mood(m)` crossfades; `sky.cabin(false)` drops the hum.
 - **Switching on with the dive:** create it when the dive starts, pass `Sound`'s context if `Sound.on`, then feed it the camera each frame. Keep `Sound`'s random gusts and chimes quiet while it runs, or the wind doubles.
-- **Listening page:** `prototypes/altitude-sound.html` loads the module straight out of `index.html` (so there is one copy) and has an altimeter dot, a 48 s automatic dive, three landing places and the mood choices. Test: `tests/skyscape.test.js` (mix checks plus offline renders of each zone for level and clipping).
+- **Listening page:** `prototypes/altitude-sound.html` loads `src/skyscape.js` (so there is one copy) and has an altimeter dot, a 48 s automatic dive, three landing places and the mood choices. Test: `tests/skyscape.test.js` (mix checks plus offline renders of each zone for level and clipping).
 
 ## Outline look and camera stencil (December 2026)
 
