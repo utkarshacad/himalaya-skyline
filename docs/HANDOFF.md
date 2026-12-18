@@ -24,6 +24,23 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - Height bar floor now comes from the trek's lowest point (was fixed 1,800 m; ABC's ends sat below the bar).
 - `__fly.stops` and `__fly.playing` added to the test hook. Test: `tests/trek-film-ui.test.js`.
 - Next PR (same files): paused view (ink-line card, numbered row). The Friday-upgrades thread builds on `#cap`/`caption()` after that.
+## 2026-12-18, owner's agent: anti-banding dither
+
+- New `glsl-dither-lib` (src/shaders.js) with `dither8(c)`: about one 8-bit level of triangular noise fixed to the pixel (no shimmer). Pulled in with `// #include dither-lib` by GLPano's `src()` and Terra's `_src()`.
+- Used where colour is written: panorama terrain + sky (into the colour target, before it is rounded to 8 bits), edge and outline composites, Terra ground, detail and sky. New shaders with soft gradients should call it too.
+- Ints in the hash are `highp` (phones may run mediump ints at 16 bits).
+- No 16-bit targets: dithering at each 8-bit write hides the bands without doubling GPU memory (it would be about +66 MB at the new 8.3 M px still size).
+- Test: `tests/anti-banding.test.js` (fails on the old code: 100% flat sky rows); `gl-art` grain limit raised to σ < 1.2. Dither once per pixel: terrain and sky dither the colour target, so the edge composite does not; outline dithers only its own paper fill and camera picture (premultiplied, clamped to alpha).
+
+## 2026-12-18, owner's agent: panorama sharp when still, budgeted while moving
+
+- All inside `GLPano` (no globals): `P.DPR_MAX/STILL_PX/MOVE_DPR/MOVE_PX/LEVELS`. Still: up to 3x DPR and 8.3 M px. Moving: up to 2x and 4.2 M px, times `P.moveK` from `P.LEVELS` [1, .8, .64, .5].
+- `P.moveStep(st, ms)` (pure): median of 30 moving frames >18 ms steps down; three windows <=17.5 ms step up (60 Hz can recover), never above a level that failed right after a step up (`ceil`).
+- Call `GLPano.moving()` for any motion (`viewMoved`, intro sweep) and `GLPano.settle()` at rest; `glSettle()` draws the one sharp frame before `readDepthGrid` and finishes the frame itself (no second GL draw).
+- Moving and still sizes differ, so the GL targets are rebuilt on the first moving frame and at settle (a few ms on a GPU).
+- Test: `tests/sharp-still.test.js`; `gl-terrain` and `pixel-exact` (now waits for rest) updated.
+
+
 ## 2026-12-18, owner's agent: self-hosted fonts
 
 - Google Fonts are gone from index.html: the same 11 families are in `assets/fonts/` (Latin only, plus Devanagari for Rozha One) with `@font-face` rules in `css/fonts.css`, built by `python3 tools/fetch-fonts.py`. Forum and Cormorant are preloaded.
@@ -31,6 +48,7 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - `fontsIn()` (map label sprites) waits for Fraunces via `document.fonts.load`, max 4 s.
 - Still on Google Fonts, separate pages: `design/board.html`, prototypes, `assets/treks/*/flythrough.html`; `design/tokens.json` keeps a `googleFonts` note.
 - Test: `tests/fonts.test.js` (fails on the old code).
+
 ## 2026-12-18, owner's agent: pixel-exact canvas sizes
 
 - `measureDevice(el, cap)` / `deviceSize(el)` (index.html, next to `cssSize`): canvas buffer sizes from the fractional CSS box, refined by ResizeObserver `device-pixel-content-box` (ignored if it disagrees by more than 1 px). Measured in `resizeCanvases()` only; per-frame code reads the cached size, no allocation. The observer refits once when the exact box arrives.
