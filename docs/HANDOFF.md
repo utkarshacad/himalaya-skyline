@@ -17,6 +17,14 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: map pins stay on their spot (Google Maps style)
+
+- Owner: the map's viewpoint buttons "move too much"; keep them fixed and fairly small, like Google Maps.
+- Cause: the declutter in `src/landing.js` pushed close pins (Pangarchulla, Kausani) ~38 px sideways via `--dx` with a 0.35 s slide, and they swapped sides as the zoom changed.
+- Now: no pin ever moves off its ground spot. On a clash the lower-ranked pin gets `.tucked` (a dot on its own spot, name hidden; hover shows it). Rank: selected, then `RANK` in `src/landing.js`. `--dx`/`--dy` are gone.
+- `css/landing.css`: icon 34x24 -> 24x17, name 13 -> 12 px, hover/selected scale from the foot with no lift.
+- Test: `tests/map-pins.test.js`. Screenshot `docs/screenshots/map-pins-before-after.png`.
+
 ## 2026-12-18, owner's agent: M5, Terra is the default map
 
 - `window.ENGINE_TERRA` is now true unless `?engine=maplibre` is set or the browser has no WebGL2 (`src/terra.js`). If Terra throws while starting, `initMap` clears `#map` and calls `startMapLibre()` (`src/game.js`), so a user never gets an empty map. MapLibre is only fetched in those cases.
