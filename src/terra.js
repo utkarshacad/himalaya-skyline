@@ -447,7 +447,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'te
       while (b.row < b.h && (b.row === 0 || performance.now() - t0 < 3)){ const n = Math.min(ROWS, b.h - b.row);
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, b.row, b.w, n, gl.RGBA, gl.UNSIGNED_BYTE, b.px.subarray(b.row * b.w * 4, (b.row + n) * b.w * 4)); b.row += n; break; }
       if (b.row >= b.h){ gl.deleteTexture(this.heightTex); this.heightTex = b.tex; this.mos = { ...this.mos, width: b.w, height: b.h };
-        if (b.heights){ this.heights = new Float32Array(b.heights); this._hw = b.w; this._hh = b.h; this._vhC = null; this._heightFTex(); }
+        if (b.heights){ this.heights = new Float32Array(b.heights); this._hw = b.w; this._hh = b.h; this._vhC = null; this._heightFTex();
+          this._settleCam(this.t); this._settleCam(this.s); }   // finer ground can rise above a low eye: lift it at once, not a frame later
         this._bands = null; this._fullMos = true; this._needDraw = true; } }
     // ---------- geometry helpers ----------
     // round 13 (owner: "the mountain icons move too much when I zoom"): icons and peak dots stood at the true height

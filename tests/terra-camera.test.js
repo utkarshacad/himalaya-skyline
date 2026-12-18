@@ -33,6 +33,17 @@ H.run('terra: free camera to ground — soft floor + auto-tilt, never undergroun
   });
   H.check(worst > -1, `eye stays above the ground across a low sweep (worst agl ${worst.toFixed(1)} m)`);
 
+  // the finer full-size mosaic swaps in once the map is still (_idleUpgrade). It raises the ground under some low
+  // eyes (here by ~3 m): the camera must lift at the swap itself, or a read before the next frame sees it underground.
+  const swapAgl = await page.evaluate(async () => {
+    const t = window.__terra; if (t._fullMos) return null;
+    t.jumpTo({ center: [87.0, 27.98], zoom: 19, pitch: 80, bearing: 0 });
+    await t._upgradeMosaic(); let n = 0; while (t._bands && n++ < 5000) t._stepBands();
+    return t._fullMos ? t._eyeInfo(t.s).agl : null;
+  });
+  H.check(swapAgl !== null, 'the full-size mosaic swapped in during the test');
+  H.check(swapAgl !== null && swapAgl > -1, `eye stays above the ground when the finer mosaic swaps in (agl ${swapAgl === null ? '?' : swapAgl.toFixed(1)} m)`);
+
   H.check(await page.evaluate(() => !window.__terra.gl.isContextLost()), 'GL context healthy');
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 4).join(' | ') : ''));
   return browser;
