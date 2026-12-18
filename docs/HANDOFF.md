@@ -17,6 +17,12 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-19, owner's agent: exploded view remade as flat paper sheets
+
+- Owner, 19 Dec: our contour view should look like their "Exploded View" artifact: sheets that cast shadows on each other, much wider gaps, totally flat when put together, no sun slider, scroll to pull apart.
+- `src/exploded.js`: each band is now a flat sheet of card at its own height (top cut along its contour by `discard`, cut walls built on the CPU by marching squares in `contour()`), plus a paper plane underneath. Closed, the 12 sheets lie one card thick (`TH`), a flat map; open, gap up to `GAP` of the width. `sunVis()` marches a fixed NW sun up through the sheets above, so sheets shadow the ones below and the paper. The `EXAG` relief and the sun slider (`#ex-sun`) are gone.
+- Controls: wheel / two-finger scroll = pull apart (`spread()`, keeps `#ex-ex` in step), sideways swipe = turn, Ctrl+wheel (trackpad pinch) = zoom, drag = turn and tilt, two fingers up/down on touch = pull apart, arrows turn, + and - pull apart. `state()` adds `stack` and `walls`.
+- Test: `tests/exploded.test.js` (flat when closed, wheel pulls apart, no sun slider). Screenshots `docs/screenshots/exploded*.png`.
 ## 2026-12-18, owner's agent: baked light in the panorama ("First light")
 
 - Owner's pick 18 Dec: "C: First light" (renders in project files baked-light/, before/after in friday-batch/12-baked-light/).
