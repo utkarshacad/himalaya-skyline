@@ -8,7 +8,7 @@
      same src/*.js modules the page loads, so no eval is needed any more; 'unsafe-eval' is kept only until it is dropped
      in the final CSP tidy-up (split Phase 2.9). The policy's job here is the host list. Add a host here before the app
      uses it. tests/csp-sri.test.js fails on any violation. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://s3.amazonaws.com https://elevation-tiles-prod.s3.amazonaws.com; connect-src 'self' data: blob: https://s3.amazonaws.com https://elevation-tiles-prod.s3.amazonaws.com; worker-src 'self' blob:; child-src 'self' blob:; media-src 'self' blob: mediastream:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; font-src 'self'; img-src 'self' data: blob: https://s3.amazonaws.com https://elevation-tiles-prod.s3.amazonaws.com; connect-src 'self' data: blob: https://s3.amazonaws.com https://elevation-tiles-prod.s3.amazonaws.com; worker-src 'self' blob:; child-src 'self' blob:; media-src 'self' blob: mediastream:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <style>html, body { touch-action: manipulation; }</style>
 <script>
 // round 11 (owner: the peak card was cut off on the iPhone): a pinch that started on a card or button zoomed the whole
@@ -38,12 +38,10 @@
 <meta property="og:image:alt" content="HIMALAYAS, Where heaven rests its weight">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://utkarshacad.github.io/himalaya-skyline/assets/share/home.jpg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- fonts load without blocking the first paint or the scripts below (they swap in when ready; display=swap) -->
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Forum&family=Pinyon+Script&family=JetBrains+Mono:wght@400;500&family=Cinzel:wght@500;700&family=Cinzel+Decorative:wght@700&family=Rozha+One&family=Big+Shoulders+Display:wght@500;800&family=Bowlby+One&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&display=swap">
-<link id="gfonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Forum&family=Pinyon+Script&family=JetBrains+Mono:wght@400;500&family=Cinzel:wght@500;700&family=Cinzel+Decorative:wght@700&family=Rozha+One&family=Big+Shoulders+Display:wght@500;800&family=Bowlby+One&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Forum&family=Pinyon+Script&family=JetBrains+Mono:wght@400;500&family=Cinzel:wght@500;700&family=Cinzel+Decorative:wght@700&family=Rozha+One&family=Big+Shoulders+Display:wght@500;800&family=Bowlby+One&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&display=swap"></noscript>
+<!-- self-hosted fonts (css/fonts.css): no third-party request; the two the first screen needs are preloaded -->
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/forum.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/cormorant-garamond.woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/landing.css">
 <script src="src/tokens.js"></script>
@@ -1645,19 +1643,6 @@ function cssSize() { return { W: stage.clientWidth, H: stage.clientHeight }; }
 // Text and line overlays (compass, mini map) go up to 3x, so iPhones get them at full sharpness; they are cheap.
 // Sizes are measured on resize only (measureDevice) and read back per frame without allocating (deviceSize).
 const DPR_OVERLAY = 3, devBox = new WeakMap(), devSize = new WeakMap();
-// panorama buffer budget (see GLPano.bufferScale): still frames up to 3x / 8.3 M px (a 4K screen), moving frames
-// from 4.2 M px (the old fixed cap) scaled by the adaptive factor
-const PANO_DPR_MAX = 3, PANO_STILL_PX = 8.3e6, PANO_MOVE_PX = 4.2e6;
-const PANO_MOVE_LEVELS = [1, 0.8, 0.64, 0.5];
-// Adaptive moving resolution (pure, so it is unit-tested): given the current level and the last 30 moving frame
-// times (ms), step down a level when the median is over 21 ms (below ~48 fps), up when it is under 12 ms.
-function panoMoveStep(level, ms) {
-  if (ms.length < 30) return level;
-  const m = ms.slice().sort((a, b) => a - b)[ms.length >> 1];
-  if (m > 21 && level < PANO_MOVE_LEVELS.length - 1) return level + 1;
-  if (m < 12 && level > 0) return level - 1;
-  return level;
-}
 let devRefit = 0;
 const devObs = typeof ResizeObserver === 'function' ? new ResizeObserver((es) => {
   for (const e of es) { const b = e.devicePixelContentBoxSize && e.devicePixelContentBoxSize[0]; if (b) devBox.set(e.target, [b.inlineSize, b.blockSize]); }
@@ -1726,7 +1711,7 @@ function onSettle() {
   const top = view.pitch + (H / 2) / cssPpr, bot = view.pitch - (H / 2) / cssPpr, gBot = G.altTop - G.Hs / G.ppr;
   if (z > 1.3 || z < 0.62 || top > G.altTop || bot < gBot) newGen();
 }
-function viewMoved() { needDraw = true; GLPano.still = false; clearTimeout(settleT); settleT = setTimeout(onSettle, 240); }
+function viewMoved() { needDraw = true; GLPano.moving(); clearTimeout(settleT); settleT = setTimeout(onSettle, 240); }
 
 // ---------- drawing ----------
 function drawGen(g, W, H, cssPpr, dpr, ctx = pctx) {
@@ -1751,18 +1736,12 @@ function drawPano() {
   if (Gprev) drawGen(Gprev, W, H, cssPpr, dpr);
   if (G) drawGen(G, W, H, cssPpr, dpr);
 }
-const moveMs = [];
-let moveN = 0, moveLast = 0, moveLevel = 0;
 function drawGL() {
   if (!GLPano.ok || !GLPano.mesh || !CUR || Warm.parked) return;   // a warm build's mesh waits unseen until Dive in
   const V = drawGL.v || (drawGL.v = {});
   V.heading = view.heading; V.pitch = view.pitch; V.hfov = view.hfov; V.eye = curEye(); V.ground = CUR.ground; V.maxD = PREFS.vis * 1000;
   V.W = stage.clientWidth; V.H = stage.clientHeight; V.dpr = window.devicePixelRatio || 1;
-  if (!GLPano.still) {                                   // moving: time the frames and adapt the budget
-    const t = performance.now();
-    if (moveLast && t - moveLast < 100) { moveMs[moveN % 30] = t - moveLast; if (++moveN % 30 === 0) GLPano.moveK = PANO_MOVE_LEVELS[moveLevel = panoMoveStep(moveLevel, moveMs)]; }
-    moveLast = t;
-  }
+  if (!GLPano.still) GLPano.frameTime(performance.now());   // moving: time the frames and adapt the budget
   GLPano.render(V);
   if (GLPano.fading) needDraw = true;
   stats.glFrames++;
@@ -1777,13 +1756,13 @@ function glDepthAtAng(az, alt) {
   return g.data[j * g.w + i];
 }
 function glSettle() {
-  GLPano.still = true; moveLast = 0; needDraw = true;
-  if (!CUR || !GLPano.mesh || !GLPano.ready) return;
+  GLPano.settle();
+  if (!CUR || !GLPano.mesh || !GLPano.ready) { needDraw = true; return; }
   drawGL();                                              // the one sharp frame, drawn before the grid is read from it
   GLPano.readDepthGrid(4);
   glRivers();
   if (scopeOn) updateScope(true);
-  needDraw = true;
+  drawPano(); updateLabels(); drawCompass(); drawRose(); drawMini();   // the rest of a frame, without drawing the GL one twice
 }
 // rivers in v3: angles for the current eye; each vertex is tested against the depth grid when the view settles
 function glPrepRivers() {
@@ -1973,16 +1952,47 @@ const GLPano = (() => {
     stats.themeBuilds = (stats.themeBuilds || 0) + 1;
   };
   // The drawing buffer (Swarm study, 18 Dec): sharp when still, budgeted while moving. A still view is drawn at the
-  // screen's own resolution (css size × dpr, up to 3x and PANO_STILL_PX), so an iPhone or a retina laptop gets a
-  // full-sharpness picture. While the view moves, frames are drawn at a budget (PANO_MOVE_PX, then scaled by
-  // P.moveK, which adapts to frame time: see panoMoveStep); one sharp frame follows when it settles. The peak tags,
+  // screen's own resolution (css size × dpr, up to 3x and P.STILL_PX), so an iPhone or a retina laptop gets a
+  // full-sharpness picture. While the view moves, frames are drawn at a budget (P.MOVE_PX and 2x, then scaled by
+  // P.moveK, which adapts to frame time: see P.moveStep); one sharp frame follows when it settles. The peak tags,
   // compass and buttons are HTML, so they stay sharp throughout.
+  // Budget: still frames up to 3x and 8.3 M px (a 4K screen); moving frames up to 2x and 4.2 M px (the old fixed
+  // cap), times the adaptive factor P.moveK.
+  P.DPR_MAX = 3; P.STILL_PX = 8.3e6; P.MOVE_DPR = 2; P.MOVE_PX = 4.2e6; P.LEVELS = [1, 0.8, 0.64, 0.5];
   P.still = true; P.moveK = 1;
+  // Adaptive moving resolution, pure so it is unit-tested. st = { level, good, ceil, up }, ms = the last 30 moving
+  // frame times. A median over 18 ms (the phone checklist's target) steps down a level. Three windows in a row at
+  // the screen's rate (<= 17.5 ms, so 60 Hz screens can recover) step back up, but never above `ceil`: a level
+  // that failed right after a step up is remembered, so it doesn't flip back and forth.
+  P.moveStep = (st, ms) => {
+    const r = { level: st.level, good: st.good, ceil: st.ceil, up: st.up };
+    if (ms.length < 30) return r;
+    const m = ms.slice().sort((a, b) => a - b)[ms.length >> 1];
+    if (m > 18) {
+      if (r.level < P.LEVELS.length - 1) { if (r.up) r.ceil = r.level + 1; r.level++; }
+      r.good = 0; r.up = false;
+    } else if (m <= 17.5) {
+      r.up = false;
+      if (++r.good >= 3 && r.level > r.ceil) { r.level--; r.good = 0; r.up = true; }
+    } else r.good = 0;
+    return r;
+  };
+  const mv = { level: 0, good: 0, ceil: 0, up: false, ms: new Array(30).fill(0), n: 0, last: 0 };
+  P.moving = () => { if (P.still) { P.still = false; mv.n = 0; mv.last = 0; } };   // each gesture times its own frames
+  P.settle = () => { P.still = true; mv.last = 0; };
+  P.frameTime = (t) => {                                 // gaps over 50 ms are pauses in the input, not slow frames
+    if (mv.last && t - mv.last < 50) {
+      mv.ms[mv.n % 30] = t - mv.last;
+      if (++mv.n % 30 === 0) { const r = P.moveStep(mv, mv.ms); mv.level = r.level; mv.good = r.good; mv.ceil = r.ceil; mv.up = r.up; P.moveK = P.LEVELS[mv.level]; }
+    }
+    mv.last = t;
+  };
+  P.moveState = () => ({ level: mv.level, ceil: mv.ceil, k: P.moveK });
   let maxTex = 0;
   P.bufferScale = (W, H, dpr) => {
-    if (!maxTex) maxTex = gl ? gl.getParameter(gl.MAX_TEXTURE_SIZE) : 4096;
-    const px = Math.max(1, W * H), full = Math.min(PANO_DPR_MAX, dpr || 1);
-    const k = P.still ? Math.min(full, Math.sqrt(PANO_STILL_PX / px)) : Math.min(full, Math.sqrt(PANO_MOVE_PX / px)) * P.moveK;
+    if (!maxTex) maxTex = gl ? Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)) : 4096;
+    const px = Math.max(1, W * H), full = Math.min(P.DPR_MAX, dpr || 1);
+    const k = P.still ? Math.min(full, Math.sqrt(P.STILL_PX / px)) : Math.min(full, P.MOVE_DPR, Math.sqrt(P.MOVE_PX / px)) * P.moveK;
     return Math.min(k, maxTex / Math.max(1, W), maxTex / Math.max(1, H)) * (P.halved ? 0.5 : 1);
   };
   function target(w, h) {
@@ -2081,7 +2091,7 @@ const GLPano = (() => {
     if (!P.ok || !gl || gl.isContextLost()) return;
     let s = P.bufferScale(v.W, v.H, v.dpr), bw = Math.max(1, Math.round(v.W * s)), bh = Math.max(1, Math.round(v.H * s));
     const ex = deviceSize(stage);                          // full scale: match the screen exactly (measured on resize)
-    if (ex && s >= Math.min(PANO_DPR_MAX, v.dpr || 1) && ex.cssW === v.W && ex.cssH === v.H) { bw = ex.w; bh = ex.h; s = bw / v.W; }
+    if (ex && s >= Math.min(P.DPR_MAX, v.dpr || 1) && ex.cssW === v.W && ex.cssH === v.H) { bw = ex.w; bh = ex.h; s = bw / v.W; }
     if (P.canvas.width !== bw || P.canvas.height !== bh) { P.canvas.width = bw; P.canvas.height = bh; }
     if (!target(bw, bh)) {
       // the colour/distance target can't be built at this size: halve the scale once, then hand over to v2.4
@@ -2854,7 +2864,7 @@ function stepIntroGL(t) {
   const f = intro; if (f.stage !== 'sweep') return;
   const u = f.dur ? Math.min(1, (t - f.t0) / f.dur) : 1, e = easeIO(u);
   GLPano.sweep = Math.max(0.002, Math.pow(e, 2.2)); GLPano.skyAlpha = Math.max(0, Math.min(1, (u - 0.8) / 0.2));
-  GLPano.still = false; needDraw = true;                 // the sweep is motion: budgeted frames, sharp once it settles
+  GLPano.moving(); needDraw = true;                      // the sweep is motion: budgeted frames, sharp once it settles
   if (u >= 1) f.done = true;
 }
 async function playIntroGL() {
@@ -3361,7 +3371,7 @@ function showPlay() {
   setTimeout(revealPano, 2500);   // never leave the veil up
 }
 function resizeCanvases() {
-  const sp = measureDevice(stage, PANO_DPR_MAX);          // pano, fx and the GL canvases all fill the stage
+  const sp = measureDevice(stage, GLPano.DPR_MAX);          // pano, fx and the GL canvases all fill the stage
   // the 2D canvases (strip fallback, river overlay) keep their 2x cap; below 2x they share the stage's exact size
   const dpr = window.devicePixelRatio || 1, r = dpr > 2 ? stage.getBoundingClientRect() : null;
   const w2 = r ? Math.round(r.width * 2) : sp.w, h2 = r ? Math.round(r.height * 2) : sp.h;
@@ -3796,9 +3806,10 @@ function initMap() {
   }
   // a light hand of geography so the plains read as India from above: a few cities and the great physical regions (no borders)
   // drawn by the map itself (a symbol layer of small pre-rendered images), so they move with the map on the GPU instead of as page elements
-  // the font stylesheet no longer blocks the page, so wait for it (at most 4 s) and for Fraunces before drawing the label sprites
-  const fontsIn = () => new Promise((res) => { const l = document.getElementById('gfonts'); if (!l || l.media === 'all') return res(); l.addEventListener('load', res, { once: true }); l.addEventListener('error', res, { once: true }); setTimeout(res, 4000); })
-    .then(() => document.fonts ? Promise.all([document.fonts.load('500 12px Fraunces'), document.fonts.load('italic 400 12px Fraunces')]).catch(() => {}).then(() => document.fonts.ready) : null);
+  // the label sprites are drawn with Fraunces: wait for it (at most 4 s) so they never bake in a fallback font
+  const fontsIn = () => (document.fonts ? Promise.race([
+    Promise.all([document.fonts.load('500 12px Fraunces'), document.fonts.load('italic 400 12px Fraunces')]).catch(() => {}),
+    new Promise((res) => setTimeout(res, 4000))]) : Promise.resolve());
   map.once('load', () => { fontsIn().then(addPlaceLabels); });
   for (const [name, lat, lon] of RIVERS_ON ? MAJOR_RIVERS : []) {
     const el = document.createElement('div'); el.className = 'river-lbl'; el.textContent = name;
@@ -4037,7 +4048,8 @@ window.__game = { VIEWPOINTS, get CUR() { return CUR; }, view, selectVp, enterVi
     return a.map((v, i) => v + (b[i] - v) * t); },
   glBufferSize: () => ({ w: $('gl').width, h: $('gl').height }),
   glBufferPixels: () => $('gl').width * $('gl').height,
-  glStill: () => GLPano.still, panoMoveStep, PANO: { STILL_PX: PANO_STILL_PX, MOVE_PX: PANO_MOVE_PX, LEVELS: PANO_MOVE_LEVELS },
+  glStill: () => GLPano.still, panoMoveStep: (st, ms) => GLPano.moveStep(st, ms), glMoveState: () => GLPano.moveState(),
+  PANO: { STILL_PX: GLPano.STILL_PX, MOVE_PX: GLPano.MOVE_PX, MOVE_DPR: GLPano.MOVE_DPR, LEVELS: GLPano.LEVELS },
   glSkylineRows: (xs) => {
     const D = GLPano.readDepth(); if (!D) return xs.map(() => null);
     return xs.map((x) => { const c = Math.min(D.w - 1, Math.round(x * D.s)); for (let y = 0; y < D.h; y++) if (D.data[y * D.w + c] !== Infinity) return y / D.s; return null; });

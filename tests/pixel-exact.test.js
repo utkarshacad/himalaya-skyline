@@ -7,14 +7,16 @@ async function sizes(page) {
   return page.evaluate(() => {
     const m = document.getElementById('mini'); m.classList.remove('off');   // the mini map is hidden until asked for
     window.dispatchEvent(new Event('resize'));
-    return new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(() => {
+    // a resize redraws like a move (budgeted frames, then one sharp frame at rest): measure once it has settled
+    const settled = () => new Promise((r) => { const poll = () => (window.__game.glStill() ? r() : setTimeout(poll, 50)); setTimeout(poll, 300); });
+    return settled().then(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(() => {
       const out = { dpr: devicePixelRatio };
       for (const id of ['gl', 'pano', 'fx', 'compass-c', 'mini']) {
         const el = document.getElementById(id), r = el.getBoundingClientRect();
         out[id] = { w: el.width, h: el.height, cw: id === 'mini' ? el.clientWidth : r.width, ch: r.height };   // the mini map scales in: use its layout size
       }
       res(out);
-    })));
+    }))));
   });
 }
 
@@ -26,6 +28,8 @@ H.run('pixel-exact: canvas buffers match the screen', async (keep) => {
     keep(browser);
     if (frac) await page.addStyleTag({ content: '#play { right: 0.3px !important; }' });
     await H.enter(page, 'pangarchulla');
+    await page.waitForFunction(() => window.__game.glStill(), null, { timeout: 60000 });   // measured at rest, not mid-motion
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));   // and its sharp frame drawn
     const s = await sizes(page), tag = `${vw}×${vh} @${dpr}${frac ? ' (fractional box)' : ''}`;
     if (frac) H.check(s.gl.cw % 1 !== 0, `${tag}: the panorama box really is fractional (${s.gl.cw} css px)`);
     for (const id of ['gl', 'pano', 'fx']) {
