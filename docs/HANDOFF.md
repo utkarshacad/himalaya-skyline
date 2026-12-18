@@ -25,6 +25,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - Viewpoints still play from the route bar (Dive in falls back to the older reveal, panorama uses the strip renderer).
 - Test: `tests/no-webgl.test.js` (fails on the old code: no notice).
 
+## 2026-12-18, owner's agent: frame-stepping test hook
+
+- `tests/harness.js`: `open({ clock: true })` installs Playwright's fake clock; `pauseClock(page)` freezes the page's time on the 16 ms frame grid, `stepFrames(page, n)` advances it n animation frames. No app code fakes time.
+- `window.__game.animateTo` is exposed for tests (the existing camera ease, unchanged).
+- New `tests/test-clock.test.js`: an animateTo ease lands exactly on its curve at each stepped frame, holds while paused, and two runs give identical values and identical pixels.
+- First of the Friday upgrade batch (owner said go, 18 Dec). Later motion work (springs, reveals, film) will use this to test frames.
+
 ## 2026-12-18, owner's agent: gl-art green again after the peak fixes
 
 - The full suite on main went red after PR 72/75: only `gl-art` (Dunagiri cap, Pangarchulla valley mist, light skyline ink). Cause: the panorama opens facing the main peak and tilted up to it, so moving Dunagiri's snapped summit by a few metres turned the opening view by about 0.1°, and those checks pick fixed pixels from that view. No change to the rendering itself.
