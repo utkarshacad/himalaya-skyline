@@ -17,6 +17,11 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: split 2.9, 'unsafe-eval' gone from the CSP
+
+- Nothing on the page evaluates strings as code any more (no `eval`, `new Function`, string timers), so `script-src` no longer allows `'unsafe-eval'`. `'unsafe-inline'` stays (three tiny inline scripts in `<head>`, inline styles).
+- `tests/csp-sri.test.js` now fails if the policy allows `'unsafe-eval'` (fails on the old page, passes now). Don't add `eval`/`new Function` back; MapLibre, both workers and Terra's streaming run clean under it.
+
 ## 2026-12-18, owner's agent: dead code out of the page (Skyscape, dusk theme, inkMist)
 
 - `Skyscape` (the dormant dive sound, never started by the game) moved from `<script id="skyscape-src">` to `src/skyscape.js`, which `index.html` no longer loads (~380 lines less to parse on every visit). Kept, not deleted: the owner's sound work is parked, not dropped (`docs/decisions/README.md`). `prototypes/altitude-sound.html` loads the file directly; `tests/skyscape.test.js` still drives it. To switch the sound on later, add `<script src="src/skyscape.js">` before `src/landing.js`.
