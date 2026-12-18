@@ -110,8 +110,19 @@ H.run('trek film UI: mini map and stops', async (keep) => {
     // let go, let the coast die out (frames), then hold still for 2 s
     await page.mouse.up(); await page.evaluate(() => { for (let i = 0; i < 40; i++) __fly.tick(1 / 30); }); await page.waitForTimeout(2200); await page.evaluate(() => __fly.tick(1 / 30)); u = await ui();
     H.check(u.film === 'rest' && u.card && u.row, `${trek}: after 2 s still the card and row come back`);
+    // the view is still turned from the look; a stop click glides it home, and the spring back is not "looking"
+    await page.click('#next'); for (let i = 0; i < 3; i++) await page.evaluate(() => __fly.tick(1 / 30)); u = await ui();
+    H.check(u.film === 'rest' && u.card, `${trek}: › after looking around keeps the card up while the view glides home (${u.film})`);
+    await page.click('#prev'); await settle();
+    // the chip's BACK: look, tap the chip, and the card is back at once
+    await page.mouse.move(c[0], c[1]); await page.mouse.down(); await page.mouse.move(c[0] + 140, c[1] + 10, { steps: 6 }); await page.mouse.up();
+    await page.evaluate(() => __fly.tick(1 / 30)); await page.click('#chip'); for (let i = 0; i < 3; i++) await page.evaluate(() => __fly.tick(1 / 30)); u = await ui();
+    H.check(u.film === 'rest' && u.card, `${trek}: the chip's BACK brings the card straight back (${u.film})`);
     await page.click('#walk'); await page.evaluate(() => __fly.tick(1 / 30)); u = await ui();
     H.check(u.playing && u.film === 'play' && !u.card, `${trek}: Walk on plays the film and puts the card away`);
+    // keyboard: focus doesn't stay on the hidden Walk on, so Space pauses the film
+    await page.keyboard.press(' '); await page.evaluate(() => __fly.tick(1 / 30)); u = await ui();
+    H.check(!u.playing && u.film === 'rest', `${trek}: Space after Walk on pauses the film (not the hidden button)`);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     const end = await page.evaluate(() => { __fly.seek(__fly.tAll, true); __fly.tick(1 / 30); return document.getElementById('mini').style.opacity; });
     H.check(end === '0', `${trek}: mini map hides for the closing credits`);

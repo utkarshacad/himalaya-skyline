@@ -72,7 +72,7 @@
   #back svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}
   :root.from-map #back{display:grid} :root.from-map header{left:76px}
   :root[data-theme=dawn] #back{--ink:#2f3540;--line:rgba(47,53,64,.14);--chrome:rgba(246,243,236,.55)}
-  :root[data-theme=dawn] header,:root[data-theme=dawn] #note,:root[data-theme=dawn] #mini,:root[data-theme=dawn] #theme,:root[data-theme=dawn] #labels,:root[data-theme=dawn] #chip{--ink:#2f3540;--ink-2:#5f6774;--ink-3:#5f6774;--halo:rgba(246,243,236,.55);--chrome:rgba(246,243,236,.55);--line:rgba(47,53,64,.14);color:var(--ink)}
+  :root[data-theme=dawn] header,:root[data-theme=dawn] #note,:root[data-theme=dawn] #mini,:root[data-theme=dawn] #theme,:root[data-theme=dawn] #labels,:root[data-theme=dawn] #chip,:root[data-theme=dawn] #card{--ink:#2f3540;--ink-2:#5f6774;--ink-3:#5f6774;--halo:rgba(246,243,236,.55);--chrome:rgba(246,243,236,.55);--line:rgba(47,53,64,.14);color:var(--ink)}
   #err{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);max-width:min(420px,86vw);padding:18px 20px;border-radius:14px;background:var(--chrome);border:1px solid var(--line);color:var(--ink);font:15px/1.45 var(--sans);text-align:center;z-index:9}
   #err button{margin-top:10px;font:600 13px var(--sans);padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
   :root[data-theme=dawn] #cap{--chrome:rgba(47,53,64,.42)}
@@ -118,31 +118,30 @@
      Looking around: the row and card step aside (the card becomes a small chip), the line map dims; back after 2 s still. */
   #card{position:fixed;left:24px;top:92px;max-width:min(330px,calc(100vw - 48px));transition:opacity .42s cubic-bezier(.16,1,.3,1),transform .42s cubic-bezier(.16,1,.3,1),visibility 0s}
   #card::before{content:'';position:absolute;inset:-60px -90px -40px -70px;z-index:-1;background:radial-gradient(closest-side,var(--chrome) 55%,transparent);pointer-events:none}
-  :root[data-theme=dawn] #card{--ink:#2f3540;--ink-2:#5f6774;--halo:rgba(246,243,236,.7);--chrome:rgba(246,243,236,.8);--line:rgba(47,53,64,.14);color:var(--ink)}
+  :root[data-theme=dawn] #card{--chrome:rgba(246,243,236,.8)}   /* the dawn ink set comes from the shared dawn list; a denser paper haze keeps the story readable over dark ground */
   #card #cap::before{display:none}
   #card{isolation:isolate}
   #card .acts{display:flex;align-items:center;gap:6px;margin-top:12px;pointer-events:auto}
   #card .acts button{height:30px;border-radius:999px;border:1px solid var(--line);background:var(--chrome);color:var(--ink);cursor:pointer;font:500 12px/1 var(--sans);letter-spacing:.03em}
   #walk{padding:0 14px 0 11px;display:flex;align-items:center;gap:7px} #walk svg{width:9px;height:9px;fill:var(--copper)}
-  #prev,#next{width:30px;font-size:15px!important}
+  #card .acts #prev,#card .acts #next{width:30px;font-size:15px}
   #card .acts button:disabled{opacity:.35;cursor:default}
   #chip{position:fixed;left:24px;top:92px;height:30px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--chrome);color:var(--ink);cursor:pointer;
-    font:italic 500 15px/1 var(--cap);opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .42s cubic-bezier(.16,1,.3,1),transform .42s cubic-bezier(.16,1,.3,1)}
+    font:italic 500 15px/1 var(--cap);opacity:0;transform:translateY(-4px);pointer-events:none;visibility:hidden;transition:opacity .42s cubic-bezier(.16,1,.3,1),transform .42s cubic-bezier(.16,1,.3,1),visibility 0s .42s}
   #chip b{font:500 10px var(--mono);letter-spacing:.12em;color:var(--copper);margin-left:6px;font-style:normal}
   #ink{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .6s cubic-bezier(.16,1,.3,1)}
   #ink path{fill:none;stroke:var(--copper);stroke-width:1} #ink circle{fill:var(--copper)} #ink.on{opacity:.9}
-  #row{position:fixed;left:50%;bottom:90px;transform:translate(-50%,6px);display:flex;gap:4px;justify-content:center;opacity:0;pointer-events:none;
-    transition:opacity .42s cubic-bezier(.16,1,.3,1),transform .42s cubic-bezier(.16,1,.3,1)}
+  #row{position:fixed;left:50%;bottom:90px;transform:translate(-50%,6px);display:flex;gap:4px;justify-content:center;opacity:0;pointer-events:none;visibility:hidden;
+    transition:opacity .42s cubic-bezier(.16,1,.3,1),transform .42s cubic-bezier(.16,1,.3,1),visibility 0s .42s}
   #row button{flex:none;min-width:30px;height:26px;padding:0 6px;border-radius:999px;border:0;background:var(--chrome);color:var(--ink-2);cursor:pointer;font:500 10.5px/26px var(--mono);letter-spacing:.06em}
   #row button.here{background:var(--copper);color:var(--paper)} #row button:hover{color:var(--ink)}
   :root[data-film=play] #card,:root[data-film=look] #card{opacity:0;transform:translateY(-6px);pointer-events:none;visibility:hidden;transition:opacity .42s cubic-bezier(.16,1,.3,1),transform .42s cubic-bezier(.16,1,.3,1),visibility 0s .42s}
-  :root[data-film=play] #card *{pointer-events:none!important}
-  :root[data-film=look] #chip{opacity:1;transform:none;pointer-events:auto}
-  :root[data-film=rest] #row{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  :root[data-film=look] #chip{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition-delay:0s}
+  :root[data-film=rest] #row{opacity:1;transform:translate(-50%,0);pointer-events:auto;visibility:visible;transition-delay:0s}
   :root[data-film=rest] .st.on span{opacity:1}
   :root[data-film=look] #mini{filter:opacity(.35)}
   #mini{transition:opacity .8s cubic-bezier(.16,1,.3,1),filter .6s cubic-bezier(.16,1,.3,1)}
-  @media (prefers-reduced-motion:reduce){.pk,.st,.st span,#cap,#credits,#chip,#ink,#row,:root[data-film] #card{transition:none}}
+  @media (prefers-reduced-motion:reduce){.pk,.st,.st span,#cap,#credits,#ink,:root[data-film] #card,:root[data-film] #chip,:root[data-film] #row{transition:none}}
 </style>
 </head>
 <body>
@@ -705,17 +704,17 @@ var Rest=(function(){
   return {measure:measure, get mode(){return mode},
     step:function(here,fin){
       var now=performance.now();
-      if(LK.drag||Math.abs(LK.vy)+Math.abs(LK.vp)+Math.abs(LK.vf)>.002) tMoved=now;
+      if(LK.drag||(!LK.home&&!playing&&Math.abs(LK.vy)+Math.abs(LK.vp)+Math.abs(LK.vf)>.002)) tMoved=now;   // your own moves only, not the spring back home
       var m=playing||fin?'play':now-tMoved<2000?'look':'rest';
       if(m==='look'){ clearTimeout(timer); timer=setTimeout(function(){need=true},2050-(now-tMoved)) }   // a held view costs no frames, so wake once to come back
-      if(m!==mode){ mode=m; root.setAttribute('data-film',m); if(m==='rest') measure() }
+      if(m!==mode){ mode=m; root.setAttribute('data-film',m); if(m==='rest') measure();
+        var a=document.activeElement; if(a&&a!==document.body&&(m!=='rest'&&($('card').contains(a)||row.contains(a))||m!=='look'&&a===chip)) a.blur() }   // no focus left on a hidden button (Space would press it)
       var n=here?here.n:0;
       if(n!==hereN){ hereN=n; btns.forEach(function(b,i){b.classList.toggle('here',i+1===n)}); $('prev').disabled=!near(-1); $('next').disabled=!near(1) }
       var ck=here?here.w.name:capDay?capDay.title:''; if(ck!==chipKey){ chipKey=ck; chip.innerHTML=''; chip.appendChild(document.createTextNode(ck)); var b=document.createElement('b'); b.textContent='BACK'; chip.appendChild(b) }
     },
     // one fine copper line from the foot of the card's rule down to the stop's pin (only at rest, only when the pin shows)
-    // measured on each call: these only come while paused and the camera settles, and the card's height changes with font swaps
-    ink:function(q){ if(q&&mode==='rest') measure(); var on=!!q&&mode==='rest'&&cardB>0;
+    ink:function(q){ var on=!!q&&mode==='rest'&&cardB>0;
       if(on){ var x=q[0], y=q[1]-58; path.setAttribute('d','M'+(cardL+.5).toFixed(1)+' '+(cardB+10).toFixed(1)+'L'+x.toFixed(1)+' '+y.toFixed(1)); dot.setAttribute('cx',x.toFixed(1)); dot.setAttribute('cy',y.toFixed(1)) }
       if(on!==inkOn){ inkOn=on; ink.classList.toggle('on',on) } }
   };
