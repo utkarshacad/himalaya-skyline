@@ -17,6 +17,14 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: baked light in the panorama ("First light")
+
+- Owner's pick 18 Dec: "C: First light" (renders in project files baked-light/, before/after in friday-batch/12-baked-light/).
+- `src/mesh.js`: `buildPolarMesh` fills attr slot 5 (was spare) with baked light when `o.sun` is given: soft cast shadow toward the sun (march, ~2° penumbra) ·127 in the high byte, sky openness (8 directions, 4 radii; the far two reuse the relief and valley-floor samples) ·255 in the low byte. Worked out on every other column and ring, the rest averaged: about +0.2 s per viewpoint on 4 cores (the prototype was +1.6 s).
+- `src/pano.js`: `buildMesh` always bakes with the Dawn sun (`bakeSun()`, az `sunAz`, elevation `bake.sunEl` 12°); the Dawn theme's `bake: { shadow, ao, warm, sunEl }` turns it on in the shader, other themes (dark, paper light) ignore it, so a theme switch needs no rebuild. `stats.meshMs` added.
+- `src/shaders.js`: shadow pulls lit faces to the shade value and cools them, low openness darkens gullies and valleys (both fade with distance), warm `uLit` on sunlit rock below the snowline (snow keeps its alpenglow so the skyline stays an ink line; `gl-art` checks that).
+- Test: `tests/baked-light.test.js`. Screenshots `docs/screenshots/baked-light.png` (before: `baked-light-before.png`).
+
 ## 2026-12-18, owner's agent: split 2.7, panorama and game code moved to src/
 
 - Move only: the main `<script>` (helpers through `window.__game`) is now three classic scripts loaded in the same place, in order: `src/pano.js` (helpers, Motion, streaming, strip panorama, flow lines, projection, GLPano), `src/pano-ui.js` (rivers, labels, info bar, mini map, fly-up, fly-in, Ripple, interaction), `src/game.js` (guessing, loading a viewpoint, camera stencil, home map, `loadMapLibre`, `__game`). Their concatenation is byte-identical to the old block.

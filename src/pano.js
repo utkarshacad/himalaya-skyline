@@ -286,7 +286,11 @@ function meshIndex(cols, rows) {
   meshIndexCache = { cols, rows, index: idx };
   return idx;
 }
+// Baked light is always worked out with the Dawn sun (the light panorama); themes without a bake field ignore it,
+// so switching themes needs no rebuild. [azimuth, elevation] in radians.
+const bakeSun = () => { const t = GL_THEMES.dawn; return [t.sunAz * Math.PI / 180, (t.bake.sunEl != null ? t.bake.sunEl : t.sunEl) * Math.PI / 180]; };
 async function buildMesh(opts = {}) {
+  const t0 = performance.now();
   const cols = opts.cols || MESH_COLS, rows = opts.rows || MESH_ROWS, n = workers.length, nb = n * 4;
   // many small bands, each copied into the final arrays and dropped as it arrives, so little is held twice
   const pos = new Float32Array(cols * rows * 3), attr = new Int16Array(cols * rows * 6);
@@ -294,14 +298,14 @@ async function buildMesh(opts = {}) {
   const chain = async (w) => {
     while (next < nb) {
       const k = next++, r0 = Math.round(rows * k / nb), r1 = Math.round(rows * (k + 1) / nb);
-      const p = await ask(w, { cmd: 'mesh', cols, rows, r0, r1 });
+      const p = await ask(w, { cmd: 'mesh', cols, rows, r0, r1, sun: bakeSun() });
       live += p.pos.byteLength + p.attr.byteLength; peak = Math.max(peak, live + (n - 1) * (p.pos.byteLength + p.attr.byteLength));
       pos.set(new Float32Array(p.pos), r0 * cols * 3); attr.set(new Int16Array(p.attr), r0 * cols * 6);
       live -= p.pos.byteLength + p.attr.byteLength;
     }
   };
   await Promise.all(workers.map(chain));
-  stats.meshBuilds++; stats.meshPeakMB = peak / 1048576;
+  stats.meshBuilds++; stats.meshPeakMB = peak / 1048576; stats.meshMs = performance.now() - t0;
   return { cmd: 'mesh', cols, rows, pos, attr, index: meshIndex(cols, rows), rings: meshRings(rows, MESH_D0, MESH_MAXD) };
 }
 const stats = { meshBuilds: 0, newGen: 0, glFrames: 0, flowTraces: 0 };
@@ -607,6 +611,9 @@ const GL_THEMES = {
           glowK: .12, deepK: .45, sun: 1, curvK: .3, haze: .85, hazeP: .75, flat: .85, mistK: .35, mistLo: 120, mistHi: 1100, line: '#f6dccb', skyA: .22, ridgeA: .1,
           snow: '#dfe0e8', snowK: .3, snowLine: 4900, lit: '#e9b9a0', alpen: .9, sunC: '#ffc79e', sunK: .55, sunAz: 100, sunEl: 8, maxC: 1,
           contA: .3, contCol: '#2f3540',
+          // baked light, owner's pick 18 Dec "First light": soft cast shadows, darker valleys, warm sunlit faces.
+          // The shadows are cast by a sun 12° up (the renders he picked from), the shading keeps sunEl.
+          bake: { shadow: 1, ao: .45, warm: .55, sunEl: 12 },
           paper: '#f6dccb', paperFar: '#efe3dc', inkLine: '#2f3540', skyLine: '#a5623b' },
   // Dusk: the same layered look with tokens timeOfDay.dusk (lilac sky, peach horizon, sun low in the west)
   dusk: { skyTop: '#b9b2d2', skyHor: '#f7cdb2', near: '#2f3540', far: '#7f7f9e', glow: '#a2acc7', deep: '#2f3540', mist: '#eedad0',
@@ -886,6 +893,7 @@ const GLPano = (() => {
       gl.uniform1f(u.uContA, P.art.contours ? (T.contA || 0) : 0); if (T.contCol) gl.uniform3fv(u.uContCol, T.contCol);
       gl.uniform1f(u.uContI, T.contI || 50); gl.uniform1f(u.uContLev, T.contLev != null ? T.contLev : 4);
       gl.uniform1f(u.uSliceA, P.style !== 'outline' ? (T.sliceA || 0) : 0); gl.uniform1f(u.uSliceN, T.sliceN || 20); gl.uniform3fv(u.uSliceCol, T.sliceCol || T.line);
+      { const B = T.bake; gl.uniform1f(u.uBake, B ? 1 : 0); gl.uniform1f(u.uShadowK, B ? B.shadow : 0); gl.uniform1f(u.uAoK, B ? B.ao : 0); gl.uniform1f(u.uWarm, B ? B.warm : 0); }
       gl.uniform3fv(u.uSunDir, T.sunDir); gl.uniform3fv(u.uLit, T.lit || T.glow); gl.uniform1f(u.uFlat, T.flat || 0); gl.uniform1f(u.uHazeP, T.hazeP || 1.6); gl.uniform1f(u.uAlpen, T.alpen || 0);
       gl.uniform1f(u.uHaze, T.haze); gl.uniform1f(u.uMistK, T.mistK); gl.uniform1f(u.uMistLo, T.mistLo); gl.uniform1f(u.uMistHi, T.mistHi);
       // only the columns in view (x depends on azimuth alone), plus a margin; two ranges across the seam

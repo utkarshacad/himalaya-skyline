@@ -7,7 +7,8 @@ function meshRings(rows, d0, maxD) {
   return r;
 }
 // rows r0..r1-1 of the mesh: pos (east, north, height; float) and attr (6 × int16 per vertex):
-// nx·32767, ny·32767, conv·2000, rel (m), floor (m, the local valley floor), 0.
+// nx·32767, ny·32767, conv·2000, rel (m), floor (m, the local valley floor), baked light (o.sun given, else 0):
+// soft cast shadow toward the sun ·127 in the high byte, sky openness (ambient occlusion) ·255 in the low byte.
 // Each vertex stays on its column's ray but moves to the highest of 5 points inside its ring cell
 // (rings[r]·q^±½), so crests and summits between two rings are never cut off the skyline.
 // Missing heights are written as h = −1e4 with rel = −32768, so the shader drops them and nothing is NaN.
@@ -17,7 +18,9 @@ function buildPolarMesh(levels, vp, o) {
   const rings = meshRings(rows, d0, maxD);
   const pos = new Float32Array(n * 3), attr = new Int16Array(n * 6);
   const i16 = (v) => v > 32767 ? 32767 : v < -32767 ? -32767 : Math.round(v);
-  const LOW = new Float64Array(3);
+  const LOW = new Float64Array(3), HOR = new Float64Array(8);   // HOR: highest horizon slope per direction (baked light)
+  const sun = o.sun, sx = sun ? Math.sin(sun[0]) : 0, sy = sun ? Math.cos(sun[0]) : 0, te = sun ? Math.tan(sun[1]) : 0;
+  const sMax = sun ? Math.min(45000, 7000 / Math.max(te, 0.05)) : 0;
   const SIN = new Float64Array(cols), COS = new Float64Array(cols);
   for (let c = 0; c < cols; c++) { const az = 2 * Math.PI * c / cols; SIN[c] = Math.sin(az); COS[c] = Math.cos(az); }
   const RD = [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, -.7], [.7, -.7], [-.7, .7]];
@@ -53,19 +56,59 @@ function buildPolarMesh(levels, vp, o) {
       attr[i * 6 + 2] = (c1 === c1 && c2 === c2 && c3 === c3 && c4 === c4) ? i16((4 * h - c1 - c2 - c3 - c4) / e2 * 2000) : 0;
       // relief above the surroundings (mean of 8 samples at radius R)
       let sum = 0, k = 0;
-      for (let j = 0; j < 8; j++) { const v = elevAt(levels, lon + RD[j][0] * R * dLon, lat + RD[j][1] * R * dLat, d); if (v === v) { sum += v; k++; } }
+      const bk = sun && !(c & 1) && (!(r & 1) || r === r0 || r === r1 - 1);   // this vertex gets its own baked light
+      if (bk) HOR.fill(0);
+      for (let j = 0; j < 8; j++) { const v = elevAt(levels, lon + RD[j][0] * R * dLon, lat + RD[j][1] * R * dLat, d); if (v === v) { sum += v; k++; if (bk && v > h) HOR[j] = Math.max(HOR[j], (v - h) / Math.sqrt((v - h) * (v - h) + R * R)); } }
       attr[i * 6 + 3] = k ? Math.max(-32000, Math.min(32000, Math.round(h - sum / k))) : 0;
       // the local valley floor: the mean of the 3 lowest of 16 samples on two rings (RF and RF/2), never above the vertex
       LOW[0] = LOW[1] = LOW[2] = h;
       for (let j = 0; j < 16; j++) {
         const rr = j < 8 ? RF : RF * 0.5, v = elevAt(levels, lon + RD[j & 7][0] * rr * dLon, lat + RD[j & 7][1] * rr * dLat, d);
+        if (bk && v === v && v > h) HOR[j & 7] = Math.max(HOR[j & 7], (v - h) / Math.sqrt((v - h) * (v - h) + rr * rr));
         if (v === v && v < LOW[2]) { if (v < LOW[0]) { LOW[2] = LOW[1]; LOW[1] = LOW[0]; LOW[0] = v; } else if (v < LOW[1]) { LOW[2] = LOW[1]; LOW[1] = v; } else LOW[2] = v; }
       }
       attr[i * 6 + 4] = i16((LOW[0] + LOW[1] + LOW[2]) / 3);
+      if (bk) attr[i * 6 + 5] = bakeLight(levels, lon, lat, h, d, e, dLon, dLat, sx, sy, te, sMax, HOR);
     }
+  }
+  // The light is soft, so it is worked out on every other column and ring (about 30 m and 1.7 % apart at 10 km) and
+  // the rest take the mean of their two neighbours: a quarter of the cost. Rings first (even columns), then columns.
+  if (sun) {
+    const avg = (A, B) => ((((A >> 8) + (B >> 8)) >> 1) << 8) + (((A & 255) + (B & 255)) >> 1);
+    const fill = (i, a, b) => {
+      if (attr[i * 6 + 3] === -32768) return;
+      const ha = attr[a * 6 + 3] !== -32768, hb = attr[b * 6 + 3] !== -32768;
+      attr[i * 6 + 5] = ha && hb ? avg(attr[a * 6 + 5], attr[b * 6 + 5]) : ha ? attr[a * 6 + 5] : hb ? attr[b * 6 + 5] : 32767;
+    };
+    for (let r = r0 + 1; r < r1 - 1; r++) if (r & 1) for (let c = 0; c < cols; c += 2) { const i = (r - r0) * cols + c; fill(i, i - cols, i + cols); }
+    for (let r = r0; r < r1; r++) for (let c = 1; c < cols; c += 2) { const i = (r - r0) * cols + c; fill(i, i - 1, (r - r0) * cols + (c + 1) % cols); }
   }
   return { cols, rows, r0, r1, rings, pos, attr };
 }
+// Baked light, worked out once per viewpoint while the mesh is built (owner's pick 18 Dec: "First light").
+// Shadow: march toward the sun; the steepest ridge in the way, against a ~2° penumbra, gives a soft edge.
+// Openness: the highest horizon slope in 8 directions at 4 radii; the far two (R, RF) were already sampled for
+// relief and valley floor (HOR), so only the near two (gullies) cost new lookups.
+var BAKE_PEN = 0.06;
+function bakeLight(levels, lon, lat, h, d, e, dLon, dLat, sx, sy, te, sMax, HOR) {
+  let sh = 1;
+  for (let s = Math.max(60, e); s < sMax && sh > 0.002 && h + s * te < 8900; s *= 1.3) {   // past 8,900 m nothing is higher
+    const t = elevAt(levels, lon + sx * s * dLon, lat + sy * s * dLat, d);
+    if (t === t && t > h) { const a = Math.atan2(t - h - s * te, s); sh = Math.min(sh, Math.max(0, Math.min(1, 0.5 - a / (2 * BAKE_PEN)))); }
+  }
+  let occ = 0;
+  for (let j = 0; j < 8; j++) {
+    let best = HOR[j];
+    for (let k = 0; k < 2; k++) {
+      const r = k ? e * 4 : e * 1.5, t = elevAt(levels, lon + BAKE_DIRS[j][0] * r * dLon, lat + BAKE_DIRS[j][1] * r * dLat, d);
+      if (t === t && t > h) best = Math.max(best, (t - h) / Math.sqrt((t - h) * (t - h) + r * r));
+    }
+    occ += best;
+  }
+  const ao = 1 - occ / 8;
+  return Math.round(sh * 127) * 256 + Math.round(Math.max(0, Math.min(1, ao)) * 255);   // at most 127·256 + 255 = 32767: fits int16
+}
+var BAKE_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, -.7], [.7, -.7], [-.7, .7]];
 // highest elevation angle along an azimuth (a fine CPU ray march, used to check the GPU skyline)
 function skylineAlt(az, eye, maxD) {
   let best = -Infinity, d = 12;
