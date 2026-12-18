@@ -19,7 +19,8 @@ H.run('terra: opens on the whole range and drifts slowly until the first input',
   // the drift: a slow forward glide that is actually easing, and advances the centre along the heading
   const start = await page.evaluate(() => { const m = window.__terra; window.__landing.drift(); return { lat: m.t.lat, lon: m.t.lon, easing: m.isEasing() }; });
   H.check(start.easing, 'the opening drift is easing');
-  await page.waitForTimeout(1300);
+  // a CI runner can draw no frame for a second or more, so wait until the glide has moved (at most 15 s)
+  await page.waitForFunction((lat) => window.__terra.s.lat > lat, start.lat, { timeout: 15000, polling: 200 }).catch(() => {});
   const moved = await page.evaluate(() => { const m = window.__terra; return { lat: m.s.lat, easing: m.isEasing() }; });
   H.check(moved.lat > start.lat, `the view glides toward the peaks (centre lat ${start.lat.toFixed(4)} -> ${moved.lat.toFixed(4)})`);
   H.check(moved.easing, 'still drifting a second in (75 s glide)');
