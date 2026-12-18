@@ -85,7 +85,9 @@
   <div id="veil"></div>
   <div id="stage"><div id="labels"></div></div>
   <div id="scope" class="off" aria-hidden="true"><div class="ring"></div><div class="x"><i></i></div><div class="rd" id="scope-rd"></div></div>
-  <div id="compass"><canvas id="compass-c"></canvas></div>
+  <div id="compass"><canvas id="compass-c"></canvas>
+    <button class="cmp-end" id="cmp-left" type="button" aria-label="Turn left" title="Turn left"><svg viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></svg></button>
+    <button class="cmp-end" id="cmp-right" type="button" aria-label="Turn right" title="Turn right"><svg viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></svg></button></div>
 
   <div class="corner c-tl">
     <button class="rb" id="to-map" aria-label="Back to the map" title="Back to the map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg></button>
@@ -2665,8 +2667,14 @@ function drawRose() {
   $('rose-needle').setAttribute('transform', `rotate(${-deg})`);
   $('rose-deg').textContent = Math.round(deg) % 360 + '°';
 }
+// the degree strip along the bottom (owner, 15 Dec: taller and easier to read, and its ends turn the view)
+const COMPASS_H = 46;
+// a press on either end of the strip turns the view by half the field of view, so the edge comes to the middle
+function compassTurn(dir) { if (!CUR || flying || intro) return; animateTo(wrap(view.heading + dir * view.hfov / 2), view.pitch, 700); }
+$('cmp-left').onclick = () => compassTurn(-1);
+$('cmp-right').onclick = () => compassTurn(1);
 function drawCompass() {
-  const w = compassC.width, h = compassC.height, dpr = h / 30, ctx = cctx, th = TH();
+  const w = compassC.width, h = compassC.height, B = COMPASS_H, dpr = h / B, ctx = cctx, th = TH();
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
   const W = w / dpr, p = cssSize().W / view.hfov;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2674,19 +2682,19 @@ function drawCompass() {
   const minor = degPx > 18 ? 1 : degPx > 6 ? 5 : 10, major = minor === 1 ? 5 : minor === 5 ? 15 : 30;
   const left = view.heading - (W / 2) / p, right = view.heading + (W / 2) / p;
   const startDeg = Math.floor(left * 180 / Math.PI / minor) * minor;
-  ctx.font = '10.5px ui-monospace, Menlo, monospace'; ctx.textAlign = 'center';
+  ctx.font = '500 12px ui-monospace, Menlo, monospace'; ctx.lineWidth = 1.2; ctx.textAlign = 'center';
   for (let dg = startDeg; dg <= right * 180 / Math.PI + minor; dg += minor) {
     const x = W / 2 + (dg * Math.PI / 180 - view.heading) * p;
     const norm = ((dg % 360) + 360) % 360, isMajor = norm % major === 0;
-    ctx.strokeStyle = `rgba(${th.ink},${isMajor ? .75 : .32})`;
-    ctx.beginPath(); ctx.moveTo(x, 30); ctx.lineTo(x, isMajor ? 22 : 26); ctx.stroke();
+    ctx.strokeStyle = `rgba(${th.ink},${isMajor ? .85 : .42})`;
+    ctx.beginPath(); ctx.moveTo(x, B); ctx.lineTo(x, B - (isMajor ? 12 : 6)); ctx.stroke();
     if (isMajor) {
       const card = norm % 45 === 0 ? ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][norm / 45] : null;
-      ctx.fillStyle = card ? th.accent : `rgba(${th.ink},.75)`;
-      ctx.fillText(card || (norm + '°'), x, 17);
+      ctx.fillStyle = card ? th.accent : `rgba(${th.ink},.88)`;
+      ctx.fillText(card || (norm + '°'), x, B - 18);
     }
   }
-  ctx.fillStyle = th.accent; ctx.beginPath(); ctx.moveTo(W / 2 - 5, 30); ctx.lineTo(W / 2 + 5, 30); ctx.lineTo(W / 2, 24); ctx.fill();
+  ctx.fillStyle = th.accent; ctx.beginPath(); ctx.moveTo(W / 2 - 6, B); ctx.lineTo(W / 2 + 6, B); ctx.lineTo(W / 2, B - 8); ctx.fill();
 }
 
 // =====================================================================================
@@ -3534,7 +3542,7 @@ function resizeCanvases() {
   const dpr = window.devicePixelRatio || 1, r = dpr > 2 ? stage.getBoundingClientRect() : null;
   const w2 = r ? Math.round(r.width * 2) : sp.w, h2 = r ? Math.round(r.height * 2) : sp.h;
   for (const c of [pano, fx]) { c.width = w2; c.height = h2; }
-  const cp = measureDevice(compassC, DPR_OVERLAY, compassC.clientWidth, 30); compassC.width = cp.w; compassC.height = cp.h;
+  const cp = measureDevice(compassC, DPR_OVERLAY, compassC.clientWidth, COMPASS_H); compassC.width = cp.w; compassC.height = cp.h;
   const mw = mini.clientWidth || 168, mp = measureDevice(mini, DPR_OVERLAY, mw, mw); mini.width = mp.w; mini.height = mp.h;
 }
 function goHome(selectNext) {
@@ -3946,14 +3954,14 @@ function initMap() {
         'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 10, 1, 13, 0] },
     },
     center: [83.2, 30.4], zoom: 4.7, pitch: 20, bearing: 0, maxPitch: 95,
-    maxBounds: [[55, 4], [112, 47]], attributionControl: { compact: true },   // roomy enough for a tall phone to step back and see the whole route
+    maxBounds: window.ENGINE_TERRA ? [[55, 4], [112, 47]] : [[55, -4], [112, 50]], attributionControl: { compact: true },   // MapLibre: roomy enough for a tall phone to open on the whole range (rangeCam); Terra keeps its soft-edged region
     pixelRatio: Math.min(devicePixelRatio || 1, 2), fadeDuration: 180, maxTileCacheZoomLevels: 9, refreshExpiredTiles: false,
     cancelPendingTileRequestsWhileZooming: false, maxZoom: 14,   // coarse tiles keep arriving during a flight, so there is always something under the camera
   };
   map = window.ENGINE_TERRA ? new Terra(mapOpts) : new maplibregl.Map(mapOpts);
   if (!window.ENGINE_TERRA) map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
   const Mk = window.ENGINE_TERRA ? Terra.Marker : maplibregl.Marker;
-  smoothMap();
+  smoothMap(); mapMouseTurn();
   map.once('style.load', applyMapTheme); map.on('load', applyMapTheme);
   for (const v of VIEWPOINTS) {
     const el = document.createElement('div'); el.className = 'vp-marker';
@@ -4038,6 +4046,7 @@ function smoothMap() {
     Glide.tz = Math.max(lo, Math.min(hi, (Glide.tz == null ? map.getZoom() : Glide.tz) + dz)); Glide.around = around;
     if (!Glide.raf) { last = performance.now(); Glide.raf = requestAnimationFrame(step); }
   };
+  Glide.push = push;   // the keyboard's + and - feed the same spring
   // any other camera move (a flight, the dive, a drag) takes over from the spring
   map.on('movestart', (e) => { if (!Glide.own && Glide.raf && !(e.originalEvent && e.originalEvent.type === 'wheel')) Glide.stop(); });
   const box = map.getCanvasContainer();
@@ -4057,6 +4066,57 @@ function smoothMap() {
     cp.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); Glide.stop(); map.easeTo({ bearing: 0, pitch: 0, duration: 1100, easing: glideIO }); }, true);
   };
   wire();
+}
+
+// Desktop map controls, like a photo map: Shift+drag (or right-drag) turns and tilts, and the keyboard moves the camera.
+// One small set of camera steps that work the same on MapLibre and on Terra; the landing's key handler calls them.
+const RANGE = { w: 72.5, e: 96, s: 26, n: 36.5 };   // the whole range, Nanga Parbat to Namcha Barwa, with the plains below
+const mercDeg = (lat) => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * 180 / Math.PI;
+// the camera that shows the whole range on this screen (zoomed so it fits, with a margin), facing north, lightly tilted
+function rangeCam() {
+  const el = map ? (map.getContainer ? map.getContainer() : map.container) : null, W = (el && el.clientWidth) || innerWidth, H = (el && el.clientHeight) || innerHeight;
+  const zw = Math.log2(W * 360 / (512 * (RANGE.e - RANGE.w))), zh = Math.log2(H * 360 / (512 * (mercDeg(RANGE.n) - mercDeg(RANGE.s))));
+  const lo = map && map.getMinZoom ? map.getMinZoom() : 0;
+  return { center: [(RANGE.w + RANGE.e) / 2, (RANGE.s + RANGE.n) / 2], zoom: Math.max(lo, Math.min(zw, zh) - 0.25), pitch: 20, bearing: 0 };
+}
+const MapNav = {
+  maxPitch() { return map.isTerra ? Terra.pitchCap(map.getZoom()) : Math.min(85, map.getMaxPitch()); },
+  ease(cam, ms = 320) { if (Glide.raf) Glide.stop(); map.easeTo({ ...cam, duration: reduced ? 0 : ms, easing: glide }); },
+  // a step of the screen in pixels: turned by the bearing into a move of the centre (good enough at every zoom on the range)
+  pan(dx, dy) {
+    const c = map.getCenter(), b = map.getBearing() * Math.PI / 180, k = 360 / (512 * Math.pow(2, map.getZoom()));
+    const ex = dx * Math.cos(b) - dy * Math.sin(b), ny = dx * Math.sin(b) + dy * Math.cos(b);
+    this.ease({ center: [c.lng + ex * k, c.lat - ny * k * Math.cos(c.lat * Math.PI / 180)] }, 260);
+  },
+  zoom(dz) { if (Glide.push) Glide.push(dz, null); else this.ease({ zoom: Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), map.getZoom() + dz)) }, 380); },
+  turn(deg) { this.ease({ bearing: map.getBearing() + deg }); },
+  tilt(deg) { this.ease({ pitch: Math.max(0, Math.min(this.maxPitch(), map.getPitch() + deg)) }); },
+  north() { this.ease({ bearing: 0 }, 900); },
+  flat() { this.ease({ pitch: 0 }, 900); },
+  range() { if (Glide.raf) Glide.stop(); map.flyTo({ ...rangeCam(), duration: reduced ? 0 : 1600, curve: 1.2, easing: glideIO, essential: true }); },
+};
+// Shift+drag with the mouse: across turns the map, up and down tilts it. Caught before the map's own handlers, so
+// MapLibre's Shift box-zoom and Terra's pan never start.
+function mapMouseTurn() {
+  const host = map.getContainer ? map.getContainer() : map.container; let d = null;
+  try { if (map.boxZoom) map.boxZoom.disable(); if (map.keyboard) map.keyboard.disable(); } catch (e) {}   // the page's own keys drive both engines (see KEYS)
+  const down = (e) => {
+    if (!e.shiftKey || e.button !== 0 || (e.pointerType && e.pointerType !== 'mouse')) return;
+    if (e.target.closest('.vp-marker, .maplibregl-ctrl, button, a')) return;
+    const home = document.getElementById('home'); if (home && home.classList.contains('gone')) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.type === 'mousedown') return;   // the pointerdown already started it
+    if (Glide.raf) Glide.stop(); map.stop();
+    d = { x: e.clientX, y: e.clientY, b: map.getBearing(), p: map.getPitch() }; document.body.classList.add('map-turning');
+  };
+  host.addEventListener('pointerdown', down, true); host.addEventListener('mousedown', down, true);
+  addEventListener('pointermove', (e) => {
+    if (!d) return;
+    const b = d.b + (e.clientX - d.x) * 0.5, p = Math.max(0, Math.min(MapNav.maxPitch(), d.p - (e.clientY - d.y) * 0.4));
+    map.jumpTo({ bearing: b, pitch: p });
+  });
+  const up = () => { if (!d) return; d = null; document.body.classList.remove('map-turning'); };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up); addEventListener('blur', up);
 }
 
 // Light / dark home map, matching the panorama theme
@@ -5133,14 +5193,11 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
 
 // the map waits underneath; the clouds part only once it has drawn
 const START_CAM = { center: [80.6, 29.6], zoom: 4.15, pitch: 0, bearing: 0 };
-// the camera of the window photo: the clouds part onto exactly this view of the map
-const DRIFT_M = 2500;   // how far the opening view glides forward before it rests
-function windowCam(ahead = 0) {
-  const c = WINDOW_VIEW.cam, r = c.bearing * Math.PI / 180, k = ahead / 111000;   // ahead: metres to glide forward along the heading
-  return map.calculateCameraOptionsFromCameraLngLatAltRotation([c.from[0] + Math.sin(r) * k / Math.cos(c.from[1] * Math.PI / 180), c.from[1] + Math.cos(r) * k], c.alt, c.bearing, c.pitch, 0);
-}
-function startCam() { try { return windowCam(); } catch (e) { return START_CAM; } }
-// Under the clouds, put the map on the window's camera and let every tile of that view draw before they part
+// the clouds part onto the whole range, zoomed out (owner, 18 Dec: "open on the zoomed-out full Himalaya", not the window's close view)
+function startCam() { try { return rangeCam(); } catch (e) { return START_CAM; } }
+// where the slow opening drift ends: a little closer and a little north, toward the peaks
+function driftCam() { const c = startCam(); return { ...c, center: [c.center[0], c.center[1] + 0.25], zoom: c.zoom + 0.15 }; }
+// Under the clouds, put the map on the opening view and let every tile of it draw before they part
 let warmed = false, warming = null;
 function warmOpen() {
   if (warming) return warming;
@@ -5161,7 +5218,7 @@ function warmOpen() {
     const settle = (ms) => new Promise((res) => { let d = false; const f = () => { if (!d) { d = true; res(); } }; map.once('idle', f); setTimeout(f, ms); });
     // load the end of the drift first, then the start, so both stay in the tile cache; the far peaks sharpen in a second pass
     // once the near ground's heights are known, so each view settles until nothing new arrives
-    for (const cam of [() => windowCam(DRIFT_M), startCam]) {
+    for (const cam of [driftCam, startCam]) {
       if (!Cabin.open) break;
       try { map.jumpTo(cam()); } catch (e) { break; }
       for (let i = 0; i < 3; i++) { await settle(6000); await new Promise((r) => setTimeout(r, 900)); if (tilesIn() && still()) { await settle(1500); if (tilesIn()) break; } }
@@ -5192,7 +5249,7 @@ function backToCabin() {
   for (const p of document.querySelectorAll('.lp-pop, #lp-shelf')) p.hidden = true;
   Sound.tick();
   Cabin.run(mapReady(performance.now(), 1700), () => reveal(), () => {}, { back: true });
-  try { if (map) map.stop(); } catch (e) {}   // the drift ends; warmOpen puts the map back on the window's view once the clouds have closed
+  try { if (map) map.stop(); } catch (e) {}   // the drift ends; warmOpen puts the map back on the whole range once the clouds have closed
 }
 
 // ---------- as the clouds part: a slow camera move, then two coach marks ----------
@@ -5202,7 +5259,7 @@ function drift() {
   const hid = () => { if (document.hidden) stop(); };
   for (const ev of ['pointerdown', 'wheel', 'keydown', 'touchstart']) addEventListener(ev, stop, true);
   document.addEventListener('visibilitychange', hid);
-  map.easeTo({ ...windowCam(DRIFT_M), duration: 75000, easing: (t) => t, essential: true });   // a slow glide forward, over ground already loaded under the clouds
+  map.easeTo({ ...driftCam(), duration: 75000, easing: (t) => t, essential: true });   // a slow glide toward the peaks, over ground already loaded under the clouds
 }
 // a shared link (?vp=<id>, from a v/<id>/ page) opens that viewpoint's postcard once the clouds part
 let deepVp = VIEWPOINTS.find(v => v.id === qs.get('vp')) || null;
@@ -5214,13 +5271,14 @@ function openDeepLink() {
   const v = deepVp; deepVp = null; if (v) setTimeout(() => selectVp(v), RM ? 0 : 500); return !!v; }
 function reveal() {
   if (openDeepLink()) return;
-  // one continuous shot: the window's view keeps gliding forward, very slowly, until the first touch, key or wheel
+  // one continuous shot: the whole range glides very slowly toward the peaks until the first touch, key or wheel
   try { if (typeof map !== 'undefined' && map && !RM) drift(); } catch (e) {}
   let seen = false; try { seen = localStorage.getItem('himalaya-skyline-coached') === '1'; } catch (e) {}
   if (!seen) setTimeout(coach, RM ? 300 : 2600);
 }
 const COACH = [
-  ['Travel the range', 'Drag to roam 2,400 km of mountains. Scroll or pinch to zoom, and right-drag or use two fingers to tilt.',
+  ['Travel the range', matchMedia('(pointer: coarse)').matches ? 'Drag to roam 2,400 km of mountains. Pinch to zoom, and use two fingers to tilt and turn.'
+    : 'Drag to roam 2,400 km of mountains. Scroll to zoom. Shift-drag to tilt and turn, and press ? for the keys.',
     '<svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="25" fill="#dfe7ee"/><path d="M14 27h26M27 14v26M18 23l-4 4 4 4M36 23l4 4-4 4M23 18l4-4 4 4M23 36l4 4 4-4" fill="none" stroke="#2f3540" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'],
   ['Open a postcard', 'Tap a glowing viewpoint to see the view from there. Then dive in and name the peaks to win its summit badge.',
     '<svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="25" fill="#f4e2d4"/><circle cx="27" cy="27" r="10" fill="none" stroke="#b8734a" stroke-width="1.6"/><circle cx="27" cy="27" r="16" fill="none" stroke="#b8734a" stroke-width="1" opacity=".5"/><path d="M19 32l6-8 3 4 3-5 5 9z" fill="#2f3540"/></svg>'],
@@ -5617,10 +5675,32 @@ function paintRoute() {
   for (const li of document.querySelectorAll('#lp-route li')) { const v = VIEWPOINTS.find(x => x.id === li.dataset.id);
     li.classList.toggle('on', selected === v); li.classList.toggle('earned', earned(v)); li.querySelector('button').setAttribute('aria-current', selected === v ? 'step' : 'false'); }
 }
+// ---------- keyboard on the map ----------
+// Arrows move the map (with Shift they turn and tilt), + and - zoom, N faces north, U looks straight down, 0 shows the
+// whole range, [ and ] step along the route stops, ? lists the keys. Inside the route strip the arrows still step.
+const KEYS = [['', '← ↑ → ↓', 'Move the map'], ['Shift', '← →', 'Turn'], ['Shift', '↑ ↓', 'Tilt'], ['', '+ −', 'Zoom in and out'], ['Shift', 'drag', 'Turn and tilt with the mouse'],
+  ['', 'N', 'Face north'], ['', 'U', 'Look straight down'], ['', '0', 'The whole range'], ['', '[ ]', 'Previous and next stop'], ['', 'Esc', 'Close'], ['', '?', 'These keys']];
+function toggleKeys() {
+  let k = $l('lp-keys');
+  if (!k) { k = document.createElement('div'); k.className = 'lp-pop'; k.id = 'lp-keys'; k.setAttribute('role', 'dialog'); k.setAttribute('aria-label', 'Keyboard shortcuts'); k.hidden = true;
+    k.innerHTML = '<h4>Keys</h4><dl>' + KEYS.map(([m, ks, what]) => `<div><dt>${m ? `<kbd>${m}</kbd><i>+</i>` : ''}${ks.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</dt><dd>${what}</dd></div>`).join('') + '</dl>';
+    document.body.append(k); }
+  const open = k.hidden; for (const p of document.querySelectorAll('.lp-pop, #lp-shelf')) p.hidden = true; k.hidden = !open;
+}
 document.addEventListener('keydown', (e) => {
-  if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.target.closest('input, textarea') || !$l('home') || $l('home').classList.contains('gone') || diving) return;
-  if (document.activeElement && document.activeElement.classList.contains('maplibregl-canvas')) return;   // the map keeps its own arrow keys
-  step(e.key === 'ArrowRight' ? 1 : -1);
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable]')) return;
+  if (!$l('home') || $l('home').classList.contains('gone') || diving || Cabin.open || typeof map === 'undefined' || !map) return;
+  const k = e.key, inRoute = e.target.closest('#lp-route');
+  if (inRoute && (k === 'ArrowLeft' || k === 'ArrowRight')) { step(k === 'ArrowRight' ? 1 : -1); return; }
+  const P = 120, act = {
+    ArrowLeft: () => e.shiftKey ? MapNav.turn(-15) : MapNav.pan(-P, 0), ArrowRight: () => e.shiftKey ? MapNav.turn(15) : MapNav.pan(P, 0),
+    ArrowUp: () => e.shiftKey ? MapNav.tilt(10) : MapNav.pan(0, -P), ArrowDown: () => e.shiftKey ? MapNav.tilt(-10) : MapNav.pan(0, P),
+    '+': () => MapNav.zoom(0.75), '=': () => MapNav.zoom(0.75), '-': () => MapNav.zoom(-0.75), '_': () => MapNav.zoom(-0.75),
+    n: () => MapNav.north(), N: () => MapNav.north(), u: () => MapNav.flat(), U: () => MapNav.flat(), 0: () => MapNav.range(), Home: () => MapNav.range(),
+    '[': () => step(-1), ']': () => step(1), '?': toggleKeys,
+  }[k];
+  if (!act) return;
+  e.preventDefault(); act();
 });
 
 // ---------- start ----------
