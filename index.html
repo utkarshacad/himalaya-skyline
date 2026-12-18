@@ -87,7 +87,9 @@
   <div id="veil"></div>
   <div id="stage"><div id="labels"></div></div>
   <div id="scope" class="off" aria-hidden="true"><div class="ring"></div><div class="x"><i></i></div><div class="rd" id="scope-rd"></div></div>
-  <div id="compass"><canvas id="compass-c"></canvas></div>
+  <div id="compass"><canvas id="compass-c"></canvas>
+    <button class="cmp-end" id="cmp-left" type="button" aria-label="Turn left" title="Turn left"><svg viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></svg></button>
+    <button class="cmp-end" id="cmp-right" type="button" aria-label="Turn right" title="Turn right"><svg viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></svg></button></div>
 
   <div class="corner c-tl">
     <button class="rb" id="to-map" aria-label="Back to the map" title="Back to the map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg></button>
@@ -2501,8 +2503,14 @@ function drawRose() {
   $('rose-needle').setAttribute('transform', `rotate(${-deg})`);
   $('rose-deg').textContent = Math.round(deg) % 360 + '°';
 }
+// the degree strip along the bottom (owner, 15 Dec: taller and easier to read, and its ends turn the view)
+const COMPASS_H = 46;
+// a press on either end of the strip turns the view by half the field of view, so the edge comes to the middle
+function compassTurn(dir) { if (!CUR || flying || intro) return; animateTo(wrap(view.heading + dir * view.hfov / 2), view.pitch, 700); }
+$('cmp-left').onclick = () => compassTurn(-1);
+$('cmp-right').onclick = () => compassTurn(1);
 function drawCompass() {
-  const w = compassC.width, h = compassC.height, dpr = h / 30, ctx = cctx, th = TH();
+  const w = compassC.width, h = compassC.height, B = COMPASS_H, dpr = h / B, ctx = cctx, th = TH();
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
   const W = w / dpr, p = cssSize().W / view.hfov;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2510,19 +2518,19 @@ function drawCompass() {
   const minor = degPx > 18 ? 1 : degPx > 6 ? 5 : 10, major = minor === 1 ? 5 : minor === 5 ? 15 : 30;
   const left = view.heading - (W / 2) / p, right = view.heading + (W / 2) / p;
   const startDeg = Math.floor(left * 180 / Math.PI / minor) * minor;
-  ctx.font = '10.5px ui-monospace, Menlo, monospace'; ctx.textAlign = 'center';
+  ctx.font = '500 12px ui-monospace, Menlo, monospace'; ctx.lineWidth = 1.2; ctx.textAlign = 'center';
   for (let dg = startDeg; dg <= right * 180 / Math.PI + minor; dg += minor) {
     const x = W / 2 + (dg * Math.PI / 180 - view.heading) * p;
     const norm = ((dg % 360) + 360) % 360, isMajor = norm % major === 0;
-    ctx.strokeStyle = `rgba(${th.ink},${isMajor ? .75 : .32})`;
-    ctx.beginPath(); ctx.moveTo(x, 30); ctx.lineTo(x, isMajor ? 22 : 26); ctx.stroke();
+    ctx.strokeStyle = `rgba(${th.ink},${isMajor ? .85 : .42})`;
+    ctx.beginPath(); ctx.moveTo(x, B); ctx.lineTo(x, B - (isMajor ? 12 : 6)); ctx.stroke();
     if (isMajor) {
       const card = norm % 45 === 0 ? ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][norm / 45] : null;
-      ctx.fillStyle = card ? th.accent : `rgba(${th.ink},.75)`;
-      ctx.fillText(card || (norm + '°'), x, 17);
+      ctx.fillStyle = card ? th.accent : `rgba(${th.ink},.88)`;
+      ctx.fillText(card || (norm + '°'), x, B - 18);
     }
   }
-  ctx.fillStyle = th.accent; ctx.beginPath(); ctx.moveTo(W / 2 - 5, 30); ctx.lineTo(W / 2 + 5, 30); ctx.lineTo(W / 2, 24); ctx.fill();
+  ctx.fillStyle = th.accent; ctx.beginPath(); ctx.moveTo(W / 2 - 6, B); ctx.lineTo(W / 2 + 6, B); ctx.lineTo(W / 2, B - 8); ctx.fill();
 }
 
 // =====================================================================================
@@ -3305,7 +3313,7 @@ function showPlay() {
 function resizeCanvases() {
   const { W, H } = cssSize(), dpr = Math.min(2, window.devicePixelRatio || 1);
   for (const c of [pano, fx]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
-  const cw = compassC.clientWidth; compassC.width = Math.round(cw * dpr); compassC.height = Math.round(30 * dpr);
+  const cw = compassC.clientWidth; compassC.width = Math.round(cw * dpr); compassC.height = Math.round(COMPASS_H * dpr);
   const mw = mini.clientWidth || 168; mini.width = Math.round(mw * dpr); mini.height = Math.round(mw * dpr);
 }
 function goHome(selectNext) {

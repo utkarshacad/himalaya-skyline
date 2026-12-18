@@ -17,6 +17,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: map shortcuts, open on the whole range, clickable panorama compass (PR 81)
+
+- **Map keys + Shift+drag** (`index.html`): `MapNav`, `rangeCam()`, `mapMouseTurn()` next to `smoothMap()`; the key handler (`KEYS`, `toggleKeys`) sits in the landing script by the route strip. Arrows pan, Shift+arrows turn/tilt, +/- zoom, N, U, 0 (whole range), [ ] route stops, ? key list. Shift+drag turns/tilts on MapLibre and Terra; MapLibre's boxZoom and keyboard handler are off. Inside `#lp-route` the arrows still step stops.
+- **Opening view** (owner's pick 18 Dec): `startCam()` = `rangeCam()`, the clouds part onto the whole range; `windowCam`/`DRIFT_M` are gone, `driftCam()` is a slow glide toward the peaks. MapLibre `maxBounds` is now `[[55,-4],[112,50]]` so a tall phone fits the range; Terra keeps `[[55,4],[112,47]]`.
+- **Panorama compass**: `COMPASS_H` = 46 px (was 30), bigger type; `#cmp-left` / `#cmp-right` buttons turn by half the field of view (`compassTurn`). Corner controls, `#tune`, `#info`, `#vpbar` moved up to 56 px (`css/app.css`).
+- Tests: new `map-keys`, `compass`; `terra-opening` rewritten for the new opening.
+
 ## 2026-12-18, owner's agent: "can't show this here" notice when the map can't start
 
 - Before: with no WebGL at all the home map stayed blank and MapLibre's "Failed to initialize WebGL" was an uncaught console error.
