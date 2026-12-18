@@ -288,7 +288,7 @@ function meshIndex(cols, rows) {
 }
 // Baked light is always worked out with the Dawn sun (the light panorama); themes without a bake field ignore it,
 // so switching themes needs no rebuild. [azimuth, elevation] in radians.
-const bakeSun = () => { const t = GL_THEMES.dawn; return [t.sunAz * Math.PI / 180, (t.bake.sunEl != null ? t.bake.sunEl : t.sunEl) * Math.PI / 180]; };
+const bakeSun = () => { const t = GL_THEMES.dawn; return [t.sunAz * Math.PI / 180, (t.bake && t.bake.sunEl != null ? t.bake.sunEl : t.sunEl) * Math.PI / 180]; };
 async function buildMesh(opts = {}) {
   const t0 = performance.now();
   const cols = opts.cols || MESH_COLS, rows = opts.rows || MESH_ROWS, n = workers.length, nb = n * 4;

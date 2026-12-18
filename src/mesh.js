@@ -86,7 +86,7 @@ function buildPolarMesh(levels, vp, o) {
   return { cols, rows, r0, r1, rings, pos, attr };
 }
 // Baked light, worked out once per viewpoint while the mesh is built (owner's pick 18 Dec: "First light").
-// Shadow: march toward the sun; the steepest ridge in the way, against a ~2° penumbra, gives a soft edge.
+// Shadow: march toward the sun; the steepest ridge in the way, against a penumbra of ±3.4° (BAKE_PEN), gives a soft edge.
 // Openness: the highest horizon slope in 8 directions at 4 radii; the far two (R, RF) were already sampled for
 // relief and valley floor (HOR), so only the near two (gullies) cost new lookups.
 var BAKE_PEN = 0.06;
