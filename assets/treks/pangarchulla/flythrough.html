@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pangarchulla fly-through</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Forum&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Forum&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <link rel="preload" as="image" href="heights-near.webp"><link rel="preload" as="image" href="heights-far.webp">
 <script>try{if(localStorage.getItem('trek-hd')==='1'&&!sessionStorage.getItem('trek-lite')){var l=document.createElement('link');l.rel='preload';l.as='image';l.href='heights-ridges.webp';document.head.appendChild(l)}}catch(e){}</script>
 <meta name="claude:search" content="A 3D film of the six-day Pangarchulla trek in the Garhwal Himalaya. The camera follows the trail over real terrain in a pale ink-and-paper style, stops at each camp, the pass and the summit, and names the peaks in view. Play, pause, drag the altitude strip or step through days with the arrow keys.">
@@ -13,7 +13,7 @@
   :root[data-theme=dark],:root[data-theme=dawn]{--paper:#121418;--paper-2:#1f232a;--ink:#e6e9ee;--ink-2:#a9b0ba;--ink-3:#7c838d;--copper:#cf8f66;--halo:rgba(11,13,17,.85);--chrome:rgba(18,20,24,.82);--line:rgba(230,233,238,.16)}
   :root{--chrome:rgba(246,243,236,.82);--line:rgba(47,53,64,.14);--paper:#f6f3ec;--paper-2:#efeae0;--ink:#2f3540;--ink-2:#5f6774;--ink-3:#8d94a0;--copper:#b8734a;--halo:rgba(246,243,236,.9);
     --alert-fine:#7d9a7e;--alert-caution:#b8734a;--alert-danger:#a3473b;
-    --serif:"Forum","Cormorant Garamond",Georgia,serif;--sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+    --serif:"Forum","Cormorant Garamond",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,monospace;--cap:"Cormorant Garamond","Cormorant",Georgia,serif;--sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans)}
   canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -25,10 +25,6 @@
     font:500 14px var(--sans);letter-spacing:.02em;color:var(--ink);text-shadow:0 0 2px var(--halo),0 0 4px var(--halo),0 0 10px var(--halo)}
   .pk.main span{color:var(--copper);font-weight:600} .pk.main i{background:var(--copper);opacity:1}
   .pk.edge span{color:var(--ink-2)}
-  .wp{position:absolute;left:0;top:0;will-change:transform;opacity:0;transition:opacity .6s}
-  .wp.on{opacity:1}
-  .wp b{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--paper);border:2px solid var(--copper)}
-  .wp span{position:absolute;left:10px;top:-9px;white-space:nowrap;font:600 10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);text-shadow:0 0 3px var(--halo),0 0 6px var(--halo)}
   #me{position:absolute;left:0;top:0;will-change:transform}
   /* half the old size (owner, 14 Dec: the 14 px dot dwarfed the camp tents) */
   #me b{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--copper);border:1.5px solid var(--paper);box-shadow:0 0 0 4px rgba(184,115,74,.18)}
@@ -80,7 +76,7 @@
   #err{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);max-width:min(420px,86vw);padding:18px 20px;border-radius:14px;background:var(--chrome);border:1px solid var(--line);color:var(--ink);font:15px/1.45 var(--sans);text-align:center;z-index:9}
   #err button{margin-top:10px;font:600 13px var(--sans);padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
   :root[data-theme=dawn] #cap{--chrome:rgba(47,53,64,.42)}
-  :root[data-theme=dawn] .wp{--ink:#e6e9ee;--halo:rgba(11,13,17,.85)}
+  :root[data-theme=dawn] .st span{color:#e6e9ee;--halo:rgba(11,13,17,.85)} :root[data-theme=dawn] .st i{background:linear-gradient(#e6e9ee,transparent)}
   #poster{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;transition:opacity .9s cubic-bezier(.16,1,.3,1)}
   #poster.gone{opacity:0}
   #load{margin-top:12px;width:140px;height:2px;background:var(--line);border-radius:2px;overflow:hidden;transition:opacity .8s}
@@ -99,8 +95,25 @@
   #mini .top{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round}
   #mini .me{fill:var(--paper);stroke:var(--copper);stroke-width:2} #mini .glow{fill:var(--copper);fill-opacity:.18}
   #mini text{font:italic 500 11px "Cormorant Garamond","Cormorant",Georgia,serif;fill:var(--ink);paint-order:stroke;stroke:var(--halo);stroke-width:3px}
+  /* stops (owner, 16 Dec): numbered pins standing on the trail and beads on the height bar; a tap glides there and pauses */
+  .st{position:absolute;left:0;top:0;will-change:transform;opacity:0;transition:opacity .6s;pointer-events:none}
+  .st.on{opacity:1}
+  .st i{position:absolute;left:0;bottom:0;width:1px;height:34px;background:linear-gradient(var(--ink),transparent);opacity:.75}
+  .st button{position:absolute;left:0;bottom:34px;transform:translateX(-50%);min-width:24px;height:24px;padding:0 7px;border-radius:999px;border:0;cursor:pointer;
+    background:var(--chrome);color:var(--ink);font:500 10px/24px var(--mono);letter-spacing:.04em;white-space:nowrap;box-shadow:0 0 0 4px color-mix(in srgb,var(--paper) 18%,transparent),0 4px 14px -4px rgba(0,0,0,.45)}
+  .st.on button{pointer-events:auto}
+  .st.here button{background:var(--copper);color:var(--paper);box-shadow:0 0 0 5px color-mix(in srgb,var(--copper) 25%,transparent)}
+  .st span{position:absolute;left:14px;bottom:62px;transform-origin:0 100%;transform:rotate(-38deg);white-space:nowrap;font:italic 500 15px var(--cap);color:var(--ink);
+    text-shadow:0 0 3px var(--halo),0 0 8px var(--halo);opacity:0;transition:opacity .42s cubic-bezier(.16,1,.3,1)}
+  .st button:hover+span,.st button:focus-visible+span{opacity:1}
+  #beads{position:absolute;top:0;height:100%;pointer-events:none}
+  #beads button{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto;display:grid;place-items:center}
+  #beads button::after{content:'';width:7px;height:7px;border-radius:50%;background:var(--paper);border:1.5px solid var(--copper)}
+  #beads button.done::after{background:var(--copper);border-color:var(--paper)}
+  #beads button.here::after{width:10px;height:10px;box-shadow:0 0 0 4px color-mix(in srgb,var(--copper) 28%,transparent)}
+  #beads button:focus-visible{outline:2px solid var(--copper);outline-offset:1px;border-radius:50%}
   @media (max-width:640px){#mini{right:14px;top:120px;width:104px;height:155px}#mini text{display:none}#mini .done{stroke-width:3.5}#cap{bottom:88px;left:18px;max-width:calc(100vw - 36px)}#cap .t{font-size:19px;margin:5px 0}#cap .s{font-size:13px;line-height:1.45}h1{font-size:22px}#note{display:none}#day{display:none}}
-  @media (prefers-reduced-motion:reduce){.pk,.wp,#cap,#credits{transition:none}}
+  @media (prefers-reduced-motion:reduce){.pk,.st,.st span,#cap,#credits{transition:none}}
 </style>
 </head>
 <body>
@@ -120,6 +133,7 @@
   <button id="play" aria-label="Play"><svg viewBox="0 0 16 16"><path id="pi" d="M3 1.5v13l11-6.5z"/></svg></button>
   <svg id="prof" tabindex="0" aria-label="Altitude profile: drag to move through the trek" viewBox="0 0 1000 46" preserveAspectRatio="none"></svg>
   <div id="day"></div>
+  <div id="beads"></div>
 </div>
 
 <script type="text/plain" id="vs-ground">#version 300 es
@@ -586,10 +600,29 @@ function targets(){ if(fbo&&fw===cv.width&&fh===cv.height) return; fw=cv.width; 
   gl.bindFramebuffer(gl.FRAMEBUFFER,null); }
 
 // ---------- labels ----------
-var LB=$('labels'), pkEl={}, wpEl={};
+var LB=$('labels'), pkEl={};
 T.peaks.forEach(function(p){var d=document.createElement('div');d.className='pk';d.innerHTML='<i></i><span></span>';d.lastChild.textContent=p.name;LB.appendChild(d);pkEl[p.id]=d});
-T.waypoints.filter(function(w){return /camp|pass|summit|roadhead/.test(w.kind)}).forEach(function(w){var d=document.createElement('div');d.className='wp';d.innerHTML='<b></b><span></span>';
-  d.lastChild.textContent=w.name.replace(' summit','')+(w.kind==='roadhead'?'':' · '+w.ele.toLocaleString('en-IN')+' m');LB.appendChild(d);wpEl[w.id]=d});
+// ---------- stops: about ten places along the trek you can jump to ----------
+// Every place the trek reaches for the first time, every night's camp when you come back to it, and home at the end
+// (owner, 16 Dec: "about 10 clickable points"). Drive-only places (a road bend) are skipped.
+var STOPS=(function(){ var out=[], seen={}, moves=tl.filter(function(s){return s.type==='move'}), lastMove=moves[moves.length-1];
+  moves.forEach(function(s){ var to=s.f.properties.to, w=WPS[to]; if(!w||w.kind==='road') return;
+    var endOfDay=moves.filter(function(x){return x.day===s.day}).pop()===s, night=endOfDay&&s.day.sleep===to;
+    if(seen[to]&&!night&&s!==lastMove) return; seen[to]=1;
+    var i=tl.indexOf(s), h=tl[i+1]&&tl[i+1].type==='hold'&&tl[i+1].h.at===to?tl[i+1]:null;
+    out.push({n:out.length+1,id:to,w:w,day:s.day,t:h?h.t0+h.dur*.5:s.t0+s.dur-.01,km:h?h.km0:s.km0+(s.walk?s.cum[s.cum.length-1]/1000:0)}) });
+  return out })();
+var stEl={};   // one pin per place; a camp you come back to carries all its numbers ("03 · 06 · 09")
+STOPS.forEach(function(st){ if(stEl[st.id]){stEl[st.id].stops.push(st);return}
+  var d=document.createElement('div'); d.className='st'; d.innerHTML='<i></i><button></button><span></span>'; LB.appendChild(d); stEl[st.id]={el:d,stops:[st]} });
+Object.keys(stEl).forEach(function(id){ var p=stEl[id], w=WPS[id], b=p.el.querySelector('button'); b.tabIndex=-1;   // the beads are the keyboard route; pins come and go with the camera
+  b.textContent=p.stops.map(function(st){return (st.n<10?'0':'')+st.n}).join(' · ');
+  b.setAttribute('aria-label','Go to '+w.name+(w.kind==='roadhead'?'':', '+w.ele.toLocaleString('en-IN')+' m'));
+  p.el.querySelector('span').textContent=w.name.replace(' summit','');
+  b.onclick=function(){ var next=p.stops.filter(function(st){return st.t>t+.5})[0]||p.stops[0]; goStop(next) } });
+// a tap on a stop: pause, drop any look-around, and let the camera spring glide there
+function goStop(st){ playing=false; setIcon(); LK.home=true; seek(st.t,false); need=true }
+function stopAt(t){ for(var i=0;i<STOPS.length;i++) if(Math.abs(STOPS[i].t-t)<.6) return STOPS[i]; return null }
 function proj(M,p){var x=M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],y=M[1]*p[0]+M[5]*p[1]+M[9]*p[2]+M[13],w=M[3]*p[0]+M[7]*p[1]+M[11]*p[2]+M[15];
   if(w<=1)return null;return [(x/w*.5+.5)*innerWidth,(.5-y/w*.5)*innerHeight]}
 function place(el,q){if(!q){el.style.visibility='hidden';return}el.style.visibility='';el.style.transform='translate('+q[0].toFixed(1)+'px,'+q[1].toFixed(1)+'px)'}
@@ -605,10 +638,26 @@ function caption(day){ if(day===capDay)return; capDay=day; var c=$('cap'); c.sty
     c.style.opacity=1; $('day').textContent='Day '+day.day+' of '+T.days.length; },360) }
 var P=$('prof'), NSV='http://www.w3.org/2000/svg';
 function sv(tag,at){var e=document.createElementNS(NSV,tag);for(var k in at)e.setAttribute(k,at[k]);P.appendChild(e);return e}
-var pts=T.profile.points, hmin=1800, hmax=4800, px=function(k){return k/kmAll*1000}, py=function(h){return 4+38*(1-(h-hmin)/(hmax-hmin))};
+var pts=T.profile.points, hmin=Math.min(1800,Math.floor(Math.min.apply(null,pts.map(function(p){return p[1]}))/100)*100-100),   // ABC starts lower than 1,800 m
+   hmax=4800, px=function(k){return k/kmAll*1000}, py=function(h){return 4+38*(1-(h-hmin)/(hmax-hmin))};
 var pl=pts.map(function(p,i){return (i?'L':'M')+px(p[0]).toFixed(1)+','+py(p[1]).toFixed(1)}).join('');
 T.days.forEach(function(d){var r=pts.filter(function(p){return p[2]===d.day});if(r.length)sv('line',{'class':'tick',x1:px(r[0][0]),x2:px(r[0][0]),y1:0,y2:46})});
 sv('path',{'class':'area',d:pl+'L1000,46L0,46Z'}); var done=sv('path',{'class':'done',d:''}); sv('path',{'class':'line',d:pl}); var head=sv('line',{'class':'head',y1:0,y2:46});
+var Beads=(function(){ var box=$('beads'), els=STOPS.map(function(st){ var b=document.createElement('button'); b.type='button';
+    b.setAttribute('aria-label','Stop '+st.n+': '+st.w.name+(st.w.kind==='roadhead'?'':', '+st.w.ele.toLocaleString('en-IN')+' m'));
+    b.title=st.w.name; b.onclick=function(e){e.stopPropagation();goStop(st)}; b.onpointerdown=function(e){e.stopPropagation()}; box.appendChild(b); return b });
+  function eleAt(k){var b=pts[0]; if(!b) return hmin;for(var i=0;i<pts.length;i++)if(Math.abs(pts[i][0]-k)<Math.abs(b[0]-k))b=pts[i];return b[1]}
+  // the beads sit on the drawn line: same x as the profile (walked km), same y as its height
+  function layout(){ var r=P.getBoundingClientRect(), br=$('bar').getBoundingClientRect(); box.style.left=(r.left-br.left)+'px'; box.style.width=r.width+'px';
+    box.style.top=(r.top-br.top)+'px'; box.style.height=r.height+'px';
+    STOPS.forEach(function(st,i){ els[i].style.left=(px(st.km)/1000*100)+'%'; els[i].style.top=(py(eleAt(st.km))/46*100)+'%' }) }
+  var last=-1;
+  return {layout:layout, step:function(t){ var here=stopAt(t), n=0; while(n<STOPS.length&&STOPS[n].t<=t+.01) n++; var key=n*100+(here?here.n:0); if(key===last) return; last=key;   // no allocation per frame
+    STOPS.forEach(function(st,i){els[i].classList.toggle('done',st.t<=t+.01);els[i].classList.toggle('here',st===here)}) }};
+})();
+// the mini map's box, so a pin that drifts under it hides instead of sitting on the line map
+var miniR=null; function layoutHud(){Beads.layout(); var r=$('mini').getBoundingClientRect(); miniR=r.width?r:null}
+addEventListener('resize',layoutHud); if(document.fonts) document.fonts.ready.then(layoutHud);   // the profile's width settles once the fonts are in
 function setHead(k){var x=px(k);head.setAttribute('x1',x);head.setAttribute('x2',x);
   done.setAttribute('d',pts.filter(function(p){return p[0]<=k}).map(function(p,i){return (i?'L':'M')+px(p[0]).toFixed(1)+','+py(p[1]).toFixed(1)}).join('')+'L'+x+',46L0,46Z')}
 
@@ -728,8 +777,11 @@ function tick(dt){
   var on=S.mode==='hold'&&S.s.h?S.s.h:null, vis={}; if(on)on.peaks.forEach(function(v){vis[v.id]=v});
   T.peaks.forEach(function(p){var el=pkEl[p.id], v=vis[p.id]; el.classList.toggle('on',!!v); if(!v)return;
     el.className='pk on'+(p.id===on.look_at?' main':'')+(v.seen!=='clear'?' edge':''); place(el,proj(M,W(p.lonlat[0],p.lonlat[1],p.ele)))});
-  Object.keys(wpEl).forEach(function(id){var w=WPS[id], q=proj(M,W(w.lonlat[0],w.lonlat[1],ground(w.lonlat[0],w.lonlat[1])+4)), d=q&&V.len(V.sub(W(w.lonlat[0],w.lonlat[1],0),[cam.eye[0],0,cam.eye[2]]));
-    wpEl[id].classList.toggle('on',!!q&&d>250&&d<16000&&!(on&&on.at===id)); place(wpEl[id],q)});
+  var here=stopAt(t);
+  Object.keys(stEl).forEach(function(id){var w=WPS[id], el=stEl[id].el, q=proj(M,W(w.lonlat[0],w.lonlat[1],ground(w.lonlat[0],w.lonlat[1])+4)), d=q&&V.len(V.sub(W(w.lonlat[0],w.lonlat[1],0),[cam.eye[0],0,cam.eye[2]]));
+    var under=q&&(q[0]<20||q[0]>innerWidth-20)||q&&miniR&&q[0]>miniR.left-24&&q[0]<miniR.right+24&&q[1]>miniR.top-40&&q[1]<miniR.bottom;
+    el.classList.toggle('on',!!q&&!under&&d>250&&d<16000&&!(on&&on.at===id)); el.classList.toggle('here',!!here&&here.id===id); place(el,q)});
+  Beads.step(t);
   var mq=S.mode==='end'?null:proj(M,[S.p[0],Math.max(S.p[1],groundW(S.p))+9,S.p[2]]); $('me').style.visibility=(mq&&!(on&&on.kind!=='town'))?'':'hidden'; if(mq)place($('me'),mq);
 }
 // ---------- free look (owner, 13 Dec: "look while it keeps flying") ----------
@@ -856,7 +908,8 @@ function scrub(e){var b=P.getBoundingClientRect(),K=(e.clientX-b.left)/b.width*k
   for(var tt=0;tt<tFilm;tt+=.1){var d=Math.abs(shot(tt).km-K);if(d<bd-1e-6){bd=d;best=tt}} seek(best,false)}
 P.addEventListener('pointerdown',function(e){playing=false;setIcon();scrub(e);P.setPointerCapture(e.pointerId);P.onpointermove=scrub});
 P.addEventListener('pointerup',function(){P.onpointermove=null});
-addEventListener('keydown',function(e){var s=seg(Math.min(t,tFilm-.01)), i=T.days.indexOf(s.day);
+addEventListener('keydown',function(e){ if(e.key===' '&&e.target.tagName==='BUTTON'&&e.target.id!=='play') return;   // Space on a bead or pin presses it, not Play
+  var s=seg(Math.min(t,tFilm-.01)), i=T.days.indexOf(s.day);
   if(e.key==='ArrowRight'&&i<T.days.length-1)seek(T.days[i+1].t0+.01,false);
   if(e.key==='ArrowLeft')seek(t-s.day.t0>2||i===0?s.day.t0+.01:T.days[i-1].t0+.01,false);
   if(e.key===' '){e.preventDefault();$('play').click()}});
@@ -867,8 +920,8 @@ function themeIcon(){var n=NEXT[theme];$('ti').setAttribute('d',n==='dark'?MOON:
 $('theme').onclick=function(){setTheme(NEXT[theme]);themeIcon()}; setTheme(theme); themeIcon();
 $('cred').textContent=T.attribution+' '+T.disclaimer;
 
-window.__fly={tick:function(dt){need=true;tick(dt)},seek:seek,get t(){return t},tFilm:tFilm,tAll:tAll,days:T.days,tl:tl,cam:function(){return cam},groundW:groundW,ready:false,play:function(){if(!playing)$('play').click()}};
-resize();
+window.__fly={tick:function(dt){need=true;tick(dt)},seek:seek,get t(){return t},tFilm:tFilm,tAll:tAll,days:T.days,tl:tl,stops:STOPS.map(function(st){return {n:st.n,id:st.id,name:st.w.name,t:st.t,km:st.km}}),get playing(){return playing},cam:function(){return cam},groundW:groundW,ready:false,play:function(){if(!playing)$('play').click()}};
+resize(); layoutHud();
 var tLoad=performance.now(), nBytes=0;
 (function(){var P=$('poster'); if(/[?&](capture|noposter)/.test(location.search)){P.remove();return}
   P.onerror=function(){P.remove()}; P.src='poster-'+theme+'-'+(innerWidth<innerHeight?'tall':'wide')+'.webp'})();

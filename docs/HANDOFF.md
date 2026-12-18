@@ -24,6 +24,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - **Panorama compass**: `COMPASS_H` = 46 px (was 30), bigger type; `#cmp-left` / `#cmp-right` buttons turn by half the field of view (`compassTurn`). Corner controls, `#tune`, `#info`, `#vpbar` moved up to 56 px (`css/app.css`).
 - Tests: new `map-keys`, `compass`; `terra-opening` rewritten for the new opening.
 
+## 2026-12-18, owner's agent: trek film mini map + clickable stops
+
+- PR 80 (merged): `#mini` line map in the top-right of the trek film (`Mini` module in `tools/trek/flythrough.template.html`); walked legs turn copper, dot parks at the box edge during drives, hidden for credits; smaller, no names on phones.
+- This PR: ~10 stops (`STOPS`, built from the timeline: first arrivals, camps slept at again, the last leg). Numbered pins `.st` on the 3D trail (one per place, "03 · 06 · 09" for a repeat camp) and copper beads `#beads` on the height bar; a click pauses and glides there (`goStop`). Pangarchulla = the owner's 10 stops; ABC = 13.
+- Height bar floor now comes from the trek's lowest point (was fixed 1,800 m; ABC's ends sat below the bar).
+- `__fly.stops` and `__fly.playing` added to the test hook. Test: `tests/trek-film-ui.test.js`.
+- Next PR (same files): paused view (ink-line card, numbered row). The Friday-upgrades thread builds on `#cap`/`caption()` after that.
 ## 2026-12-18, owner's agent: anti-banding dither
 
 - New `glsl-dither-lib` (src/shaders.js) with `dither8(c)`: about one 8-bit level of triangular noise fixed to the pixel (no shimmer). Pulled in with `// #include dither-lib` by GLPano's `src()` and Terra's `_src()`.
