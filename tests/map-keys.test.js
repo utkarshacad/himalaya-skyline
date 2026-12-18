@@ -24,6 +24,12 @@ async function suite(label, query) {
   await page.waitForFunction(() => typeof map !== 'undefined' && map && (map.isTerra || map.loaded()), null, { timeout: 90000, polling: 200 });
   await page.evaluate(() => { const c = document.getElementById('lp-coach'); if (c) c.remove(); });
   await settle(page, 1500);
+  // the map opens on the whole range (owner, 18 Dec), on this engine too: the ends of the range are on screen
+  const opening = await page.evaluate(() => { map.jumpTo(window.__landing.startCam()); const el = map.getContainer ? map.getContainer() : map.container, r = el.getBoundingClientRect();
+    const inside = (ll) => { const p = map.project(ll); const x = p.x != null ? p.x : p[0], y = p.y != null ? p.y : p[1]; return x > 0 && x < r.width && y > 0 && y < r.height; };
+    return { zoom: map.getZoom(), ends: inside([74.59, 35.24]) && inside([95.06, 29.63]) }; });
+  H.check(opening.zoom < 6 && opening.ends, `${label}: opens on the whole range (zoom ${opening.zoom.toFixed(2)}, Nanga Parbat and Namcha Barwa on screen: ${opening.ends})`);
+  await settle(page, 600);
   await page.evaluate(() => map.jumpTo({ center: [84, 29.5], zoom: 6, pitch: 30, bearing: 0 }));
   await settle(page, 600);
 
