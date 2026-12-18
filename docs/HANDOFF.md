@@ -21,7 +21,7 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 - New `Motion` module in `index.html` (after the shared helpers): one critically damped spring per element (`DESIGN.motion.spring.omega` = 16, new token), no overshoot, keeps its speed when reversed. `Motion.panel(el, {x, y, s, base})` follows the `.off` class; `Motion.enter(el, {y, s})` springs a card in each time `hidden` is removed (hiding stays instant).
 - On springs: `#info` (y 48, and it can be dragged down to put it away), `#tune`, `#mini`, `#guess`, `#done`, `#vp-card`. The `.off` class / `hidden` attribute are still the state: keep toggling those, don't set these elements' inline transform/opacity or CSS transitions (the spring owns them).
-- `__game.motion()` and `__game.springStep` added. Test: `tests/springs.test.js`. Under reduced motion the spring jumps to its end.
+- `__game.motion()` and `__game.springStep` added. Test: `tests/springs.test.js`. Under reduced motion the spring jumps to its end. The spring sets `transition: none` inline only while it moves, and the CSS transitions for `#info`, `#tune`, `#mini` are gone (`#info` has `touch-action: none` for the drag).
 
 ## 2026-12-18, owner's agent: trek film beats and "Yours now" handback
 

@@ -1343,17 +1343,18 @@ const Motion = (() => {
   }
   function tick(t) {
     const dt = Math.min(1 / 30, Math.max(1 / 240, (t - (last || t - 16.7)) / 1000)); last = t;
-    for (const s of live) { const more = s.drag || step(s, dt); paint(s); if (!more) { live.delete(s); if (s.done) s.done(s); } }
+    for (const s of live) { const more = s.drag || step(s, dt); paint(s); if (!more) { live.delete(s); s.el.style.transition = ''; if (s.done) s.done(s); } }
     raf = live.size ? requestAnimationFrame(tick) : 0; if (!raf) last = 0;
   }
   function wake(s) {
-    if (reduced) { s.u = s.to; s.v = 0; paint(s); if (s.done) s.done(s); return; }
-    live.add(s); if (!raf) raf = requestAnimationFrame(tick);
+    if (s.drag) paint(s);
+    if (reduced) { if (!s.drag) { s.u = s.to; s.v = 0; paint(s); if (s.done) s.done(s); } return; }
+    s.el.style.transition = 'none'; live.add(s); if (!raf) raf = requestAnimationFrame(tick);
   }
   function make(el, o) {
     const s = { el, u: 0, v: 0, to: 0, omega: o.omega || SP.omega, base: o.base || '', drag: false,
       closed: { x: o.x || 0, y: o.y || 0, s: o.s == null ? 1 : o.s } };
-    el.style.transition = 'none'; all.push(s); return s;
+    all.push(s); return s;
   }
   function panel(el, o = {}) {
     const s = make(el, o), off = () => el.classList.contains('off') ? 1 : 0;
@@ -2500,7 +2501,7 @@ function updateLabels() {
 //  Info bar, telescope, marks
 // =====================================================================================
 const info = $('info');
-let infoTimer = null, infoPeak = null;
+let infoTimer = null, infoPeak = null, infoSticky = false;
 // panels and cards move on springs (Motion); the .off class / hidden attribute stays the state
 const infoSpring = Motion.panel(info, { base: 'translateX(-50%)', y: 48 });
 Motion.panel($('tune'), { x: -6, y: 10, s: .94 });
@@ -2512,7 +2513,7 @@ Motion.enter($('vp-card'), { y: 18 });
 {
   let d = null;
   info.addEventListener('pointerdown', (e) => {
-    if (e.button || e.target.closest('button, a, input') || info.classList.contains('off')) return;
+    if (e.button || scopeOn || e.target.closest('button, a, input') || info.classList.contains('off')) return;
     d = { y0: e.clientY, ly: e.clientY, lt: e.timeStamp, v: 0, moved: false }; info.setPointerCapture(e.pointerId);
   });
   info.addEventListener('pointermove', (e) => {
@@ -2525,9 +2526,11 @@ Motion.enter($('vp-card'), { y: 18 });
   const up = () => {
     if (!d) return; const was = d; d = null; if (!was.moved) return;
     if (infoSpring.u > .4 || was.v > 600) hideInfo();
+    else if (!infoSticky) infoTimer = setTimeout(hideInfo, 9000);   // snapped back: the auto-hide starts again
     Motion.release(infoSpring, info.classList.contains('off') ? 1 : 0);
   };
-  info.addEventListener('pointerup', up); info.addEventListener('pointercancel', up);
+  // lostpointercapture also ends a drag cut short (the bar hidden mid-drag), so it never stays stuck
+  info.addEventListener('pointerup', up); info.addEventListener('pointercancel', up); info.addEventListener('lostpointercapture', up);
 }
 const ICON = {
   fav: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
@@ -2539,7 +2542,7 @@ function setInfo({ nm, sub = '', meta = '', txt = '', acts = [] }, sticky) {
   $('info-meta').textContent = meta; $('info-txt').textContent = txt;
   const ac = $('info-acts'); ac.innerHTML = ''; acts.forEach(a => ac.append(a));
   info.classList.remove('off'); $('vpbar').classList.add('off');
-  clearTimeout(infoTimer); if (!sticky) infoTimer = setTimeout(hideInfo, 9000);
+  clearTimeout(infoTimer); infoSticky = !!sticky; if (!sticky) infoTimer = setTimeout(hideInfo, 9000);
 }
 function hideInfo() {
   clearTimeout(infoTimer); infoPeak = null; selPeak = null;

@@ -40,7 +40,7 @@ H.run('springs: panels settle without overshoot and keep their speed when revers
   await H.shot(page, 'springs-info-open');
   // a visual check that fails on a blank screen: the bar's pixels differ from the same spot with the bar hidden
   const shown = await page.screenshot({ clip: box });
-  await page.evaluate(() => { const el = document.getElementById('info'); el.dataset.keep = el.style.opacity; el.style.visibility = 'hidden'; });
+  await page.evaluate(() => { const el = document.getElementById('info'); el.style.visibility = 'hidden'; });
   const hidden = await page.screenshot({ clip: box });
   await page.evaluate(() => { document.getElementById('info').style.visibility = ''; });
   H.check(!shown.equals(hidden), 'info bar is really drawn on screen (differs from the hidden frame)');
@@ -73,6 +73,20 @@ H.run('springs: panels settle without overshoot and keep their speed when revers
   const off = await page.evaluate(() => document.getElementById('info').classList.contains('off'));
   H.check(during > 0.5 && during < 1.2, `while dragged 48 px the bar follows the hand (u ${during.toFixed(2)})`);
   H.check(off, 'released after a downward drag: the bar is put away');
+
+  // 4b. the same with a finger (touch-action must let the page have the vertical drag, or the browser cancels it)
+  await page.evaluate(() => document.getElementById('info').classList.remove('off'));
+  await page.waitForFunction(() => !window.__game.motion().find((x) => x.id === 'info').moving);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+  const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: r.x, y }] });
+  await touch('touchStart', r.y);
+  for (let i = 1; i <= 8; i++) { await touch('touchMove', r.y + i * 8); await page.waitForTimeout(16); }
+  await touch('touchEnd', r.y + 64);
+  await page.waitForFunction(() => !window.__game.motion().find((x) => x.id === 'info').moving, null, { timeout: 5000 });
+  const offTouch = await page.evaluate(() => document.getElementById('info').classList.contains('off'));
+  H.check(offTouch, 'a finger dragging the bar down also puts it away');
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
 
   // 5. a card shown by the hidden attribute springs in and clears its inline style at rest
   const card = await page.evaluate(() => new Promise((res) => {
