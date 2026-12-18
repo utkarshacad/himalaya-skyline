@@ -17,6 +17,12 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: split 2.7, panorama and game code moved to src/
+
+- Move only: the main `<script>` (helpers through `window.__game`) is now three classic scripts loaded in the same place, in order: `src/pano.js` (helpers, Motion, streaming, strip panorama, flow lines, projection, GLPano), `src/pano-ui.js` (rivers, labels, info bar, mini map, fly-up, fly-in, Ripple, interaction), `src/game.js` (guessing, loading a viewpoint, camera stencil, home map, `loadMapLibre`, `__game`). Their concatenation is byte-identical to the old block.
+- **Load order rule:** they share one global scope, so code that runs while a file loads may use only earlier files. Function bodies (handlers, later calls) may use anything. Checked with a small acorn script (no load-time forward references); keep it that way when you add top-level calls.
+- `tests/csp-sri.test.js` reads the MapLibre hashes from `src/game.js`.
+- `tools/share/data.js` still reads `VIEWPOINTS` and the topo JSON out of `index.html`; it has been broken since split 2.4 (PR 66). Fix it when the share images are next rebuilt.
 ## 2026-12-18, owner's agent: fly control no longer under the bottom-left buttons (main was red)
 
 - Main's full suite went red after PR 81: `gl-fly` (the drag did nothing). Cause: the bottom-left column grew (exploded-view button, PR 92) and moved up 16 px for the taller compass (PR 81), so at 1330x640 the sliders button covered the fly handle; on a landscape phone the whole fly control sat on the column.

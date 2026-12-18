@@ -7,13 +7,14 @@ const crypto = require('crypto');
 const H = require('./harness');
 
 H.run('csp-sri: pinned MapLibre hashes, tampered copy refused, no policy violations', async (keep) => {
-  // 1. the hashes in index.html are the real ones for the pinned version
+  // 1. the hashes in loadMapLibre (src/game.js) are the real ones for the pinned version; the policy is in index.html
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const game = fs.readFileSync(path.join(__dirname, '..', 'src', 'game.js'), 'utf8');
   const dist = path.join(__dirname, 'node_modules', 'maplibre-gl', 'dist');
   const sri = (f) => 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(path.join(dist, f))).digest('base64');
-  const js = (html.match(/js: '(sha384-[^']+)'/) || [])[1], css = (html.match(/css: '(sha384-[^']+)'/) || [])[1];
-  H.check(js === sri('maplibre-gl.js'), 'maplibre-gl.js hash in index.html matches 5.24.0');
-  H.check(css === sri('maplibre-gl.css'), 'maplibre-gl.css hash in index.html matches 5.24.0');
+  const js = (game.match(/js: '(sha384-[^']+)'/) || [])[1], css = (game.match(/css: '(sha384-[^']+)'/) || [])[1];
+  H.check(js === sri('maplibre-gl.js'), 'maplibre-gl.js hash in src/game.js matches 5.24.0');
+  H.check(css === sri('maplibre-gl.css'), 'maplibre-gl.css hash in src/game.js matches 5.24.0');
   H.check(/http-equiv="Content-Security-Policy"/.test(html), 'index.html carries a Content Security Policy');
 
   // 2. a normal load: MapLibre runs, the panorama builds, nothing is blocked
