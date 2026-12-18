@@ -561,3 +561,25 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
   .pk .txt { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .q { animation: none; } .view, #scope { transition: none; } }
+
+/* exploded mountain (src/exploded.js): opens on demand over the panorama, closes with its button or Escape */
+#exploded { position: absolute; inset: 0; z-index: 45; background: var(--c-paper); color: var(--c-ink); }
+#exploded[hidden] { display: none; }
+#exploded canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#exploded canvas:active { cursor: grabbing; }
+#exploded .ex-head { position: absolute; left: max(18px, env(safe-area-inset-left, 0px)); top: calc(16px + env(safe-area-inset-top, 0px)); pointer-events: none; max-width: calc(100% - 90px); }
+#exploded .ex-head h2 { margin: 0; font: 400 clamp(26px, 4vw, 40px)/1.05 var(--f-display); letter-spacing: .08em; text-transform: uppercase; }
+#exploded .ex-head p { margin: 4px 0 0; font: italic 400 15px/1.3 var(--f-text); opacity: .75; }
+#exploded #ex-close { position: absolute; right: max(14px, env(safe-area-inset-right, 0px)); top: calc(14px + env(safe-area-inset-top, 0px)); }
+#exploded .ex-bar { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; flex-wrap: wrap; gap: 6px 20px; justify-content: center;
+  background: var(--c-chrome); border: 1px solid var(--c-line, rgba(47,53,64,.14)); border-radius: 999px; padding: 4px 18px; max-width: calc(100% - 24px); }
+#exploded .ex-bar label { display: flex; align-items: center; gap: 8px; font: 500 10.5px/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; opacity: .8; }
+#exploded .ex-bar input[type=range] { width: 130px; height: 40px; accent-color: var(--accent); }
+#exploded .ex-note { position: absolute; right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); font: 400 10.5px/1.4 var(--f-mono); letter-spacing: .04em; opacity: .6; text-align: right; pointer-events: none; }
+#exploded.loading canvas { opacity: 0; }
+#exploded #ex-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#exploded .ex-tag { position: absolute; left: 0; top: 0; white-space: nowrap; font: italic 500 13px/1 var(--f-text); padding: 3px 7px; border-radius: 6px;
+  background: var(--c-chrome); margin: -30px 0 0 6px; will-change: transform; }
+#exploded .ex-tag.here { font: 600 10.5px/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; background: var(--accent); color: #fff; }
+@media (max-width: 640px) { #exploded .ex-note { left: 0; right: 0; text-align: center; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); } #exploded .ex-bar input[type=range] { width: 100px; } }
+#exploded .ex-tag.stop { font: 500 11.5px/1 var(--f-text); font-style: normal; opacity: .88; }

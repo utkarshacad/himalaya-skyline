@@ -114,6 +114,7 @@
   <div class="corner c-bl">
  <button class="rb" id="quiz-btn" aria-label="Start the quiz" aria-pressed="false" title="Quiz: hide the names and guess the peaks"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.8v.4"/><circle cx="12" cy="16.9" r=".6" fill="currentColor"/></svg></button>
  <button class="rb" id="cam-btn" aria-label="Camera stencil" title="Camera: line the outline up with the real mountains"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z"/><path d="M6.5 16.5l3.2-3.8 2.2 2.2 2.4-3.1 3.2 4.7" stroke-width="1.6"/></svg></button>
+    <button class="rb" id="ex-btn" aria-label="Exploded view" title="Exploded view: the ground around you, cut into height bands"><svg viewBox="0 0 24 24"><path d="M12 3 3 7.5 12 12l9-4.5z"/><path d="M3 12l9 4.5 9-4.5" opacity=".75"/><path d="M3 16.5 12 21l9-4.5" opacity=".5"/></svg></button>
     <button class="rb" id="tune-btn" aria-label="Sliders" title="Visibility and contours"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg></button>
   </div>
 
@@ -253,6 +254,7 @@
 <script src="src/mesh.js"></script>
 <script src="src/flow.js"></script>
 <script src="src/shaders.js"></script>
+<script src="src/exploded.js"></script>
 <script>
 // Terra — a dependency-free WebGL2 terrain engine for the home map. Draws the whole Himalaya from one
 // bundled height mosaic as a finished picture, with a spring camera. Exposes the subset of the MapLibre
@@ -3191,6 +3193,16 @@ segInit('seg-theme', PREFS.theme, (v) => setAppTheme(v));
 if (!PREFS.lv2) { PREFS.labels = 'all'; PREFS.lv2 = 1; savePrefs(); }   // one-time move off the old Quiz default
 function paintQuizBtn() { const b = $('quiz-btn'), on = PREFS.labels === 'quiz'; if (!b) return; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'End the quiz and show the names' : 'Start the quiz'); }
 function setLabels(v) { if (v !== 'quiz') PREFS.lastNames = v; PREFS.labels = v; savePrefs(); needDraw = true; paintQuizBtn(); }
+// exploded mountain: the ground around this viewpoint in height bands (src/exploded.js). In the quiz only named
+// peaks get a tag, so the view never gives a name away.
+$('ex-btn').onclick = (e) => {
+  e.stopPropagation(); if (!CUR) return;
+  const d = CUR.def, solved = vpSolved(d.id), quiz = PREFS.labels === 'quiz';
+  const tk = window.__landing && window.__landing.treks.find((t) => t.vp === d.id);   // the landing script owns the trek list
+  Exploded.open({ host: $('play'), lat: d.lat, lon: d.lon, name: d.short || d.name,
+    peaks: d.peaks.filter(([n]) => !quiz || solved[n] !== undefined).map(([name, lat, lon]) => ({ name, lat, lon })), trek: tk ? tk.dir : null });
+  try { Sound.tick(); } catch (err) {}
+};
 $('quiz-btn').onclick = () => { setLabels(PREFS.labels === 'quiz' ? (PREFS.lastNames || 'all') : 'quiz'); try { Sound.tick(); } catch (e) {} };
 paintQuizBtn();
 PREFS.ct = Object.assign({ dark: false, light: true }, PREFS.ct);
@@ -3525,6 +3537,7 @@ function resizeCanvases() {
   const mw = mini.clientWidth || 168, mp = measureDevice(mini, DPR_OVERLAY, mw, mw); mini.width = mp.w; mini.height = mp.h;
 }
 function goHome(selectNext) {
+  Exploded.close();
   Ripple.cancel();
   closeGuess(); closeTune(); hideInfo();
   if (map && map.isTerra) map.suppressDetail(false);   // back on the map: let the streamed detail patch stream again
@@ -4163,7 +4176,7 @@ if (window.ENGINE_TERRA) {
   else mapUnavailable('library');
   refreshHome();
 });
-window.__game = { VIEWPOINTS, motion: () => Motion.state(), springStep: Motion.step, ripple: () => Ripple.state(), get CUR() { return CUR; }, view, selectVp, enterViewpoint, showPlay, onViewChanged, goHome, animateTo,
+window.__game = { VIEWPOINTS, exploded: () => Exploded.state(), motion: () => Motion.state(), springStep: Motion.step, ripple: () => Ripple.state(), get CUR() { return CUR; }, view, selectVp, enterViewpoint, showPlay, onViewChanged, goHome, animateTo,
   diveStats: () => window.__diveStats && window.__diveStats.last, warmState: () => (Warm.job ? { id: Warm.job.def.id, ready: !!Warm.job.S, ms: Warm.job.tReady ? Math.round(Warm.job.tReady - Warm.job.t0) : null } : null),
   ready: () => !!(CUR && (GLPano.ok ? GLPano.ready : (G && visibleReady(G)))),
   glActive: () => GLPano.ok && !!GLPano.mesh,
@@ -5611,7 +5624,7 @@ document.addEventListener('keydown', (e) => {
 
 // ---------- start ----------
 buildRoute();
-window.__landing = { Sound, setFont, openCard, closeCard, earnedCount, SKIP };
+window.__landing = { Sound, setFont, openCard, closeCard, earnedCount, SKIP, treks: TREKS };
 addHomeChrome();
 Treks.addButton(); Treks.ready();
 $l('home-brand').onclick = backToCabin;
