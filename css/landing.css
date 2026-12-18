@@ -27,11 +27,10 @@ html[data-font=summit] { --lp-w-size: min(17vw, 29vh); --lp-w-m: 18vw; }
 #lp-cabin.on .lc-title p { transition-delay: .5s; }
 #lp-cabin .lc-cap { position: absolute; left: max(26px, env(safe-area-inset-left, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); font: 400 11px/1.7 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .06em; color: #8d867c; }
 #lp-cabin .lc-cap b { font-weight: 500; color: #b9b1a5; }
-#lp-cabin .lc-credit { position: absolute; right: max(28px, env(safe-area-inset-right, 0px)); bottom: calc(6px + env(safe-area-inset-bottom, 0px)); font: 400 9.5px/1.4 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .04em; color: #6f695f; pointer-events: auto; }
+#lp-cabin .lc-credit { position: absolute; right: max(28px, env(safe-area-inset-right, 0px)); bottom: calc(6px + env(safe-area-inset-bottom, 0px)); font: 400 9.5px/1.4 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .04em; color: #8d867c; pointer-events: auto; }
 #lp-cabin .lc-credit a { color: inherit; text-decoration: none; border-bottom: 1px solid rgba(232,226,216,.16); }
 #lp-cabin .lc-credit a:hover, #lp-cabin .lc-credit a:focus-visible { color: #b8734a; border-color: #b8734a; }
-#lp-cabin.done .lc-credit { opacity: 0; pointer-events: none; transition: opacity .4s; }
-#lp-cabin .lc-cue { position: absolute; right: max(28px, env(safe-area-inset-right, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: flex-end; gap: 12px;
+#lp-cabin .lc-cue { position: absolute; right: max(28px, env(safe-area-inset-right, 0px)); bottom: calc(30px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: flex-end; gap: 12px;
   font: 400 11px/1.4 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .06em; color: #8d867c; text-align: right; }
 #lp-cabin .lc-cue i { position: relative; display: block; width: 1px; height: 46px; background: rgba(232,226,216,.18); overflow: hidden; }
 #lp-cabin .lc-cue i::after { content: ""; position: absolute; left: -1px; top: 0; width: 3px; height: 10px; border-radius: 2px; background: #b8734a; animation: lc-fall 2.6s cubic-bezier(.5,0,.3,1) infinite; }
@@ -45,10 +44,11 @@ html[data-font=summit] { --lp-w-size: min(17vw, 29vh); --lp-w-m: 18vw; }
   #lp-cabin .lc-title { left: 0; right: 0; width: auto; top: auto; bottom: 14vh; text-align: center; transform: translate3d(0, var(--lc-ty, 0px), 0); }
   #lp-cabin .lc-title h1 { font-size: min(11vw, 8vh); }
   #lp-cabin .lc-title p { font-size: min(7.4vw, 5vh); margin-top: 1vh; }
-  #lp-cabin .lc-cap { left: 0; right: 0; text-align: center; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
-  #lp-cabin .lc-credit { left: 0; right: 0; text-align: center; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
-  #lp-cabin .lc-cue { right: 50%; translate: 50% 0; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); flex-direction: column-reverse; align-items: center; text-align: center; gap: 8px; }
-  #lp-cabin .lc-cue i { height: 30px; }
+  #lp-cabin .lc-cap { left: 0; right: 0; text-align: center; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
+  #lp-cabin .lc-credit { left: 12px; right: 12px; text-align: center; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); font-size: 9px; white-space: nowrap; }   /* one short line under the caption */
+  #lp-cabin .lc-cr-x { display: none; }
+  #lp-cabin .lc-cue { right: 50%; translate: 50% 0; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); flex-direction: column-reverse; align-items: center; text-align: center; gap: 8px; }
+  #lp-cabin .lc-cue i { height: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #lp-cabin .lc-cue i::after { animation: none; transform: translateY(18px); }
