@@ -16,7 +16,8 @@ async function terrainLuma(page) {
       const i = (y * W + x) * 4; lum.push(0.299 * buf[i] + 0.587 * buf[i + 1] + 0.114 * buf[i + 2]);
     }
     const mean = lum.reduce((a, b) => a + b, 0) / lum.length;
-    return { mean, spread: Math.max(...lum) - Math.min(...lum) };
+    const sd = Math.sqrt(lum.reduce((a, b) => a + (b - mean) * (b - mean), 0) / lum.length);
+    return { mean, sd, spread: Math.max(...lum) - Math.min(...lum) };
   });
 }
 
@@ -42,6 +43,14 @@ H.run('terra: light close-up shows clear relief (not near-white) at zoom 11 and 
   await closeUp(page, 12);
   const d = await terrainLuma(page);
   H.check(d.spread > 30, `dark close-up has relief (tonal spread ${d.spread.toFixed(0)})`);
+
+  // 18 Dec (owner's pick "Mix"): the dark close-up keeps its dark Summit Noir feel but lights the ridges, so the
+  // terrain shows more detail than the old flat look. Compare against the old look, kept behind &dclose=flat.
+  const darkLook = async (look) => { await page.evaluate((l) => { const T = window.Terra; T._saved = T._saved || T.DARK_CLOSE_LOOK;
+    T.DARK_CLOSE_LOOK = l || T._saved; window.__terra.setDayNight(false); }, look); await page.waitForTimeout(200); return terrainLuma(page); };
+  const flat = await darkLook('flat'), mix = await darkLook(null);
+  H.check(mix.sd > flat.sd * 1.25, `dark default shows more terrain detail than the old flat look (luma deviation ${mix.sd.toFixed(1)} vs ${flat.sd.toFixed(1)})`);
+  H.check(mix.mean < flat.mean + 40, `dark default stays dark (foreground mean luma ${mix.mean.toFixed(0)}, old flat ${flat.mean.toFixed(0)})`);
 
   H.check(await page.evaluate(() => !window.__terra.gl.isContextLost()), 'GL context healthy');
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 4).join(' | ') : ''));

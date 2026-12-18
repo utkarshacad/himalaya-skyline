@@ -1,6 +1,27 @@
 # Technical design
 
-`index.html` is one file with no build step. MapLibre GL JS 5.24.0 loads from unpkg, falling back to jsDelivr. Everything else is inline.
+No build step and no bundler: GitHub Pages serves the repo as plain files. MapLibre GL JS 5.24.0 loads from unpkg, falling back to jsDelivr; it is the only outside library.
+
+### Files (split finished 18 Dec 2026)
+
+`index.html` (~270 lines) holds the CSP, the markup and the list of scripts. Classic `<script src>` files, in load order, share one global scope: code that runs **while a file loads** may use only earlier files; function bodies may use anything.
+
+| File | What |
+|---|---|
+| `css/fonts.css`, `css/app.css`, `css/landing.css` | self-hosted fonts; app layout and design-token variables; landing, trek and badge styles |
+| `src/tokens.js` | `DESIGN` (built from `design/tokens.json` by `tools/build-tokens.js`) |
+| `src/shared.js`, `src/mesh.js`, `src/flow.js` | code shared by the page and the render worker (`var` globals) |
+| `src/worker.js` | render worker only (`makeWorker()` builds a `blob:` that `importScripts` shared, worker, mesh, flow) |
+| `src/shaders.js` | every GLSL program as `window.GLSL[id]` |
+| `src/exploded.js` | `Exploded`: terrain bands around a viewpoint |
+| `src/terra.js` | `Terra`: the WebGL2 home-map engine, and `window.ENGINE_TERRA` |
+| `src/topo-data.js` | `VIEWPOINTS`, sections, rivers, tile URLs, contour data `TOPO` |
+| `src/pano.js` | helpers, `Motion`, terrain streaming, strip panorama, flow lines, projection, `GLPano` |
+| `src/pano-ui.js` | rivers, labels, info bar, mini map, fly-up, fly-in, `Ripple`, interaction |
+| `src/game.js` | guessing, loading a viewpoint, camera stencil, home map (`initMap`, `loadMapLibre`), `window.__game` |
+| `src/landing.js` | landing IIFE: cabin, postcards, sound, route strip, dive, treks |
+| `src/skyscape.js` | dormant dive sound, not loaded by the page |
+
 
 ## Data
 
@@ -39,7 +60,7 @@ Spec: `docs/superpowers/specs/2026-11-15-webgl-renderer-v3-design.md`. Plan: `do
 - `loadTile` first looks in the Cache API store `hs-tiles-v1` (keyed by the first tile URL) and stores every PNG it fetches. A revisit streams nothing. If the Cache API is missing or refuses (file://, private mode) tiles just stream.
 - Tiles that never arrive stay **NaN** in the level mosaics (they were 0 m before), so `elevAt` falls through to the coarser level instead of drawing a pit.
 
-### Polar mesh (`#mesh-src`, worker command `mesh`)
+### Polar mesh (`src/mesh.js`, worker command `mesh`)
 - 2,048 azimuth columns × 600 rings. Ring `r` sits at `12 m · (235 km / 12 m)^(r/599)`: about 1.7 % of the distance apart, so screen density is even at every range.
 - Each vertex stays on its column's ray but moves to the **highest of 5 points inside its ring cell**, so a summit between two rings is never cut off the skyline (without this a sharp peak 36 km out drew 3–4 px low).
 - Per vertex: east, north, height (m) and `nx, ny, conv, rel` — normal from the level-spaced gradient, v2.4 curvature at 2.5× spacing, relief above the mean of 8 samples at `max(1.2 km, 6 % of d)`. Missing heights are `h = −1e4` with `rel = −1e9`; the shader drops them, nothing is NaN.
@@ -59,6 +80,7 @@ Spec: `docs/superpowers/specs/2026-11-15-webgl-renderer-v3-design.md`. Plan: `do
 
 ### Fly-in
 - As v2.1 (the map lands at eye level, greys), then the ranges sweep in: the composite pass gives terrain beyond a growing radius (`maxD · e^2.2` over 2 s) zero alpha and the sky fades in last, over the map.
+- **Mist veil (default since 18 Dec, owner's pick, M4):** the map keeps its colours; from `DIVE.VEIL_U[0]` (40% of the pull) to `[1]` (80%) `GLPano.veil(k)` turns the GL canvas's own CSS background into the panorama's mist colour (`GL_THEMES.dark|light|dawn.mist`, at most 92%), so the coarse ground near the eye fades into haze; then the ranges sweep in through it. The way back (`goHome`) plays it in reverse: `intro.back` sinks the panorama into a full veil (sky first, nearest ranges last, `DIVE_BACK.SINK_MS`), then the veil thins off the map while it rises (`THIN_MS`). `GLPano.handoff` holds the look: `&dive=grey` (the old grey map), `colour`, `dissolve`. Test: `tests/dive-mist.test.js`. Decision log: `docs/decisions/README.md`.
 
 ### Context loss and fallback
 - On `webglcontextlost` the page stops drawing; on `webglcontextrestored` the programs are rebuilt and the mesh is rebuilt from the workers (they keep the terrain). If the context isn't back within 8 s the v2.4 strip renderer takes over for the session.
@@ -190,7 +212,7 @@ On Kausani this gave **10,739 segments in about 445 ms**. They sit exactly in th
 
 ## Terra map engine (`?engine=terra`, WebGL2, December 2026)
 
-An original, dependency-free WebGL2 terrain engine for the home map, in `src/terra.js` (one IIFE: the `Terra` class, `TerraMarker` and a small `mat4` kit `M`; its `glsl-terra-*` shaders are in `src/shaders.js`). It is opt-in behind `?engine=terra`; **MapLibre stays the default and the no-WebGL2 fallback**, so the two never load together. Terra exposes the subset of MapLibre verbs the app uses (`getCenter/Zoom/Pitch/Bearing`, `project`, `jumpTo/easeTo/flyTo`, `on/once/off`, `setPaintProperty`, `setSky`, `addSource/addLayer/getLayer`, `addImage`, markers), so `initMap`, `smoothMap`, `mapGradeTo` and `applyMapTheme` change very little — each new branch is guarded by `window.ENGINE_TERRA` or `map.isTerra`.
+An original, dependency-free WebGL2 terrain engine for the home map, in `src/terra.js` (one IIFE: the `Terra` class, `TerraMarker` and a small `mat4` kit `M`; its `glsl-terra-*` shaders are in `src/shaders.js`). Since 18 Dec 2026 it is **the default**; MapLibre is the fallback, loaded only with `?engine=maplibre`, without WebGL2, or when Terra throws while starting (then `startMapLibre()` clears `#map` and starts MapLibre), so the two never run together. Terra exposes the subset of MapLibre verbs the app uses (`getCenter/Zoom/Pitch/Bearing`, `project`, `jumpTo/easeTo/flyTo`, `on/once/off`, `setPaintProperty`, `setSky`, `addSource/addLayer/getLayer`, `addImage`, markers), so `initMap`, `smoothMap`, `mapGradeTo` and `applyMapTheme` change very little — each new branch is guarded by `window.ENGINE_TERRA` or `map.isTerra`.
 
 - **Bundled overview mosaic.** `tools/make-mosaic.js` (pure Node, its own PNG decode/encode on `zlib`) stitches the z7 Terrarium tiles for lon 70-98°E, lat 25-38N into one lossless PNG, `assets/terrain/overview-z7.png` (2816×1536, ~5.5 MB) with an `overview-z7.json` of bounds and tile extents. RGB is byte-exact, so the Terrarium encoding (`R*256 + G + B/256 - 32768`) survives and heights are read back on the CPU for `project`/`heightAt`. The whole range draws as a finished picture on the first frame — **no tile streaming** for the overview.
 - **World.** Web Mercator in metres (`mercX = R·lon`, `mercY = R·asinh(tan lat)`); height is scaled by `sec(lat) = cosh(π(1−2v))` so relief matches the horizontal mercator scale. A per-frame origin keeps coordinates near zero for float precision.
@@ -210,7 +232,7 @@ An original, dependency-free WebGL2 terrain engine for the home map, in `src/ter
 
 ## Landing: night cabin, clouds, postcards (December 2026)
 
-A window seat over the range, then a scroll down through the clouds onto the map with pop-up stops. Original art and copy. All of it lives in three blocks of `index.html`: `<style id="landing-css">`, the `#lp-*` markup before the shared sources, and `<script id="landing-js">` after the main script.
+A window seat over the range, then a scroll down through the clouds onto the map with pop-up stops. Original art and copy. It lives in `css/landing.css`, the `#lp-*` markup in `index.html`, and `src/landing.js` (loaded last).
 
 - **Flow:** `#lp-cabin` (a dark, grainy cabin with one tall aircraft window; no button) → scrolling pushes in to the window, clouds rise and close over it, then part from the middle onto the live map → a slow camera move and two coach marks (shown once, `himalaya-skyline-coached`). The scroll runs only as far as the full cloud (progress .62); the parting then plays by itself, and only once the map's style and tiles have loaded (15 s at most), so the map is never revealed half-drawn. Esc or End jumps to the cloud. Without WebGL2 the clouds are skipped.
 - **Cabin (built for smoothness):** one WebGL2 canvas (`#lc-gl`) draws everything: the wall, the window (superellipse surround, reveal and pane, so it stays sharp at any zoom), the shade, the drifting photo from `assets/landing/` (one of `WINDOW_VIEWS`, at random), the clouds and the grain. Every change is a uniform: nothing is laid out, resized or repainted while it moves, and the type above it only changes opacity and transform. Noise comes from a 256² tileable fbm texture built once on the CPU (R billows, G detail). Scrolling is virtual and eased, in the spirit of Lenis: wheel, touch (with a flick) and keys move a target that the view follows with frame-rate-independent damping, at the display's refresh rate. The canvas renders at up to 1.75x device pixels (1.5x on phones) and steps down by 15% when frames run past ~21 ms, stepping back up once they are fast again. Type: Forum, Pinyon Script, JetBrains Mono.
@@ -227,14 +249,14 @@ A window seat over the range, then a scroll down through the clouds onto the map
 
 ## Skyscape: altitude-aware sound for the dive (December 2026, dormant)
 
-`Skyscape` (in `<script id="skyscape-src">`, just before the landing script) is the sound for the continuous dive from orbit to the valley that Terra M2 will bring. Nothing calls it yet. It is pure Web Audio synthesis like `Sound`, with its own buses, and can share `Sound`'s `AudioContext` through `Skyscape.create({ ctx })`.
+`Skyscape` (in `src/skyscape.js`, not loaded by the game page until the dive sound is switched on; the listening page `prototypes/altitude-sound.html` loads it) is the sound for the continuous dive from orbit to the valley that Terra M2 will bring. Nothing calls it yet. It is pure Web Audio synthesis like `Sound`, with its own buses, and can share `Sound`'s `AudioContext` through `Skyscape.create({ ctx })`.
 
 - **Input:** `sky.set({ altitude, ground, exposure, speed })`. `altitude` is the camera height above sea level in metres; `ground` is the terrain height under the camera; `exposure` runs from 0 (deep valley) to 1 (bare ridge or summit) and decides water and bells against wind; `speed` (m/s) adds a rush of air. Call it every frame; it applies changes about 12 times a second with smoothed gain ramps.
 - **Layers by height:** orbit (earth rumble) above about 16 km; the cabin hum of the window seat at 6.5-21 km, which also muffles everything outside through one low-pass; soft wind in the summit band (3.2-15 km, strongest close to exposed ground; low-passed at 950 Hz with no sharp whistle, because the owner found the first version piercing; gusts are slow, Alto's Adventure is the reference for calm); prayer flags and chimes near the ground at 2.7-6.4 km; yak bells (2.2-5.3 km), a stream (below about 5.6 km) and valley life in sheltered places: water drops into the valley echo, two or three people talking softly far off with the odd laugh, and a herd boy's call across the valley into a long mountain echo (voices are a sawtooth through three vowel formants, low-passed and reverbed so they stay distant). `Skyscape.mix(state, mood, cabinOn)` returns the levels as plain numbers, for meters or tests.
 - **Epic theme:** an original horn tune (D E F# A B, so it sits on the drone) doubled an octave down over swelling strings on a D pedal, with soft timpani. It plays now and then below 14 km and on `sky.cue('epic')`, which the dive should call as it begins. Other cues: `'call'`, `'chatter'`, `'flute'`.
 - **Score:** a high shimmer (A4 D5 E5 A5) that takes over as you climb, and a low voice by mood: `raga` (the owner's pick: tanpura Pa-Sa-Sa-Sa in D plus the far bansuri in Bhupali, panned and sent to the mountain echo), `sky` (the landing swell's open fifths held as pads, with the horn call now and then) or `none`. `sky.mood(m)` crossfades; `sky.cabin(false)` drops the hum.
 - **Switching on with the dive:** create it when the dive starts, pass `Sound`'s context if `Sound.on`, then feed it the camera each frame. Keep `Sound`'s random gusts and chimes quiet while it runs, or the wind doubles.
-- **Listening page:** `prototypes/altitude-sound.html` loads the module straight out of `index.html` (so there is one copy) and has an altimeter dot, a 48 s automatic dive, three landing places and the mood choices. Test: `tests/skyscape.test.js` (mix checks plus offline renders of each zone for level and clipping).
+- **Listening page:** `prototypes/altitude-sound.html` loads `src/skyscape.js` (so there is one copy) and has an altimeter dot, a 48 s automatic dive, three landing places and the mood choices. Test: `tests/skyscape.test.js` (mix checks plus offline renders of each zone for level and clipping).
 
 ## Outline look and camera stencil (December 2026)
 

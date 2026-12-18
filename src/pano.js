@@ -615,12 +615,6 @@ const GL_THEMES = {
           // The shadows are cast by a sun 12° up (the renders he picked from), the shading keeps sunEl.
           bake: { shadow: 1, ao: .45, warm: .55, sunEl: 12 },
           paper: '#f6dccb', paperFar: '#efe3dc', inkLine: '#2f3540', skyLine: '#a5623b' },
-  // Dusk: the same layered look with tokens timeOfDay.dusk (lilac sky, peach horizon, sun low in the west)
-  dusk: { skyTop: '#b9b2d2', skyHor: '#f7cdb2', near: '#2f3540', far: '#7f7f9e', glow: '#a2acc7', deep: '#2f3540', mist: '#eedad0',
-          glowK: .12, deepK: .45, sun: 1, curvK: .3, haze: .85, hazeP: .75, flat: .85, mistK: .35, mistLo: 120, mistHi: 1100, line: '#f7cdb2', skyA: .22, ridgeA: .1,
-          snow: '#dfe0e8', snowK: .3, snowLine: 4900, lit: '#e3a587', alpen: .9, sunC: '#ffb07c', sunK: .6, sunAz: 255, sunEl: 6, maxC: 1,
-          contA: .3, contCol: '#2f3540',
-          paper: '#f7cdb2', paperFar: '#eedad0', inkLine: '#2f3540', skyLine: '#a5623b' },
 };
 // Design tokens (owner, 12 Dec 2026): in the light theme the map's sky follows the viewer's clock (four quarters:
 // night, dawn, day, dusk). The panorama keeps plain paper unless timeOfDay.reach.panorama is set. DESIGN comes from design/tokens.json.
@@ -708,7 +702,7 @@ const GLPano = (() => {
   P.setTheme = (name) => {
     // owner, 13 Dec: the light panorama is drawn in the Dawn look (the fly-through's palette); the chrome stays Ink & Mist
     // owner, 18 Dec: the plain paper look is back as a choice (the fly-through's Light), picked with the panorama's theme button
-    if (name === 'light' && !P.inkMist && panoLightLook() !== 'paper') name = 'dawn';
+    if (name === 'light' && panoLightLook() !== 'paper') name = 'dawn';
     const t = glTheme(name); theme = { name: GL_THEMES[name] ? name : 'dark' };
     for (const k in t) theme[k] = typeof t[k] === 'string' ? new Float32Array(rgb(t[k])) : t[k];
     const az = (t.sunAz != null ? t.sunAz : 315) * Math.PI / 180, el = (t.sunEl != null ? t.sunEl : 40) * Math.PI / 180;
@@ -742,6 +736,17 @@ const GLPano = (() => {
     return r;
   };
   const mv = { level: 0, good: 0, ceil: 0, up: false, ms: new Array(30).fill(0), n: 0, last: 0 };
+  // Dive in, mist veil (owner's pick 18 Dec): the canvas's own background turns the theme's mist colour (k 0..1, at most
+  // .92) while the panorama is still transparent, so the coarse map behind it fades into haze and the ranges sweep in
+  // through it. k < 0 clears it. The colour is the look the panorama is about to draw (dark, paper or dawn).
+  // the dive's hand-off look, both ways: 'mist' (default), or &dive=grey (until 18 Dec: the map greys itself), colour, dissolve
+  P.handoff = (/[?&]dive=(grey|colour|dissolve|mist)\b/.exec(location.search) || [])[1] || 'mist';
+  P.veil = (k) => {
+    if (!P.canvas) return;
+    if (k < 0) { P.canvas.style.background = ''; return; }
+    const t = GL_THEMES[PREFS.theme === 'dark' ? 'dark' : panoLightLook() === 'paper' ? 'light' : 'dawn'].mist, n = parseInt(t.slice(1), 16);
+    P.canvas.style.background = `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${(0.92 * Math.max(0, Math.min(1, k))).toFixed(3)})`;
+  };
   P.moving = () => { if (P.still) { P.still = false; mv.n = 0; mv.last = 0; } };   // each gesture times its own frames
   P.settle = () => { P.still = true; mv.last = 0; };
   P.frameTime = (t) => {                                 // gaps over 50 ms are pauses in the input, not slow frames

@@ -5,7 +5,7 @@
 //  - PerformanceObserver for tile requests and long tasks; performance.memory for the JS heap (Chrome only)
 //  - a scripted camera run (overview, glide, dive to Everest, ride along the range, zoom pump), a free-play
 //    recorder, and a report card scored against docs/phone-perf-checklist.md, with copy/share buttons.
-// Works the same on MapLibre (default) and Terra (?engine=terra), so the two can be compared on one phone.
+// Works the same on Terra (default) and MapLibre (?engine=maplibre), so the two can be compared on one phone.
 // URL options: perf (show the kit) · perfrun (start the scripted run once the map is up) · perfbar=strict|30
 (() => {
   'use strict';
