@@ -25,7 +25,7 @@ function serve() {
 
 const LAUNCH_ARGS = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'];
 
-// open({ theme, viewport, noWebGL2, noMap, dpr, browser, context, blockTiles, init, lines, rivers })  rivers: switch the (default-off) rivers on  lines: keep flow lines drawn  init: a function run before the page's scripts
+// open({ theme, viewport, noWebGL2, noMap, dpr, browser, context, blockTiles, init, lines, rivers, clock })  clock: frame stepping, see pauseClock  rivers: switch the (default-off) rivers on  lines: keep flow lines drawn  init: a function run before the page's scripts
 // noMap: MapLibre fails to load, so only the panorama's own tile fetches show up in `requests` → { page, browser, context, errors, requests }
 async function open(opts = {}) {
   const url = await serve();
@@ -57,6 +57,10 @@ async function open(opts = {}) {
       HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return type === 'webgl2' ? null : orig.call(this, type, ...rest); };
     }
   }, { theme: opts.theme, noWebGL2: !!opts.noWebGL2, rivers: !!opts.rivers });
+  // clock: put the page's time (performance.now, Date, timers, requestAnimationFrame) under the test's control.
+  // Time still flows normally until a test calls pauseClock(page); then only stepFrames(page, …) moves it, so a
+  // motion can be checked frame by frame and two runs draw the same frame (Exploded View's test hook, 18 Dec)
+  if (opts.clock) await page.clock.install();
   if (opts.init) await page.addInitScript(opts.init);
   await page.goto(url + 'index.html' + (opts.query || ''));   // opts.query: appended to the url, e.g. '?intro' keeps the landing intro
   await page.waitForFunction(() => !!window.__game);
@@ -97,6 +101,21 @@ async function pixels(page) {
     px: (x, y) => { const i = (Math.round(y) * png.width + Math.round(x)) * 4; return [png.data[i], png.data[i + 1], png.data[i + 2]]; } };
 }
 
+// frame stepping (needs open({ clock: true })): freeze the page's time, then advance it n frames of ms each.
+// Each 16 ms step fires one animation frame with the stepped time, as a real frame would.
+async function pauseClock(page) {
+  const t = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(t + 1000);   // ahead of the page: the clock can only move forward
+  // the fake clock fires animation frames on a 16 ms grid of performance.now(); start on a grid point so a motion
+  // begun now samples the same times in every run
+  const now = await page.evaluate(() => performance.now()), r = now % FRAME_MS;
+  if (r) await page.clock.runFor(FRAME_MS - r);
+}
+const FRAME_MS = 16;
+async function stepFrames(page, n = 1, ms = FRAME_MS) {
+  for (let i = 0; i < n; i++) await page.clock.runFor(ms);
+}
+
 // tiny assertion helpers that keep test output readable
 let failures = 0;
 function check(cond, msg) { if (cond) console.log('  ok   ' + msg); else { failures++; console.log('  FAIL ' + msg); } }
@@ -108,4 +127,4 @@ async function run(name, fn) {
   await done(browser);
 }
 
-module.exports = { open, enter, shot, pixels, check, run, serve, LAUNCH_ARGS, OUT };
+module.exports = { open, enter, shot, pixels, check, run, serve, pauseClock, stepFrames, LAUNCH_ARGS, OUT };
