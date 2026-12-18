@@ -48,10 +48,16 @@ H.run('trek film: scripted beats and "Yours now" handback', async (keep) => {
     const moved = Math.hypot(s.eye[0] - e0[0], s.eye[2] - e0[2]);
     H.check(moved > 2000, `${trek}: dragging turns the camera round the whole route (eye moved ${Math.round(moved)} m)`);
     H.check(!s.yours, `${trek}: "Yours now" steps aside once you take over`);
+    // going back into the film by any route (here a seek) forgets the orbit, so the next ending hands over afresh
+    await page.evaluate(() => { __fly.seek(__fly.tFilm * .5, true); __fly.tick(1 / 30); __fly.seek(__fly.tAll, true); for (let i = 0; i < 3; i++) __fly.tick(1 / 30); });
+    s = await state();
+    const o = await page.evaluate(() => ({ ...__fly.orb }));
+    H.check(s.yours && o.yaw === 0 && o.pitch === 0 && o.zoom === 1, `${trek}: after going back into the film, the next ending says "Yours now" again with the orbit reset`);
+    await page.mouse.move(550, 340); await page.mouse.down(); await page.mouse.move(700, 360); await page.mouse.up();
     // play again: back to the start of the film, orbit forgotten
     await page.evaluate(() => { document.getElementById('play').click(); __fly.tick(1 / 30); });
     const r = await page.evaluate(() => ({ t: __fly.t, orb: { ...__fly.orb } }));
-    H.check(r.t < 1 && r.orb.yaw === 0 && !r.orb.used, `${trek}: play starts the film again from the beginning (t ${r.t.toFixed(2)})`);
+    H.check(r.t < 1 && r.orb.yaw === 0 && r.orb.pitch === 0 && r.orb.zoom === 1 && !r.orb.used, `${trek}: play starts the film again from the beginning (t ${r.t.toFixed(2)})`);
     H.check(errors.length === 0, `${trek}: no errors` + (errors.length ? ': ' + errors[0] : ''));
     await page.close();
   }
