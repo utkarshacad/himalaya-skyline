@@ -56,8 +56,9 @@ H.run('gl-terrain: pangarchulla, dark', async (keep) => {
   ({ page, browser, errors } = await H.open({ theme: 'dark', noMap: true, dpr: 3 }));
   keep(browser);
   await H.enter(page, 'pangarchulla');
-  const px = await page.evaluate(() => window.__game.glBufferPixels());
-  H.check(px > 0 && px <= 4.2e6, `dpr 3: drawing buffer ${(px / 1e6).toFixed(2)} M pixels ≤ 4.2 M`);
+  // a still view is drawn sharp up to the still budget (8.3 M px since 18 Dec; moving frames stay ≤ 4.2 M, see sharp-still)
+  const [px, cap] = await page.evaluate(() => [window.__game.glBufferPixels(), window.__game.PANO.STILL_PX]);
+  H.check(px > 0 && px <= cap, `dpr 3: drawing buffer ${(px / 1e6).toFixed(2)} M pixels ≤ ${(cap / 1e6).toFixed(1)} M`);
   H.check(errors.length === 0, 'no console errors at dpr 3');
   await browser.close();
 
