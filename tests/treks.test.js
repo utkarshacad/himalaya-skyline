@@ -7,7 +7,7 @@ const ENGINES = (process.env.ENGINES || 'maplibre,terra').split(',');
 
 H.run('treks: button, trails switch, trek postcard, ?trek= link, fly into the film', async (keep) => {
   for (const eng of ENGINES) {
-    const q = eng === 'terra' ? '?engine=terra&nointro' : '?nointro';
+    const q = eng === 'terra' ? '?engine=terra&nointro' : '?engine=maplibre&nointro';
     const { page, browser, errors } = await H.open({ theme: 'light', viewport: { width: 1280, height: 800 }, query: q,
       init: () => { navigator.share = (d) => { window.__shared = d; return Promise.resolve(); }; } });
     keep(browser);

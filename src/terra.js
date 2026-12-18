@@ -1,9 +1,9 @@
 // Terra — a dependency-free WebGL2 terrain engine for the home map. Draws the whole Himalaya from one
 // bundled height mosaic as a finished picture, with a spring camera. Exposes the subset of the MapLibre
 // verbs the app uses (camera, project, events, theme, overlays) so index.html changes very little.
-// Behind ?engine=terra; MapLibre stays the default and the no-WebGL2 fallback. See docs + the engine brief.
-// Terra needs WebGL2; MapLibre is its fallback (CLAUDE.md), so a WebGL1-only browser gets MapLibre, not a notice
-window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') === 'terra' && !!document.createElement('canvas').getContext('webgl2');
+// The default home map since 18 Dec (owner's go). MapLibre is the fallback: ?engine=maplibre, a browser without WebGL2,
+// or Terra failing to start (src/game.js startMapLibre). The two never load together.
+window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'maplibre' && !!document.createElement('canvas').getContext('webgl2');
 (() => {
   const R = 6378137, TILE = 512, D2R = Math.PI / 180, FOVY = 36.87 * D2R;
   const mercX = (lon) => R * lon * D2R;

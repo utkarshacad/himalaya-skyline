@@ -62,7 +62,13 @@ async function open(opts = {}) {
   // motion can be checked frame by frame and two runs draw the same frame (Exploded View's test hook, 18 Dec)
   if (opts.clock) await page.clock.install();
   if (opts.init) await page.addInitScript(opts.init);
-  await page.goto(url + 'index.html' + (opts.query || ''));   // opts.query: appended to the url, e.g. '?intro' keeps the landing intro
+  // Terra is the default map since 18 Dec. Most tests were written on MapLibre (the old default) and use its API, so a
+  // query that names no engine is pinned to ?engine=maplibre; Terra tests ask for engine=terra, and engine=default
+  // opens the bare page (tests/engine-default.test.js).
+  let q = opts.query || '';
+  if (/[?&]engine=default\b/.test(q)) q = q.replace(/[?&]engine=default\b/, '').replace(/^&/, '?');
+  else if (!/[?&]engine=/.test(q)) q = q ? q + '&engine=maplibre' : '?engine=maplibre';
+  await page.goto(url + 'index.html' + q);   // opts.query: appended to the url, e.g. '?intro' keeps the landing intro
   await page.waitForFunction(() => !!window.__game);
   page.__lines = !!opts.lines;
   return { page, browser, context, errors, requests };

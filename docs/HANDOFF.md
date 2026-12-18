@@ -17,6 +17,12 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-18, owner's agent: M5, Terra is the default map
+
+- `window.ENGINE_TERRA` is now true unless `?engine=maplibre` is set or the browser has no WebGL2 (`src/terra.js`). If Terra throws while starting, `initMap` clears `#map` and calls `startMapLibre()` (`src/game.js`), so a user never gets an empty map. MapLibre is only fetched in those cases.
+- Tests: `tests/harness.js` pins a query with no engine to `?engine=maplibre` so older MapLibre tests keep their meaning; pass `engine=default` to get the real default. New `tests/engine-default.test.js` (Terra default with no MapLibre request, `?engine=maplibre`, no WebGL2, Terra failing).
+- perf kit links: Terra is the bare link, MapLibre is `?engine=maplibre`.
+
 ## 2026-12-18, owner's agent: Terra dark close-ups keep the dark, gain the detail
 
 - Owner's pick (18 Dec, renders in `docs/decisions/dark-closeup/`): "Mix". In the dark theme Terra keeps the Summit Noir tones near the eye but lights the ridges and boosts relief, so the Khumbu and Everest ground shows its detail without going grey.
