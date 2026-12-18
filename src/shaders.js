@@ -27,6 +27,7 @@ uniform vec3 uContCol, uSliceCol;
 uniform vec3 uSunDir, uLit; uniform float uFlat, uHazeP, uAlpen;   // Dawn / Dusk look (from the trek fly-through)
 layout(location = 0) out vec4 oCol;
 layout(location = 1) out vec4 oDep;
+// #include dither-lib
 vec4 encDepth(float d) {
   float v = floor(clamp(d / uFar, 0.0, 1.0) * 16777214.0);
   return vec4(floor(v / 65536.0), mod(floor(v / 256.0), 256.0), mod(v, 256.0), 255.0) / 255.0;
@@ -74,7 +75,7 @@ void main() {
     float line = (1.0 - smoothstep(0.0, 1.1, abs(fract(q - 0.5) - 0.5) / max(w, 1e-4))) * smoothstep(0.7, 0.2, w);
     c = mix(c, uSliceCol, clamp(line * uSliceA * (1.0 - 0.5 * fd) * (1.0 - min(0.8, mist * uMistK)), 0.0, 1.0));
   }
-  oCol = vec4(c, L);                                    // alpha carries the light value for the line composite
+  oCol = vec4(dither8(c), L);                           // alpha carries the light value for the line composite
   oDep = encDepth(vD);
 }`;
 window.GLSL['glsl-screen-vs'] = `#version 300 es
@@ -88,6 +89,7 @@ uniform float uPitch, uPpr, uH, uGroundAlt, uFar, uHeading, uW, uSunK, uSunAz;
 uniform vec3 uSkyTop, uSkyHor, uNear, uSunC;
 layout(location = 0) out vec4 oCol;
 layout(location = 1) out vec4 oDep;
+// #include dither-lib
 void main() {
   float alt = uPitch + (vUv.y - 0.5) * uH / uPpr;
   if (alt < uGroundAlt) {                               // the ground right under the viewer, inside the first ring
@@ -102,7 +104,7 @@ void main() {
     float az = uHeading + (vUv.x - 0.5) * uW / uPpr, el = max(alt, 0.0);
     c = mix(c, uSunC, uSunK * exp(-el * 9.0) * (0.3 + 0.7 * pow(max(cos(az - uSunAz), 0.0), 5.0)));
   }
-  oCol = vec4(c, 1.0);
+  oCol = vec4(dither8(c), 1.0);
   oDep = vec4(1.0);                                     // sky: the largest encoded distance
 }`;
 window.GLSL['glsl-line-vs'] = `#version 300 es
@@ -198,7 +200,17 @@ void main() {
   c = min(c, vec3(uMaxC));                               // never pure white (dark: lines + outlines stay soft)
   // fly-in sweep: ranges appear nearest first out to uSweepR, the sky last (uSweepR < 0: no sweep)
   float d = dist(p), al = d > 1e8 ? uSkyAlpha : (uSweepR < 0.0 ? 1.0 : 1.0 - smoothstep(0.75 * uSweepR, uSweepR + 1.0, d));
-  o = vec4(c * al, al);
+  o = vec4(c * al, al);                                 // c is already dithered (terrain and sky write it so)
+}`;
+window.GLSL['glsl-dither-lib'] = `// anti-banding (Swarm study): about one step of an 8-bit channel of triangular noise, fixed to the pixel so it
+// never shimmers. Soft gradients (dawn sky, haze, mist) break into grain too fine to see instead of visible bands.
+// The hash needs 32-bit integers: fragment ints default to mediump, which may be 16 bits on phone GPUs.
+// Call it once per pixel, on the value that is about to be rounded (for premultiplied output, on c * alpha).
+float ditherHash(highp uvec2 q) { q *= uvec2(1597334673u, 3812015801u); highp uint n = (q.x ^ q.y) * 1597334673u; return float(n) / 4294967296.0; }
+vec3 dither8(vec3 c) {
+  vec2 p = gl_FragCoord.xy;
+  float a = fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));   // interleaved gradient noise
+  return clamp(c + (a + ditherHash(uvec2(p)) - 1.0) / 255.0, 0.0, 1.0);
 }`;
 window.GLSL['glsl-depth-lib'] = `uniform sampler2D uDep;
 uniform float uFar;
@@ -240,6 +252,7 @@ uniform float uMaxD, uThick, uFillA, uSweepR, uSkyAlpha, uEdgeK, uRidgeA, uLow, 
 uniform float uCamOn, uCamF, uRoll, uPitch, uPpr, uS, uVW, uVH, uCW, uCH;
 uniform vec3 uLine, uSkyLine, uPaper, uPaperFar;
 out vec4 o;
+// #include dither-lib
 // the camera pixel in the direction of buffer pixel f: this view maps azimuth and altitude linearly to x and y;
 // the lens is rectilinear (tangents), pitched by uPitch and rolled by uRoll
 vec3 camAt(vec2 f) {
@@ -275,7 +288,9 @@ void main() {
   vec3 c = mix(mix(fill, cam ? uSkyLine : uLine, a), uSkyLine, max(sa, ga));
   float al = cam ? 1.0 : max(uFillA, max(a, max(sa, ga)));
   if (uSweepR >= 0.0) al *= d > 1e8 ? uSkyAlpha : 1.0 - smoothstep(0.75 * uSweepR, uSweepR + 1.0, d);
-  o = vec4(c * al, al);
+  // the sky comes from the colour target, already dithered; the paper fill and the camera picture are dithered here
+  vec3 pc = c * al;
+  o = vec4(cam || d <= 1e8 ? min(dither8(pc), vec3(al)) : pc, al);
 }`;
 window.GLSL['glsl-terra-ground-vs'] = `#version 300 es
 precision highp float;
@@ -376,6 +391,7 @@ uniform float uShadeStr, uFogAmt, uGrade, uContourAmt, uContourInt;
 uniform float uPano, uPanoLitK; uniform vec3 uPanoNear, uPanoFar, uPanoLit;          // §13.4 blend into the panorama look near the ground
 uniform float uShadeDeep, uCloseness; uniform vec2 uRelief;                          // §13 shadow depth + how "close-up" we are (0 overview .. 1 on the ground)
 out vec4 o;
+// #include dither-lib
 // round 12 (owner: near hills dark and blobby): inside the close-up detail patch the coarse overview mesh rode above the
 // fine valleys and hid them, so the near ground showed big smooth lumps. There the overview is pushed to the back of the
 // depth range: the patch always wins, and the overview still fills any sliver the patch leaves (no holes).
@@ -433,7 +449,7 @@ void main(){
   vec3 sky = mix(uHorizon, uTop, smoothstep(0.0, 1.0, gl_FragCoord.y / uRes.y));
   col = mix(sky, col, edge);
   col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), uGrade);
-  o = vec4(col, 1.0);
+  o = vec4(dither8(col), 1.0);
 }`;
 window.GLSL['glsl-terra-detail-vs'] = `#version 300 es
 precision highp float;
@@ -518,6 +534,7 @@ uniform float uShadeStr, uFogAmt, uGrade, uContourAmt, uContourInt, uMistAmt;
 uniform float uPano, uPanoLitK; uniform vec3 uPanoNear, uPanoFar, uPanoLit;          // §13.4 blend into the panorama look near the ground
 uniform float uShadeDeep, uCloseness; uniform vec2 uRelief;
 out vec4 o;
+// #include dither-lib
 void main(){
   float t = clamp((vH - uRampRange.x) / (uRampRange.y - uRampRange.x), 0.0, 1.0);
   vec3 base = texture(uRamp, vec2(t, 0.5)).rgb;
@@ -541,7 +558,7 @@ void main(){
   // §13.8: detail still arriving reads as a soft mist that clears; strongest where detail has not landed yet
   col = mix(col, uMistCol, uMistAmt * (1.0 - 0.6 * vDet));
   col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), uGrade);
-  o = vec4(col, 1.0);
+  o = vec4(dither8(col), 1.0);
 }`;
 window.GLSL['glsl-terra-sky-vs'] = `#version 300 es
 in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
@@ -549,4 +566,5 @@ window.GLSL['glsl-terra-sky-fs'] = `#version 300 es
 precision highp float;
 uniform vec2 uRes; uniform vec3 uTop, uHorizon;
 out vec4 o;
-void main(){ float t = gl_FragCoord.y / uRes.y; o = vec4(mix(uHorizon, uTop, smoothstep(0.0, 1.0, t)), 1.0); }`;
+// #include dither-lib
+void main(){ float t = gl_FragCoord.y / uRes.y; o = vec4(dither8(mix(uHorizon, uTop, smoothstep(0.0, 1.0, t))), 1.0); }`;
