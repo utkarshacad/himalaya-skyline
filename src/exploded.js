@@ -8,7 +8,7 @@
 // =====================================================================================
 const Exploded = (() => {
   const Z = 13, HALF_KM = 5.5, C = 160, N = 12, EXAG = 1.3, OMEGA = 7.7;
-  let ui = null, st = null, gen = 0;
+  let ui = null, st = null, gen = 0, glc = null, opener = null;   // st is set only while a view is ready to draw
 
   // ---------- heights: an evenly spaced C x C grid (km), north up, centred on the viewpoint ----------
   async function heights(lat, lon) {
@@ -28,7 +28,9 @@ const Exploded = (() => {
       H[j * C + i] = ((px(x0, y0) * (1 - a) + px(x0 + 1, y0) * a) * (1 - b) + (px(x0, y0 + 1) * (1 - a) + px(x0 + 1, y0 + 1) * a) * b) / 1000;
     }
     // lon/lat -> grid uv (0..1, v down = south)
-    const uv = (lo, la) => [((lo + 180) / 360 * W - (cx - r)) / (2 * r), ((1 - Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)) / Math.PI) / 2 * W - (cy - r)) / (2 * r)];
+    // grid point i sits at texel centre (i + .5) / C, where the mesh and hAt read it
+    const tex = (f) => (f * (C - 1) + .5) / C;
+    const uv = (lo, la) => [tex(((lo + 180) / 360 * W - (cx - r)) / (2 * r)), tex(((1 - Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)) / Math.PI) / 2 * W - (cy - r)) / (2 * r))];
     return { H, uv, km: 2 * r * mpp / 1000 };
   }
 
@@ -92,8 +94,10 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
 
   function build(gl, H, legs, uv) {
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-    const prog = (v, f) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; };
-    const g = { pT: prog(T_VS, T_FS), pR: prog(R_VS, R_FS) };
+    const prog = (v, f) => { const p = gl.createProgram(), a = sh(gl.VERTEX_SHADER, v), b = sh(gl.FRAGMENT_SHADER, f); gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p);
+      gl.deleteShader(a); gl.deleteShader(b); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; };
+    const g = { pT: prog(T_VS, T_FS), pR: prog(R_VS, R_FS), bufs: [] };
+    const buf = () => { const b = gl.createBuffer(); g.bufs.push(b); return b; };
     g.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, g.tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, C, C, 0, gl.RED, gl.FLOAT, H);   // R16F filters linearly (R32F would need an extension)
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
@@ -102,9 +106,9 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     for (let j = 0; j < C - 1; j++) for (let i = 0; i < C - 1; i++) { const a = j * C + i; idx.set([a, a + 1, a + C, a + 1, a + C + 1, a + C], k); k += 6; }
     g.n = idx.length;
     g.vao = gl.createVertexArray(); gl.bindVertexArray(g.vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, uvs, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf()); gl.bufferData(gl.ARRAY_BUFFER, uvs, gl.STATIC_DRAW);
     const la = gl.getAttribLocation(g.pT, 'aUv'); gl.enableVertexAttribArray(la); gl.vertexAttribPointer(la, 2, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
     // route ribbon: quads along each leg, on the band its ground falls in
     g.rvao = gl.createVertexArray(); g.rN = 0;
     if (legs.length) {
@@ -117,7 +121,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
         out.push(...a, ...b, ...c, ...b, ...d, ...c);
       }
       g.rN = out.length / 4;
-      gl.bindVertexArray(g.rvao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.STATIC_DRAW);
+      gl.bindVertexArray(g.rvao); gl.bindBuffer(gl.ARRAY_BUFFER, buf()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.STATIC_DRAW);
       const ap = gl.getAttribLocation(g.pR, 'aP'), ab = gl.getAttribLocation(g.pR, 'aB');
       gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 3, gl.FLOAT, false, 16, 0);
       gl.enableVertexAttribArray(ab); gl.vertexAttribPointer(ab, 1, gl.FLOAT, false, 16, 12);
@@ -139,7 +143,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
   // ---------- overlay ----------
   function makeUI() {
     const el = document.createElement('div'); el.id = 'exploded'; el.hidden = true;
-    el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Exploded view of the ground around you');
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Exploded view of the ground around you');
     el.innerHTML = `<canvas id="ex-cv" aria-hidden="true"></canvas><div id="ex-tags"></div>
       <div class="ex-head"><h2 id="ex-title"></h2><p id="ex-sub"></p></div>
       <button class="rb" id="ex-close" type="button" aria-label="Close the exploded view" title="Close (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -149,27 +153,28 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     return el;
   }
 
-  async function open({ host, lat, lon, name, peaks = [], trek = null }) {
-    close(); const my = ++gen;
+  async function open({ host, lat, lon, name, peaks = [], trek = null, secret = [] }) {
+    close(); const my = ++gen; opener = document.activeElement;
     if (!ui) { ui = makeUI(); host.append(ui); wire(); }
     else if (ui.parentNode !== host) host.append(ui);
-    ui.hidden = false; ui.classList.add('loading');
+    ui.hidden = false; ui.classList.add('loading'); document.addEventListener('keydown', onKey, true);
     ui.querySelector('#ex-title').textContent = name;
     ui.querySelector('#ex-sub').textContent = 'The ground around you, cut into height bands';
     ui.querySelector('#ex-note').textContent = 'Loading the ground…';
     ui.querySelector('#ex-tags').innerHTML = '';
     const cv = ui.querySelector('#ex-cv');
-    const gl = st && st.gl ? st.gl : cv.getContext('webgl2', { antialias: true });
-    if (!gl) { ui.querySelector('#ex-note').textContent = 'This view needs WebGL2, which this browser does not offer.'; ui.classList.remove('loading'); return false; }
+    const gl = glc || (glc = cv.getContext('webgl2', { antialias: true }));
+    if (!gl || gl.isContextLost()) { ui.querySelector('#ex-note').textContent = 'This view needs WebGL2, which this browser does not offer.'; ui.classList.remove('loading'); return false; }
     let hd, legs = [], stops = [];
     try {
       hd = await heights(lat, lon);
       if (trek) {                                                        // a trek ending here: its trail and its named stops
         const [g, t] = await Promise.all([fetch(trek + 'route.geojson').then((r) => r.json()), fetch(trek + 'trek.json').then((r) => r.json()).catch(() => ({}))]);
         legs = g.features.filter((f) => f.geometry.type === 'LineString').map((f) => f.geometry.coordinates.map(([lo, la]) => hd.uv(lo, la)));
-        stops = (t.waypoints || []).map((w) => ({ n: w.name, la: w.lonlat[1], lo: w.lonlat[0], stop: true }));
+        // in the quiz a stop named after a peak not yet named ("Annapurna Base Camp") would give it away
+        stops = (t.waypoints || []).filter((w) => !secret.some((n) => w.name.includes(n))).map((w) => ({ n: w.name, la: w.lonlat[1], lo: w.lonlat[0], stop: true }));
       }
-    } catch (e) { if (my === gen) ui.querySelector('#ex-note').textContent = 'The ground could not be loaded. Check the connection and try again.'; ui.classList.remove('loading'); return false; }
+    } catch (e) { if (my === gen) { ui.querySelector('#ex-note').textContent = 'The ground could not be loaded. Check the connection and try again.'; ui.classList.remove('loading'); } return false; }
     if (my !== gen) return false;
     let lo = Infinity, hi = -Infinity; for (const h of hd.H) { if (h < lo) lo = h; if (h > hi) hi = h; }
     const step = (hi - lo + 1e-4) / N;
@@ -177,7 +182,9 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
       return (p(i, j) * (1 - a) + p(i + 1, j) * a) * (1 - b) + (p(i, j + 1) * (1 - a) + p(i + 1, j + 1) * a) * b; };
     // keep only route points inside the square, split where it leaves
     const legsIn = []; for (const leg of legs) { let cur = []; for (const p of leg) { if (p[0] >= 0 && p[0] <= 1 && p[1] >= 0 && p[1] <= 1) cur.push(p); else if (cur.length) { if (cur.length > 1) legsIn.push(cur); cur = []; } } if (cur.length > 1) legsIn.push(cur); }
-    const g = build(gl, hd.H, legsIn, { km: hd.km, hAt, lo, step });
+    let g;
+    try { g = build(gl, hd.H, legsIn, { km: hd.km, hAt, lo, step }); }
+    catch (e) { ui.querySelector('#ex-note').textContent = 'This view could not start here.'; ui.classList.remove('loading'); return false; }
     const tagsEl = ui.querySelector('#ex-tags');
     const near = (a, b) => Math.hypot(a.uv[0] - b.uv[0], a.uv[1] - b.uv[1]) * hd.km < .4;   // closer than 400 m: one tag is enough
     const marks = [];
@@ -237,7 +244,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     }
   }
   function loop(t) {
-    st.raf = 0; if (!st || ui.hidden) return;
+    if (!st || ui.hidden) return; st.raf = 0;
     const dt = Math.min(1 / 30, Math.max(1 / 240, (t - (st.last || t - 16.7)) / 1000)); st.last = t;
     const moving = reduced ? false : Motion.step(st.ex, dt); if (reduced) { st.ex.u = st.ex.to; st.ex.v = 0; }
     frame(); st.frames = (st.frames || 0) + 1;
@@ -245,8 +252,15 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
   }
   function kick() { if (st && !st.raf) st.raf = requestAnimationFrame(loop); }
 
+  // while open, every key stops here: Escape closes, the rest must not turn the panorama behind
+  function onKey(e) {
+    if (!ui || ui.hidden) return;
+    if (e.key === 'Escape') { e.preventDefault(); close(); }
+    if (!(e.target instanceof HTMLInputElement) && e.key !== 'Tab') e.stopPropagation();
+  }
   function wire() {
     const cv = ui.querySelector('#ex-cv'), pts = new Map(); let pinch = 0;
+    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (st && st.raf) cancelAnimationFrame(st.raf); st = null; glc = null; if (ui && !ui.hidden) ui.querySelector('#ex-note').textContent = 'The graphics reset. Close and open again.'; });
     cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); });
     cv.addEventListener('pointermove', (e) => {
       if (!st || !pts.has(e.pointerId)) return;
@@ -261,16 +275,17 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     ui.querySelector('#ex-ex').addEventListener('input', (e) => { if (!st) return; st.ex.to = +e.target.value; kick(); });
     ui.querySelector('#ex-sun').addEventListener('input', (e) => { if (!st) return; st.sun = +e.target.value; st.need = true; kick(); });
     ui.querySelector('#ex-close').addEventListener('click', close);
-    ui.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
     new ResizeObserver(() => { if (st) { st.need = true; kick(); } }).observe(cv);
   }
 
   function close() {
     gen++;
     if (!ui || ui.hidden) return;
-    ui.hidden = true;
+    ui.hidden = true; document.removeEventListener('keydown', onKey, true);
     if (st && st.raf) cancelAnimationFrame(st.raf);
-    if (st && st.g) { const { gl, g } = st; gl.deleteTexture(g.tex); gl.deleteProgram(g.pT); gl.deleteProgram(g.pR); gl.deleteVertexArray(g.vao); gl.deleteVertexArray(g.rvao); st = { gl }; }
+    if (st && st.g && !st.gl.isContextLost()) { const { gl, g } = st; gl.deleteTexture(g.tex); gl.deleteProgram(g.pT); gl.deleteProgram(g.pR); gl.deleteVertexArray(g.vao); gl.deleteVertexArray(g.rvao); for (const b of g.bufs) gl.deleteBuffer(b); }
+    st = null;
+    if (opener && opener.isConnected) opener.focus({ preventScroll: true }); opener = null;
     ui.dispatchEvent(new Event('exploded-close', { bubbles: true }));
   }
 

@@ -28,9 +28,21 @@ H.run('exploded: the ground around a viewpoint in height bands', async (keep) =>
   await page.evaluate(() => { const r = document.getElementById('ex-ex'); r.value = 0; r.dispatchEvent(new Event('input')); });
   await page.waitForFunction(() => window.__game.exploded().exTo === 0, null, { timeout: 20000 });
   H.check(true, 'explode slider at 0: the spring heads for one solid mountain');
-  // Escape closes, and leaving the panorama closes it too
+  // keys stop at the panel: arrows don't turn the panorama behind it
+  const az0 = await page.evaluate(() => window.__game.view.heading);
+  await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(400);
+  H.check(await page.evaluate((a) => window.__game.view.heading === a, az0), 'arrow keys do not turn the panorama behind the panel');
+  // Escape closes even after a drag left focus on the page, and focus goes back to the button
+  await page.mouse.move(320, 200); await page.mouse.down(); await page.mouse.move(360, 210); await page.mouse.up();
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
   await page.keyboard.press('Escape');
-  H.check(await page.evaluate(() => !window.__game.exploded().open), 'Escape closes it');
+  H.check(await page.evaluate(() => !window.__game.exploded().open && document.activeElement && document.activeElement.id === 'ex-btn'), 'Escape closes it and focus returns to the layers button');
+  // a second open works (no errors from the first view's leftovers)
+  await page.click('#ex-btn');
+  await page.waitForFunction(() => { const s = window.__game.exploded(); return s.open && s.km && s.frames > 1; }, null, { timeout: 240000, polling: 500 });
+  H.check(true, 'opens again after closing');
+  await page.click('#ex-close');
+  H.check(await page.evaluate(() => !window.__game.exploded().open), 'the close button closes it');
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close();
 });
