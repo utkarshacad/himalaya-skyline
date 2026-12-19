@@ -206,14 +206,15 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     const T = DESIGN.themes[dark ? 'dark' : 'light'], A = DESIGN.alert[dark ? 'dark' : 'light'];
     // lo/hi = the lowest and highest sheet, wall = how much darker the cut card core is, line = the cut edges.
     // Dark is Summit Noir: charcoal sheets with white edges.
-    // colour schemes on trial (owner, 19 Dec: "the off white looks very basic"); &expal= picks one for the renders
+    // colour schemes (owner, 19 Dec: "the off white looks very basic")
     const SCHEMES = {
       copper: { lo: '#6e3f24', hi: '#e9c9a6', snow: '#f7eee4', wall: '#8a4f2e', line: '#f3e3d0', bg: '#2a231f', route: '#f0b48a', deep: true },
       glacier: { lo: '#7d93a6', hi: '#e9f0f5', snow: '#ffffff', wall: '#9fb2c2', line: '#24364a', bg: '#dfe7ed', route: '#b8734a' },
       night: { lo: '#2f3a4c', hi: '#c9d3df', snow: '#eef3f8', wall: '#1f2836', line: '#cf8f66', bg: '#151b26', route: '#cf8f66', deep: true },
       atlas: { lo: '#8fa58a', hi: '#d9c7a4', snow: '#f8f6f1', wall: '#b59f7d', line: '#3b3a33', bg: '#f1ede3', route: '#a3473b' },
     };
-    const sc = SCHEMES[new URLSearchParams(location.search).get('expal')];
+    // owner's pick, 19 Dec: Atlas by day, Copper dusk in dark mode (&expal= still tries the others)
+    const sc = SCHEMES[new URLSearchParams(location.search).get('expal') || (dark ? 'copper' : 'atlas')];
     if (sc) return { lo: hex(sc.lo), hi: hex(sc.hi), snow: hex(sc.snow), wall: hex(sc.wall), line: hex(sc.line), bg: hex(sc.bg), route: hex(sc.route), sunC: [1.04, 1.01, .96], dark: !!sc.deep, css: sc };
     return dark ? { lo: hex(T.paperHigh), hi: hex('#4a525d'), snow: hex(T.snow), wall: hex(T.groundDeep), line: hex(T.ridgeLine), bg: hex(T.paper), route: hex(A.danger), sunC: [1.05, 1.03, 1], dark }
       : { lo: hex(T.groundFar), hi: hex(T.paperHigh), snow: hex('#eef0f2'), wall: [.87, .78, .68], line: hex(T.ink), bg: hex(T.paper), route: hex(A.danger), sunC: [1.04, 1.01, .96], dark };
@@ -355,6 +356,13 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
       }
     } catch (e) { if (my === gen) { ui.querySelector('#ex-note').textContent = 'The ground could not be loaded. Check the connection and try again.'; ui.classList.remove('loading'); } return false; }
     if (my !== gen) return false;
+    const SM = +(new URLSearchParams(location.search).get('exsmooth') ?? 1.5) || 0;   // cells; owner, 19 Dec: theirs looked smoother
+    if (SM > 0) {                                                       // soften the ground before cutting it: smoother contour lines
+      const r = Math.ceil(SM * 2.5), k = []; let ks = 0; for (let i = -r; i <= r; i++) { const v = Math.exp(-i * i / (2 * SM * SM)); k.push(v); ks += v; }
+      const A = hd.H, B = new Float32Array(C * C), cl = (i) => Math.max(0, Math.min(C - 1, i));
+      for (let j = 0; j < C; j++) for (let i = 0; i < C; i++) { let a = 0; for (let t = -r; t <= r; t++) a += A[j * C + cl(i + t)] * k[t + r]; B[j * C + i] = a / ks; }
+      for (let j = 0; j < C; j++) for (let i = 0; i < C; i++) { let a = 0; for (let t = -r; t <= r; t++) a += B[cl(j + t) * C + i] * k[t + r]; A[j * C + i] = a / ks; }
+    }
     let lo = Infinity, hi = -Infinity; for (const h of hd.H) { if (h < lo) lo = h; if (h > hi) hi = h; }
     const isl = EDGE === 'island' ? island(hd.H, lo, hd.km) : null, round = !!isl, M = isl && isl.M1;
     let ctr = [0, 0], size = hd.km, yaw0 = 1.25;                                      // the mountain's middle (km from the centre) and width
