@@ -242,8 +242,8 @@ const WINDOW_VIEWS = [
   { src: 'assets/landing/window-everest.jpg', hz: .36, cl: .62,    // [mountain line, cloud line] from the top of the photo
     credit: { title: 'Everest desde el aire', by: 'Manuel Velazquez', lic: 'CC BY 3.0', licUrl: 'https://creativecommons.org/licenses/by/3.0/', file: 'EVEREST_DESDE_EL_AIRE_-_panoramio.jpg' },
     cam: { from: [86.92, 27.80], alt: 9400, bearing: 1, pitch: 86 } },     // from an aircraft south of Everest, looking north at Everest and Lhotse
-  { src: 'assets/landing/window-massif.jpg', hz: .38, cl: .8,
-    cam: { from: [88.22, 27.25], alt: 5200, bearing: -8, pitch: 87 } },    // the Kangchenjunga massif from the Darjeeling side, over the cloud bank
+  // (the second view, a 592 px Kangchenjunga photo, was dropped on the owner's pick, 19 Dec: every visit opens on the sharp Everest view;
+  // a new photo needs its own entry here and its map tiles in DEM_WINDOW)
 ];
 const WINDOW_VIEW = WINDOW_VIEWS[Math.floor(Math.random() * WINDOW_VIEWS.length)];
 const Cabin = (() => {
