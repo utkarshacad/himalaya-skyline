@@ -151,8 +151,8 @@
   --river: #6ec3ff;
   --good: #7fd18b;
   --bad: #ff7a6b;
-  --f-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --f-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* one type system (design review, 16 Dec): the panorama's words take the reading font, numbers the token mono (JetBrains Mono, set in the tokens above) */
+  --f-ui: var(--f-text);
   color-scheme: dark;
   /* panorama theme (dark = PeakFinder's dark theme) */
   --pano-bg: #1f1f21; --stem: rgba(255,255,255,.72); --lbl-fg: #ffffff; --lbl-bg: rgba(26,27,30,.8);
@@ -181,9 +181,13 @@ body[data-theme=light] .rb, body[data-theme=light] #play .pill, body[data-theme=
 body[data-theme=light] .rb:hover { color: #b8734a; }
 body[data-theme=light] .rb.on { color: #fbf9f4; }
 body[data-theme=light] .pill small { color: #7a818c; }
+/* legibility (design review, 16 Dec): small text on paper meets 4.5:1. Copper as small text uses copper-deep; the altitude readout uses ink */
+body[data-theme=light] .fly .alt { color: #5f6774; }
+body[data-theme=light] .fly .alt.up, body[data-theme=light] .tag, body[data-theme=light] .pk .txt .mk { color: var(--c-copper-deep); }
+body[data-theme=light] .pill small { color: #5f6774; }
 html, body { height: 100%; margin: 0; }
 [hidden] { display: none !important; }
-body { background: var(--ink); color: var(--text); font-family: var(--f-ui); overflow: hidden; -webkit-font-smoothing: antialiased; }
+body { background: var(--ink); color: var(--text); font-family: var(--f-ui); font-size-adjust: .5; font-variant-numeric: lining-nums; overflow: hidden; -webkit-font-smoothing: antialiased; }
 button { font-family: inherit; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -336,10 +340,10 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 .pk .stem { position: absolute; left: 0; top: 0; width: 1px; background: var(--stem); }
 .pk .txt {
   position: absolute; left: -3px; top: 0; transform-origin: 0 50%; transform: rotate(-52deg);
-  white-space: nowrap; font-size: 13px; line-height: 1; letter-spacing: .01em; color: var(--lbl-fg);
+  white-space: nowrap; font: italic 600 13.5px/1 var(--f-text); font-size-adjust: .5; letter-spacing: .01em; color: var(--lbl-fg);
   background: var(--lbl-bg); padding: 4px 7px 4px 6px; border-radius: 6px; pointer-events: auto; cursor: pointer;
 }
-.pk .txt small { font-size: 10.5px; margin-left: 5px; opacity: .78; font-variant-numeric: tabular-nums; }
+.pk .txt small { font: normal 500 10px/1 var(--f-mono); font-size-adjust: none; margin-left: 5px; opacity: .78; font-variant-numeric: tabular-nums; }
 .pk .txt small i { font-style: normal; font-size: 8.5px; margin-left: 1px; }
 .pk .txt .mk { color: var(--accent); margin-right: 4px; font-size: 11px; }
 .pk.solved .txt { box-shadow: inset 0 -1.5px 0 var(--accent); }
