@@ -483,7 +483,9 @@ const flyGL = (() => {
   const gl = cv.getContext('webgl2', { antialias: true, premultipliedAlpha: false });
   if (!gl) return null;
   const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-  const prog = gl.createProgram();
+  let prog = null, lost = false; const U = {};
+  function initGL() {   // the program: made once, and again if the phone takes the context away and gives it back
+  prog = gl.createProgram();
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, `#version 300 es
     in vec2 a; uniform sampler2D dep; uniform vec2 res; uniform float ppr, pitch, dEye, maxD; out vec2 uv;
     void main() {
@@ -501,10 +503,16 @@ const flyGL = (() => {
     precision highp float; uniform sampler2D col; uniform float alpha; in vec2 uv; out vec4 o;
     void main() { o = vec4(texture(col, uv).rgb, alpha); }`));
   gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
-  const U = {}; for (const n of ['dep', 'col', 'res', 'ppr', 'pitch', 'dEye', 'maxD', 'alpha']) U[n] = gl.getUniformLocation(prog, n);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+  for (const n of ['dep', 'col', 'res', 'ppr', 'pitch', 'dEye', 'maxD', 'alpha']) U[n] = gl.getUniformLocation(prog, n);
+  return true;
+  }
+  if (!initGL()) return null;
   let GW = 0, GH = 0, nIdx = 0, vao = null;
   const src = { A: null, B: null };
+  // a lost context takes every texture and buffer with it: stop drawing; on return rebuild the program, and the next fly sets its sources again
+  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
+  cv.addEventListener('webglcontextrestored', () => { src.A = src.B = null; GW = GH = 0; vao = null; lost = !initGL(); });
   function mesh(gw, gh) {
     if (gw === GW && gh === GH) return;
     GW = gw; GH = gh;
@@ -529,7 +537,9 @@ const flyGL = (() => {
   }
   return {
     grid: (W, H) => [Math.ceil(W / 3) + 1, Math.ceil(H / 3) + 1],   // a vertex every 3 px: ~190k triangles
+    get lost() { return lost; },
     setSource(k, image, dg) {
+      if (lost) return;
       mesh(dg.gw, dg.gh);
       const o = src[k] || {};
       src[k] = { col: tex(o.col, image), dep: tex(o.dep, null, dg.gw, dg.gh, dg.data), eye: dg.eye };
@@ -538,6 +548,7 @@ const flyGL = (() => {
     show() { cv.style.transition = 'none'; cv.style.opacity = '1'; cv.style.display = 'block'; },
     hide() { cv.style.transition = ''; cv.style.opacity = '0'; setTimeout(() => { if (!flying) cv.style.display = 'none'; }, 320); },
     draw(eye, wB) {
+      if (lost) return;
       const { W, H } = cssSize(), ex = deviceSize(stage), d = Math.min(2, window.devicePixelRatio || 1), exact = ex && ex.cssW === W && ex.cssH === H && d === (window.devicePixelRatio || 1);
       const pw = exact ? ex.w : Math.round(W * d), ph = exact ? ex.h : Math.round(H * d);
       if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
@@ -578,7 +589,7 @@ function frameDepthGrid(m, f) {
   return { gw, gh, data, eye: CUR.eye + f.to };
 }
 function flyStep(dir) {
-  if (!flyGL) return flyStepFilm(dir);
+  if (!flyGL || flyGL.lost) return flyStepFilm(dir);
   if (flying || intro || !CUR || !workers.length || !G) return;
   const idx = Math.max(0, Math.min(FLY.length - 1, flyIdx + dir)); if (idx === flyIdx) return;
   const from = eyeOff, to = FLY[idx];
