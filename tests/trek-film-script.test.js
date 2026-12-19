@@ -38,9 +38,14 @@ H.run('trek film: scripted beats and "Yours now" handback', async (keep) => {
     s = await state();
     H.check(s.hand && s.yours && !s.credits, `${trek}: at the end the view is handed over ("Yours now" shows, credits gone)`);
     await H.shot(page, `trek-yours-${trek}`);
-    { const img = await H.pixels(page), ls = []; for (let y = 0; y < img.height; y += 12) for (let x = 0; x < img.width; x += 12) { const c = img.px(x, y); ls.push(c[0] + c[1] + c[2]); }
-      ls.sort((a, b) => a - b); const spread = ls[Math.floor(ls.length * .95)] - ls[Math.floor(ls.length * .05)];
-      H.check(spread > 90, `${trek}: the handed-over view is a real picture of the range (tone spread ${spread})`); }
+    // the picture, not the chrome: average tone step between neighbouring samples above the timeline bar. The dawn haze is soft
+    // (whole-screen tone spread passed only thanks to the old charcoal bar), but terrain still has texture: about 15 here, while
+    // the same page with its canvases hidden (labels, mini map and text only) measures 5-7 (design review, 19 Dec)
+    { const img = await H.pixels(page), yMax = await page.evaluate(() => { const b = document.getElementById('bar'); return b ? b.getBoundingClientRect().top * devicePixelRatio : Infinity; });
+      const L = (x, y) => { const c = img.px(x, y); return c[0] + c[1] + c[2]; }; let d = 0, n = 0;
+      for (let y = 0; y + 12 < Math.min(img.height, yMax); y += 12) for (let x = 0; x + 12 < img.width; x += 12) { d += Math.abs(L(x, y) - L(x + 12, y)) + Math.abs(L(x, y) - L(x, y + 12)); n++; }
+      const tex = d / n;
+      H.check(tex > 10, `${trek}: the handed-over view is a real picture of the range (texture ${tex.toFixed(1)})`); }
     const e0 = s.eye;
     await page.mouse.move(550, 340); await page.mouse.down(); for (let i = 1; i <= 10; i++) await page.mouse.move(550 + i * 24, 340 + i * 3); await page.mouse.up();
     await page.evaluate(() => { for (let i = 0; i < 40; i++) __fly.tick(1 / 30); });
