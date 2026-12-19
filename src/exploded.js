@@ -208,7 +208,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     // Dark is Summit Noir: charcoal sheets with white edges.
     // colour schemes (owner, 19 Dec: "the off white looks very basic")
     const SCHEMES = {
-      copper: { lo: '#6e3f24', hi: '#e9c9a6', snow: '#f7eee4', wall: '#8a4f2e', line: '#f3e3d0', bg: '#2a231f', route: '#f0b48a', deep: true },
+      copper: { lo: '#4f4b47', hi: '#e9c09a', snow: '#f7eee4', wall: '#3e3a37', line: '#f3e3d0', bg: '#2a231f', route: '#f0b48a', deep: true },
       glacier: { lo: '#7d93a6', hi: '#e9f0f5', snow: '#ffffff', wall: '#9fb2c2', line: '#24364a', bg: '#dfe7ed', route: '#b8734a' },
       night: { lo: '#2f3a4c', hi: '#c9d3df', snow: '#eef3f8', wall: '#1f2836', line: '#cf8f66', bg: '#151b26', route: '#cf8f66', deep: true },
       atlas: { lo: '#8fa58a', hi: '#d9c7a4', snow: '#f8f6f1', wall: '#b59f7d', line: '#3b3a33', bg: '#f1ede3', route: '#a3473b' },
