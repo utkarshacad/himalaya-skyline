@@ -260,6 +260,12 @@ body[data-theme=dark] .terra-attrib .tx, body[data-theme=dark] .terra-attrib .i 
 #lp-card { position: fixed; z-index: 235; right: max(22px, env(safe-area-inset-right, 0px)); top: 50%; width: min(400px, calc(100vw - 28px));
   transform: translateY(-50%) rotate(-1.4deg); transform-origin: 70% 60%; background: #fbf9f4; color: var(--lp-ink); border-radius: 6px; padding: 12px 12px 16px;
   box-shadow: 0 2px 0 #e9e3d6, 0 28px 70px rgba(47,53,64,.28); font-family: var(--f-serif); font-size-adjust: .5; }
+/* the postcard follows the theme (design review, 16 Dec): charcoal card on the charcoal map */
+body[data-theme=dark] #lp-card { background: #1f232a; box-shadow: 0 2px 0 #121418, 0 28px 70px rgba(0,0,0,.5);
+  --lp-paper: #121418; --lp-ink: #e8ebef; --lp-ink2: #b9c1cc; --lp-ink3: #8f98a5; --lp-copper: #cf8f66; --lp-copper-soft: rgba(207,143,102,.16); --lp-line: rgba(232,235,239,.16); }
+body[data-theme=dark] #lp-card .lp-stamp { background: #1f232a; box-shadow: 0 0 0 3px #1f232a, 0 0 0 4px rgba(232,235,239,.2); }
+body[data-theme=dark] #lp-card .lp-photo::after { opacity: .35; }
+body[data-theme=dark] #lp-card .lp-share { background: rgba(232,235,239,.08); color: var(--lp-ink); border-color: var(--lp-line); }
 #lp-card[hidden] { display: none; }
 #lp-card.pop { animation: lpPop .75s var(--ease-glide); }
 @keyframes lpPop { from { opacity: 0; transform: translateY(-46%) rotate(-7deg) scale(.86); } }
