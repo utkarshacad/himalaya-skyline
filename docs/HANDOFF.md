@@ -7,6 +7,13 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-19, owner's agent: test hooks only in tests (PR 112), graphics recovery (PR 114), docs archive
+
+- **`window.__game`, `__terra`, `__landing`, `__treks`, `__cabin`, `__diveStats` exist only when `TEST_HOOKS`** (`src/util.js`: a WebDriver browser, so every test, or `?test` in the address). Visitors get none. Production code must not read a `window.__` hook: the exploded view finds a trek through `GameHooks.treks`. `tests/test-hooks.test.js`; `H.open({ visitor: true })` acts as a visitor.
+- **Lost graphics context:** the cabin (`landing.js` `build()`) and the fly-up (`flyGL.initGL()`) now rebuild on `webglcontextrestored`. New drawing surfaces must do the same. `tests/gl-recovery.test.js`.
+- **`tick` (game.js) sleeps** when no panorama shows and wakes through a `MutationObserver` on `#play`'s class. If you draw from `tick`, make sure something wakes it. Test hook `__game.tickAsleep()`.
+- **Docs:** `docs/architecture.md` is the one-page map (linked from CLAUDE.md and README). Finished handoff briefs and HANDOFF entries up to 17 Dec are in `docs/archive/`. Keep this file under about 40 KB (rule 6).
+
 ## 2026-12-19, owner's agent: exploded view shows heights
 
 - Owner, 19 Dec: sheets and trek stops should say how high they are. `src/exploded.js`: every second mountain sheet gets its cut height (`L[b]`, to 10 m) as a small mono label (`.ex-h`) on its front edge: candidate points along each sheet's cut wall (`g.cand`), the one nearest the viewer that does not hit a tag wins. Labels fade in once the sheets are apart (ex .5 to .75), hidden when flat. Trek stop tags read "Khulara · 3,390 m" from `trek.json` `ele`. `state()` adds `heights`. Test: `tests/exploded.test.js`.
