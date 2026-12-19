@@ -31,9 +31,9 @@ Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `p
 ## How files talk to each other
 
 - **Shared state** is a few globals: `map`, `CUR` (the open viewpoint), `view`, `PREFS`, `SAVE`, `selected`. Do not add new ones; put new state inside the module that owns it.
-- **Hooks, not patches.** `landing.js` loads last and joins the game through `GameHooks` (top of `game.js`): `refreshHome`, `selectVp`, `beforeSolve`, `afterSolve`, `goHome`, `treks`. Never reassign another file's function. `tests/game-hooks.test.js` fails if someone does.
+- **Hooks, not patches.** `landing.js` loads last and joins the game through `GameHooks` (top of `game.js`): `refreshHome`, `selectVp`, `beforeSolve`, `afterSolve`, `goHome`, `enterVp`, `treks`. Never reassign another file's function. `tests/game-hooks.test.js` fails if someone does.
 - **The frame loop.** `tick` in `game.js` runs only while a panorama is showing. It sleeps on the home map and wakes when `#play` loses its `fade` class. Terra has its own loop and also sleeps when nothing moves.
-- **Lost graphics context.** Terra, the panorama, the cabin and the fly-up each handle `webglcontextlost` and rebuild on `webglcontextrestored`. A new drawing surface must do the same (`tests/gl-recovery.test.js`).
+- **Lost graphics context.** Terra, the panorama, the cabin and the fly-up each handle `webglcontextlost` and rebuild on `webglcontextrestored`. (`Exploded` handles the loss only: it asks the user to reopen it.) A new drawing surface must do the same (`tests/gl-recovery.test.js`).
 - **Test hooks.** `window.__game`, `__terra`, `__landing` and friends exist only when `TEST_HOOKS` is true: a WebDriver browser (every test) or `?test` in the address. Visitors get none (`tests/test-hooks.test.js`). Production code must never read them.
 
 ## Data
