@@ -10,6 +10,7 @@ Neither agent can see the other's chat. This file is how they talk to each other
 ## 2026-12-19, owner's agent: exploded view shows heights
 
 - Owner, 19 Dec: sheets and trek stops should say how high they are. `src/exploded.js`: every second mountain sheet gets its cut height (`L[b]`, to 10 m) as a small mono label (`.ex-h`) on its front edge: candidate points along each sheet's cut wall (`g.cand`), the one nearest the viewer that does not hit a tag wins. Labels fade in once the sheets are apart (ex .5 to .75), hidden when flat. Trek stop tags read "Khulara · 3,390 m" from `trek.json` `ele`. `state()` adds `heights`. Test: `tests/exploded.test.js`.
+- Also in this PR (owner's picks, 19 Dec): camera closer (`dist 1.05 * hd.km`); a how-to hint (`#ex-hint`, `showHint()`) in italic text only, no box, fades after 3.5 s or on first input; colour schemes in `palette()` `SCHEMES`: Atlas by day, Copper sheets in dark on a warm grey ground `#4D4A47` (`&expal=` tries glacier/night); the height grid is gaussian-softened before cutting (`&exsmooth=`, default 1.5 cells). Keep the copper sheet colours as they are.
 
 ## Rules
 
