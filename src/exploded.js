@@ -325,8 +325,8 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
   function showHint() {
     const h = ui.querySelector('#ex-hint'), touch = matchMedia('(pointer: coarse)').matches;
     const tips = touch
-      ? [['Two fingers up', 'pull apart'], ['One finger', 'turn'], ['Pinch', 'zoom'], ['Keep pulling', 'lifts the base']]
-      : [['Scroll', 'pull apart'], ['Drag', 'turn and tilt'], ['Ctrl + scroll', 'zoom'], ['Keep scrolling', 'lifts the base']];
+      ? [['Two fingers up', 'pull apart'], ['One finger', 'turn'], ['Pinch', 'zoom']]
+      : [['Scroll', 'pull apart'], ['Drag', 'turn and tilt'], ['Ctrl + scroll', 'zoom']];
     h.innerHTML = tips.map(([k, v]) => `<span><b>${k}</b> ${v}</span>`).join('');
     clearTimeout(hintT); h.classList.add('on');
     const hide = () => { clearTimeout(hintT); h.classList.remove('on'); for (const ev of ['pointerdown', 'wheel', 'keydown']) ui.removeEventListener(ev, hide, true); };
