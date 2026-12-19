@@ -215,6 +215,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     };
     // owner's pick, 19 Dec: Atlas by day, Copper dusk in dark mode (&expal= still tries the others)
     const sc = SCHEMES[new URLSearchParams(location.search).get('expal') || (dark ? 'copper' : 'atlas')];
+    if (sc && sc.deep && dark) sc.bg = T.paper;                           // owner, 19 Dec: the ground stays dark mode's charcoal
     if (sc) return { lo: hex(sc.lo), hi: hex(sc.hi), snow: hex(sc.snow), wall: hex(sc.wall), line: hex(sc.line), bg: hex(sc.bg), route: hex(sc.route), sunC: [1.04, 1.01, .96], dark: !!sc.deep, css: sc };
     return dark ? { lo: hex(T.paperHigh), hi: hex('#4a525d'), snow: hex(T.snow), wall: hex(T.groundDeep), line: hex(T.ridgeLine), bg: hex(T.paper), route: hex(A.danger), sunC: [1.05, 1.03, 1], dark }
       : { lo: hex(T.groundFar), hi: hex(T.paperHigh), snow: hex('#eef0f2'), wall: [.87, .78, .68], line: hex(T.ink), bg: hex(T.paper), route: hex(A.danger), sunC: [1.04, 1.01, .96], dark };

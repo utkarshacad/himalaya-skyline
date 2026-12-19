@@ -602,13 +602,13 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 /* colour schemes with a dark ground: the panel's text turns light (owner's scheme trial, 19 Dec) */
 #exploded.ex-deep { --c-ink: #ece6dd; --c-ink2: #c9c1b6; --c-chrome: rgba(24,22,22,.72); --c-paper: var(--ex-bg); color: var(--c-ink); }
 /* how to use it: a quiet strip above the slider, shown a few seconds after opening */
-#exploded .ex-hint { position: absolute; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); translate: -50% 6px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px;
-  max-width: min(92vw, 640px); padding: 9px 16px; color: var(--c-ink); font: 400 14px/1.3 var(--f-text);
+#exploded .ex-hint { position: absolute; left: 50%; bottom: calc(104px + env(safe-area-inset-bottom, 0px)); translate: -50% 6px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px;
+  max-width: min(92vw, 640px); padding: 9px 16px; color: var(--c-ink); font: italic 400 16px/1.3 var(--f-text);
   text-shadow: 0 0 4px var(--ex-bg, var(--c-paper)), 0 0 10px var(--ex-bg, var(--c-paper)), 0 0 18px var(--ex-bg, var(--c-paper));
   opacity: 0; pointer-events: none; transition: opacity var(--t-reveal) var(--ease-glide), translate var(--t-reveal) var(--ease-glide); }
 #exploded .ex-hint.on { opacity: 1; translate: -50% 0; transition-duration: var(--t-ui); }
-#exploded .ex-hint b { font: 500 11px/1 var(--f-mono); letter-spacing: .03em; color: var(--accent); margin-right: 3px; }
-@media (max-width: 640px) { #exploded .ex-hint { bottom: calc(100px + env(safe-area-inset-bottom, 0px)); font-size: 12.5px; } }
+#exploded .ex-hint b { font: italic 600 16px/1.3 var(--f-text); color: var(--accent); margin-right: 2px; }
+@media (max-width: 640px) { #exploded .ex-hint { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); font-size: 14.5px; } #exploded .ex-hint b { font-size: 14.5px; } }
 @media (prefers-reduced-motion: reduce) { #exploded .ex-hint { transition: none; translate: -50% 0; } }
 #exploded .ex-tag.stop { font: 500 11.5px/1 var(--f-text); font-style: normal; opacity: .88; }
 /* a sheet's cut height on its front edge (owner, 19 Dec): small mono, with a paper halo so it reads over the walls */
