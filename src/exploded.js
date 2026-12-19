@@ -304,10 +304,24 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
       <div class="ex-head"><h2 id="ex-title"></h2><p id="ex-sub"></p></div>
       <button class="rb" id="ex-close" type="button" aria-label="Close the exploded view" title="Close (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <div class="ex-bar"><label>Pull apart <input id="ex-ex" type="range" min="0" max="1" step="0.01" value="${EX0}"></label></div>
-      <div class="ex-note" id="ex-note"></div>`;
+      <div class="ex-note" id="ex-note"></div>
+      <div class="ex-hint" id="ex-hint" aria-hidden="true"></div>`;
     return el;
   }
 
+  // how to use it (owner, 19 Dec): shown for a few seconds each time the view opens, gone at the first touch
+  let hintT = 0;
+  function showHint() {
+    const h = ui.querySelector('#ex-hint'), touch = matchMedia('(pointer: coarse)').matches;
+    const tips = touch
+      ? [['Two fingers up', 'pull apart'], ['One finger', 'turn'], ['Pinch', 'zoom'], ['Keep pulling', 'lifts the base']]
+      : [['Scroll', 'pull apart'], ['Drag', 'turn and tilt'], ['Ctrl + scroll', 'zoom'], ['Keep scrolling', 'lifts the base']];
+    h.innerHTML = tips.map(([k, v]) => `<span><b>${k}</b> ${v}</span>`).join('');
+    clearTimeout(hintT); h.classList.add('on');
+    const hide = () => { clearTimeout(hintT); h.classList.remove('on'); for (const ev of ['pointerdown', 'wheel', 'keydown']) ui.removeEventListener(ev, hide, true); };
+    for (const ev of ['pointerdown', 'wheel', 'keydown']) ui.addEventListener(ev, hide, true);
+    hintT = setTimeout(hide, 3500);
+  }
   async function open({ host, lat, lon, name, peaks = [], trek = null, secret = [] }) {
     close(); const my = ++gen; opener = document.activeElement;
     if (!ui) { ui = makeUI(); host.append(ui); wire(); }
@@ -380,6 +394,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     ui.classList.remove('loading');
     if (reduced) st.ex.u = st.ex.to;
     kick(); ui.querySelector('#ex-close').focus({ preventScroll: true });
+    showHint();
     return true;
   }
 

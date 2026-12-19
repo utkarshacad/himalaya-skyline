@@ -39,10 +39,13 @@ H.run('exploded: the ground around a viewpoint in height bands', async (keep) =>
   const flat = (await page.evaluate(() => window.__game.exploded())).stack;
   H.check(flat > 0 && flat < .02, `put together it lies flat: the stack is ${(flat * 100).toFixed(1)}% of its width`);
   H.check((await page.evaluate(() => window.__game.exploded())).heights.length === 0, 'lying flat, the height labels are hidden');
+  // owner, 19 Dec: opening shows how to use it for a few seconds; the first scroll puts it away
+  H.check(await page.evaluate(() => /pull apart/.test(document.getElementById('ex-hint').textContent) && /zoom/.test(document.getElementById('ex-hint').textContent)), 'a how-to hint is shown on opening');
   // scrolling (two fingers on a trackpad, or a mouse wheel) pulls the sheets apart; before 19 Dec it zoomed
   await page.mouse.move(320, 200); await page.mouse.wheel(0, 200);
   await page.waitForFunction(() => window.__game.exploded().exTo > .2, null, { timeout: 20000 });
   H.check(await page.evaluate(() => +document.getElementById('ex-ex').value > .2), 'scrolling pulls the sheets apart and moves the slider with it');
+  H.check(await page.evaluate(() => !document.querySelector('#ex-hint.on')), 'the hint is gone after the first scroll');
   // scrolling on past fully open lifts the base plate against a spring; when the scrolling stops it settles back
   await page.evaluate(() => { const r = document.getElementById('ex-ex'); r.value = 1; r.dispatchEvent(new Event('input')); });
   await page.evaluate(() => { window.__wh = setInterval(() => document.getElementById('ex-cv').dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true })), 80); });
