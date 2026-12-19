@@ -573,7 +573,6 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
   .grid-panel { padding: 10px; }
   .grid-note { display: none; }
   .card { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
-  .has-card .gp-tab { opacity: 0; pointer-events: none; }
   #info { width: calc(100vw - 28px); bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   .pk .txt { font-size: 12px; }
 }

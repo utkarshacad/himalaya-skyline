@@ -2,7 +2,7 @@
 //  Hooks for the landing page (src/landing.js loads after this file). It joins the game through these instead of
 //  reassigning the game's functions: a reassigned selectVp once left window.__game on the old copy (review 13 Dec 2026).
 //    refreshHome: [fn()]               run after the home markers are refreshed
-//    selectVp: fn(v) or null           shows the viewpoint's card; when set it takes the place of the legacy card
+//    selectVp: fn(v) or null           shows the viewpoint's card (the postcard)
 //    beforeSolve, afterSolve: [fn(p, pts)]   run around naming a peak
 //    goHome: [fn()]                    run first, when the panorama goes back to the map
 // =====================================================================================
@@ -606,34 +606,11 @@ function refreshHome() {
   for (const v of VIEWPOINTS) if (vpMarkerEls[v.id]) { vpMarkerEls[v.id].classList.toggle('done', vpComplete(v)); vpMarkerEls[v.id].classList.toggle('sel', selected === v); }
   for (const f of GameHooks.refreshHome) f();
 }
+// the viewpoint's card is the landing page's postcard (GameHooks.selectVp, src/landing.js); without it, just mark it selected
 function selectVp(v) {
   if (GameHooks.selectVp) return GameHooks.selectVp(v);
-  selected = v;
-  $('vp-card').hidden = false; document.body.classList.add('has-card');
-  if (innerWidth < 640) setGrid(false);
-  $('vp-tag').textContent = v.cellName;
-  $('vp-name').textContent = v.name;
-  $('vp-meta').textContent = `${v.state} · ${v.lat.toFixed(3)}°N ${v.lon.toFixed(3)}°E · ${v.peaks.length} peaks on the list`;
-  $('vp-blurb').textContent = v.blurb;
-  const s = SAVE.solved[v.id]; $('vp-progress').textContent = s ? `${Object.keys(s).length} named` : '';
-  refreshHome();
-  if (map) map.flyTo({ center: [v.lon, v.lat], zoom: 7.2, pitch: 45, bearing: 0, duration: reduced ? 0 : 2400, curve: 1.25, minZoom: 5.2, easing: glideIO });
+  selected = v; refreshHome();
 }
-$('vp-close').onclick = () => { $('vp-card').hidden = true; document.body.classList.remove('has-card'); selected = null; refreshHome(); };
-$('vp-go').onclick = async () => {
-  const v = selected; if (!v) return;
-  $('vp-card').hidden = true; document.body.classList.remove('has-card');
-  // fly above in 3D while the terrain streams in
-  const main = v.peaks.find(p => p[0] === v.main);
-  const [az] = azDist(v.lat, v.lon, main[1], main[2]);
-  const fly = new Promise((res) => {
-    if (!map || reduced) return res();
-    map.once('moveend', res);
-    map.flyTo({ center: [v.lon, v.lat], zoom: 12.6, pitch: 76, bearing: az * 180 / Math.PI, duration: 6500, curve: 1.3 });
-  });
-  const ok = await Promise.all([enterViewpoint(v), fly]).then(r => r[0]);
-  if (ok) { if (map) playIntro(); else showPlay(); }
-};
 
 function addDetailedRiversToMap(id, rv) {
   if (!map || !map.getSource('rivers-detail')) return;
@@ -770,7 +747,6 @@ function recolorPlaceLabels() {
 // critically damped spring carries the camera toward it every frame (frame-rate independent, keeps its speed between wheel
 // bursts, never restarts). A released drag glides to rest. Close in, the camera tilts up a little to look across the peaks.
 const glide = (t) => 1 - Math.pow(1 - t, 4);                          // fast start, long soft landing
-const glideIO = (t) => t < .5 ? 16 * t ** 5 : 1 - Math.pow(-2 * t + 2, 5) / 2;   // for long flights: gentle off, gentle on
 const Glide = { tz: null, v: 0, around: null, raf: 0, own: false, stop() { cancelAnimationFrame(this.raf); this.raf = 0; this.tz = null; this.v = 0; } };
 function smoothMap() {
   if (window.ENGINE_TERRA) return;   // Terra drives its own spring camera and has no MapLibre controls to wire

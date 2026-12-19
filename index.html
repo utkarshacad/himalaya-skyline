@@ -64,17 +64,6 @@
     <div class="grid" id="grid" title="Columns are river-cut sections, west to east. Rows are belts, north to south."></div>
   </div>
 
-  <div class="card" id="vp-card" hidden>
-    <span class="tag" id="vp-tag"></span>
-    <h2 id="vp-name"></h2>
-    <div class="meta" id="vp-meta"></div>
-    <p id="vp-blurb"></p>
-    <div class="row">
-      <button class="btn primary" id="vp-go">Fly in</button>
-      <button class="btn" id="vp-close">Close</button>
-      <span class="meta" id="vp-progress"></span>
-    </div>
-  </div>
 </section>
 
 <!-- ============ PLAY: panorama ============ -->
@@ -251,6 +240,8 @@
 <div id="trek-veil" aria-hidden="true"></div>
 <div id="lp-toast" role="status" aria-live="polite"></div>
 
+<!-- The page's maths helpers (clamp, easeIO, glideIO; not in the worker) -->
+<script src="src/util.js"></script>
 <!-- Code shared by the page and the render worker; also importScripted into the render worker (see makeWorker) -->
 <script src="src/shared.js"></script>
 <script src="src/mesh.js"></script>

@@ -10,6 +10,7 @@ No build step and no bundler: GitHub Pages serves the repo as plain files. MapLi
 |---|---|
 | `css/fonts.css`, `css/app.css`, `css/landing.css` | self-hosted fonts; app layout and design-token variables; landing, trek and badge styles |
 | `src/tokens.js` | `DESIGN` (built from `design/tokens.json` by `tools/build-tokens.js`) |
+| `src/util.js` | `clamp`, `easeIO`, `glideIO`: the page's maths helpers, one copy each (not in the worker) |
 | `src/shared.js`, `src/mesh.js`, `src/flow.js` | code shared by the page and the render worker (`var` globals) |
 | `src/worker.js` | render worker only (`makeWorker()` builds a `blob:` that `importScripts` shared, worker, mesh, flow) |
 | `src/shaders.js` | every GLSL program as `window.GLSL[id]` |
