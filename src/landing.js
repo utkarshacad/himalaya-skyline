@@ -1,5 +1,5 @@
 // Landing: the night cabin (scroll down through the clouds) → the map, with postcard route points, summit badges, sound and lettering.
-// Runs after the main script and hooks into it by name: selectVp, solve and refreshHome are wrapped, map/selected are read.
+// Runs after the main script and joins it through GameHooks (src/game.js): selectVp, solve, refreshHome, goHome; map/selected are read.
 (() => {
 const $l = (id) => document.getElementById(id);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;

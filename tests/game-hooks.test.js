@@ -38,6 +38,8 @@ H.run('game-hooks: the landing page joins the game through hooks, not by overwri
   H.check(closed, 'goHome closes the postcard');
 
   // 4. naming a viewpoint's main peak earns its badge (the beforeSolve / afterSolve hooks)
+  // (no viewpoint was open, so goHome's clean-up timer is 0 ms: let it run before entering one, or it stops the new build)
+  await page.evaluate(() => new Promise((r) => setTimeout(r, 50)));
   const id = await page.evaluate(() => window.__game.VIEWPOINTS[0].id);
   await H.enter(page, id);
   const badge = await page.evaluate(() => {
