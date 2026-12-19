@@ -357,14 +357,17 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
     const el = $l('lp-cabin'), cv = $l('lc-gl');
     const gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
     if (!gl) return { el, gl: null };
-    try {
+    const s = { el, gl, u: null, cv, view: WINDOW_VIEW, aspect: 1, hasImg: 0, scale: 1, lost: false };
+    // the GPU resources are made by build(), and made again after the phone takes the drawing surface away and gives it back
+    function build() {
+      s.hasImg = 0;
       const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
       const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
       gl.useProgram(pr);
       const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      const U = {}, u = (k) => U[k] || (U[k] = gl.getUniformLocation(pr, k));
+      const U = {}, u = s.u = (k) => U[k] || (U[k] = gl.getUniformLocation(pr, k));
       const tex = (unit, w, h, data, fmt, wrap, mip) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
         if (data instanceof Uint8Array) gl.texImage2D(gl.TEXTURE_2D, 0, fmt, w, h, 0, fmt, gl.UNSIGNED_BYTE, data); else gl.texImage2D(gl.TEXTURE_2D, 0, fmt, fmt, gl.UNSIGNED_BYTE, data);
         for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, wrap], [gl.TEXTURE_WRAP_T, wrap]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
@@ -372,7 +375,7 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
       const n = noise(); tex(1, n.N, n.N, n.out, gl.RGBA, gl.REPEAT);
       tex(0, 1, 1, new Uint8Array([158, 184, 220, 255]), gl.RGBA, gl.CLAMP_TO_EDGE);
       gl.uniform1i(u('uImg'), 0); gl.uniform1i(u('uNoise'), 1);
-      const view = WINDOW_VIEW, s = { el, gl, u, cv, view, aspect: 1, hasImg: 0, scale: 1 };
+      const view = s.view;
       const img = new Image(); img.src = view.src;
       // decode off the main thread (a 10 MP photo would stall a frame mid-scroll) and fit the GPU's texture limit
       img.decode().then(() => { const max = gl.getParameter(gl.MAX_TEXTURE_SIZE), k = Math.min(1, max / Math.max(img.width, img.height));
@@ -380,8 +383,12 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
         .then((bmp) => { tex(0, 0, 0, bmp, gl.RGB, gl.CLAMP_TO_EDGE, true); if (gl.getError() !== gl.NO_ERROR) return;
           s.aspect = bmp.width / bmp.height; s.hasImg = 1; bmp.close && bmp.close(); })
         .catch((e) => console.warn('cabin photo', e));
-      return s;
-    } catch (e) { console.warn('cabin', e); return { el, gl: null }; }
+    }
+    try { build(); } catch (e) { console.warn('cabin', e); return { el, gl: null }; }
+    // iPhones take the context away when the app goes to the background: stop drawing, then rebuild when it comes back
+    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); s.lost = true; });
+    cv.addEventListener('webglcontextrestored', () => { try { build(); gl.viewport(0, 0, cv.width, cv.height); s.lost = false; } catch (e) { console.warn('cabin restore', e); } });
+    return s;
   }
   // where the window sits (CSS px), the same rules as the type around it
   function layout() {
@@ -447,7 +454,7 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
       if (tys !== lastTy) { st.setProperty('--lc-ty', tys); lastTy = tys; }
       if (open > .5 && !told) { told = true; opened(); }
       el.classList.toggle('done', open > .02);
-      if (gl) {
+      if (gl && !s.lost) {
         const d = s.cv.width / innerWidth, u = s.u;
         gl.uniform2f(u('uRes'), s.cv.width, s.cv.height);
         gl.uniform4f(u('uWin'), L.cx * d, L.cy * d, L.ww * d, L.wh * d);
