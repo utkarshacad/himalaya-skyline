@@ -206,6 +206,15 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     const T = DESIGN.themes[dark ? 'dark' : 'light'], A = DESIGN.alert[dark ? 'dark' : 'light'];
     // lo/hi = the lowest and highest sheet, wall = how much darker the cut card core is, line = the cut edges.
     // Dark is Summit Noir: charcoal sheets with white edges.
+    // colour schemes on trial (owner, 19 Dec: "the off white looks very basic"); &expal= picks one for the renders
+    const SCHEMES = {
+      copper: { lo: '#6e3f24', hi: '#e9c9a6', snow: '#f7eee4', wall: '#8a4f2e', line: '#f3e3d0', bg: '#2a231f', route: '#f0b48a', deep: true },
+      glacier: { lo: '#7d93a6', hi: '#e9f0f5', snow: '#ffffff', wall: '#9fb2c2', line: '#24364a', bg: '#dfe7ed', route: '#b8734a' },
+      night: { lo: '#2f3a4c', hi: '#c9d3df', snow: '#eef3f8', wall: '#1f2836', line: '#cf8f66', bg: '#151b26', route: '#cf8f66', deep: true },
+      atlas: { lo: '#8fa58a', hi: '#d9c7a4', snow: '#f8f6f1', wall: '#b59f7d', line: '#3b3a33', bg: '#f1ede3', route: '#a3473b' },
+    };
+    const sc = SCHEMES[new URLSearchParams(location.search).get('expal')];
+    if (sc) return { lo: hex(sc.lo), hi: hex(sc.hi), snow: hex(sc.snow), wall: hex(sc.wall), line: hex(sc.line), bg: hex(sc.bg), route: hex(sc.route), sunC: [1.04, 1.01, .96], dark: !!sc.deep, css: sc };
     return dark ? { lo: hex(T.paperHigh), hi: hex('#4a525d'), snow: hex(T.snow), wall: hex(T.groundDeep), line: hex(T.ridgeLine), bg: hex(T.paper), route: hex(A.danger), sunC: [1.05, 1.03, 1], dark }
       : { lo: hex(T.groundFar), hi: hex(T.paperHigh), snow: hex('#eef0f2'), wall: [.87, .78, .68], line: hex(T.ink), bg: hex(T.paper), route: hex(A.danger), sunC: [1.04, 1.01, .96], dark };
   }
@@ -390,6 +399,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     }
     st = { gl, cv, g, km: hd.km, lo, hi, step, L, bandOf, round, ctr, size, box: new Float32Array(box), hAt, tags, heights: hts, pal: palette(), ex: { u: 0, v: 0, to: EX0, omega: OMEGA }, yaw: yaw0, pitch: .58, dist: 1.05 * hd.km, need: true, raf: 0, last: 0, legs: legsIn.length };
     ui.querySelector('#ex-ex').value = EX0;
+    ui.style.setProperty('--ex-bg', st.pal.css ? st.pal.css.bg : ''); ui.classList.toggle('ex-deep', !!(st.pal.css && st.pal.css.deep));   // the page's text follows the scheme
     ui.querySelector('#ex-note').textContent = `${Math.round(hd.km)} × ${Math.round(hd.km)} km · ${round ? N - 1 : N} sheets of ${Math.round(step * 1000)} m` + (legsIn.length ? ' · red: the trek' : '');
     ui.classList.remove('loading');
     if (reduced) st.ex.u = st.ex.to;
