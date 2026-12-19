@@ -43,14 +43,14 @@ const Exploded = (() => {
   let ui = null, st = null, gen = 0, glc = null, opener = null;   // st is set only while a view is ready to draw
 
   // ---------- heights: an evenly spaced C x C grid (km), north up, centred on the viewpoint ----------
-  async function heights(lat, lon) {
-    const W = 256 * Math.pow(2, Z), mpp = 40075016.7 * Math.cos(lat * Math.PI / 180) / W;
+  async function heights(lat, lon, half = HALF_KM, z = Z) {
+    const W = 256 * Math.pow(2, z), mpp = 40075016.7 * Math.cos(lat * Math.PI / 180) / W;
     const cx = (lon + 180) / 360 * W, cy = (1 - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / Math.PI) / 2 * W;
-    const r = HALF_KM * 1000 / mpp, tx0 = Math.floor((cx - r) / 256), tx1 = Math.floor((cx + r) / 256), ty0 = Math.floor((cy - r) / 256), ty1 = Math.floor((cy + r) / 256);
+    const r = half * 1000 / mpp, tx0 = Math.floor((cx - r) / 256), tx1 = Math.floor((cx + r) / 256), ty0 = Math.floor((cy - r) / 256), ty1 = Math.floor((cy + r) / 256);
     const tiles = new Map();
     await Promise.all([...Array((tx1 - tx0 + 1) * (ty1 - ty0 + 1)).keys()].map(async (i) => {
       const tx = tx0 + i % (tx1 - tx0 + 1), ty = ty0 + Math.floor(i / (tx1 - tx0 + 1));
-      tiles.set(tx + ',' + ty, await loadTile(Z, tx, ty));
+      tiles.set(tx + ',' + ty, await loadTile(z, tx, ty));
     }));
     const px = (x, y) => { const tx = Math.floor(x / 256), ty = Math.floor(y / 256), t = tiles.get(tx + ',' + ty);
       return t ? t[(Math.min(255, Math.floor(y - ty * 256))) * 256 + Math.min(255, Math.floor(x - tx * 256))] : 0; };
@@ -155,21 +155,29 @@ void main(){
 in vec2 aUv; out vec2 vUv; out vec3 vP;
 void main(){ vUv = aUv; vec3 p = world(aUv, uZ[0] - uT[0] - uK * .0004); vP = p; gl_Position = uM * vec4(p, 1.); }`;
   const P_FS = HEAD + LIGHT + `
+uniform sampler2D uS; uniform float uRing;
 in vec2 vUv; in vec3 vP; out vec4 o;
+// the flat map's ground: the sharp grid in the square, the wide coarse ring around it, blended across the square's rim
+float mapH(vec2 uv){
+  float C = ${C}.; vec2 s = ((C - 1.) + uv * C - .5) / 3. + .5; s /= C;
+  vec2 q = abs(uv - .5); float w = uRing > .5 ? smoothstep(.5, .46, max(q.x, q.y)) : 1.;
+  return mix(texture(uS, s).r, hAt(uv), w);
+}
 void main(){
   vec2 q = abs(vUv - .5) - .5; float sd = (length(max(q, 0.)) + min(max(q.x, q.y), 0.)) * uK;   // km outside the square
   float vis = sunVis(vUv, vP.z, 0);
   float ao = 1. - .35 * exp(-max(sd, 0.) / (uK * .006)) - .12 * exp(-max(sd, 0.) / (uK * .05));
   vec3 c = uBg;
-  if (uRound > .5 && sd < 0.) {                                        // the ground around the mountain: a flat ink-wash map
-    vec2 e = 1. / vec2(textureSize(uH, 0)); float h = hAt(vUv);
-    vec2 gr = vec2(hAt(vUv + vec2(e.x, 0.)) - hAt(vUv - vec2(e.x, 0.)), hAt(vUv - vec2(0., e.y)) - hAt(vUv + vec2(0., e.y))) / (2. * e * uK);
+  float far = uRing > .5 ? 1.5 : .5, rim = max(abs(vUv.x - .5), abs(vUv.y - .5)) - far;   // uv outside the drawn ground
+  if (uRound > .5 && rim < 0.) {                                       // the ground around the mountain: a flat ink-wash map
+    vec2 e = vec2(1.2 / ${C}.); float h = mapH(vUv);
+    vec2 gr = vec2(mapH(vUv + vec2(e.x, 0.)) - mapH(vUv - vec2(e.x, 0.)), mapH(vUv - vec2(0., e.y)) - mapH(vUv + vec2(0., e.y))) / (2. * e * uK);
     vec3 n = normalize(vec3(-gr * 1.6, 1.)); float sh = dot(n, normalize(vec3(-.6, .6, .7)));
     float t = clamp((h - uL[0] + 2.5 * uStep) / (3. * uStep), 0., 1.);
     vec3 m = mix(uBg, mix(uLo3, uBg, .35), .2 + .4 * t) * (.9 + .14 * sh);
     float f = h / .1, fw = fwidth(f);                                 // a fine contour line every 100 m, as on the paper map
     m = mix(m, uLine, (1. - smoothstep(.5, 1.4, abs(fract(f + .5) - .5) / max(fw, 1e-4))) * .14 * smoothstep(1.5, .5, fw));
-    float fade = smoothstep(0., uK * .06, -sd);                       // fades out into the paper toward the edge
+    float fade = smoothstep(0., uRing > .5 ? .4 : .06, -rim);        // fades out into the paper toward the edge
     c = mix(uBg, m, fade);
   }
   if (uRound > .5) ao = 1.;
@@ -228,6 +236,10 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     for (let k = 0; k < C * C; k++) { HM[k * 4] = H[k]; HM[k * 4 + 1] = !I || I.M0[k] ? 1 : 0; HM[k * 4 + 2] = !I || I.M1[k] ? 1 : 0; HM[k * 4 + 3] = 1; }
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, C, C, 0, gl.RGBA, gl.FLOAT, HM);   // r: height, g: inside the base plate, b: inside the mountain. 16F filters linearly
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    g.ring = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, g.ring);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, C, C, 0, gl.RED, gl.FLOAT, uv.ring || H);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    g.ringOn = !!uv.ring;
     // sheet tops: one grid, drawn once per band at that band's height
     const uvs = new Float32Array(C * C * 2); for (let j = 0; j < C; j++) for (let i = 0; i < C; i++) { uvs[(j * C + i) * 2] = (i + .5) / C; uvs[(j * C + i) * 2 + 1] = (j + .5) / C; }
     const idx = new Uint16Array((C - 1) * (C - 1) * 6); let k = 0;
@@ -297,9 +309,10 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     const cv = ui.querySelector('#ex-cv');
     const gl = glc || (glc = cv.getContext('webgl2', { antialias: true }));
     if (!gl || gl.isContextLost()) { ui.querySelector('#ex-note').textContent = 'This view needs WebGL2, which this browser does not offer.'; ui.classList.remove('loading'); return false; }
-    let hd, legs = [], stops = [];
+    let hd, ring = null, legs = [], stops = [];
     try {
-      hd = await heights(lat, lon);
+      // the ground around, three times as wide and coarser: drawn as the flat map out to the screen's edges
+      [hd, ring] = await Promise.all([heights(lat, lon), heights(lat, lon, HALF_KM * 3, Z - 2).catch(() => null)]);
       if (trek) {                                                        // a trek ending here: its trail and its named stops
         const [g, t] = await Promise.all([fetch(trek + 'route.geojson').then((r) => r.json()), fetch(trek + 'trek.json').then((r) => r.json()).catch(() => ({}))]);
         legs = g.features.filter((f) => f.geometry.type === 'LineString').map((f) => f.geometry.coordinates.map(([lo, la]) => hd.uv(lo, la)));
@@ -328,7 +341,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     // keep only route points inside the square, split where it leaves
     const legsIn = []; for (const leg of legs) { let cur = []; for (const p of leg) { if (p[0] >= 0 && p[0] <= 1 && p[1] >= 0 && p[1] <= 1) cur.push(p); else if (cur.length) { if (cur.length > 1) legsIn.push(cur); cur = []; } } if (cur.length > 1) legsIn.push(cur); }
     let g;
-    try { g = build(gl, hd.H, legsIn, { km: hd.km, hAt, lo, step, L, bandOf, isl }); }
+    try { g = build(gl, hd.H, legsIn, { km: hd.km, hAt, lo, step, L, bandOf, isl, ring: ring && ring.H }); }
     catch (e) { ui.querySelector('#ex-note').textContent = 'This view could not start here.'; ui.classList.remove('loading'); return false; }
     const tagsEl = ui.querySelector('#ex-tags');
     const near = (a, b) => Math.hypot(a.uv[0] - b.uv[0], a.uv[1] - b.uv[1]) * hd.km < .4;   // closer than 400 m: one tag is enough
@@ -376,6 +389,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
       for (const [u, v] of [['uBg', pal.bg], ['uLo3', pal.lo], ['uHi3', pal.hi], ['uSnow', pal.snow], ['uWall', pal.wall], ['uLine', pal.line], ['uSunC', pal.sunC]]) if (U[u]) gl.uniform3fv(U[u], v);
       if (U.uDark) gl.uniform1f(U.uDark, pal.dark ? 1 : 0);
       if (U.uH) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.tex); gl.uniform1i(U.uH, 0); }
+      if (U.uS) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, g.ring); gl.uniform1i(U.uS, 1); gl.uniform1f(U.uRing, g.ringOn ? 1 : 0); gl.activeTexture(gl.TEXTURE0); }
     };
     gl.useProgram(g.pP); common(g.uP); gl.bindVertexArray(g.pvao); gl.drawArrays(gl.TRIANGLES, 0, 6);
     gl.useProgram(g.pT); common(g.uT); gl.bindVertexArray(g.vao);
@@ -468,7 +482,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     if (!ui || ui.hidden) return;
     ui.hidden = true; document.removeEventListener('keydown', onKey, true);
     if (st && st.raf) cancelAnimationFrame(st.raf);
-    if (st && st.g && !st.gl.isContextLost()) { const { gl, g } = st; gl.deleteTexture(g.tex); for (const p of [g.pT, g.pW, g.pP, g.pR]) gl.deleteProgram(p); for (const v of g.vaos) gl.deleteVertexArray(v); for (const b of g.bufs) gl.deleteBuffer(b); }
+    if (st && st.g && !st.gl.isContextLost()) { const { gl, g } = st; gl.deleteTexture(g.tex); gl.deleteTexture(g.ring); for (const p of [g.pT, g.pW, g.pP, g.pR]) gl.deleteProgram(p); for (const v of g.vaos) gl.deleteVertexArray(v); for (const b of g.bufs) gl.deleteBuffer(b); }
     st = null;
     if (opener && opener.isConnected) opener.focus({ preventScroll: true }); opener = null;
     ui.dispatchEvent(new Event('exploded-close', { bubbles: true }));
