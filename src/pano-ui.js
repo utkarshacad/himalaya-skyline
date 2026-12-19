@@ -889,7 +889,8 @@ $('vis').addEventListener('input', () => {
 segInit('seg-theme', PREFS.theme, (v) => setAppTheme(v));
 // owner, 13 Dec: peaks start named (All); the quiz is a round button in the corner that hides the names, tap again to show them
 if (!PREFS.lv2) { PREFS.labels = 'all'; PREFS.lv2 = 1; savePrefs(); }   // one-time move off the old Quiz default
-function paintQuizBtn() { const b = $('quiz-btn'), on = PREFS.labels === 'quiz'; if (!b) return; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'End the quiz and show the names' : 'Start the quiz'); }
+// the "Peaks named" count shows only during the quiz (owner, 19 Dec)
+function paintQuizBtn() { const b = $('quiz-btn'), on = PREFS.labels === 'quiz'; $('pl-progress').parentElement.style.display = on ? '' : 'none'; if (!b) return; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'End the quiz and show the names' : 'Start the quiz'); }
 function setLabels(v) { if (v !== 'quiz') PREFS.lastNames = v; PREFS.labels = v; savePrefs(); needDraw = true; paintQuizBtn(); }
 // exploded mountain: the ground around this viewpoint in height bands (src/exploded.js). In the quiz only named
 // peaks get a tag, so the view never gives a name away.

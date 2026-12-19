@@ -55,9 +55,8 @@ H.run('landing: night cabin → clouds → map → postcard → dive', async (ke
   await page.keyboard.press('End');
   await page.waitForFunction(() => document.getElementById('lp-cabin').hidden, null, { timeout: 60000 });
   H.check(true, 'scrolling down again returns to the map');
-  // one badge per viewpoint on the map (5 until PR 60 added Annapurna Base Camp): read the count instead of hard-coding it
-  const chip = await page.evaluate(() => ({ text: document.getElementById('lp-badge-chip').textContent, n: Object.keys(vpMarkerEls).length }));
-  H.check(chip.n >= 5 && new RegExp('0/' + chip.n + '(?!\\d)').test(chip.text), `the badge chip reads 0/${chip.n} (${chip.text.trim()})`);
+  // owner, 19 Dec: no progress counters in the map bar (200+ places later): no Summits chip, no Score chip
+  H.check(await page.evaluate(() => !document.getElementById('lp-badge-chip') && !document.getElementById('home-score') && !document.getElementById('lp-shelf')), 'the map bar has no progress counters');
   H.check(await page.evaluate(() => !!(map && map.getLayer('lp-route'))), 'the copper route line is on the map');
 
   await page.evaluate(() => vpMarkerEls.kalapatthar.click());
@@ -66,10 +65,6 @@ H.run('landing: night cabin → clouds → map → postcard → dive', async (ke
   H.check(await page.evaluate(() => document.getElementById('lp-card-name').textContent) === 'Kala Patthar', 'the postcard names the viewpoint');
   await H.shot(page, 'landing-4-postcard');
 
-  await press('#lp-badge-chip');
-  H.check(await waitVis('#lp-shelf'), 'the badge chip opens the badge shelf');
-  await H.shot(page, 'landing-5-badges');
-  await page.keyboard.press('Escape');
 
   await page.evaluate(() => vpMarkerEls.kalapatthar.click());
   await waitVis('#lp-card');
