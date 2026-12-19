@@ -17,6 +17,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-19, owner's agent: landing joins the game through GameHooks (PR 102)
+
+- `src/landing.js` no longer reassigns `refreshHome`, `selectVp`, `solve` or `goHome`. `src/game.js` declares `GameHooks` at its top (`refreshHome`, `selectVp`, `beforeSolve`/`afterSolve`, `goHome`); landing registers there. Same call order as before.
+- Fixes the 13 Dec review bug: `window.__game.selectVp` kept the old function and opened the legacy card. It now opens the real postcard (`tests/terra.test.js`, `tests/treks.test.js` now drive the user's path).
+- `tests/game-hooks.test.js` fails if any `src/` file reassigns one of those functions again. To add behaviour, push onto a `GameHooks` list.
+- Follow-up: the legacy `vp-card` branch in game.js `selectVp` is dead code now.
+
 ## 2026-12-19, owner's agent: M5 done (reference images, theme switch, acceptance table)
 
 - `tests/golden.test.js` + `tests/golden/` (9 reference images, rule and sabotage check in the file). Changing one needs a decision-log row.
