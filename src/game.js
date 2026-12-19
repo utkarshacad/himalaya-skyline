@@ -1,4 +1,14 @@
 // =====================================================================================
+//  Hooks for the landing page (src/landing.js loads after this file). It joins the game through these instead of
+//  reassigning the game's functions: a reassigned selectVp once left window.__game on the old copy (review 13 Dec 2026).
+//    refreshHome: [fn()]               run after the home markers are refreshed
+//    selectVp: fn(v) or null           shows the viewpoint's card; when set it takes the place of the legacy card
+//    beforeSolve, afterSolve: [fn(p, pts)]   run around naming a peak
+//    goHome: [fn()]                    run first, when the panorama goes back to the map
+// =====================================================================================
+const GameHooks = { refreshHome: [], selectVp: null, beforeSolve: [], afterSolve: [], goHome: [] };
+
+// =====================================================================================
 //  Game: guessing
 // =====================================================================================
 let guessTarget = null, tries = 0, hintUsed = false, acIndex = -1, acItems = [];
@@ -76,6 +86,7 @@ $('g-reveal').onclick = () => { if (guessTarget) solve(guessTarget, 0); };
 $('g-close').onclick = closeGuess;
 
 function solve(p, pts) {
+  for (const f of GameHooks.beforeSolve) f(p, pts);
   const s = vpSolved(CUR.def.id);
   if (!s[p.name]) { s[p.name] = pts; SAVE.score += pts; persist(); }
   closeGuess();
@@ -83,6 +94,7 @@ function solve(p, pts) {
   updateProgress(); needDraw = true;
   const left = CUR.peaks.filter(q => q.visible && !s[q.name]);
   if (!left.length) setTimeout(showDone, 1400);
+  for (const f of GameHooks.afterSolve) f(p, pts);
 }
 function updateProgress() {
   const s = vpSolved(CUR.def.id), vis = CUR.peaks.filter(p => p.visible);
@@ -275,6 +287,7 @@ function resizeCanvases() {
   const mw = mini.clientWidth || 168, mp = measureDevice(mini, DPR_OVERLAY, mw, mw); mini.width = mp.w; mini.height = mp.h;
 }
 function goHome(selectNext) {
+  for (const f of GameHooks.goHome) f();
   Exploded.close();
   Ripple.cancel();
   closeGuess(); closeTune(); hideInfo();
@@ -591,8 +604,10 @@ function refreshHome() {
     p.classList.toggle('done', vpComplete(v)); p.classList.toggle('sel', selected === v);
   });
   for (const v of VIEWPOINTS) if (vpMarkerEls[v.id]) { vpMarkerEls[v.id].classList.toggle('done', vpComplete(v)); vpMarkerEls[v.id].classList.toggle('sel', selected === v); }
+  for (const f of GameHooks.refreshHome) f();
 }
 function selectVp(v) {
+  if (GameHooks.selectVp) return GameHooks.selectVp(v);
   selected = v;
   $('vp-card').hidden = false; document.body.classList.add('has-card');
   if (innerWidth < 640) setGrid(false);

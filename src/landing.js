@@ -745,9 +745,8 @@ document.addEventListener('keydown', (e) => {
 });
 
 // hooks into the game: a postcard replaces the viewpoint card, badges follow solved peaks
-const baseRefresh = refreshHome;
-refreshHome = function () { baseRefresh(); for (const v of VIEWPOINTS) if (vpMarkerEls[v.id]) vpMarkerEls[v.id].classList.toggle('earned', earned(v)); updateChip(); paintRoute(); };
-selectVp = function (v) {
+GameHooks.refreshHome.push(() => { for (const v of VIEWPOINTS) if (vpMarkerEls[v.id]) vpMarkerEls[v.id].classList.toggle('earned', earned(v)); updateChip(); paintRoute(); });
+GameHooks.selectVp = function (v) {
   selected = v;
   if (innerWidth < 640) setGrid(false);
   refreshHome();
@@ -885,18 +884,17 @@ const Treks = (() => {
   return { TREKS, open, fly, focus, setOn, link, addButton, ready, isOn: () => on };
 })();
 window.__treks = Treks;
-const baseSolve = solve;
-solve = function (p, pts) {
-  const v = CUR && CUR.def, before = v ? earned(v) : true;
-  baseSolve(p, pts);
-  if (v && !before && earned(v)) {
+let solveWasEarned = true;
+GameHooks.beforeSolve.push(() => { const v = CUR && CUR.def; solveWasEarned = v ? earned(v) : true; });
+GameHooks.afterSolve.push(() => {
+  const v = CUR && CUR.def;
+  if (v && !solveWasEarned && earned(v)) {
     toast(`${pinSVG(v, ORDER.indexOf(v))}<span><b>Summit badge</b><small>${v.short}: you named ${v.main}. ${earnedCount()} of ${VIEWPOINTS.length} pinned.</small></span>`);
     Sound.chime(); setTimeout(() => Sound.bowl(), 400);
   }
   updateChip();
-};
-const baseGoHome = goHome;
-goHome = function (...a) { closeCard(); return baseGoHome.apply(this, a); };
+});
+GameHooks.goHome.push(() => closeCard());
 
 // the map: a dashed copper route through the viewpoints, and a click on open ground closes the postcard
 (function whenMap() {
