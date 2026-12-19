@@ -17,6 +17,10 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-19, owner's agent: first Terra picture no longer waits for the close-up shader
+
+- iPhone report `docs/perf-reports/2026-12-19-terra-default-iphone.md`: 60 fps throughout with Low Power Mode off (on, it caps Safari at 30 fps). The first picture took 3.1 s, because GPU setup took 1.5 s on Safari.
+- `src/terra.js`: the detail program now compiles in the background (`_progStart`/`_progEnd`, `_detailReady`, `Terra.DETAIL_UNIFORMS`), and is taken into use when the camera first needs the detail patch, or by the idle pre-warm. `readyAt` and `detailBuiltAt` are for the tests and the perf kit. Test: `terra-firstpaint`.
 ## 2026-12-19, owner's agent: landing joins the game through GameHooks (PR 102)
 
 - `src/landing.js` no longer reassigns `refreshHome`, `selectVp`, `solve` or `goHome`. `src/game.js` declares `GameHooks` at its top (`refreshHome`, `selectVp`, `beforeSolve`/`afterSolve`, `goHome`); landing registers there. Same call order as before.
