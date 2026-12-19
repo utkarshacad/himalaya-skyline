@@ -1,6 +1,6 @@
 # Roadmap and open questions
 
-Last updated 14 November 2026. **Out of date:** for current plans read the newest entries in `docs/HANDOFF.md` and `docs/terra-m4-m5-handoff.md`.
+Last updated 14 November 2026. **Out of date:** for current plans read the newest entries in `docs/HANDOFF.md` and `docs/archive/terra-m4-m5-handoff.md`.
 
 ## Done in renderer v2 (14 November 2026)
 

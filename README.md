@@ -43,11 +43,12 @@ Only peaks with a clear line of sight from the viewpoint become questions.
 | `index.html` | The page, with no build step: it loads `css/` and the `src/` files in order. MapLibre (the only library) loads from a CDN only when it is needed. |
 | `assets/` | Bundled data: peak facts (`data/peaks.json`), the Terra overview mosaic (`terrain/`), landing and postcard photos, share images, trek fly-through data (`treks/`). |
 | `design/` | Design tokens (`tokens.json`, the source of every colour, font, size and easing) and the preview board. |
+| `docs/architecture.md` | The code on one page: files, load order, hooks, engines. |
 | `docs/CONTEXT.md` | How the project came about and every decision so far. **Start here.** |
 | `docs/engineering-principles.md` | The code, test, PR and review rules every contributor and agent follows. |
 | `docs/HANDOFF.md` | Running log between the two coding agents; newest entry first. |
 | `docs/technical-design.md` | How the renderers, Terra, rivers, line-of-sight and loading work. |
-| `docs/terra-final-handoff.md` | Plan for the last Terra steps (M5). |
+| `docs/archive/` | Finished handoff briefs and the HANDOFF entries up to 17 Dec (reference only). |
 | `docs/research-*.md`, `docs/research-notes/` | Background research on the Himalaya, peak recognition and PeakFinder. |
 | `docs/phone-perf-checklist.md`, `perf/` | Phone performance targets and the `?perf` kit that measures them. |
 | `docs/treks.md`, `tools/trek/` | Trek fly-through data format and its build scripts. |

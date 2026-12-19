@@ -1,7 +1,7 @@
 # Decision log
 
 One row per look or engineering choice made while finishing the friend's work (from 18 Dec 2026), with how to switch back.
-Owner picks are marked as such; the rest were decided by the owner's agent under `docs/terra-final-handoff.md` §1.1.
+Owner picks are marked as such; the rest were decided by the owner's agent under `docs/archive/terra-final-handoff.md` §1.1.
 
 | Date | Topic | What we chose | Why | Other options and how to switch | Renders |
 |---|---|---|---|---|---|

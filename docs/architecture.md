@@ -1,0 +1,56 @@
+# Architecture on one page
+
+Read this first, then `docs/technical-design.md` for the part you touch. Last checked 19 Dec 2026, after the code split and that day's cleanups.
+
+## The shape
+
+A plain-file site: no build step, no bundler. MapLibre is the only outside library, and it is only a fallback. `index.html` holds the page's HTML, a Content Security Policy and a list of `<script>` tags. Every script is a **classic script**, so all of them share one global scope, and a file may use only names from files loaded before it while it loads. Order matters.
+
+| Order | File | What lives there |
+|---|---|---|
+| 1 | `src/tokens.js` | `DESIGN`, built from `design/tokens.json` (`node tools/build-tokens.js`) |
+| 2 | `src/util.js` | `clamp`, `easeIO`, `glideIO` (one copy each) and `TEST_HOOKS` |
+| 3 | `src/shared.js`, `mesh.js`, `flow.js` | Maths shared with the render worker. These use `var` on purpose, because the worker `importScripts` them |
+| 4 | `src/shaders.js` | Every GLSL program as `window.GLSL[id]` |
+| 5 | `src/exploded.js` | `Exploded`: the exploded mountain, opened from the panorama's layers button |
+| 6 | `src/terra.js` | `Terra`: the default home map (WebGL2), as one IIFE |
+| 7 | `src/topo-data.js` | `VIEWPOINTS`, sections, rivers, `TOPO` contour data |
+| 8 | `src/pano.js` | Helpers, `Motion` (springs), terrain streaming, `GLPano` (the GPU panorama), `SAVE`, `PREFS`, `CUR` |
+| 9 | `src/pano-ui.js` | Labels, info bar, mini map, fly-up (`flyGL`), fly-in, `Ripple`, input |
+| 10 | `src/game.js` | The quiz, loading a viewpoint, the home map set-up, `GameHooks`, the one animation loop `tick` |
+| 11 | `src/landing.js` | One IIFE: the night cabin, postcards, sound, route strip, dive, treks |
+
+Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `pano.js` builds a `blob:` that imports it with the shared files) and `src/skyscape.js` (dormant dive sound, used by a prototype).
+
+## Two views, one app
+
+- **Home map.** `window.ENGINE_TERRA` picks the engine. Terra is the default: it draws the whole range from one bundled height picture. MapLibre loads only with `?engine=maplibre`, without WebGL2, or if Terra fails to start. Both are used through the same small set of MapLibre-style calls on the global `map`.
+- **Panorama.** Opens at a viewpoint (`enterViewpoint`, `showPlay`). Terrain tiles are fetched and sampled by workers, `mesh.js` builds a polar mesh once per viewpoint, and `GLPano` draws it. Every pan, zoom or height change is a uniform, never a re-render on the processor. Without WebGL2 the older strip renderer runs.
+- **Dive.** The hand-off between the two (`diveInto` in `landing.js`, `Terra.prepareDive`) with the mist-veil look.
+
+## How files talk to each other
+
+- **Shared state** is a few globals: `map`, `CUR` (the open viewpoint), `view`, `PREFS`, `SAVE`, `selected`. Do not add new ones; put new state inside the module that owns it.
+- **Hooks, not patches.** `landing.js` loads last and joins the game through `GameHooks` (top of `game.js`): `refreshHome`, `selectVp`, `beforeSolve`, `afterSolve`, `goHome`, `treks`. Never reassign another file's function. `tests/game-hooks.test.js` fails if someone does.
+- **The frame loop.** `tick` in `game.js` runs only while a panorama is showing. It sleeps on the home map and wakes when `#play` loses its `fade` class. Terra has its own loop and also sleeps when nothing moves.
+- **Lost graphics context.** Terra, the panorama, the cabin and the fly-up each handle `webglcontextlost` and rebuild on `webglcontextrestored`. A new drawing surface must do the same (`tests/gl-recovery.test.js`).
+- **Test hooks.** `window.__game`, `__terra`, `__landing` and friends exist only when `TEST_HOOKS` is true: a WebDriver browser (every test) or `?test` in the address. Visitors get none (`tests/test-hooks.test.js`). Production code must never read them.
+
+## Data
+
+`assets/data/peaks.json` is the one source for peak facts; `node tools/sync-peaks.js` copies positions into `VIEWPOINTS`. Terrain comes from public Terrarium tiles at run time and from `assets/terrain/overview-z7.png` for the home map. Trek films are data in `assets/treks/<trek>/`, built by `tools/trek/`.
+
+## Tests and CI
+
+`cd tests && npm i && npm test`, or `node <name>.test.js` for one. Tests drive the real page in headless Chromium (`tests/harness.js`). A pull request runs a quick set (`tests/pick-tests.js`); the whole suite runs after a merge to `main`. Rules for code, tests and review: `docs/engineering-principles.md`.
+
+## Where to put things
+
+| You want to | Go to |
+|---|---|
+| Change a colour, font, size or easing | `design/tokens.json`, then rebuild tokens |
+| Add a viewpoint or peak | `assets/data/peaks.json`, then `tools/sync-peaks.js` |
+| Change how the panorama looks | `GLPano` in `pano.js`, shaders in `shaders.js` |
+| Change the home map | `terra.js` (and `startMapLibre` in `game.js` for the fallback) |
+| Add a title-screen, postcard or sound feature | `landing.js`, reaching the game only through `GameHooks` |
+| Add a small shared maths helper | `util.js` (page only) or `shared.js` (page and worker) |
