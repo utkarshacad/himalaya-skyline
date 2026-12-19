@@ -374,7 +374,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
       const e = document.createElement('div'); e.className = 'ex-h'; e.textContent = `${(Math.round(L[b] * 100) * 10).toLocaleString('en')} m`; tagsEl.append(e);
       hts.push({ b, e });
     }
-    st = { gl, cv, g, km: hd.km, lo, hi, step, L, bandOf, round, ctr, size, box: new Float32Array(box), hAt, tags, heights: hts, pal: palette(), ex: { u: 0, v: 0, to: EX0, omega: OMEGA }, yaw: yaw0, pitch: .58, dist: 1.45 * hd.km, need: true, raf: 0, last: 0, legs: legsIn.length };
+    st = { gl, cv, g, km: hd.km, lo, hi, step, L, bandOf, round, ctr, size, box: new Float32Array(box), hAt, tags, heights: hts, pal: palette(), ex: { u: 0, v: 0, to: EX0, omega: OMEGA }, yaw: yaw0, pitch: .58, dist: 1.05 * hd.km, need: true, raf: 0, last: 0, legs: legsIn.length };
     ui.querySelector('#ex-ex').value = EX0;
     ui.querySelector('#ex-note').textContent = `${Math.round(hd.km)} × ${Math.round(hd.km)} km · ${round ? N - 1 : N} sheets of ${Math.round(step * 1000)} m` + (legsIn.length ? ' · red: the trek' : '');
     ui.classList.remove('loading');
@@ -401,7 +401,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h);
     const ex = st.ex.u, [Zs, Ts] = zOf(st.size, Math.max(0, ex), st.round), zc = Zs[N - 1] * .4; st.Zs = Zs; st.Ts = Ts;
-    const tgt = [st.ctr[0] * .5, st.ctr[1] * .5, zc - km * .04], e = [tgt[0] + st.dist * Math.cos(st.pitch) * Math.sin(st.yaw), tgt[1] - st.dist * Math.cos(st.pitch) * Math.cos(st.yaw), zc + st.dist * Math.sin(st.pitch)];
+    const tgt = [st.ctr[0] * .85, st.ctr[1] * .85, zc - km * .04], e = [tgt[0] + st.dist * Math.cos(st.pitch) * Math.sin(st.yaw), tgt[1] - st.dist * Math.cos(st.pitch) * Math.cos(st.yaw), zc + st.dist * Math.sin(st.pitch)];
     const M = st.M = mul(persp(.62, w / h, km * .05, km * 14), lookAt(e, tgt, [0, 0, 1]));
     gl.clearColor(pal.bg[0], pal.bg[1], pal.bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
     // one fixed afternoon sun from the north-west, the way maps are lit, low enough for long shadows
