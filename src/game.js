@@ -728,9 +728,9 @@ function initMap() {
   }
   // a light hand of geography so the plains read as India from above: a few cities and the great physical regions (no borders)
   // drawn by the map itself (a symbol layer of small pre-rendered images), so they move with the map on the GPU instead of as page elements
-  // the label sprites are drawn with Fraunces: wait for it (at most 4 s) so they never bake in a fallback font
+  // the label sprites are drawn with Cormorant Garamond: wait for it (at most 4 s) so they never bake in a fallback font
   const fontsIn = () => (document.fonts ? Promise.race([
-    Promise.all([document.fonts.load('500 12px Fraunces'), document.fonts.load('italic 400 12px Fraunces')]).catch(() => {}),
+    Promise.all([document.fonts.load('600 12px "Cormorant Garamond"'), document.fonts.load('italic 500 12px "Cormorant Garamond"')]).catch(() => {}),
     new Promise((res) => setTimeout(res, 4000))]) : Promise.resolve());
   map.once('load', () => { fontsIn().then(addPlaceLabels); });
   for (const [name, lat, lon] of RIVERS_ON ? MAJOR_RIVERS : []) {
@@ -743,7 +743,7 @@ function initMap() {
 // Place labels as map images: no glyph server needed, and no page elements to reposition every frame
 function placeLabelImage(name, kind, color) {
   const R = 2, city = kind === 'city', c = document.createElement('canvas'), g = c.getContext('2d');
-  const font = city ? `italic 400 ${11.5 * R}px Fraunces, Georgia, serif` : `500 ${10.5 * R}px Fraunces, Georgia, serif`;
+  const font = city ? `italic 500 ${13.5 * R}px "Cormorant Garamond", Georgia, serif` : `600 ${12 * R}px "Cormorant Garamond", Georgia, serif`;   // the token reading font
   const text = city ? name : name.toUpperCase().split('').join(String.fromCharCode(8202, 8202));   // hair spaces for the tracked caps
   g.font = font; const w = Math.ceil(g.measureText(text).width) + (city ? 9 * R : 0) + 4 * R, h = 16 * R;
   c.width = w; c.height = h; g.font = font; g.fillStyle = color; g.textBaseline = 'middle';

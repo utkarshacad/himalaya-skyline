@@ -617,7 +617,7 @@ function openCard(v) {
   const ph = $l('lp-photo'); ph.classList.remove('develop'); void ph.offsetWidth; ph.classList.add('develop');
   $l('lp-stamp-h').textContent = fmtM(m[3]);
   card.querySelector('.lp-stamp small').textContent = m[0];
-  $l('lp-card-tag').textContent = v.cellName;
+  $l('lp-card-tag').textContent = v.cellName.replace(' · ', ', ');   // sentence case, a comma not a middle dot (design review)
   $l('lp-card-name').textContent = v.short;
   $l('lp-card-meta').textContent = `${v.state} · ${v.peaks.length} peaks to name`;
   $l('lp-card-blurb').textContent = v.blurb;
@@ -835,7 +835,7 @@ const Treks = (() => {
     img.alt = `First light from the summit of ${t.name}`; img.src = `${t.dir}card-${posterOf(t).th}.webp`; img.onerror = () => { img.removeAttribute('src'); };
     const ph = $l('lp-photo'); ph.classList.remove('develop'); void ph.offsetWidth; ph.classList.add('develop');
     $l('lp-stamp-h').textContent = fmtM(t.top); card.querySelector('.lp-stamp small').textContent = 'summit';
-    $l('lp-card-tag').textContent = t.region;
+    $l('lp-card-tag').textContent = t.region.replace(' · ', ', ');
     $l('lp-card-name').textContent = `${t.name} trek`;
     $l('lp-card-meta').textContent = `${t.days} days · ${t.km} km on foot · ${fmtM(t.climb)} m of climbing`;
     $l('lp-card-blurb').textContent = t.blurb;
