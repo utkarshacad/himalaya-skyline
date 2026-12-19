@@ -17,6 +17,12 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-19, owner's agent: dead viewpoint card gone, src/util.js (PR 105)
+
+- The old `#vp-card` (Fly in / Close) is deleted; the landing postcard is the only viewpoint card. game.js `selectVp` just hands to `GameHooks.selectVp`.
+- New `src/util.js` (loads before shared.js) holds `clamp`, `easeIO`, `glideIO` once. Don't re-declare them in another file: a second top-level `const` with the same name breaks that whole file. landing.js uses shared.js `mercN`.
+- Not touched: off-token colours and colour parsers (the design-system thread owns those).
+
 ## 2026-12-19, owner's agent: exploded view remade as flat paper sheets
 
 - Owner, 19 Dec: our contour view should look like their "Exploded View" artifact: sheets that cast shadows on each other, much wider gaps, totally flat when put together, no sun slider, scroll to pull apart.
