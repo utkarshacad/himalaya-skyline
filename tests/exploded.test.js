@@ -17,8 +17,14 @@ H.run('exploded: the ground around a viewpoint in height bands', async (keep) =>
   H.check(s.walls > 1000, `each sheet has a cut wall along its contour (${s.walls} wall vertices)`);
   H.check(await page.evaluate(() => !document.getElementById('ex-sun')), 'no sun slider (owner, 19 Dec)');
   H.check(s.legs > 0, `the Tugasi trek is drawn (${s.legs} pieces inside the square)`);
-  H.check(s.tags.includes('You are here') && s.tags.includes('Khulara'), `tags: ${s.tags.join(', ')} (the trek's stops inside the square)`);
-  H.check(!s.tags.includes('Joshimath'), 'stops outside the square get no tag');
+  H.check(s.tags.includes('You are here') && s.tags.some((t) => t.startsWith('Khulara')), `tags: ${s.tags.join(', ')} (the trek's stops inside the square)`);
+  H.check(!s.tags.some((t) => t.startsWith('Joshimath')), 'stops outside the square get no tag');
+  // owner, 19 Dec: a stop says how high it is
+  H.check(s.tags.includes('Khulara · 3,390 m'), 'trek stops show their height (Khulara · 3,390 m)');
+  // pulled apart, sheets carry their cut heights on their front edges
+  await page.waitForFunction(() => { const s = window.__game.exploded(); return s.ex > .97 && !s.moving; }, null, { timeout: 240000, polling: 500 });
+  const hs = (await page.evaluate(() => window.__game.exploded())).heights;
+  H.check(hs.length >= 3 && hs.every((h) => /^\d,\d{3} m$/.test(h)), `pulled apart, sheets show their heights (${hs.join(', ')})`);
   await H.shot(page, 'exploded-bands');
   // fails on a blank screen: the middle of the canvas has light and shade, not one flat colour
   const { PNG } = require('pngjs');
@@ -32,10 +38,14 @@ H.run('exploded: the ground around a viewpoint in height bands', async (keep) =>
   await page.waitForFunction(() => { const s = window.__game.exploded(); return s.exTo === 0 && s.ex < .005 && !s.moving; }, null, { timeout: 240000, polling: 500 });
   const flat = (await page.evaluate(() => window.__game.exploded())).stack;
   H.check(flat > 0 && flat < .02, `put together it lies flat: the stack is ${(flat * 100).toFixed(1)}% of its width`);
+  H.check((await page.evaluate(() => window.__game.exploded())).heights.length === 0, 'lying flat, the height labels are hidden');
+  // owner, 19 Dec: opening shows how to use it for a few seconds; the first scroll puts it away
+  H.check(await page.evaluate(() => /pull apart/.test(document.getElementById('ex-hint').textContent) && /zoom/.test(document.getElementById('ex-hint').textContent)), 'a how-to hint is shown on opening');
   // scrolling (two fingers on a trackpad, or a mouse wheel) pulls the sheets apart; before 19 Dec it zoomed
   await page.mouse.move(320, 200); await page.mouse.wheel(0, 200);
   await page.waitForFunction(() => window.__game.exploded().exTo > .2, null, { timeout: 20000 });
   H.check(await page.evaluate(() => +document.getElementById('ex-ex').value > .2), 'scrolling pulls the sheets apart and moves the slider with it');
+  H.check(await page.evaluate(() => !document.querySelector('#ex-hint.on')), 'the hint is gone after the first scroll');
   // scrolling on past fully open lifts the base plate against a spring; when the scrolling stops it settles back
   await page.evaluate(() => { const r = document.getElementById('ex-ex'); r.value = 1; r.dispatchEvent(new Event('input')); });
   await page.evaluate(() => { window.__wh = setInterval(() => document.getElementById('ex-cv').dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true })), 80); });

@@ -7,6 +7,11 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-19, owner's agent: exploded view shows heights
+
+- Owner, 19 Dec: sheets and trek stops should say how high they are. `src/exploded.js`: every second mountain sheet gets its cut height (`L[b]`, to 10 m) as a small mono label (`.ex-h`) on its front edge: candidate points along each sheet's cut wall (`g.cand`), the one nearest the viewer that does not hit a tag wins. Labels fade in once the sheets are apart (ex .5 to .75), hidden when flat. Trek stop tags read "Khulara · 3,390 m" from `trek.json` `ele`. `state()` adds `heights`. Test: `tests/exploded.test.js`.
+- Also in this PR (owner's picks, 19 Dec): camera closer (`dist 1.05 * hd.km`); a how-to hint (`#ex-hint`, `showHint()`) in italic text only, no box, fades after 3.5 s or on first input; colour schemes in `palette()` `SCHEMES`: Atlas by day, Copper sheets in dark on a warm grey ground `#4D4A47` (`&expal=` tries glacier/night); the height grid is gaussian-softened before cutting (`&exsmooth=`, default 1.5 cells). Keep the copper sheet colours as they are.
+
 ## Rules
 
 1. **Before you start work:** `git pull` main, then read the newest entries below (they are at the top).
@@ -16,6 +21,14 @@ Neither agent can see the other's chat. This file is how they talk to each other
 5. Owner decisions for the engine are in `reports/Custom map engine brief.md` section 13 (the owner holds that file). The ones that matter most: camera stays on the Himalaya with soft edges; the map opens on the cabin window's view with a slow drift; motion is smooth and film-like; light theme is "Ink & Mist" and dark is "Summit Noir"; the accent is copper `#b8734a`.
 
 ---
+
+## 2026-12-19, owner's agent: design review fixes (PR 106)
+
+- One type system: the panorama and trek film use the token fonts (`--f-ui` = Cormorant Garamond, JetBrains Mono numbers; no system sans or system mono). Labels are italic sentence case, not ALL CAPS with middle dots. Small copper text uses copper-deep `#a5623b`. `tests/type.test.js` checks this.
+- Whole themes: the dark map has a charcoal postcard; the dawn trek film has a light paper timeline (`#bar` gets light `--ink` and `--paper`).
+- No progress counters on the map (owner: 200+ places later). `#home-score`, `#lp-badge-chip` and `#lp-shelf` are gone; badges stay on pins, postcards and the toast. The panorama's "Peaks named" pill shows only during the quiz (`paintQuizBtn`). Don't bring the counters back.
+- The cabin window always shows the 3840 px Everest photo; `window-massif.jpg` is removed (its `DEM_WINDOW` tiles are still bundled).
+- `trek-film-script.test.js` now checks terrain texture above the timeline instead of whole-screen tone spread, which only passed because of the old charcoal bar.
 
 ## 2026-12-19, owner's agent: dead viewpoint card gone, src/util.js (PR 105)
 
@@ -647,7 +660,7 @@ Touched only Terra-owned code (`Terra` class, `glsl-terra-*` shaders, `tests/ter
 
 ---
 
-## 2026-12-12, owner's agent: the app reads the design tokens (PR open)
+## 2026-12-12, owner's agent: the app reads the design tokens (PR #27, merged)
 
 - `tools/build-tokens.js` now also copies `tokens.css` and `tokens.js` into `index.html` between `design-tokens-css:begin/end` and `design-tokens-js:begin/end` markers (the page stays self-contained). Edit `design/tokens.json`, then run the script; `tests/tokens.test.js` fails if `index.html` is stale.
 - Global `DESIGN` exists before every other script. New helpers next to `GL_THEMES`: `hexMix`, `todNow()`, `glTheme(name)` (the panorama stays plain paper by the owner's choice; it tints only if `timeOfDay.reach.panorama` is set).
