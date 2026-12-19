@@ -73,9 +73,10 @@ const Exploded = (() => {
   // through the sheets above, so each sheet throws its shadow on the ones below and on the paper under it all.
   const HEAD = `#version 300 es
 precision highp float;
-uniform sampler2D uH; uniform mat4 uM; uniform float uK, uStep, uRound, uZ[${N}], uT[${N}], uL[${N + 1}];   // uZ: top of each sheet, uT: its thickness, uL: the height each sheet is cut at (uL[N] = the top)
+uniform sampler2D uH; uniform mat4 uM; uniform float uK, uStep, uRound, uZ[${N}], uT[${N}], uL[${N + 1}]; uniform vec4 uBox[${N}];   // uBox: each sheet's extent in uv (min x, min y, max x, max y)   // uZ: top of each sheet, uT: its thickness, uL: the height each sheet is cut at (uL[N] = the top)
 uniform vec3 uSun;
 float hAt(vec2 uv){ return texture(uH, clamp(uv, 0., 1.)).r; }
+bool outBox(vec2 uv, int b){ vec4 r = uBox[b]; return uv.x < r.x || uv.y < r.y || uv.x > r.z || uv.y > r.w; }
 float inIsland(vec2 uv, int b){ vec4 t = texture(uH, clamp(uv, 0., 1.)); return uRound > .5 ? step(.5, b == 0 ? t.g : t.b) : 1.; }
 vec3 world(vec2 uv, float z){ return vec3((uv.x - .5) * uK, (.5 - uv.y) * uK, z); }
 `;
@@ -92,7 +93,7 @@ float sunVis(vec2 uv, float z, int from){
   for (int j = 0; j < ${N}; j++) {
     if (j < from) continue;
     float dz = uZ[j] - uT[j] - z; if (dz <= uK * .0004) continue;
-    vec2 q = uv + vec2(d.x, -d.y) * dz / uK;
+    vec2 q = uv + vec2(d.x, -d.y) * dz / uK; if (outBox(q, j)) continue;   // cheap: most rays miss most sheets
     float run = dz * dl, pw = uK * .002 + run * .03;
     float m = min(min(q.x, 1. - q.x), min(q.y, 1. - q.y)) * uK;      // km inside the square
     float edge = smoothstep(-pw, pw, m); if (edge <= 0.) continue;
@@ -107,11 +108,12 @@ vec3 finish(vec3 c){ return c + (hash(gl_FragCoord.xy) - .5) / 255.; }
   // sheet tops
   const T_VS = HEAD + `
 in vec2 aUv; uniform float uBand; out vec2 vUv; out vec3 vP;
-void main(){ vUv = aUv; vec3 p = world(aUv, uZ[int(uBand)]); vP = p; gl_Position = uM * vec4(p, 1.); }`;
+void main(){ int b = int(uBand); vUv = clamp(mix(uBox[b].xy, uBox[b].zw, aUv), .5 / ${C}., 1. - .5 / ${C}.); vec3 p = world(vUv, uZ[b]); vP = p; gl_Position = uM * vec4(p, 1.); }`;
   const T_FS = HEAD + LIGHT + `
 uniform float uBand; in vec2 vUv; in vec3 vP; out vec4 o;
 void main(){
-  int b = int(uBand); float h = hAt(vUv), lev = uL[b], up = uL[b + 1] - lev;
+  int b = int(uBand); if (outBox(vUv, b)) discard;
+  float h = hAt(vUv), lev = uL[b], up = uL[b + 1] - lev;
   if (h < lev || inIsland(vUv, b) < .5) discard;                                      // the sheet is cut along its contour
   vec2 e = 1. / vec2(textureSize(uH, 0));
   vec2 gr = vec2(hAt(vUv + vec2(e.x, 0.)) - hAt(vUv - vec2(e.x, 0.)), hAt(vUv - vec2(0., e.y)) - hAt(vUv + vec2(0., e.y))) / (2. * e * uK);
@@ -184,8 +186,7 @@ uniform sampler2D uMap;
 in vec2 vUv; in vec3 vP; out vec4 o;
 void main(){
   vec2 q = abs(vUv - .5) - .5; float sd = (length(max(q, 0.)) + min(max(q.x, q.y), 0.)) * uK;   // km outside the square
-  bool nearM = max(abs(vUv.x - .5), abs(vUv.y - .5)) < .9;             // only near the model can a sheet's shadow fall
-  float vis = nearM ? sunVis(vUv, vP.z, 0) : 1.;
+  float vis = sunVis(vUv, vP.z, 0);
   float ao = uRound > .5 ? 1. : 1. - .35 * exp(-max(sd, 0.) / (uK * .006)) - .12 * exp(-max(sd, 0.) / (uK * .05));
   vec3 c = uBg;
   vec2 s3 = (vUv + 1.) / 3.;
@@ -251,14 +252,9 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     g.ringOn = !!uv.ring;
     g.mvao = vao(); gl.bindBuffer(gl.ARRAY_BUFFER, buf());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 2, -1, -1, 2, 2, -1, 2, 2, -1, 2]), gl.STATIC_DRAW); attr(g.pM, 'aUv', 2, 0, 0);
-    // sheet tops: one grid, drawn once per band at that band's height
-    const uvs = new Float32Array(C * C * 2); for (let j = 0; j < C; j++) for (let i = 0; i < C; i++) { uvs[(j * C + i) * 2] = (i + .5) / C; uvs[(j * C + i) * 2 + 1] = (j + .5) / C; }
-    const idx = new Uint16Array((C - 1) * (C - 1) * 6); let k = 0;
-    for (let j = 0; j < C - 1; j++) for (let i = 0; i < C - 1; i++) { const a = j * C + i; idx.set([a, a + 1, a + C, a + 1, a + C + 1, a + C], k); k += 6; }
-    g.n = idx.length;
+    // sheet tops: each is flat, so one quad over the sheet's extent (uBox), drawn once per band at its height
     g.vao = vao();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf()); gl.bufferData(gl.ARRAY_BUFFER, uvs, gl.STATIC_DRAW); attr(g.pT, 'aUv', 2, 0, 0);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); attr(g.pT, 'aUv', 2, 0, 0);
     // cut walls
     const w = []; for (let b = 0; b < N; b++) contour(H, uv.L[b], w, b, uv.isl && (b ? uv.isl.M1 : uv.isl.M0));
     g.wN = w.length / 6; g.wvao = vao();
@@ -346,6 +342,11 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
       if (ex || ey) yaw0 = Math.atan2(-ex, ey);
     }
     const L = levels(hd.H, isl, lo, hi), step = (hi - L[0]) / N;
+    const box = []; for (let b = 0; b < N; b++) {                        // each sheet's extent, so the shaders can skip it
+      let x0 = 1, y0 = 1, x1 = 0, y1 = 0; const m = isl && (b ? isl.M1 : isl.M0);
+      for (let k = 0; k < C * C; k++) if (hd.H[k] >= L[b] && (!m || m[k])) { const u = (k % C + .5) / C, v = (((k / C) | 0) + .5) / C; x0 = Math.min(x0, u); y0 = Math.min(y0, v); x1 = Math.max(x1, u); y1 = Math.max(y1, v); }
+      const p = 2 / C; box.push(x0 - p, y0 - p, x1 + p, y1 + p);
+    }
     const bandOf = (h, u, v) => { let b = 0; if (round) { const k = Math.min(C - 1, Math.max(0, Math.floor(v * C))) * C + Math.min(C - 1, Math.max(0, Math.floor(u * C))); if (h < L[0] || !isl.M0[k]) return -1; if (h < L[1] || !isl.M1[k]) return 0; b = 1; } while (b < N - 1 && h >= L[b + 1]) b++; return b; };
     const hAt = (u, v) => { const fx = Math.min(C - 1.001, Math.max(0, u * C - .5)), fy = Math.min(C - 1.001, Math.max(0, v * C - .5)), i = fx | 0, j = fy | 0, a = fx - i, b = fy - j, p = (ii, jj) => hd.H[jj * C + ii];
       return (p(i, j) * (1 - a) + p(i + 1, j) * a) * (1 - b) + (p(i, j + 1) * (1 - a) + p(i + 1, j + 1) * a) * b; };
@@ -362,7 +363,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
       if (k.uv[0] > .02 && k.uv[0] < .98 && k.uv[1] > .02 && k.uv[1] < .98 && !marks.some((o) => near(o, k))) marks.push(k);
     }
     const tags = marks.map((m) => { const e = document.createElement('div'); e.className = 'ex-tag' + (m.here ? ' here' : m.stop ? ' stop' : ''); e.textContent = m.here ? 'You are here' : m.n; tagsEl.append(e); return { m, e }; });
-    st = { gl, cv, g, km: hd.km, lo, hi, step, L, bandOf, round, ctr, size, hAt, tags, pal: palette(), ex: { u: 0, v: 0, to: EX0, omega: OMEGA }, yaw: yaw0, pitch: .58, dist: 1.45 * hd.km, need: true, raf: 0, last: 0, legs: legsIn.length };
+    st = { gl, cv, g, km: hd.km, lo, hi, step, L, bandOf, round, ctr, size, box: new Float32Array(box), hAt, tags, pal: palette(), ex: { u: 0, v: 0, to: EX0, omega: OMEGA }, yaw: yaw0, pitch: .58, dist: 1.45 * hd.km, need: true, raf: 0, last: 0, legs: legsIn.length };
     ui.querySelector('#ex-ex').value = EX0;
     ui.querySelector('#ex-note').textContent = `${Math.round(hd.km)} × ${Math.round(hd.km)} km · ${round ? N - 1 : N} sheets of ${Math.round(step * 1000)} m` + (legsIn.length ? ' · red: the trek' : '');
     ui.classList.remove('loading');
@@ -396,7 +397,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     const az = -Math.PI / 4, el = .62, sun = [Math.cos(el) * Math.sin(az), Math.cos(el) * Math.cos(az), Math.sin(el)];
     const common = (U) => {
       gl.uniformMatrix4fv(U.uM, false, M); gl.uniform1f(U.uK, km); gl.uniform1f(U.uStep, step); gl.uniform1fv(U.uL, st.L); if (U.uRound) gl.uniform1f(U.uRound, st.round ? 1 : 0); gl.uniform1fv(U.uT, st.Ts);
-      gl.uniform1fv(U.uZ, Zs); if (U.uSun) gl.uniform3fv(U.uSun, sun);
+      gl.uniform1fv(U.uZ, Zs); if (U.uBox) gl.uniform4fv(U.uBox, st.box); if (U.uSun) gl.uniform3fv(U.uSun, sun);
       for (const [u, v] of [['uBg', pal.bg], ['uLo3', pal.lo], ['uHi3', pal.hi], ['uSnow', pal.snow], ['uWall', pal.wall], ['uLine', pal.line], ['uSunC', pal.sunC]]) if (U[u]) gl.uniform3fv(U[u], v);
       if (U.uDark) gl.uniform1f(U.uDark, pal.dark ? 1 : 0);
       if (U.uH) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.tex); gl.uniform1i(U.uH, 0); }
@@ -416,7 +417,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     gl.useProgram(g.pP); common(g.uP); if (g.uP.uMap) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, g.map || g.tex); gl.uniform1i(g.uP.uMap, 2); gl.activeTexture(gl.TEXTURE0); }
     gl.bindVertexArray(g.pvao); gl.drawArrays(gl.TRIANGLES, 0, 6);
     gl.useProgram(g.pT); common(g.uT); gl.bindVertexArray(g.vao);
-    for (let b = 0; b < N; b++) { gl.uniform1f(g.uT.uBand, b); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0); }
+    for (let b = 0; b < N; b++) { gl.uniform1f(g.uT.uBand, b); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     gl.useProgram(g.pW); common(g.uW); gl.bindVertexArray(g.wvao); gl.drawArrays(gl.TRIANGLES, 0, g.wN);
     if (g.rN) { gl.useProgram(g.pR); common(g.uR); gl.uniform3fv(g.uR.uCol, pal.route); gl.bindVertexArray(g.rvao); gl.drawArrays(gl.TRIANGLES, 0, g.rN); }
     gl.bindVertexArray(null);
