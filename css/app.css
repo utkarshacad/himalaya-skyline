@@ -249,7 +249,7 @@ body[data-theme=light] .brand span { color: #5b6370; }
 .vp-marker .nm { font-size: 11.5px; font-weight: 600; color: #f4f5f7; background: rgba(16,18,22,.8); padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
 /* Panels over the moving map use solid, slightly translucent fills instead of a live backdrop blur:
    a blur re-samples the map behind it on every frame of a pan or flight, which is the main cost on phones. */
-#home .bar *, #home .maplibregl-ctrl-group, #home .grid-panel, #home .card, #lp-route, #lp-card, #lp-shelf, #lp-coach, #lp-toast, .lp-chip, .lp-pop,
+#home .bar *, #home .maplibregl-ctrl-group, #home .grid-panel, #home .card, #lp-route, #lp-card, #lp-coach, #lp-toast, .lp-chip, .lp-pop,
 #home .lp-icons .lp-round, #home .bar .chip { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 body:not([data-theme=dark]) #lp-route, body:not([data-theme=dark]) #home .maplibregl-ctrl-group, body:not([data-theme=dark]) .lp-chip,
 body:not([data-theme=dark]) #home .bar .chip, body:not([data-theme=dark]) #home .lp-icons .lp-round, body:not([data-theme=dark]) #home #map-reset { background-color: rgba(247,244,238,.95); }

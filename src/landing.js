@@ -36,7 +36,7 @@ function setFont(f) {
 setFont((() => { try { return localStorage.getItem(FONT_KEY); } catch (e) { return null; } })() || 'royal');
 function togglePop(pop, btn) {
   const open = pop.hidden;
-  for (const p of document.querySelectorAll('.lp-pop, #lp-shelf')) p.hidden = true;
+  for (const p of document.querySelectorAll('.lp-pop')) p.hidden = true;
   if (!open) return;
   pop.hidden = false;
   const r = btn.getBoundingClientRect(), w = pop.offsetWidth;
@@ -45,7 +45,7 @@ function togglePop(pop, btn) {
 }
 $l('lp-fonts').addEventListener('click', (e) => { const b = e.target.closest('[data-font]'); if (b) { setFont(b.dataset.font); Sound.tick(); } });
 document.addEventListener('pointerdown', (e) => {
-  if (!e.target.closest('.lp-pop, #lp-shelf, [aria-haspopup]')) for (const p of document.querySelectorAll('.lp-pop, #lp-shelf')) p.hidden = true;
+  if (!e.target.closest('.lp-pop, [aria-haspopup]')) for (const p of document.querySelectorAll('.lp-pop')) p.hidden = true;
 });
 
 // ---------- sound: everything synthesised here, nothing downloaded ----------
@@ -531,7 +531,7 @@ function backToCabin() {
   if (Cabin.open || diving || !$l('home') || $l('home').classList.contains('gone')) return;
   if (map && map.isTerra) map.suppressDetail(false);
   closeCard(); const c = $l('lp-coach'); if (c) c.remove();
-  for (const p of document.querySelectorAll('.lp-pop, #lp-shelf')) p.hidden = true;
+  for (const p of document.querySelectorAll('.lp-pop')) p.hidden = true;
   Sound.tick();
   Cabin.run(mapReady(performance.now(), 1700), () => reveal(), () => {}, { back: true });
   try { if (map) map.stop(); } catch (e) {}   // the drift ends; warmOpen puts the map back on the whole range once the clouds have closed
@@ -578,10 +578,8 @@ function coach(i = 0) {
 
 // ---------- home chrome: summit badges, sound, lettering ----------
 function addHomeChrome() {
-  const bar = document.querySelector('#home .bar'); if (!bar || $l('lp-badge-chip')) return;
-  const chip = document.createElement('button'); chip.className = 'lp-chip'; chip.id = 'lp-badge-chip'; chip.type = 'button'; chip.setAttribute('aria-haspopup', 'true');
-  bar.insertBefore(chip, bar.querySelector('.lp-icons'));
-  chip.onclick = () => { renderShelf(); const sh = $l('lp-shelf'); const open = sh.hidden; for (const p of document.querySelectorAll('.lp-pop')) p.hidden = true; sh.hidden = !open; if (open) Sound.tick(); };
+  // no summit counter in the bar (owner, 19 Dec: there will be 200+ places, counting them means nothing); badges live on the pins and postcards
+  const bar = document.querySelector('#home .bar'); if (!bar || bar.querySelector('.lp-icons')) return;
   const icons = document.createElement('div'); icons.className = 'lp-icons';
   icons.innerHTML = `<button class="lp-round lp-sound" type="button"></button><button class="lp-round lp-theme" type="button"></button><button class="lp-round" type="button" aria-haspopup="true" aria-label="Choose the lettering" title="Lettering">Aa</button>`;
   bar.append(icons);
@@ -591,14 +589,7 @@ function addHomeChrome() {
   const tl = document.querySelector('#play .c-tl');
   if (tl && !tl.querySelector('.lp-sound')) { const b = document.createElement('button'); b.className = 'rb lp-sound'; b.type = 'button'; tl.insertBefore(b, tl.children[1] || null); }
   for (const b of document.querySelectorAll('.lp-sound')) b.onclick = () => Sound.toggle();
-  Sound.setOn(Sound.on); updateChip();
-}
-function updateChip() {
-  const c = $l('lp-badge-chip'); if (!c) return; const n = earnedCount();
-  c.innerHTML = pinSVG(VIEWPOINTS[0], 0) + `<small>Summits</small><span>${n}/${VIEWPOINTS.length}</span>`; c.setAttribute('aria-label', `Summit badges: ${n} of ${VIEWPOINTS.length}`); c.title = 'Summit badges';
-}
-function renderShelf() {
-  $l('lp-pins').innerHTML = ORDER.map((v, i) => `<div class="lp-pin ${earned(v) ? '' : 'locked'}" title="${earned(v) ? 'Earned' : 'Name ' + v.main + ' from ' + v.short}">${pinSVG(v, i)}<span>${v.short}</span></div>`).join('');
+  Sound.setOn(Sound.on);
 }
 function toast(html) {
   const t = $l('lp-toast'); t.innerHTML = html; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 4200);
@@ -739,11 +730,11 @@ $l('lp-share').onclick = async () => {
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (!$l('lp-card').hidden) { closeCard(); selected = null; refreshHome(); }
-  for (const p of document.querySelectorAll('.lp-pop, #lp-shelf')) p.hidden = true;
+  for (const p of document.querySelectorAll('.lp-pop')) p.hidden = true;
 });
 
 // hooks into the game: a postcard replaces the viewpoint card, badges follow solved peaks
-GameHooks.refreshHome.push(() => { for (const v of VIEWPOINTS) if (vpMarkerEls[v.id]) vpMarkerEls[v.id].classList.toggle('earned', earned(v)); updateChip(); paintRoute(); });
+GameHooks.refreshHome.push(() => { for (const v of VIEWPOINTS) if (vpMarkerEls[v.id]) vpMarkerEls[v.id].classList.toggle('earned', earned(v)); paintRoute(); });
 GameHooks.selectVp = function (v) {
   selected = v;
   if (innerWidth < 640) setGrid(false);
@@ -822,7 +813,7 @@ const Treks = (() => {
     if (!slow) for (const f of ['heights-near.webp', 'heights-far.webp', 'flythrough.html']) fetch(t.dir + f, { priority: 'low' }).catch(() => {});
   }
   function open(t) {
-    for (const p of document.querySelectorAll('.lp-pop, #lp-shelf')) p.hidden = true;
+    for (const p of document.querySelectorAll('.lp-pop')) p.hidden = true;
     closeCard(); selected = null; refreshHome();
     if (innerWidth < 640) setGrid(false);
     focus(t); warm(t);
@@ -876,7 +867,7 @@ const Treks = (() => {
     const bar = document.querySelector('#home .bar'); if (!bar || $l('lp-treks-chip')) return;
     const chip = document.createElement('button'); chip.className = 'lp-chip'; chip.id = 'lp-treks-chip'; chip.type = 'button';
     chip.setAttribute('aria-haspopup', 'true'); chip.title = 'Treks: fly a whole trek in 3D'; chip.innerHTML = `${TREK_SVG}<span>Treks</span>`;
-    bar.insertBefore(chip, $l('lp-badge-chip') || bar.querySelector('.lp-icons'));
+    bar.insertBefore(chip, bar.querySelector('.lp-icons'));
     renderPop(); chip.onclick = (e) => { renderPop(); togglePop($l('lp-treks'), e.currentTarget); if (!$l('lp-treks').hidden) Sound.tick(); };
   }
   return { TREKS, open, fly, focus, setOn, link, addButton, ready, isOn: () => on };
@@ -887,10 +878,9 @@ GameHooks.beforeSolve.push(() => { const v = CUR && CUR.def; solveWasEarned = v 
 GameHooks.afterSolve.push(() => {
   const v = CUR && CUR.def;
   if (v && !solveWasEarned && earned(v)) {
-    toast(`${pinSVG(v, ORDER.indexOf(v))}<span><b>Summit badge</b><small>${v.short}: you named ${v.main}. ${earnedCount()} of ${VIEWPOINTS.length} pinned.</small></span>`);
+    toast(`${pinSVG(v, ORDER.indexOf(v))}<span><b>Summit badge</b><small>${v.short}: you named ${v.main}.</small></span>`);
     Sound.chime(); setTimeout(() => Sound.bowl(), 400);
   }
-  updateChip();
 });
 GameHooks.goHome.push(() => closeCard());
 
@@ -979,7 +969,7 @@ function toggleKeys() {
   if (!k) { k = document.createElement('div'); k.className = 'lp-pop'; k.id = 'lp-keys'; k.setAttribute('role', 'dialog'); k.setAttribute('aria-label', 'Keyboard shortcuts'); k.hidden = true;
     k.innerHTML = '<h4>Keys</h4><dl>' + KEYS.map(([m, ks, what]) => `<div><dt>${m ? `<kbd>${m}</kbd><i>+</i>` : ''}${ks.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</dt><dd>${what}</dd></div>`).join('') + '</dl>';
     document.body.append(k); }
-  const open = k.hidden; for (const p of document.querySelectorAll('.lp-pop, #lp-shelf')) p.hidden = true; k.hidden = !open;
+  const open = k.hidden; for (const p of document.querySelectorAll('.lp-pop')) p.hidden = true; k.hidden = !open;
 }
 document.addEventListener('keydown', (e) => {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable]')) return;

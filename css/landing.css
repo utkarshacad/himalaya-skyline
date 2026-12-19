@@ -103,7 +103,7 @@ body[data-theme=dark] #home .vp-marker .nm { text-shadow: 0 0 3px #121418, 0 0 8
   --river-tag: #4f7fa8; --river-tag-bg: rgba(246,243,236,.9); }
 body #home.grade:not(.native) #map { filter: grayscale(1) brightness(1.12) contrast(.9); }
 body #home .grid-panel { box-shadow: 0 18px 50px rgba(47,53,64,.14); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-#home, #lp-card, #lp-shelf { --accent: #b8734a; --accent-soft: rgba(184,115,74,.3); }   /* copper on the landing pages only; the panorama keeps its own theme */
+#home, #lp-card { --accent: #b8734a; --accent-soft: rgba(184,115,74,.3); }   /* copper on the landing pages only; the panorama keeps its own theme */
 body #home #map { background: #eef1ef; }
 body #home .chip { background: rgba(246,243,236,.88); color: var(--lp-ink); border-color: var(--lp-line); font-family: var(--f-serif); font-size-adjust: .5; }
 body #home .chip small { color: var(--lp-ink2); }
@@ -195,12 +195,11 @@ body #home .vp-marker .nm { color: var(--lp-ink); text-shadow: 0 0 3px #f6f3ec, 
   #home .maplibregl-ctrl-group button { width: 34px; height: 34px; }
   #home .bar { gap: 7px; }
   /* phone header: the title and its line on the left, two rows of controls on the right, nothing squeezed */
-  #home .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "brand icons icons" "brand badge badge"; column-gap: 7px; row-gap: 8px; align-items: center; padding-bottom: 18px; }
+  #home .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "brand icons icons"; column-gap: 7px; row-gap: 8px; align-items: start; padding-bottom: 18px; }
   #home .bar .spacer { display: none; }
   #home .brand.lc-back { grid-area: brand; align-self: start; padding-top: 6px; font-size: 14px; letter-spacing: .09em; line-height: 1.15; white-space: normal; }
   #home .brand.lc-back span::before { content: none; }
   #home .brand.lc-back span { display: block; margin-top: 7px; font-size: 13px; line-height: 1.25; opacity: .85; }
-  #home .bar .lp-chip { grid-area: badge; justify-self: end; }
   #home .bar .lp-icons { grid-area: icons; justify-self: end; }
   #home .maplibregl-ctrl-top-right { top: calc(102px + env(safe-area-inset-top, 0px)); }
   /* the attribution "i" sits clear above the route strip */
@@ -211,7 +210,6 @@ body #home .vp-marker .nm { color: var(--lp-ink); text-shadow: 0 0 3px #f6f3ec, 
   background: rgba(246,243,236,.88); color: var(--lp-ink); border: 1px solid var(--lp-line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: transform .18s ease; font-size-adjust: .5; }
 .lp-chip:hover { transform: translateY(-2px); }
 .lp-chip svg { width: 20px; height: 20px; }
-.lp-chip small { font: italic 500 13.5px/1 var(--f-serif); font-size-adjust: .5; color: var(--lp-ink2); margin-right: -3px; }
 /* Terra engine: compact data-source credit, bottom-right, above the route strip (mirrors MapLibre's compact attribution) */
 .terra-attrib { position: absolute; right: 6px; bottom: calc(var(--route-h, 84px) + 14px + env(safe-area-inset-bottom, 0px)); z-index: 3; pointer-events: none;
   display: flex; align-items: center; gap: 5px; max-width: calc(100vw - 20px); font: 500 10.5px/1.35 var(--f-serif, serif); color: var(--lp-ink2, #5b6370); font-size-adjust: .5; }
@@ -226,15 +224,6 @@ body[data-theme=dark] .terra-attrib .tx, body[data-theme=dark] .terra-attrib .i 
 .lp-icons { display: flex; gap: 8px; }
 .lp-icons .lp-round { width: 36px; height: 36px; }
 
-#lp-shelf { position: fixed; z-index: 240; right: max(14px, env(safe-area-inset-right, 0px)); top: calc(62px + env(safe-area-inset-top, 0px)); width: min(360px, calc(100vw - 28px));
-  background: rgba(246,243,236,.97); color: var(--lp-ink); border: 1px solid var(--lp-line); border-radius: 18px; padding: 18px; box-shadow: 0 22px 60px rgba(47,53,64,.2); font-family: var(--f-serif); font-size-adjust: .5; }
-#lp-shelf h3 { margin: 0; font: var(--lp-d-weight) 24px/1 var(--f-display); letter-spacing: var(--lp-d-track); text-transform: var(--lp-d-case); }
-#lp-shelf p { margin: 6px 0 14px; font-size: 13.5px; line-height: 1.45; color: var(--lp-ink2); }
-.lp-pins { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-.lp-pin { display: grid; justify-items: center; gap: 6px; text-align: center; font: 500 11px/1.15 var(--f-serif); color: var(--lp-ink2); font-size-adjust: .5; }
-.lp-pin svg { width: 58px; height: 58px; transition: transform .25s ease; }
-.lp-pin:hover svg { transform: translateY(-2px) rotate(-4deg); }
-.lp-pin.locked svg { filter: grayscale(1); opacity: .42; }
 
 #lp-toast { position: fixed; z-index: 250; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
   display: flex; align-items: center; gap: 14px; padding: 12px 20px 12px 12px; border-radius: 999px; background: rgba(246,243,236,.97); color: var(--lp-ink); border: 1px solid var(--lp-line);
@@ -331,7 +320,7 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
 #trek-veil { position: fixed; inset: 0; z-index: 400; pointer-events: none; opacity: 0; background: #f6f3ec center / cover no-repeat; transition: opacity .9s cubic-bezier(.65,0,.35,1); }
 #trek-veil.on { opacity: 1; pointer-events: auto; }
 @media (max-width: 640px) {
-  #home .bar { grid-template-areas: "brand treks icons" "brand badge badge"; }
+  #home .bar { grid-template-areas: "brand treks icons"; }
   #home .bar #lp-treks-chip { grid-area: treks; justify-self: end; padding-right: 12px; }
   #home .bar .lp-icons { grid-area: icons; }
   /* owner, 13 Dec: a smaller postcard on the phone map, so the map stays in view */
