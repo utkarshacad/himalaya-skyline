@@ -240,8 +240,9 @@
 <div id="trek-veil" aria-hidden="true"></div>
 <div id="lp-toast" role="status" aria-live="polite"></div>
 
-<!-- Code shared by the page and the render worker; also importScripted into the render worker (see makeWorker) -->
+<!-- The page's maths helpers (clamp, easeIO, glideIO; not in the worker) -->
 <script src="src/util.js"></script>
+<!-- Code shared by the page and the render worker; also importScripted into the render worker (see makeWorker) -->
 <script src="src/shared.js"></script>
 <script src="src/mesh.js"></script>
 <script src="src/flow.js"></script>
