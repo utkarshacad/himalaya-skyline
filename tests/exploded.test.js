@@ -36,6 +36,14 @@ H.run('exploded: the ground around a viewpoint in height bands', async (keep) =>
   await page.mouse.move(320, 200); await page.mouse.wheel(0, 200);
   await page.waitForFunction(() => window.__game.exploded().exTo > .2, null, { timeout: 20000 });
   H.check(await page.evaluate(() => +document.getElementById('ex-ex').value > .2), 'scrolling pulls the sheets apart and moves the slider with it');
+  // scrolling on past fully open lifts the base plate against a spring; when the scrolling stops it settles back
+  await page.evaluate(() => { const r = document.getElementById('ex-ex'); r.value = 1; r.dispatchEvent(new Event('input')); });
+  await page.evaluate(() => { window.__wh = setInterval(() => document.getElementById('ex-cv').dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true })), 80); });
+  await page.waitForFunction(() => window.__game.exploded().exTo > 1.05, null, { timeout: 20000 });
+  const over = await page.evaluate(() => { clearInterval(window.__wh); return { to: window.__game.exploded().exTo, slider: +document.getElementById('ex-ex').value }; });
+  H.check(over.to <= 1.15 && over.slider === 1, `scrolling past open lifts the base plate (to ${over.to.toFixed(2)}), the slider stays at its end`);
+  await page.waitForFunction(() => window.__game.exploded().exTo === 1, null, { timeout: 20000 });
+  H.check(true, 'when the scrolling stops the base plate settles back');
   // keys stop at the panel: arrows don't turn the panorama behind it
   const az0 = await page.evaluate(() => window.__game.view.heading);
   await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(400);
