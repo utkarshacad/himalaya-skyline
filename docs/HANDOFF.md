@@ -7,6 +7,10 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-19, owner's agent: exploded view shows heights
+
+- Owner, 19 Dec: sheets and trek stops should say how high they are. `src/exploded.js`: every second mountain sheet gets its cut height (`L[b]`, to 10 m) as a small mono label (`.ex-h`) on its front edge: candidate points along each sheet's cut wall (`g.cand`), the one nearest the viewer that does not hit a tag wins. Labels fade in once the sheets are apart (ex .5 to .75), hidden when flat. Trek stop tags read "Khulara · 3,390 m" from `trek.json` `ele`. `state()` adds `heights`. Test: `tests/exploded.test.js`.
+
 ## Rules
 
 1. **Before you start work:** `git pull` main, then read the newest entries below (they are at the top).
