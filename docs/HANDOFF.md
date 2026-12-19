@@ -24,6 +24,10 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - Controls: wheel / two-finger scroll = pull apart (`spread()`, keeps `#ex-ex` in step), sideways swipe = turn, Ctrl+wheel (trackpad pinch) = zoom, drag = turn and tilt, two fingers up/down on touch = pull apart, arrows turn, + and - pull apart. `state()` adds `stack` and `walls`.
 - Only the mountain lifts (owner, later 19 Dec): `island()` takes the ground joined to the summit above the level where it covers `AREA` (a fifth) of the square, cut into sheets 1..12 by share of ground (`levels()`, `&exlev=even` for equal heights); sheet 0 is a base plate one cut lower that lifts only when scrolling past fully open, against a spring (`OVER`), and settles back. Masks go in the height texture's g/b channels. The camera starts on the side away from where the mountain runs off the square (`yaw0`). Everything else is a faint flat contour map, drawn ONCE into a 1024 px texture (`M_FS`) from the square plus a 3x wider zoom-10 ring (`heights(..., HALF_KM * 3, Z - 3)`); drawing it per frame was too slow. `&exedge=square` gives the old whole-square cut.
 - Test: `tests/exploded.test.js` (flat when closed, wheel pulls apart, base plate lifts and settles, no sun slider). Screenshots `docs/screenshots/exploded*.png`.
+## 2026-12-19, owner's agent: Terra passes the owner's iPhone run
+
+- After PR 101: 60 fps on every step, first picture at 2.1 s (was 3.1 s), GPU setup 15 ms (was 1.5 s), all rows PASS. Report: `docs/perf-reports/2026-12-19-terra-default-iphone.md`. With this, every M5 point is closed (`docs/terra-acceptance.md`).
+
 ## 2026-12-19, owner's agent: first Terra picture no longer waits for the close-up shader
 
 - iPhone report `docs/perf-reports/2026-12-19-terra-default-iphone.md`: 60 fps throughout with Low Power Mode off (on, it caps Safari at 30 fps). The first picture took 3.1 s, because GPU setup took 1.5 s on Safari.

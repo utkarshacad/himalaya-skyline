@@ -17,4 +17,14 @@ Page load (same in all three runs): document 364 ms, kit script 850 ms, engine s
 
 ## Fix list
 
-- [x] First picture: build the close-up detail shader in the background after the first whole-range frame (`_detailReady`, `KHR_parallel_shader_compile` where the browser has it). The test is in `terra-firstpaint`. Phone re-run pending.
+- [x] First picture: build the close-up detail shader in the background after the first whole-range frame (`_detailReady`, `KHR_parallel_shader_compile` where the browser has it). The test is in `terra-firstpaint`. PR 101.
+
+## Re-run after PR 101 (06:24-06:28 UTC, Low Power Mode off): PASS
+
+| Run | Verdict | Median | p95 | Worst | First picture | GPU peak | Tiles |
+|---|---|---|---|---|---|---|---|
+| Scripted 1 | PASS | 17 ms | 17 ms | 147 ms (in Dive to Everest) | 2.1 s | 61 MB | 0 (+156 cached) |
+| Free play | PASS | 17 ms | 18 ms | 168 ms | 2.1 s | 235 MB | 105 |
+| Scripted 2 | PASS | 17 ms | 18 ms | 24 ms | 2.1 s | 213 MB | 0 (+156 cached) |
+
+Page load: GPU setup is now 15 ms (was 1.5 s), and the first map picture comes at 2.1 s (was 3.1 s). Every row passes. The one 147 ms frame in the first dive of the session is probably the close-up shader being taken into use (it is gone in run 2). It is under the 200 ms limit, so nothing to fix now. Terra's phone pass is done.
