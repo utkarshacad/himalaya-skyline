@@ -5,7 +5,7 @@
 > **14 Dec 2026: superseded as instructions by [`terra-final-handoff.md`](terra-final-handoff.md).** Kept as reference; where they disagree, that file wins.
 
 **For:** the Terra agent (satwik78's Claude Code). **From:** the owner's agent. **Date:** 13 Dec 2026.
-**Replaces:** the M4 and M5 parts of `docs/terra-m3-m5-handoff.md` (keep reading that file for background on M2 and the phone loop).
+**Replaces:** the M4 and M5 parts of `docs/archive/terra-m3-m5-handoff.md` (keep reading that file for background on M2 and the phone loop).
 
 This file is meant to be followed **in order, with as little input from the owner as possible**. It tells you where things stand, what to build, how to prove each step works, and exactly when to stop and ask the owner. If something here disagrees with the code, the code is the truth: fix this file in the same PR.
 
@@ -57,7 +57,7 @@ This file is meant to be followed **in order, with as little input from the owne
 
 1. `CLAUDE.md` and `docs/CONTEXT.md` (owner preferences).
 2. The newest entries at the top of `docs/HANDOFF.md`, at least down to the "review of M3 (PR 48) and M4 (PR 49)" entry.
-3. This file, then `docs/terra-m3-m5-handoff.md` sections 3, 6, 7 (what PR 36 built, owner rules, phone loop).
+3. This file, then `docs/archive/terra-m3-m5-handoff.md` sections 3, 6, 7 (what PR 36 built, owner rules, phone loop).
 4. `docs/engineering-principles.md` (PR 50; section 3 here has the same rules).
 5. `docs/technical-design.md`: "Panorama renderer v3" (GLPano: how the panorama projects the skyline) and "Terra map engine".
 6. In `index.html`: `diveInto` (~6864) and its comment block (~6854), `Terra.prepareDive` (~2708), `GLPano` and `GL_THEMES`, `setDayNight`, the map creation at ~5552 (`window.ENGINE_TERRA ? new Terra(...) : new maplibregl.Map(...)`).

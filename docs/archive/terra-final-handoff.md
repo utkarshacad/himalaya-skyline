@@ -5,7 +5,7 @@
 **For:** the Terra agent (satwik78's Claude Code). **From:** the owner's agent. **Date:** 14 Dec 2026.
 **Owner's words (14 Dec):** "I want this to be the last communication... I need the project clean back from his hands once they complete the entire work. They give it back. I can work at my own pace."
 
-This is the **last brief you will get**. It replaces, as your instructions, `docs/code-quality-handoff.md`, `docs/terra-m4-m5-handoff.md` and every older HANDOFF entry addressed to you. Those files stay in the repo as **reference** (the docs patch, the split table, the test recipes); where they disagree with this file, **this file wins**. Where this file disagrees with the code, the code is the truth: fix this file in the same PR.
+This is the **last brief you will get**. It replaces, as your instructions, `docs/archive/code-quality-handoff.md`, `docs/archive/terra-m4-m5-handoff.md` and every older HANDOFF entry addressed to you. Those files stay in the repo as **reference** (the docs patch, the split table, the test recipes); where they disagree with this file, **this file wins**. Where this file disagrees with the code, the code is the truth: fix this file in the same PR.
 
 Work top to bottom. There is **no point at which you wait for the owner**. You make every design call yourself, write down why, and keep the alternatives switchable so he can change his mind later without code archaeology. You finish by handing the project back in the state described in section 9.
 
@@ -88,14 +88,14 @@ Every arrow is: branch from main, small PR, green **All tests** check, independe
 
 1. `git checkout main && git pull`.
 2. Read, in order: `CLAUDE.md`, `docs/CONTEXT.md`, this file, the top entries of `docs/HANDOFF.md`, `docs/engineering-principles.md`, `docs/technical-design.md` ("Panorama renderer v3", "Terra map engine").
-3. Reference (read the parts each phase points to): `docs/code-quality-handoff.md` (Appendix A patch, Step 6 split table), `docs/terra-m4-m5-handoff.md` (sections 7 and 8: test recipes for M4/M5), `reports/Custom map engine brief.md` §6, §11, §13 (the owner holds it; everything you need from it is quoted here and in `terra-m4-m5-handoff.md`).
+3. Reference (read the parts each phase points to): `docs/archive/code-quality-handoff.md` (Appendix A patch, Step 6 split table), `docs/archive/terra-m4-m5-handoff.md` (sections 7 and 8: test recipes for M4/M5), `reports/Custom map engine brief.md` §6, §11, §13 (the owner holds it; everything you need from it is quoted here and in `terra-m4-m5-handoff.md`).
 4. Run the full suite on main (Actions → Tests → Run workflow on `main`, or locally) and write the baseline in your first HANDOFF entry: commit, pass/fail/flaky counts and names. Expected: all green at `f3cdee9` or later.
 
 ---
 
 ## 3. Phase 1: code quality leftovers (2 small PRs)
 
-**3.1 Docs + LICENSE.** Apply Appendix A of `docs/code-quality-handoff.md` (`git am`; if it conflicts, `git apply --3way` and commit). Licence (owner's pick): **code MIT; art, renders, design, stories and docs all rights reserved.** Before committing, refresh what has moved since the patch was written: README says **six** viewpoints (not five) and mentions Treks; keep the LICENSE note that the landing window photos (`assets/landing/`) have no recorded source. **Don't ask the owner about them** (he doesn't know their origin); leave the flag and list it as a known issue in the handback. Docs only: no screenshots.
+**3.1 Docs + LICENSE.** Apply Appendix A of `docs/archive/code-quality-handoff.md` (`git am`; if it conflicts, `git apply --3way` and commit). Licence (owner's pick): **code MIT; art, renders, design, stories and docs all rights reserved.** Before committing, refresh what has moved since the patch was written: README says **six** viewpoints (not five) and mentions Treks; keep the LICENSE note that the landing window photos (`assets/landing/`) have no recorded source. **Don't ask the owner about them** (he doesn't know their origin); leave the flag and list it as a known issue in the handback. Docs only: no screenshots.
 
 **3.2 Close PR 49** (`claude/terra-m4-dive`) with a comment pointing to this file. Its test file can be reused in Phase 3 if you tighten it (see 5.1).
 
@@ -105,7 +105,7 @@ Already done, skip: CI (PR 53, 58), SRI + CSP (PR 59), loud test waits (PR 53), 
 
 ## 4. Phase 2: split `index.html` into plain files
 
-Owner's decision (14 Dec): divide the code to bring architecture from C- to A. **The full plan, target layout table and worker notes are in `docs/code-quality-handoff.md` Step 6** (line numbers there are from 7,228 lines; `index.html` is now ~7,450, so find the seams by their `id`s and `// ====` banners, not by number).
+Owner's decision (14 Dec): divide the code to bring architecture from C- to A. **The full plan, target layout table and worker notes are in `docs/archive/code-quality-handoff.md` Step 6** (line numbers there are from 7,228 lines; `index.html` is now ~7,450, so find the seams by their `id`s and `// ====` banners, not by number).
 
 Ground rules:
 - **No bundler, no build step, no ES-module rewrite needed.** Plain `<link rel="stylesheet">` and classic `<script src>` in today's order. GitHub Pages serves files as they are.
@@ -123,7 +123,7 @@ Ground rules:
 
 **Goal (brief §6, §11, §13.4):** one continuous camera pull from the map to the exact eye at the viewpoint, then the panorama (GLPano) takes over with **no visible jump**: skyline within a few pixels, same tone, nothing sharpening mid-pull. The way back plays in reverse.
 
-Build on `diveInto(v)` and `Terra.prepareDive` (keep their contract; `dive.test.js`, `dive-hold.test.js` stay green). Detailed recipes: `docs/terra-m4-m5-handoff.md` section 7. Separate PRs, in order:
+Build on `diveInto(v)` and `Terra.prepareDive` (keep their contract; `dive.test.js`, `dive-hold.test.js` stay green). Detailed recipes: `docs/archive/terra-m4-m5-handoff.md` section 7. Separate PRs, in order:
 
 **5.1 Hand-off test first** (`tests/terra-dive-handoff.test.js`; tighten PR 49's if you like). Both themes, at least Kala Patthar and Pangarchulla. Checks: same eye at hand-off (position ≤ 50 m, heading and pitch ≤ 0.1°, same FOV); skyline row per column between last map frame and first panorama frame (median ≤ 3 px, p90 ≤ 8 px); ground and sky tone within ΔE ≈ 6; every pull frame passes the blank-screen check and no frame's mean jumps sharply from its neighbours (today's flat white/grey frames must fail); zero detail uploads or level swaps after the pull starts. Skyline extraction and ΔE as Node unit tests. Show it failing on main in the PR, then keep it on your branch and merge it together with 5.3 (CI must never be red on main).
 
@@ -143,7 +143,7 @@ Our recommendation, if your renders agree: **A** (it is what the owner chose in 
 
 ## 6. Phase 4: M5, Terra becomes the default
 
-Recipes: `docs/terra-m4-m5-handoff.md` section 8. Separate PRs, in order:
+Recipes: `docs/archive/terra-m4-m5-handoff.md` section 8. Separate PRs, in order:
 
 **6.1 Structure note** (HANDOFF only): what in Terra is hard to change, duplicated or dead now; clean up inside Terra-owned code only.
 

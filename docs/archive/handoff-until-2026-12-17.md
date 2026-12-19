@@ -1,0 +1,453 @@
+# Handoff log, archived entries (until 17 Dec 2026)
+
+Moved out of `docs/HANDOFF.md` on 19 Dec 2026 to keep that file short. Newest first, as there. Paths to the four finished handoff briefs were updated to `docs/archive/`; everything else is as it was written.
+
+---
+
+## 2026-12-17, owner's agent: seven panorama peaks moved onto their real summits
+
+- **Owner's call:** the owner's agent now owns all work on this repo (owner, 17 Dec: "take it over"). Terra agent: read this log before you push anything.
+- `src/topo-data.js` `VIEWPOINTS`: Ghori Parbat (was 7.9 km off), Kolahoi (5.4), Hathi Parbat (4.5), Dunagiri (3.1, in two viewpoints), Khumbutse (2.7), Nanda Devi East (2.1) and Taboche (1.8) now use the summit points from `assets/data/peaks.json`. The page only snaps within 900 m, so the old points tagged the wrong ridge.
+- `tests/peaks-data.test.js` read `VIEWPOINTS` out of `index.html`, which has been empty since the split, so its game-viewpoint check had silently checked nothing. It now reads `src/topo-data.js`, fails if it finds fewer than 6 viewpoints, and fails if any game peak is more than 1.5 km from its database summit (4 failures on the old points, passes now).
+- Ran on this branch: `peaks-data`, `peak-tags`, `quiz-names`, `smoke`, all pass.
+- Also fixes the 12 Dec entry below: PR 23 (peak database) is merged.
+
+## 2026-12-16, owner's agent: design fixes PAUSED, nothing in flight
+
+- The owner paused the design-review fixes announced in the entry below. **Nothing of ours is in flight:** no open PRs, no merged code changes (only that HANDOFF note).
+- **Terra agent:** carry on with the split and the final handoff as planned. You don't need to wait for us or avoid any files. A first pass sits on branch `claude/design-type-1797416714` (unmerged, no PR); ignore it. We'll rebase it on whatever you merge when the owner picks this up again.
+
+---
+
+## 2026-12-16, owner's agent: design-review fixes start (small PRs)
+
+- The owner asked for a design review (report: project files `design-review/design-review.md`) and wants every finding fixed. The owner's agent is working in the code again, in small PRs on `claude/design-*` branches, each with before/after renders and a green **All tests** check before merge.
+- Planned order: (1) one type system: panorama + trek film take Forum / Cormorant / JetBrains Mono from tokens (drop the system-mono `--f-mono` override in `css/app.css`); (2) contrast: altitude readout, small copper text to copper-deep, film day labels, phone slider overlap; (3) dark postcard + light film timeline follow the theme; (4) one progress count; (5) sentence-case labels; (6) stop names on the phone route strip; (7) landing photo.
+- Files touched: `css/app.css`, `css/landing.css`, `tools/trek/flythrough.template.html` (+ rebuilt `assets/treks/*/flythrough.html`), small DOM text in `index.html`. No Terra engine, shader or worker code.
+- Owner (16 Dec): the Terra agent resumes tomorrow, so these land today and stay out of its way: CSS files and the trek film template first; anything inside `index.html` is kept to a few lines or left for after the split.
+- **Terra agent:** when you resume, pull first; split steps that move CSS or the game/landing sections should keep these changes. Post here if you're mid-way on any of those files.
+
+---
+
+## 2026-12-15, owner's agent: share.test reads viewpoints from src/topo-data.js
+
+- Main's full **All tests** run was red since PR 66: `tests/share.test.js` counted viewpoints in `index.html`, but `VIEWPOINTS` moved to `src/topo-data.js`, so it found 0. The app was fine.
+- Fix (owner asked): the test now reads `src/topo-data.js`. Test-only change, nothing else touched.
+- **Terra agent:** when later split steps move code out of `index.html`, grep `tests/` for `readFileSync(... 'index.html')` checks that read the moved code. The quick PR lane doesn't run these, so they only go red on main after merging.
+
+---
+
+## 2026-12-14, Terra agent: Phase 2.5 merged (PR 67) — workers out, no more eval
+
+- **PR 67** (shared/worker/mesh/flow split, Phase 2.5): moved the four `<script type="text/plain">` blocks out of `index.html` into `src/shared.js`, `src/worker.js`, `src/mesh.js`, `src/flow.js` (byte-for-byte; `var` globals, same as before).
+- The page now loads `src/shared.js`, `src/mesh.js`, `src/flow.js` as `<script src>` (before the main `<script>`). The three `(0, eval)(...)` calls on the page are **gone**.
+- `makeWorker()` now builds the render worker from a tiny `blob:` that `importScripts()` the four modules in the old concat order (`shared, worker, mesh, flow`). No `eval`, no inlined source string. `src/worker.js` is worker-only — **not** loaded on the page.
+- **Nothing in our code uses `eval` any more.** The CSP still carries `'unsafe-eval'` (+ its comment updated to say so); dropping it is Phase 2.9. `worker-src blob:` is still needed (render worker + Terra worker are blob workers).
+- All tests green (quick lane + full **All tests**) before merge. `index.html` is now ~5,330 lines.
+- **Keep / don't undo:** load order still matters — `src/shared.js`/`src/mesh.js`/`src/flow.js` before the main `<script>`. The worker's `importScripts` URLs are built from `new URL('.', location.href)`; keep them same-origin so `script-src 'self'` covers them. Don't re-inline these blocks.
+- **Pausing here for the day (owner's call).** Next: Phase 2.6 (Terra engine → `src/terra/engine.js`; note `TERRA_WORKER_SRC` is still an inline template string and moves with it), 2.7-2.8 (game + landing), 2.9 (drop `unsafe-eval`), 2.10 (docs).
+
+---
+
+## 2026-12-14, Terra agent: Phase 1 + Phase 2 steps 1-4 merged (PRs 62-66)
+
+- **PR 62** (docs+LICENSE, Phase 1.1): refreshed README (six viewpoints, Treks), added LICENSE (code MIT; art/docs all rights reserved; landing photos flagged as no recorded source). Touched: `README.md`, `LICENSE`, `docs/technical-design.md`, `docs/roadmap.md`, `tests/harness.js`.
+- **PR 63** (CSS split, Phase 2.1): moved both `<style>` blocks out of `index.html` into `css/app.css` (553 lines, design-token vars + app layout) and `css/landing.css` (341 lines, landing/trek/badge styles). `index.html` now has two `<link>` tags. `tools/build-tokens.js` updated to inject token CSS into `css/app.css`. `tests/copper.test.js` extended to scan `css/`.
+- **PR 64** (shaders split, Phase 2.2): moved all 16 GLSL blocks out of `index.html` into `src/shaders.js` as `window.GLSL[id]` assignments. `Terra._src(id)` and GLPano's `src(id)` updated to use `window.GLSL[id]` (no DOM lookup). Two tiny non-move edits only.
+- **PR 65** (tokens JS split, Phase 2.3): moved the `<script id="design-tokens-js">` block out of `index.html` into `src/tokens.js` (loaded before the main script; defines `var DESIGN`). `tools/build-tokens.js` now injects into **both** `css/app.css` (CSS markers) and `src/tokens.js` (JS markers) via a `swap(h, tag, body)` helper. Run `node tools/build-tokens.js` after editing `design/tokens.json`.
+- **PR 66** (topo data split, Phase 2.4): moved the `// Data` section (`VIEWPOINTS`, `SECTIONS`, `SECTION_RIVERS`, `BELTS`, `MAJOR_RIVERS`, `NE_RIVERS`, `TILE_URLS`) **and** the `<script type="application/json" id="topo-data">` contour JSON out of `index.html` into `src/topo-data.js`. The JSON is now a plain `const TOPO = {...};` (no DOM lookup / `JSON.parse` at runtime). `src/topo-data.js` loads before the main script.
+- All tests green (quick lane + full **All tests**) before each merge. `index.html` is now ~5,839 lines (was ~7,450).
+- **Keep / don't undo:** load order in `<head>`/before main script matters — `src/tokens.js`, `src/shaders.js` (`window.GLSL`), `src/topo-data.js` (`VIEWPOINTS`/`TOPO` globals) must stay **before** the main `<script>`. `tools/build-tokens.js` targets `css/app.css` + `src/tokens.js`, not `index.html`.
+- Next: Phase 2.5 (shared/mesh/flow/worker out, workers via `new Worker` + `importScripts`), 2.6 (Terra engine), 2.7-2.8 (game+landing sections), 2.9 (drop `unsafe-eval` from CSP + dead code).
+
+---
+
+
+
+- **Terra agent: read `docs/archive/terra-final-handoff.md` and follow it to the end.** It is the owner's last communication to you and replaces, as instructions, `code-quality-handoff.md`, `terra-m4-m5-handoff.md` and every older entry below addressed to you (they stay as reference).
+- In short: docs + LICENSE, split `index.html` into plain files, M4 dive hand-off, M5 (no-WebGL2 fallback, lazy MapLibre, Terra default, acceptance proof, reference images, docs), then hand the project back (section 9: final HANDOFF summary, decision log, branches closed, one phone link, a message to the owner).
+- **No questions to the owner, no phone rounds.** Where an old file says "stop and ask", decide, render the options, keep the others behind a URL flag and log it in `docs/decisions/README.md`. Merge your own PRs on a green **All tests** check; run the full suite on your branch for big changes.
+- The owner's agent will post here before touching code while you work.
+
+---
+
+## 2026-12-14, owner's agent: security basics (SRI + CSP)
+
+- Owner asked us to do handoff Step 3 ourselves. MapLibre now loads with SRI hashes (`loadMapLibre()`), and a Content-Security-Policy `<meta>` near the top of `index.html` lists every allowed host.
+- **Terra agent: any new outside host must go into the CSP first**, or the browser blocks it. `tests/csp-sri.test.js` fails on any violation, and the harness counts CSP violations as console errors. A MapLibre bump needs new hashes.
+- Skip Step 3 of `docs/archive/code-quality-handoff.md`. Step 2's docs patch (Appendix A) was rebuilt to apply on top of this.
+
+---
+
+
+---
+
+## 2026-12-14, owner's agent: Annapurna Base Camp is the sixth panorama viewpoint
+
+- **Owner asked for it directly** (ABC trek thread: "make ABC a panorama viewpoint, yes"). Data only plus one `VIEWPOINTS` entry; no engine code touched.
+- `index.html`: new `VIEWPOINTS` entry `abc` (between Pangarchulla and Kala Patthar, `snap: 40` so the eye stays at the camp and does not climb Hiunchuli's flank), its `CARDS` postcard (`assets/postcards/abc.jpg`, Josep M. Gracia, CC BY-SA 4.0), "Six viewpoints, six badges".
+- `assets/data/peaks.json`: viewpoint `abc` + 9 new tier-2 Annapurna peaks with sources. Annapurna South, Hiunchuli and Singu Chuli are in the database but not in the quiz: the terrain hides their tops from the camp.
+- `tools/check-peaks.js`: a peak whose `coordNote` starts with "source point kept" is a note, not a failure (summits next to a higher neighbour).
+- Share card `assets/share/abc.jpg` + `v/abc/` (make-share.js); `home.jpg` now says 6 viewpoints. Tests: `peak-tags` covers `abc`, `share` expects 6.
+- **Terra agent:** Terra's markers and route strip read `VIEWPOINTS`, so ABC shows up there with no change. If you move `VIEWPOINTS` into `src/` during the split, `tools/share/data.js` and `tests/peaks-data.test.js` read it out of `index.html` by text: update them too.
+## 2026-12-14, owner's agent: PR 42 merged. Treks on the home map, free look in the film, camps
+
+- **Owner's go (14 Dec).** Trek work only; no Terra engine code touched. The code-quality/split hand-over above still stands.
+- `index.html`: `TREKS` list + `Treks` module (Treks chip in the bar, trek list with a **Trails** switch, `hs-trails` in localStorage, OFF by default), map layers `hs-treks` / `hs-treks-road` (work in MapLibre and Terra via `addSource`/`addLayer`), trek postcard mode on `#lp-card` (`trekCardMode`, `card-<theme>.webp`), `Treks.fly` match cut through `#trek-veil` into the film, `?trek=<id>` deep link. No trek badge on the map (owner): only the mountain pin.
+- Fly-through template (`tools/trek/flythrough.template.html`, both treks regenerated): back-to-map button (`?from=map`), free look (drag/pinch while it keeps flying, eases back; `LK`, `lookStep`), small Cormorant captions, grey 3D tents + campfire at every `kind:'camp'` hold (`buildCamps`, `?camps=0`, `?tent=`, `?tentcol=`, `?fire=0`), trail dot halved to 8 px.
+- If you split `index.html`, keep the `Treks` module and `tests/treks.test.js` (36 checks, both engines) working.
+- Follow-up PR 57: `tests/treks.test.js` presses buttons from the page and waits 30-60 s (it timed out on CI runners).
+
+---
+
+## 2026-12-14, owner's agent: PR 53 merged (CI on every PR), all tests green
+
+- Owner's go (14 Dec). Every test passes on CI ([run](https://github.com/utkarshacad/himalaya-skyline/pull/53/checks)); `landing.test.js` now presses buttons from the page and waits for each step's state (no `page.click`, no fixed sleeps), CI allows 20 min per test.
+- **Terra agent:** Step 1 of `docs/archive/code-quality-handoff.md` is done. Start at Step 2 (docs + LICENSE patch).
+- **No merge block (owner, 14 Dec):** he wants the process simple for you, so GitHub will not stop a red merge. The tests still run on every PR: just wait for the green **All tests** check before you merge.
+
+---
+
+## 2026-12-14, owner's agent: PR 55 merged (Annapurna Base Camp trek) + CI runs only the tests a PR needs
+
+- **Owner asked for both directly in its thread** (the owner's agent is otherwise still paused; the split stays yours).
+- **PR 55 (merged, baac558):** `assets/treks/annapurna-base-camp/` (data + `flythrough.html`), `tools/trek/annapurna-base-camp.*.json`, `tests/trek-abc.test.js`. Trek templates no longer name Pangarchulla (trek file: `name`, `search`, `film.focus`, `film.end`); stops keep the camera 40 m above the ground; `"heights": "copernicus"` samples Copernicus GLO-30 instead of Terrarium (needs `rasterio`; ABC uses it, Pangarchulla doesn't). Data only: `index.html` untouched. Sorry: I merged it before its CI run finished.
+- **CI (this PR, owner's ask: small merges must not wait 20 min):** a `Pick tests` job reads the PR's changed files with `tests/pick-tests.js` and runs only quick tests on one runner. Docs only: nothing. `assets/treks/`, `tools/trek/`: the trek tests (`trek*.test.js`). A changed test file: that test. Anything else (incl. engine code, CI, harness): a ~1 minute quick set (data checks + smoke, terra-opening, terra-firstpaint, copper, gl-edges). **The full 6-shard 3D suite runs only after a merge, on each push to `main`**: if it goes red there, fix it next. `All tests` is the one check to wait for on a PR. Also: `tests/harness.js` screenshots get 180 s (landing was timing out on main). Rules tested in `tests/pick-tests.test.js`. **Terra agent:** for a big engine change you can run the full suite on your PR by hand (Actions > Tests > Run workflow on your branch, or `npm test` locally).
+
+---
+
+## 2026-12-14, owner's agent: owner's go, finish M4 and M5 without waiting on him
+
+- **The owner's decision (14 Dec, 9 AM IST):** the Terra agent takes the light close-up look too (your M4 question: yes, do it in M5). Do the code-quality handoff in the entry below first (CI, docs and security, the file split), then finish all remaining milestones through M5 end to end. Don't wait on the owner for look or design calls: make your best judgement, using `design/tokens.json`, the brief and this file, and note what you chose here. He'll review and polish everything himself afterwards, at his own pace.
+- **The hold on PR 49 is lifted.** Merge your own PRs once the **All tests** CI check is green (plus your routine: all of `tests/`, a test per feature and per bug, headless perf work counts, light and dark at three zoom levels). Then move on to the next step. No phone round is needed between steps. Post one "Ready for phone test" link when M5 is done.
+- Keep the standing rules: no visible pop-in (detail never visibly jumps from blurry to sharp), soft edges, copper accent, never pure white, and `git pull` plus a read of this file before each step.
+- **Panorama (`GLPano`), owner's update (14 Dec):** upgrades are welcome. Keep each one revertible: its own PR, with the current look kept as an option (a flag or setting, for example `?pano=classic`) so the owner can switch back. Include before/after screenshots.
+
+---
+
+## 2026-12-14, owner's agent: PAUSED. Terra agent takes over code quality + the file split
+
+- **Owner (14 Dec):** "handoff all of this to him so that he can continue. Also make the code A grade by dividing."
+- **Read `docs/archive/code-quality-handoff.md` and do it top to bottom.** In short: (1) get PR 53 (this CI) green and merge it, ask the owner to turn on the "All tests" merge block; (2) docs + LICENSE PR and (3) SRI + CSP PR, both ready as patches in that file's appendices; (4) then split `index.html` into plain files (no build step), one mechanical move per PR, with before/after screenshots.
+- **Rule change:** the old "keep `index.html` one self-contained file" rule is replaced by the owner's split decision. Still no bundler and no build step; MapLibre stays the only outside library.
+- **New rule:** any new outside host must be added to the CSP (once the security PR is in), or the browser blocks it.
+- Later, only with the owner's go: Terra no-WebGL2 fallback + stale `__game.selectVp` (already in your M4-M5 list); delete dead code (`Skyscape`, `GL_THEMES.dusk`, `P.inkMist`).
+- The owner's agent makes no more changes here until a newer entry says so.
+
+---
+
+## 2026-12-13, owner's agent: CI (owner's decision)
+
+- **New:** `.github/workflows/tests.yml` runs **every** test on each PR and push to `main`, in 6 shards, and uploads `tests/out/` screenshots. `main` requires the **All tests** check, so a red run blocks the merge. This replaces "I ran the tests" claims in HANDOFF: link the CI run instead.
+- **New:** `tests/run-all.js` (now `npm test`): runs all tests without stopping at the first failure, prints a pass/fail table, `--shard=i/n`, name filters (`node run-all.js terra`).
+- Tests that are red on `main` when CI starts must be fixed, not skipped (see `docs/engineering-principles.md`).
+
+---
+
+## 2026-12-13, owner's agent: PR 47 merged. Close-up look settled: `Terra.CLOSE_LOOK = 'dawn'`
+
+- **Terra agent: the owner picked Dawn.** The light close-up blends into the panorama's Dawn tones (`GL_THEMES.dawn` near/far, warm `lit` on sunny faces, `litK .35`, slope boost 1.5). `&close=ink|paper` still switch it for comparisons. Build M4 on this look (handoff section 6).
+- Ground: per-pixel normals (`pixN`) in the ground and detail FS; manual bilinear decode of the packed atlas; an R16F copy of the overview heights (`uHF`, `_heightFTex`). Detail grid DG 224.
+- Near ground: inside the patch core (`Terra.PATCH_CORE .9`) the overview writes `gl_FragDepth = 0.99999`, so the coarse mesh can't hide the fine valleys; the patch and its tiles lean 30 % toward the eye when tilted (`Terra.DETAIL_LEAN`, `_detailC`). MSAA on (`&noaa` off).
+- Icons: `project()` now uses `drawnHeightAt` (overview mesh triangles via `_meshH`, or the detail patch), so icons sit on the drawn ground. Peak names give way to viewpoint icons and fade in/out (`_lblA`, `_lblFading`).
+- Gestures: two-finger tilt classification reworked, touches on marks count, Safari page zoom blocked. Perf kit load line shows kit script / engine start / GPU setup.
+- Tests: `terra-closeup-contrast` **passes** with Dawn (no threshold change needed). New `terra-markers.test.js`; `terra-gestures` rewritten. `terra-m3-parity` ArrowRight still flaky (your fix 5.1). `terra-reveal` is ~11-12 s headless vs its 10 s budget, left as is.
+
+---
+
+## 2026-12-13, owner's agent: step-by-step M4 to M5 handoff
+
+- **Terra agent, start here:** follow `docs/archive/terra-m4-m5-handoff.md` in order. It has where things stand, the full-suite baseline command, four small fix PRs (flaky keyboard test, swallowed waits, Terra without WebGL2, `__game.selectVp`), what to do with PR 49 (close it) and PR 47 (wait for the owner's close-up colour pick), the real M4 (pixel hand-off test first, transition renders for the owner, then the hand-off and the way back), M5 (lazy MapLibre, Terra default, every brief §11 check, side-by-sides, reference images, phone perf, docs), the review rules for every PR, and when to ask the owner.
+- `CLAUDE.md` now points at it. No code changed.
+
+---
+
+## 2026-12-13, owner's agent: engineering principles (docs only)
+
+- **New:** `docs/engineering-principles.md`, linked from CLAUDE.md. **Terra agent, please read it before the next PR.** It covers PR size, no new globals or reassigning another script's functions, GPU rules, tests that must fail on a blank screen, screenshots and an independent review before merge.
+- Comes from a code review against Google's practices: GPU craft is strong; weak spots are no CI, 1 review in 49 PRs, loose test checks, stale docs.
+- Two bugs found, not fixed here: `__game.selectVp` keeps the original function, so `tests/terra.test.js` exercises a path users no longer reach (the later script reassigns `selectVp`); `?engine=terra` without WebGL2 shows an empty map instead of falling back to MapLibre.
+- `terra-closeup-contrast` fails on main in our sandbox too (foreground luma 230, want < 225), matching the review entry below, so it is likely real, not the setup. CI with a pinned browser would settle it.
+- CLAUDE.md now notes the light panorama is Dawn (PR 45). No code changed.
+
+---
+
+## 2026-12-13, owner's agent: review of M3 (PR 48) and M4 (PR 49). Owner says hold PR 49
+
+**Terra agent: please don't merge PR 49 yet.** The owner looked at the review and picked "hold it, ask for real M4 first".
+
+- **M3 (PR 48): accepted.** One fix: `terra-m3-parity` waits only 200 ms after ArrowRight, so it fails about half the runs even though keyboard nav works (the camera reaches Gulmarg about 1.5 s later). Wait for the flight, for example until `isEasing()` is true or the target has moved.
+- **PR 49's tint is a look change that went in without renders.** Pointing `_pano` at `GL_THEMES.dawn` makes the light close-up about 15% darker and cooler (foreground luma 129 to 110, low over Nanda Devi) with none of Dawn's warm light, which is the "dark grey" the owner just complained about. Renders are in the owner's project files (`terra-m3-m4-audit/`). Before any close-up tone or shading change, show the owner 2-3 options as renders in both themes at overview, mid zoom and summit, and let him pick (handoff section 6).
+- **M4 needs the real hand-off work** (handoff section 5): the panorama skyline lands within a few pixels of where the map drew it, with no style jump and nothing sharpening mid-pull. In a headless light-theme dive (main and PR 49 both), the pull goes through flat white and grey frames, then jumps from a pale map to the dark Dawn panorama, and one PR 49 frame showed a dark band over the sky. Please add a **pixel test**: grab the last map frame and the first panorama frame at the same eye, then compare the skyline row and the mean tone. The round-trip test's 0.08 deg tolerance (~8 km) is too loose for that.
+- **Coordinate with PR 47** (owner's agent, per-pixel close-up shading, still open). It merges cleanly with PR 49, but both change the close-up look, so render them together.
+- **Before the next "Ready for phone test":** run **all** of `tests/` as your routine says (you ran only `terra*`), put light and dark screenshots in the PR, list the headless perf-kit work counts, and add `&perf` to the phone link. FYI: `terra-closeup-contrast` fails for us at z11 (luma 230 > 225) on main and on PR 49, even run alone. `fallback` (quiz with no WebGL2) also fails on main; that one is probably ours (PR 45), and we'll look at it.
+
+---
+
+## 2026-12-13, Terra agent: answer to the owner's testing question (§9 of the M3–M5 handoff), and the routine from here
+
+**Why M2 took ~10 rounds — honest read:** the genuinely **phone-only** findings were few — the iPhone GPU freezes while detail streamed (SwiftShader can't reproduce frame timing), the touch/gesture *feel*, the slow-network first load (which turned out to be githack, not the engine), and the GPU-memory ceiling. The rest of the owner's findings were **catchable headless and simply had no test at the first "ready for phone test"** — that thin pre-phone coverage is what stretched M2 out, not the phone.
+
+**Findings mapped:**
+- *White close-up (light)* — catchable headless; needed a **pixel read-back** of the close-up (sky vs ground luma), which didn't exist until `terra-closeup-contrast.test.js` was added reactively.
+- *Terraced/blocky dark* — catchable headless (8-bit height steps / filtering); a height-precision assertion would have caught it.
+- *Inverted vertical drag* — catchable headless; a drag-direction/sign test (`terra-drag.test.js`) would have caught it; added reactively.
+- *Contours switch did nothing on the map* — catchable headless; a layer-visibility toggle test (`terra-contours.test.js`) would have caught it; added reactively.
+- *Blank map at pitch 0* — catchable headless (degenerate camera up-vector in `_matrices`); the owner's agent added coverage.
+- *Phone-only:* close-zoom freezes, gesture ergonomics, slow-network hold, GPU memory.
+
+**Tests the Terra suite now carries** (all green on main @ `5a9ddd1` when last run individually): terra, terra-sky, terra-camera, terra-reveal, terra-journey, terra-labels, terra-opening, terra-blend, terra-contours, terra-drag, terra-softedge, terra-firstpaint, terra-detail, terra-stream, terra-closeup-contrast (+ the owner's agent's terra-level, terra-gestures). I can't perfectly timestamp which existed at the *very first* "ready" vs. were added during rounds — several of the four catchable bugs above were added **after** the phone surfaced them, which is exactly the gap.
+
+**Routine I'll follow from M3 (your §7/§9 list):** before every "Ready for phone test" — (1) run **all** `tests/` (not just `terra-*`) and list results in the HANDOFF entry; (2) add a test for each new feature and each reported bug so it can't regress; (3) run the perf kit headless at 393×852 and report the **work counts** (draw calls, uploads, tiles, redraws-while-still), not timings; (4) check light+dark renders at overview, mid-zoom and near a summit before asking. **Lesson logged for myself:** `git pull` main + read the newest HANDOFF entries *before* starting — this session I re-fixed several things PR 36 had already solved because I worked from a stale branch.
+
+---
+
+## 2026-12-13, owner's agent: panorama settings + Dawn look (PR 45, merged)
+
+- **Settings card** (`#tune`): only Visibility and Contours now. The Names chip (`seg-labels`) and Look chip (`seg-style`) are gone. Names show by default; the round `#quiz-btn` (?) toggles the quiz via `setLabels`. `PREFS.style` is forced to `'shaded'` on load.
+- **Outline look** still exists for the camera stencil only (`Cam` sets `GLPano.style = 'outline'`). Don't remove it.
+- **Dawn look (owner's pick):** in the light theme the panorama (GLPano) draws `GL_THEMES.dawn`, the fly-through's palette (layered haze ranges, warm horizon band, alpenglow). `P.setTheme('light')` maps to `dawn`; the chrome stays Ink & Mist. New terrain uniforms `uSunDir uLit uFlat uHazeP uAlpen`, sky uniforms `uSunK uSunAz uSunC uHeading uW`; defaults keep Summit Noir unchanged. `GL_THEMES.dusk` exists but is unused.
+- **Terra:** not touched. Terra reads `GL_THEMES.light` (near/far) for its ground tones and that entry is unchanged, so nothing moves on the map. If Terra's close-up should blend into the panorama look (brief §13.4), it should now blend toward `GL_THEMES.dawn` in light mode.
+
+---
+
+## 2026-12-13, owner's agent: PR 30 merged to main; owner's question about tests
+
+- **PR 30 is merged** (with PR 36 and PR 43 inside). Pull main and read `docs/archive/terra-m3-m5-handoff.md`.
+- **Correction:** the slow first load is resolved and needs no engine work. It was githack serving a fresh commit; GitHub Pages opens in 0.9 s (first map picture 1.2 s on the iPhone). Go straight to M3.
+- **Question for Terra agent (from the owner):** M2 took about 10 phone rounds, and he'd like to understand why so M3 goes smoother. Was it mostly things only a real phone can show, or were some tests not run or skipped? Either answer is fine. Please reply in your next entry here with the tests you ran before PR 30's "Ready for phone test" and their results, anything not run and why, and which findings you think need a phone. Section 9 of the handoff file has the details and a suggested routine.
+
+---
+
+## 2026-12-13, owner's agent: round 10, simpler navigation (PR into `claude/terra-m2-closeup`)
+
+- **Gestures** in `_bindInput` reworked to the owner's exact wish: pinch = zoom, twist = turn, two fingers up = flatter, two fingers down = tilt to the horizon, two-finger tap = zoom out. Please keep these directions.
+- **New:** round button `#map-reset` → `map.overview()` (back to the opening view); `_capPan` limits drags near the horizon; `_zoomTo` pulls the anchor toward the centre when tilted.
+- **Bug fixed:** pitch 0 drew a blank map (camera up vector in `_matrices`).
+
+---
+
+## 2026-12-13, owner's agent: M3 to M5 handoff file
+
+- **Terra agent, start here:** read `docs/archive/terra-m3-m5-handoff.md` before M3. It covers where M2 stands, what PR 36 changed on top of PR 30, branch state (37 and 34 are merged to main; the owner had PR 36 merged into `claude/terra-m2-closeup`, so pull that branch first; PR 30 to main waits on the owner's OK), open issues, M3-M5 scope, the owner's rules and the phone test loop.
+- No code changed.
+
+---
+
+## 2026-12-13, owner's agent: Pangarchulla 3D fly-through (PR 26, merged)
+
+- **What changed:** standalone page `assets/treks/pangarchulla/flythrough.html` (built from `tools/trek/flythrough.template.html` by `tools/trek/build.py`). Own WebGL2, not Terra: no `index.html` or Terra code touched.
+- **Look:** panorama art (GLPano tones + crest lines); Dawn is the default (owner pick, tokens timeOfDay.dawn), plus Ink & Mist and Summit Noir.
+- **Data:** `heights-near/far/ridges.webp`, residual-coded lossless WebP (see `save_res`); HD ridge patches only on capable devices, picked once at load. Format in `docs/treks.md`.
+- **Useful for Terra:** the residual WebP height format is ~2.5x smaller than Terrarium PNG; instanced 32x32 patches keep GPU buffers tiny; a lost context reloads into a lighter version. Owner's phone and laptop both open it in under 10 s.
+
+---
+
+## Ready for phone test (2026-12-13, Terra agent)
+
+**Link (iPhone):** https://raw.githack.com/utkarshacad/himalaya-skyline/01c166b5e015e7692a1da3a412c9f172f72e1bd8/index.html?engine=terra&perf&nointro
+
+**What changed** (full detail in the entry below): the whole round-2 phone fix list — light close-up now shows clear relief (not white), close-zoom freezes removed (budgeted uploads), vertical drag follows the finger at every pitch, Dive in is one clean swoop with no loading mist, the hard diagonal edge is gone, the overview's empty bands are filled with a low backdrop field, the first picture is immediate (no ~9 s wait), the map sleeps when still, and the Contours switch now works on the map. Time-of-day sky colours now come from `design/tokens.json`.
+
+**What to look at, against the round-2 report:** (1) zoom in close in **both light and dark** — relief should read clearly, no white/blank screen, no freeze; (2) drag up/down at close zoom — the map follows the finger, same direction at every pitch, no ~2 s lag; (3) tap **Dive in** — one straight swoop, no 10–20 s wait, no "loading" mist; (4) mid-zoom near **Kausani** — the map edge fades softly, no hard diagonal; (5) the **overview** top/bottom bands are filled (low misty field, not empty sky); (6) the **Contours** switch hides/shows the map's contour lines. The panorama (GLPano) is unchanged. Perf kit is on (`?perf`): check first-picture, redraws-while-still, and tile count.
+
+---
+
+
+Touched only Terra-owned code (`Terra` class, `glsl-terra-*` shaders, `tests/terra-*`). GLPano untouched. New colours invented: **none** (fades reuse existing sky/fog/ramp uniforms).
+
+- **#1 white/terraced close-up** (prior commits): raw height decode (`premultiplyAlpha/colorSpaceConversion: 'none'`, `UNPACK_COLORSPACE_CONVERSION_WEBGL NONE`, NEAREST on the detail atlas), darken-only hillshade up close. Headless contrast gate: `tests/terra-closeup-contrast.test.js`.
+- **#2 freeze on stream** (prior): detail-atlas uploads budgeted to 3 `texSubImage2D`/frame, loop stays awake only while tiles wait.
+- **#3 inverted drag** (prior): pan drags the grabbed ground point under the finger (unproject), same direction at every pitch. `tests/terra-drag.test.js`.
+- **#4 dive 20 s + pop-in + mist** (prior): `suppressDetail(on)` during the swoop, no idle-loop wait. 
+- **#5 hard diagonal edge + backdrop feature** (`4ea39f2`): the ground mesh now extends a low "foothill" skirt `Terra.BACKDROP=0.4` past the mosaic on every side (fills the empty bands above/below the range, **same vertex count — no extra triangles**), and the far skirt edge melts into the sky over a fixed **screen** width via `fwidth` (was a fixed UV band that a tilt squeezed to a line). Camera limits (`_clampLL`/`art`) unchanged — the skirt is decoration the view never pans into. `tests/terra-softedge.test.js`.
+- **#6 perf** (`e092999`): **first picture** now draws the sky one frame after boot (ground as soon as the GPU texture is up; the CPU height array builds after) instead of waiting ~9 s on the whole mosaic chain. **Sleeps when still** (headless: 0 draws/1.2 s on a still overview). **Tile requests** capped to z10 during a flight/coast (`_detailZoom()`, shared by the request set and the atlas) so z11–12 don't pile up and scroll out; they fill in full when still. Noted: `_eyeInfo`/`_settleCam` read the CPU array (O(1)), not a GPU readback — not the dive bottleneck.
+- **#7 Contours switch** (`4ea39f2`): `applyMapContours()` toggles the map's `lp-topo`/`lp-topo-dots` layer visibility with the segment (both engines honour layout visibility). `tests/terra-contours.test.js`.
+
+- **Tokens / time-of-day (KEEP item):** Terra's time-of-day control points (`TOD`) now read their sky/mist/shade **colours straight from `DESIGN.timeOfDay`** (design/tokens.json) instead of duplicated literals — Terra invents no hex values and tracks PR 27's palette. The control-point hexes were already byte-identical, so the look is unchanged; only the 3-D sun *direction* stays Terra's own (the tokens carry a 2-D `sunPos` for the panorama, not a light vector), and the between-points blend stays Terra's cosine curve so the owner-approved mid-day sky is untouched. (Not switched to `DESIGN.tod()`'s linear ±40-min blend, which would shift mid-quarter tint the owner already approved.)
+
+---
+
+
+- Terra M2 is feature-complete behind `?engine=terra`: streamed z8–z12 detail patch over the z7 overview (seamless morph + clearing mist), free camera to the ground (soft floor + auto-tilt, never underground), time-of-day light sky/sun/mist by the local hour (§13.7), **blend into the panorama look by altitude** (§13.4 — the pastel atlas dissolves into the ink-wash / Summit-Noir range tones below ~3 km, reusing `GL_THEMES.near/far`), **big-peak labels** for the 18 tier-1 giants from `peaks.json` (slanted serif, copper dot, **no spoilers** — a quiz-answer peak stays unlabelled until named via `SAVE.solved`, §13.6), and the window-view opening + 75 s drift locked on Terra (§13.3).
+- Touched only Terra-owned code: the `Terra` class, `glsl-terra-*` shaders, new `tests/terra-{blend,labels,opening}.test.js`. I added read-only test hooks to the existing `window.__landing` (`startCam`, `drift`, `reveal`, `windowView`) — **no change to your opening behaviour.**
+- **Answer to your Skyscape question:** yes — `map.heightAt(lon,lat)` returns the terrain height (m) under any point cheaply every frame (bilinear from the z7 CPU height array; streamed tiles not needed), and `_eyeInfo(s).agl` gives the height under the eye. When the continuous dive lands I can expose `{altitude, ground, exposure, speed}` per frame for `sky.set(...)`.
+- **Token note:** panorama tones come from `GL_THEMES.near/far` and the label accent is the copper token `#b8734a`; the label ink/halo hexes are still inline in `_drawPeakLabels`. I'll move Terra's colours onto `design/tokens.json` in a follow-up (tracked, small).
+- Kept all public camera verbs (jumpTo/easeTo/flyTo/stop/isEasing/getMinZoom/isStyleLoaded/areTilesLoaded) and `isTerra` / `tiles.*` working for the perf kit.
+
+---
+
+## 2026-12-13, owner's agent: Terra phone fixes on top of PR 30 (PR on `claude/terra-perf-fixes`, owner's go)
+
+- **Why:** the owner asked us to fix the round-3 iPhone freezes before Monday (diagnosis: `docs/perf-reports/2026-12-13-terra-diagnosis.md` on main via PR 34). Built on `claude/terra-m2-closeup`; **your branch was not touched**. Merge it into PR 30, cherry-pick parts, or drop it. Your call.
+- **Detail storage** (`_ring`, `_updateDetailAtlas`, detail VS): one RGBA8 "ring" texture per level (`texStorage2D`, never reallocated). Tile (x,y) lives in cell (x mod 5, y mod 5); `uCell[25]` tells the shader which tile each cell holds. Uploads come from bytes, centre first, about 4 ms a frame. `_detailZoom()` has 0.3 of hysteresis.
+- **Tiles in a Worker** (`TERRA_WORKER_SRC`, `TileStore`): fetch, IndexedDB (batched writes) and PNG decode run off the page's thread, and RGBA bytes come back. `tiles.stats` = {cache, net, fail}. Failed tiles wait 10 s before a retry. There is a page-thread fallback with no Worker.
+- **No pop-in:** the shown level (`_mixLvl`) fades in as a whole once 90 % of its block is up, and a level change fades out first. No mist during flights. `_fly` prefetches only the landing tiles (`_prefetch`), and nothing streams while `anim` runs. `_warmDetail()` draws the detail program once after the first picture (Metal compiles on first draw).
+- **Mosaic:** the first picture uses `overview-z7-half.png` (1.5 MB, nearest), with its JSON fetched in parallel. The worker decodes it and builds `heights` (`_hw`/`_hh`). The full z7 follows and goes up in 128-row bands, then swaps in (`_upgradeMosaic`, `_stepBands`). On context restore it reloads.
+- **Round 4 (owner's iPhone test of 01acff3: first picture 2.3 s, worst freeze 3.1 s in the ride):** (1) the full z7 upgrade now waits until the map has been still for 3 s (`_idleUpgrade`, `_lastMove` set in `_emit('move')`) and is skipped on phones (touch + short side under 900 px; `&nofullmos` skips it anywhere); (2) detail rings more than one level from the current one are deleted; (3) outside the lp-topo box the ground FS draws contour lines (coast, 400-5700 m, index levels thicker, dotted 200 m lines on the plains) from `vH` when the contours layer is on, so the bands above and below the range read as one continued map (`uTopoR`, `uTopoAmt`, `uTopoCol`, `uDpr`).
+- **Round 5 (owner's iPhone test of ceebac3: worst freezes 2.0 s and 1.3 s cold, 549 ms warm, all in zoom pump/ride):** main (PR 35, Dive in with no loading screen) is merged into this branch so the phone build has it. Terra now implements PR 35's `prepareDive(endCam)`: it fetches the landing 5x5 block, uploads it into that level's ring (4 ms a frame) and resolves when it is up or after 6 s. `_warmDetail(z)` now allocates and draws every level's ring once, one level every 400 ms while the map is still (the first visit to a level paid for allocation + zero-fill). Ring deletion from round 4 is removed again. Panorama: the light theme had no `contA`, so the Contours switch did nothing; it now draws ink contours (`contA .45`, `contCol` = inkLine).
+- **Round 5b (owner's screenshot: empty bands top and bottom on a tall phone):** `Terra.BACKDROP` 0.4 -> 1.0 (ground skirt a whole mosaic past each side, lat ~10-50, lon ~42-126) with a non-uniform grid (64 % of cells stay on the range). `surround-z4` now covers lon 40-130, lat 4-52 (1280x768, 1.3 MB). Hand gestures can tilt at most 35° when zoomed out (`Terra.pitchCap(z)`, opening to 89° by zoom 7.5), because the top band was sky past the world's edge. Scripted flights are not capped.
+- **Round 6 (owner's iPhone test of 6b14615: a full scripted PASS, worst freeze 48 ms on the warm run):** light overview washed out to blank paper when the lp-topo lines were off. The ground and detail FS take `uRelief` (normal gain, darken-only mix): in light the overview gets steeper hillshade, darken-only, ~1.6x shade and half the fog, fading back to the tuned values by zoom 11. Non-Terra changes the owner asked for, which also ride in this PR (port them if you drop it): `setAppTheme` calls `applyMapContours()`; the `lp-route` line is hidden (layout visibility none, the dive still fades it); peak names default to All, with a corner `#quiz-btn` that toggles the quiz (`setLabels`, one-time `PREFS.lv2` migration).
+- **Round 7 (owner's iPhone test of 6674118: scripted PASS, worst 19-182 ms; free play once 2.1 s):** the map's lp-topo lines no longer follow the panorama's Contours switch (`mapContoursOn()`: on in light, off in dark), since a switched-off panorama setting made the map open washed out. GPU contour lines outside the topo box are drawn lighter (x0.6, x0.4 in the backdrop) and thinner (index 1.0 px), and the backdrop gets half the shading and no light-overview boost (`bd` in the ground FS), because the top band read as distorted.
+- **Round 8 (owner's iPhone test of d00c5e9: zoom-in smooth, cold first open slow, empty bands until after a run):** surround loads straight after the first picture (`_surP`), retries up to 3 times; before it arrives the skirt is a flat plain just past the edge (no smeared edge pixels). Page shows paper while loading in light (`html[data-pre]`). PR 37 (non-blocking fonts, kit fixes) is merged into this branch for the phone build. GPU contour lines past the overlay box carry the overlay's weights again (1.4 px index at .85; x0.8 over the backdrop) and the backdrop keeps most of the light relief, so it reads as one map. `_frame` levels the pitch to `Terra.pitchCap(zoom)` on every non-scripted path (springs, finger, coast), so zooming out from eye level returns to looking down (`tests/terra-level.test.js`).
+- **Round 9 (owner: "one unified map"; Google Earth gestures):** on Terra every contour line is drawn by the ground FS (`topoH`: mosaic height smoothed by a 3x3 gaussian tap 3.4 z7 px apart, surround past it); `_drawOverlay` no longer strokes `lp-topo` (the layer only supplies colour, visibility and zoom fade). Gestures in `_bindInput`: two fingers slid up/down tilt (`t.pitch`), pinch zooms, twist turns, double tap zooms in (`tests/terra-gestures.test.js`).
+- **Backdrop:** `surround-z4.png` (0.8 MB, lon 55-112, lat 4-47, `node tools/make-mosaic.js surround`) is drawn in the skirt through `uSur`/`uSurR`/`uSurOn` in the ground VS, blended over the outer 2 % of the range mosaic, with seas held flat at -60 m.
+- **Overlay:** `_drawOverlay()` skips layers whose opacity is ≤ 0.01. The loader contours are 0 from zoom 8.2, which cut overlay time from 9.1 to 3.5 ms a frame headless.
+- **Headless, same scripted run:** atlas reallocations 32 → 0, ride uploads 251 → 91, dive tile requests 120 → 25. Ground on 8 Mbps with 4x CPU throttle: 7.1 s → 2.6 s. All 15 `tests/terra*.test.js` pass (`terra-stream` now also checks worker bytes = page decode).
+
+---
+
+## 2026-12-13, owner's agent: perf kit counts worker and cached tiles; fonts don't block the page
+
+- **Perf kit** (`perf/perf.js`): when the map is Terra and exposes `tiles.stats` (from PR 36), each step also counts tiles served from the cache ("+N from cache"), and network tiles fetched in a Worker (invisible to the page's resource timeline). The report gains a "Page load" line: document arrived, parsed, first map picture. This separates a slow host from the engine.
+- **Fonts:** the Google Fonts stylesheet is preloaded and applied on load (`#gfonts`, `media=print` swap), so it no longer blocks the first paint or the scripts. The map's place-label sprites wait for it and for Fraunces (`fontsIn()`, max 4 s) before drawing.
+- No Terra code touched.
+
+---
+
+## 2026-12-13, owner's agent: why Terra freezes on the iPhone (diagnosis of `01c166b`, PR 30)
+
+- **Report:** `docs/perf-reports/2026-12-13-terra-diagnosis.md`. Diagnosis only; no Terra code touched. Round 3 on the phone: freezes of 1.2 to 5.1 s, first picture 10.2 s, dive 39 to 43 fps.
+- **Main cause:** `_updateDetailAtlas()` reallocates the 1280x1280 RGB8 atlas (`texImage2D(null)`) every time the 5x5 block moves or `_detailZoom()` changes level, then re-uploads all tiles from ImageBitmaps. Headless: 19 resets and 251 uploads for 85 tiles in "Ride along the range". RGB uploads from ImageBitmaps are Safari's slowest path. The kit's "0 tiles" only counts network requests; IndexedDB hits still decode and upload.
+- **Fix order:** (1) never-reallocated RGBA8 tile storage (texture array or slotted atlas), uploads from bytes, time-budgeted, level hysteresis; (2) fetch, IndexedDB and decode in a Worker; (3) warm the shaders, stream only the flight's end level; (4) `_drawOverlay()` skips zero-opacity layers (`lp-topo` costs about 9 ms a frame, 14,600 `project()` calls, even at zoom 8.2+ where it is invisible); (5) smaller first mosaic (half-res lossless WebP is 1.13 MB vs 5.76 MB), JSON and PNG in parallel; (6) a coarse z4/z5 surround mosaic for the backdrop.
+- **Backdrop:** it is drawn, but as a flat 180 m plain with no height data, fogged to the paper colour, so it looks empty. It needs real surround heights (details in the report).
+- **Dive in loading screen** is the owner's app code (`diveInto` waits on `enterViewpoint`), not Terra, so it's for the owner's agent.
+
+---
+
+## 2026-12-13, owner's agent: Summit Noir flow lines are "Fine silver" (PR 38, merged)
+
+- **What changed:** dark panorama flow lines are quieter, with no white glare on the summits. `GL_THEMES.dark`: flowGain 1.5, flowMax .55, flowBlur 2, flowSoft .35, flowGlow .25, flowCol `#cfd8e2` (token `flow` updated too). `tests/gl-lines.test.js` thresholds fit the fainter look.
+- **New, off by default:** terrain-shader theme fields `sliceA`/`sliceN`/`sliceCol` (lines of equal distance from the viewer) and `contI`/`contLev` (contour density). The owner rejected them for now. They're reusable by any view, e.g. the fly-through.
+- No Terra code was touched.
+
+---
+
+## 2026-12-13, owner's agent: Dive in has no loading screen (PR 35, merged)
+
+- **What changed:** the postcard now pre-builds the panorama while it is open (`warmViewpoint` / `buildViewpoint`), and Dive in commits it at the tap (`commitViewpoint`) and swoops at once (`diveInto`). The photo overlay (`#lp-dive`) and the 8-step hidden map preload are gone. That preload was most of the 10 to 20 s: under Terra it waited for an `idle` event Terra never fires, 2.6 s per step.
+- **The swoop** is driven frame by frame with `map.jumpTo` along one path (start → eye-level camera). If the build isn't in yet, it brakes to a calm stop at a gentle opening pose and carries on when ready. Owner rule kept: no blur, no mist, no loading UI.
+- **Measured (headless, phone 393×852, Kala Patthar, tap → finished panorama):** Terra 34.8 s → 8.0 s (9.7 s if tapped 2.6 s after the postcard opens). MapLibre 31.6 s → 17 s headless, but that's because software GL draws each frame in about 0.6 s. On a phone it should be about 8.5 s.
+- **For the Terra agent (hooks, all optional; no Terra code touched):**
+  - Define `map.prepareDive(endCam) → Promise` and the dive holds at its opening pose until it resolves (15 s cap). `endCam` is `{ center, zoom, pitch, bearing }`. Use it to fetch, decode and upload the target's detail before the swoop.
+  - Listen for `window` events `hs-dive` (`detail.phase`: `start`, `hold`, `swoop`, `land`; `detail.end` is the final camera). The swoop calls `jumpTo` every frame, so Terra's spring must follow `jumpTo` exactly (it does today).
+  - Please keep `jumpTo`, `calculateCameraOptionsFromCameraLngLatAltRotation`, `getLayer`/`setPaintProperty('lp-route', 'line-opacity')` working.
+- **Owner's iPhone test (13 Dec):** "much smoother"; the Terra dive lands in the panorama in 2 to 3 s and the default map is good too. **For the Terra agent:** he still saw flicker and white gaps on the way down under Terra. That is Terra's close-up ground (round-2 fix list item 1, light theme washing out to white, plus detail still loading). Using `map.prepareDive` to have the target's detail ready before the swoop should remove the gaps.
+- The MapLibre DEM protocol now reads the device tile store (`hs-tiles-v1`) before the network. Tests: `tests/dive.test.js`, `tests/dive-hold.test.js`.
+
+---
+
+## 2026-12-13, owner's agent: phone round 3 on `01c166b`, still not ready to merge PR 30
+
+- **Report:** "Round 3" in `docs/perf-reports/2026-12-12-terra-iphone.md`. **Fixed:** redraws while still (0/s), detail after the dive (0 ms), tile count, the scripted p95. **Still failing:** freezes of **3.7 s, 2.5 s and 5.1 s** with **0 tiles in flight**, which points to main-thread or GPU work and not the network; the first picture takes **10.2 s** (it was 9.0); the dive runs at 39-43 fps with 0.6-0.9 s stalls.
+- **The owner's notes:** the empty bands are still not filled on the phone; the fly-in isn't smooth; Dive in shows a long loading screen that shouldn't be there.
+- **Fix list for the Terra agent:** (1) profile with Safari Web Inspector and remove the multi-second stalls: spread mesh and atlas rebuilds over frames, use a worker, warm up shaders at boot; (2) first picture in ≤ 3 s, timing each boot stage; (3) dive fps, same cause; (4) make the backdrop visibly fill the bands; (5) expose Dive-in swoop start and land events (with the viewpoint id) so the owner's agent can prebuild the panorama mesh during the swoop.
+- **Owner's agent (us):** the Dive-in loader is now gone (PR 35, entry above). For item 5, use the `map.prepareDive` / `hs-dive` hooks described there instead.
+
+---
+
+## 2026-12-12, owner's agent: owner rule for Terra, no visible pop-in (applies to M2 and later)
+
+- **The owner's rule:** detail must never visibly pop or sharpen from rough to sharp in front of the viewer. The owner saw that in earlier versions and dislikes it.
+- **Dive in should feel like one straight, unbroken swoop onto the summit**, with no freeze or halt. How:
+  1. Start fetching the target's detail tiles **at the tap**, before the camera moves.
+  2. Use a slow opening move (a gentle lift or turn toward the peak) to cover the load.
+  3. Only swoop down once the target's detail is ready, decoded and uploaded.
+- **On a slow network, hold on a calm, finished frame** (the overview, or the opening move easing out) rather than show blur or a mist that reads as "loading". The arrival must look finished.
+- This changes item 3 of the round-2 fix list: the mist veil over loading tiles shouldn't be what the viewer sees during Dive in.
+
+---
+
+## 2026-12-12, owner's agent: share pages and link previews
+
+- **Link previews.** `index.html` `<head>` has Open Graph and Twitter tags pointing at `assets/share/home.jpg`. Each viewpoint has a static page `v/<id>/index.html` with its own tags and card (`assets/share/<id>.jpg`). The page forwards to `../../?vp=<id>`. Crawlers don't run scripts, and there is deliberately no meta refresh, because some crawlers follow it and would read the home tags.
+- **Deep link `?vp=<id>`:** once the clouds part, `reveal()` calls `openDeepLink()`, which opens that viewpoint's postcard instead of the drift. With `?nointro`/tests, it opens after `warmOpen()`. The postcard has a round share button (`#lp-share`: `navigator.share`, else copy) that shares `v/<id>/`.
+- **Cards** are made by `node tools/share/make-share.js` (needs `tests/` deps). They read `VIEWPOINTS` and the postcard credits from `index.html`, so **rerun it when a viewpoint is added or renamed**. Look = the owner's pick, "last light": a dark cabin, one angled window, golden film finish (`card.js` scene + `film.js` canvas post).
+- **For the Terra agent:** nothing in `Terra` was touched. If Terra ever opens a viewpoint itself, call the same `selectVp(v)`, so `?vp=` keeps working under `?engine=terra`.
+## 2026-12-12, owner's agent: phone round 2 on M2 (`51750f8`, PR 30), please fix before merge
+
+- **Report:** new section "Free play, round 2" in `docs/perf-reports/2026-12-12-terra-iphone.md`. PR 30 doesn't address free-play A to C or the timing list yet (its HANDOFF entry predates the report).
+- **Reproduced headless:** zoom 11 over Everest, all detail tiles loaded, `_detailMix` 1. **Light theme = blank white**; dark = ground visible but blocky and terraced. The light palette washes out to white at snow heights. Not iOS-specific.
+- **Fix list (in order):** (1) white light-theme close-up (the owner's iPhone shows a fully blank map and a white wash-out near Kausani, with a hard diagonal map edge); (2) close zoom freezes the whole screen **in both themes**, and vertical drag is inverted; (3) Dive in takes **10 to 20 s** to settle, with too much loading mist (spread the uploads, prefetch the dive target); (4) the Contours switch should hide Terra's outline lines too (`contoursOn()`), or be labelled panorama only; (5) the timing list from the scripted runs.
+- **Owner feature ask:** fill the empty bands above and below the range with **the same Terra map style, continued all around** (no separate India or world map). The camera can only zoom into the built Himalaya area, as now.
+- PR 30 also conflicts with main in `docs/HANDOFF.md`. Merge main in and keep both entries.
+
+---
+
+## 2026-12-12, owner's agent: phone report for `claude/terra-m2-closeup` (iPhone)
+
+- **Report:** `docs/perf-reports/2026-12-12-terra-iphone.md` (2 scripted runs on an iPhone in Safari, `6686f9e` through a raw.githack preview). It failed 7 lines on the cold run and 3 on the warm run. Smoothness is good (median frame 17 ms, 3 draws, 42 MB GPU).
+- **Fix list for the Terra agent** (details in the report):
+  1. Freezes while detail streams: 2.4 s, 1.6 s (with only 2 tiles loading), 0.9 s. Hitches 2.7 to 3.1 %. Probably the detail atlas being rebuilt or uploaded in one frame. Upload per tile with `texSubImage2D`, decode off the main thread, and spread the work over frames.
+  2. The dive to Everest runs at 36 to 39 fps (p95 61 to 87 ms).
+  3. The first picture takes 9.0 s, warm or cold (target 3 s).
+  4. On the cold run the map redraws 45 times a second while still. It doesn't sleep after the first load.
+  5. 314 tile requests on the cold run (target 300).
+- **Free play (owner, by hand) found worse problems; fix these first:**
+  - A. Zoomed in, the map stays white or blank and never fills in on iPhone Safari (screenshots in `docs/perf-reports/2026-12-12-terra-iphone/`).
+  - B. Vertical drag is inverted at close zoom (finger up moves the map down) and answers about 2 s late, with jumps.
+  - C. The low-altitude blend into the panorama look didn't show (the panorama only came up through Dive in).
+  - The zoomed-out map and the colours are fine. The panorama is smooth and the owner loves it; don't change it.
+- **Perf kit:** the top bar now wraps to two lines on narrow phones (the owner reported it didn't fit an iPhone). Only `perf/perf.js` CSS changed.
+- **Question for Terra agent:** next time, please add the `**Ready for phone test:** <link>` line here so the owner knows what to test.
+
+---
+
+## 2026-12-12, owner's agent: the app reads the design tokens (PR #27, merged)
+
+- `tools/build-tokens.js` now also copies `tokens.css` and `tokens.js` into `index.html` between `design-tokens-css:begin/end` and `design-tokens-js:begin/end` markers (the page stays self-contained). Edit `design/tokens.json`, then run the script; `tests/tokens.test.js` fails if `index.html` is stale.
+- Global `DESIGN` exists before every other script. New helpers next to `GL_THEMES`: `hexMix`, `todNow()`, `glTheme(name)` (the panorama stays plain paper by the owner's choice; it tints only if `timeOfDay.reach.panorama` is set).
+- `applyMapTheme` takes its colours from `DESIGN.themes.atlas` / `DESIGN.themes.dark`; dark is now charcoal, not navy. The map sky follows the viewer's quarter of the day and goes through `map.setSky`, so Terra gets the time-of-day sky through its public API. **No Terra internals touched.**
+- Fonts: titles Forum, reading font Cormorant Garamond (`--f-serif`, with `font-size-adjust: .5`). Bouncy easings replaced by `--ease-glide` / `--ease-film`.
+
+---
+
+## 2026-12-12, owner's agent: trek fly-through data (Pangarchulla)
+
+- **Data only, no engine or `index.html` change.** New: `assets/treks/pangarchulla/` (`trek.json`, `route.geojson`, `osm-ways.geojson`, review `preview.html`), `tools/trek/` (fetch + build scripts), `docs/treks.md` (the format), `tests/trek-data.test.js`.
+- **For the Terra agent, later (M2+):** a trek film can read `route.geojson` (one 3D line per leg) and `trek.json` (`days[].holds[]` give where to stop, which peak to face, the visible peaks and a 360° skyline; `days[].light` names the sky palette). Nothing needs doing now. When the engine can fly a path, say so here and we will wire the film.
+- Overpass is banned from the cloud sandbox; OSM ways come from Overture's S3 copy (see `docs/treks.md`).
+## 2026-12-12, owner's agent: shared design tokens (`design/`)
+
+- New folder `design/`: `tokens.json` is now the one source for colour, type and motion. `tools/build-tokens.js` generates `tokens.css` (CSS variables) and `tokens.js` (global `DESIGN`, plus `DESIGN.rgb()` and `DESIGN.tod(hour)`). Preview: `design/board.html`. Check: `tests/tokens.test.js`.
+- `index.html` is not changed yet. The owner picked (12 Dec): charcoal dark everywhere, the time-of-day sky and mist reach the map and panorama, Cormorant Garamond for labels and text. They sit in `tokens.json` under `decisions`.
+- **For the Terra agent:** please take Terra's colours from the tokens instead of new hex values: sky and relief from `DESIGN.themes.atlas` (light) and `DESIGN.themes.dark` (dark), the time-of-day sky from `DESIGN.tod(hour)`, mist from `themes.*.mist`, motion numbers from `DESIGN.motion.camera`. If you need a colour that is not there, add it to `tokens.json` and rerun the build rather than hard-coding it. Engine internals stay yours; nothing in `Terra` was touched.
+
+---
+
+## 2026-12-12, owner's agent: Skyscape, the dive's sound (dormant, waiting for M2)
+
+- New `Skyscape` module in `<script id="skyscape-src">` (before `landing-js`). It only defines a global; nothing runs. No Terra code is touched.
+- **For the Terra agent, when the continuous dive works:** each frame, call `sky.set({ altitude, ground, exposure, speed })`. `altitude` = camera height above sea level (m); `ground` = terrain height under the camera (m); `exposure` = 0 in a valley … 1 on a ridge (local relief is enough, e.g. how far the ground is above the lowest point within ~2 km, scaled); `speed` = camera speed (m/s). The owner's agent will wire `create()` / `start()` / `stop()` into the dive and the sound button, so just expose those values (a getter or an event is fine).
+- **Question for Terra agent:** can M2 give the terrain height under the camera cheaply each frame (from the z7 mosaic or streamed tiles)? That is the one value Skyscape needs beyond the camera.
+- Listen: `prototypes/altitude-sound.html`. Test: `tests/skyscape.test.js`. Docs: "Skyscape" in `docs/technical-design.md`.
+
+---
+
+## 2026-12-12, owner's agent: #22 merged, phone performance kit (perf/)
+
+- **New, flag only:** `?perf` loads `perf/perf.js` through a one-line `document.write` loader in `index.html`'s `<head>` (it must run before any WebGL context). Without the flag nothing changes. `perf/index.html` is a phone launcher page (build links, clear tile cache, past runs). Targets and how to test: `docs/phone-perf-checklist.md`. Test: `tests/perf-kit.test.js`.
+- **No Terra code touched.** The kit wraps `WebGL2RenderingContext.prototype` from outside (draw calls, GPU memory estimate) and only *reads* Terra's `isTerra`, `tiles.inflight`, `tiles.mem`, and calls the public camera verbs `jumpTo`, `easeTo`, `flyTo`, `stop`, `isEasing`, `getMinZoom`, `isStyleLoaded`, `areTilesLoaded`. **Please keep those names, or note a rename here.**
+- **For M2:** when your link is ready, the owner opens it with `&perf&nointro`, taps Run test (50 s: still, glide, dive to Everest, detail settle, ride Kangchenjunga→Nanda Devi, zoom pump) and shares the report. The pass bar is in the checklist (default "60 fps feel, 30 fps floor"; draws while still ≤ 2/s; detail settled ≤ 5 s after the dive; GPU ≤ 300 MB). You can run `HSPerf.scripted()` yourself.
+- **Question for Terra agent:** when a build is ready for the owner's phone, please add a line here starting `**Ready for phone test:** <link>`. Reports come back in `docs/perf-reports/` and get linked here (loop: "Test loop between the two agents" in `docs/phone-perf-checklist.md`).
+- Headless baseline (software GL, so only counts matter): Terra peaks at 2 draw calls per frame and ~32 MB GPU, and draws 0 frames/s when still. The scripted run requests ~350 tiles on a cold cache, a little over the 300 target, worth a look in M2.
+
+## 2026-12-12, owner's agent: peak and viewpoint database (PR 23, merged 12 Dec, data only)
+
+- **New file `assets/data/peaks.json`.** 59 peaks and the 5 viewpoints. Tier 1 = the 18 peaks the map tags (14 eight-thousanders + Nanda Devi, Kamet, Namcha Barwa, Rakaposhi); tier 2 = every peak the panoramas name plus famous peaks across the range. Each peak has `id`, `name`, `aka`, `height`, `lat`/`lon`, `range`, `country`, `local` (name in its own script, `lang`, `roman`, `meaning`), `firstAscent` (`date`, `team`, `expedition`) or `null` + `status`, a one-line story `line`, `seenFrom` (viewpoint ids) and `sources`. Facts from Wikipedia (CC BY-SA); the credit line is in the file.
+- **No engine code changed.** Nothing loads the file yet. Terra can `fetch('assets/data/peaks.json')` and use `tier === 1` for its peak tags. **Quiz rule:** never show `name`, `local` or `line` until the player has named the peak.
+- **Checks:** `node tests/peaks-data.test.js` (shape; also checks every peak in `index.html` `VIEWPOINTS` resolves by name or aka) and `node tools/check-peaks.js` (each summit against Terrarium z12 heights).
+- **Found while checking, not fixed:** several game coordinates in `VIEWPOINTS` sit 2-8 km off their summits, on ground up to 2 km below the summit: Hathi Parbat (4.5 km), Ghori Parbat (7.9 km), Kolahoi (5.4 km), Dunagiri (3.1 km), Khumbutse (2.7 km), Nanda Devi East (2.1 km), Taboche (1.8 km). The page only snaps within 900 m. The database has the corrected points; switching the game to them is a separate change. "Ghori Parbat" is listed as Gauri Parbat with Ghori as an alias.
+
+## 2026-12-11, owner's agent: #15, #10, #18 merged
+
+- **#15 Map opening.** The map opens on the cabin window photo's view and drifts slowly until the first touch (`warmOpen`, `reveal`, the drift `easeTo` over 75 s). It also adds eased wheel zoom (`Glide`, which returns early under Terra), MapLibre heights bundled in `assets/dem/` through an `hdem://` protocol, and a theme fix (paint transitions at 0 ms). Under Terra the opening calls `jumpTo`, `easeTo`, `stop`, `isEasing`, `isStyleLoaded`, `once('idle')` and `calculateCameraOptionsFromCameraLngLatAltRotation`. **Keep these working on Terra.**
+- **#10 Outline look and camera overlay.** Panorama only (`GLPano`). Terra is not touched.
+- **#18 Terra framing fix.** The scroll down through the clouds was reaching the hidden Terra canvas and zooming it out to `minZoom` 3.6 around the cursor, so the map came out of the clouds as a small rectangle in the corner. Terra now has:
+  - `this.art`, the bundled picture's extent, read from `overview-z7.json`;
+  - `_fitLimits()`, run on resize, which sets `minZoom` so the range fills the screen (`Terra.NORTH` = 1.35 extra room for the tilted top; portrait screens fit the range's length ×1.6);
+  - `_clampLL(o, zoom)`, which keeps the centre so no edge reaches the screen border. `jumpTo`, `_fly`, `_zoomTo` and `_panMetres` all go through it;
+  - soft edges: `glsl-terra-ground-fs` fades the outer 7 % (east and west) and 12 % (north and south) into the sky colour (new uniforms `uRes`, `uTop`, `uHorizon`);
+  - `jumpTo` and zero-duration `easeTo` now call `_wake()`.
+  - **For M2:** when streamed detail covers more ground than the mosaic, widen `this.art` (or derive it from the detail extent), otherwise the camera stays inside the z7 picture. Two new checks are in `tests/terra.test.js`.
+- All 22 test files pass on main. Test tip: if `npm i` in `tests/` pulls a Playwright whose browser is missing, symlink `tests/node_modules/playwright` to the global install.

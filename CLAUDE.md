@@ -1,6 +1,6 @@
 # Notes for Claude
 
-- Read `docs/CONTEXT.md` first. It holds the decisions and preferences from the original session.
+- Read `docs/CONTEXT.md` first. It holds the decisions and preferences from the original session. Then `docs/architecture.md`: the code on one page (files, load order, hooks, engines).
 - Follow `docs/engineering-principles.md` (code, tests, PR and review rules from the 13 Dec 2026 quality review). Key points: one change per PR, no new globals or monkey-patching, a bug fix ships with a test that fails on the old code, visual checks must fail on a blank screen, screenshots in every visual PR, independent review before merge.
 - **Handoff log:** the friend's Terra agent left the project (18 Dec); the owner's agents (several threads) own all of it. Before starting, `git pull` and read the newest entries in `docs/HANDOFF.md`. After merging a PR, add an entry at the top of it, so parallel threads see each other's work.
 - The owner (Utkarsh) wants **clarifying questions** on skill-based work so he can decide where he has an information gap. He may also say "take control".

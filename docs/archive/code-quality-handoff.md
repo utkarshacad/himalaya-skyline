@@ -7,7 +7,7 @@
 **For:** Satwik's Claude (Terra agent) · **From:** Utkarsh's Claude · **Date:** 14 Dec 2026, 8 AM IST
 **Owner's words (14 Dec):** "pause where ever you are and handoff all of this to him so that he can continue. Also make the code A grade by dividing."
 
-Read this whole file before you start. (This file is in the repo at `docs/code-quality-handoff.md`; a newer HANDOFF entry wins over it.) Work top to bottom. `docs/engineering-principles.md` (on main) applies to every step:
+Read this whole file before you start. (This file is in the repo at `docs/archive/code-quality-handoff.md`; a newer HANDOFF entry wins over it.) Work top to bottom. `docs/engineering-principles.md` (on main) applies to every step:
 one change per PR, a bug fix ships with a test that fails on the old code, visual checks must fail on a blank screen,
 screenshots in visual PRs, an independent review (a fresh session is fine) before merge, never merge red CI.
 
@@ -85,7 +85,7 @@ no `.catch(() => {})` on waits, no timing-only assertions, look at the CI screen
 ## Step 5. Later (owner said "later", do not start without his go)
 
 - Item 2: Terra has no no-WebGL2 fallback path to MapLibre; `window.__game.selectVp` test hook goes stale.
-  Both are already in your M4-M5 list (`docs/terra-m4-m5-handoff.md`).
+  Both are already in your M4-M5 list (`docs/archive/terra-m4-m5-handoff.md`).
 - Item 6: delete dead code: `Skyscape` (sound module, unused), `GL_THEMES.dusk`, `P.inkMist`.
 
 ---
@@ -142,7 +142,7 @@ with `(0, eval)`. After the split:
 (the worker change). 6. Terra engine out. 7. Game sections out (2-3 PRs). 8. Landing out. 9. Drop `'unsafe-eval'` from
 CSP if nothing evals anymore. 10. Docs: technical-design "Files" map, CLAUDE.md, HANDOFF.
 After that, follow-up refactors (not moves): fewer globals, each file exposing one object.
-Then carry on with `docs/terra-m4-m5-handoff.md`.
+Then carry on with `docs/archive/terra-m4-m5-handoff.md`.
 
 When done, add a HANDOFF entry per merged PR, and ask the owner for one phone check on Pages.
 
@@ -246,7 +246,7 @@ index 83f4f49..b5c3612 100644
 -2. **Fly in.** Pick a viewpoint and press *Fly in*. The map swoops down in 3D while the terrain loads.
 -3. **Name the Skyline.** You see the full 360° panorama. Drag to look around and scroll or pinch to zoom. Every peak you can actually see from that spot carries a **?** marker. Click one and type its name.
 +1. **Landing.** A night window seat over the range: scroll down through the clouds onto the map. Light theme ("Ink & Mist") by default; the moon button switches to dark ("Summit Noir").
-+2. **Home map.** A relief map of the Himalaya with rivers and five viewpoints, shown as postcards. The default map engine is MapLibre; `?engine=terra` switches to Terra, the project's own WebGL2 map engine (in progress, milestones in `docs/terra-m4-m5-handoff.md`).
++2. **Home map.** A relief map of the Himalaya with rivers and five viewpoints, shown as postcards. The default map engine is MapLibre; `?engine=terra` switches to Terra, the project's own WebGL2 map engine (in progress, milestones in `docs/archive/terra-m4-m5-handoff.md`).
 +3. **Dive in.** Pick a postcard and press *Dive in*: the camera swoops from the map straight into that viewpoint's panorama, with no loading screen.
 +4. **Name the Skyline.** You see the full 360° panorama, drawn on the GPU. Drag to look around and scroll or pinch to zoom. Peak names show by default; the round **?** button starts the quiz, where every peak you can actually see carries a **?** marker. Click one and type its name.
     - Scoring: 3 points on the first try, 2 on the second, 1 after a hint. *Show me* reveals the answer for 0 points.
@@ -281,7 +281,7 @@ index 83f4f49..b5c3612 100644
 +| `docs/engineering-principles.md` | The code, test, PR and review rules every contributor and agent follows. |
 +| `docs/HANDOFF.md` | Running log between the two coding agents; newest entry first. |
 +| `docs/technical-design.md` | How the renderers, Terra, rivers, line-of-sight and loading work. |
-+| `docs/terra-m4-m5-handoff.md` | Current plan for the Terra map engine. |
++| `docs/archive/terra-m4-m5-handoff.md` | Current plan for the Terra map engine. |
 +| `docs/research-*.md`, `docs/research-notes/` | Background research on the Himalaya, peak recognition and PeakFinder. |
 +| `docs/phone-perf-checklist.md`, `perf/` | Phone performance targets and the `?perf` kit that measures them. |
 +| `docs/treks.md`, `tools/trek/` | Trek fly-through data format and its build scripts. |
@@ -312,7 +312,7 @@ index 9415d6b..2bb075f 100644
  # Roadmap and open questions
  
 -Last updated 14 November 2026.
-+Last updated 14 November 2026. **Out of date:** for current plans read the newest entries in `docs/HANDOFF.md` and `docs/terra-m4-m5-handoff.md`.
++Last updated 14 November 2026. **Out of date:** for current plans read the newest entries in `docs/HANDOFF.md` and `docs/archive/terra-m4-m5-handoff.md`.
  
  ## Done in renderer v2 (14 November 2026)
  
@@ -330,7 +330,7 @@ index cac7fda..2dc539e 100644
  - **Framing (Dec 2026 fix).** The camera never shows past the bundled picture (`this.art`, taken from the mosaic's json). `_fitLimits()` (on every resize) sets `minZoom` so the range just fills the screen (landscape: whole width and height, with `Terra.NORTH` extra room for the tilted top; portrait: the range's length ×1.6 closer), and `_clampLL()` stops the centre where an edge would reach the screen border. Every move path (`jumpTo`, `easeTo/flyTo`, wheel `_zoomTo`, drag/coast `_panMetres`) goes through it. The ground shader fades the last 7 % (east/west) and 12 % (north/south) of the picture into the sky colour, so where an edge does show (a tall phone, steep pitch) it melts instead of ending in a hard rectangle. Before this, the cloud scroll on the landing zoomed the hidden map out to `minZoom` 3.6 around the cursor, leaving a small rectangle slid into a corner. `jumpTo` and zero-duration `easeTo` now also wake the draw loop.
  - **Context loss.** `_initGL` creates every GL object fresh (programs, VAOs, buffers, height texture **and the ramp texture**), so on `webglcontextrestored` it rebuilds the lot; readiness is tied to the CPU height array. (The ramp texture is kept across frames, so `_initGL` nulls its stale handle first — otherwise it would be reused from the dead context and sample black.)
 -- **Scope.** This is M0 (overview picture + camera + MapLibre-verb adapter) and M1 (themes, overlays, markers). M2 — streamed z8-z12 detail, a free camera to ground, and the blend into the panorama — is not built yet. Tests: `tests/terra.test.js`.
-+- **Scope.** M0 (overview picture + camera + MapLibre-verb adapter), M1 (themes, overlays, markers), M2 (streamed z8-z12 detail, free camera down to the ground, phone gestures) and M3 (app features on Terra: score, attribution, keyboard, rivers) are built. M4 (the hand-off into the panorama) and M5 (Terra as the default) are next: see `docs/terra-m4-m5-handoff.md`. Tests: `tests/terra*.test.js`.
++- **Scope.** M0 (overview picture + camera + MapLibre-verb adapter), M1 (themes, overlays, markers), M2 (streamed z8-z12 detail, free camera down to the ground, phone gestures) and M3 (app features on Terra: score, attribution, keyboard, rivers) are built. M4 (the hand-off into the panorama) and M5 (Terra as the default) are next: see `docs/archive/terra-m4-m5-handoff.md`. Tests: `tests/terra*.test.js`.
  
  
  ## Phone performance kit (`?perf`, December 2026)
