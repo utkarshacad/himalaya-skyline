@@ -55,7 +55,6 @@
   <div class="bar">
     <button class="brand lc-back" id="home-brand" type="button" title="Back to the window seat" aria-label="The Himalayan Range: back to the window seat">The Himalayan Range <span>choose the range you’d like to climb</span></button>
     <div class="spacer"></div>
-    <div class="chip"><small>Score</small> <b id="home-score">0</b></div>
   </div>
 
   <div class="grid-panel tucked" id="grid-panel">
@@ -81,7 +80,7 @@
   <div class="corner c-tl">
     <button class="rb" id="to-map" aria-label="Back to the map" title="Back to the map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg></button>
     <button class="rb" id="trek-btn" type="button" hidden aria-label="Fly-In" title="Fly-In: the trek to this summit as a 3D film"><svg viewBox="0 0 24 24"><path d="M3.5 20.5c3.4 0 4-4 7.2-4s3.4 2.6 6.3.4" stroke-dasharray="0.1 3"/><path d="M12.6 12.4 16.8 5l4.2 7.4z" fill="currentColor" stroke-width="1.2"/><path d="M16.8 5V2.4l2.4 1-2.4 1" stroke-width="1.5"/></svg></button>
-    <div class="pill"><small>Peaks</small><b id="pl-progress">0/0</b></div>
+    <div class="pill"><small>Peaks named</small><b id="pl-progress">0/0</b></div>
   </div>
 
   <div class="corner c-tr">
@@ -232,11 +231,6 @@
     </div>
     <div class="lp-credit" id="lp-credit"></div>
   </div>
-</div>
-<div id="lp-shelf" role="dialog" aria-label="Summit badges" hidden>
-  <h3>Summit badges</h3>
-  <p>Name the main peak from each viewpoint to pin its badge. Six viewpoints, six badges.</p>
-  <div class="lp-pins" id="lp-pins"></div>
 </div>
 <div class="lp-pop" id="lp-treks" role="dialog" aria-label="Treks" hidden></div>
 <div id="trek-veil" aria-hidden="true"></div>
