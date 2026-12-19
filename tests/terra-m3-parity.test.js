@@ -10,8 +10,8 @@ H.run('terra M3: score, attribution, keyboard nav and the rivers path all work o
   keep(browser);
   await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
 
-  // score chip
-  H.check(await page.evaluate(() => !!document.getElementById('home-score')), 'the score chip (#home-score) is present on the Terra map');
+  // one progress count on the map (owner's pick, 19 Dec): the summit badges chip, no separate score chip
+  H.check(await page.evaluate(() => !!document.getElementById('lp-badge-chip') && !document.getElementById('home-score')), 'the map shows the Summits chip and no separate score chip');
 
   // data-source attribution (brief §6: terrain credit must stay visible)
   const attrib = await page.evaluate(() => { const a = document.querySelector('.terra-attrib .tx'); return a ? a.textContent : null; });

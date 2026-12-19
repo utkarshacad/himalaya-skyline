@@ -99,7 +99,6 @@ function solve(p, pts) {
 function updateProgress() {
   const s = vpSolved(CUR.def.id), vis = CUR.peaks.filter(p => p.visible);
   $('pl-progress').textContent = `${vis.filter(p => s[p.name] !== undefined).length}/${vis.length}`;
-  $('home-score').textContent = SAVE.score;
 }
 function showDone() {
   const s = vpSolved(CUR.def.id), vis = CUR.peaks.filter(p => p.visible);
@@ -598,7 +597,6 @@ function vpComplete(v) {
   return Object.keys(s).length >= Math.max(3, Math.ceil(v.peaks.length * 0.5));
 }
 function refreshHome() {
-  $('home-score').textContent = SAVE.score;
   document.querySelectorAll('.pip').forEach(p => {
     const v = VIEWPOINTS.find(x => x.id === p.dataset.id);
     p.classList.toggle('done', vpComplete(v)); p.classList.toggle('sel', selected === v);

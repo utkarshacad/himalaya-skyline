@@ -580,7 +580,7 @@ function coach(i = 0) {
 function addHomeChrome() {
   const bar = document.querySelector('#home .bar'); if (!bar || $l('lp-badge-chip')) return;
   const chip = document.createElement('button'); chip.className = 'lp-chip'; chip.id = 'lp-badge-chip'; chip.type = 'button'; chip.setAttribute('aria-haspopup', 'true');
-  bar.insertBefore(chip, bar.querySelector('.chip'));
+  bar.insertBefore(chip, bar.querySelector('.lp-icons'));
   chip.onclick = () => { renderShelf(); const sh = $l('lp-shelf'); const open = sh.hidden; for (const p of document.querySelectorAll('.lp-pop')) p.hidden = true; sh.hidden = !open; if (open) Sound.tick(); };
   const icons = document.createElement('div'); icons.className = 'lp-icons';
   icons.innerHTML = `<button class="lp-round lp-sound" type="button"></button><button class="lp-round lp-theme" type="button"></button><button class="lp-round" type="button" aria-haspopup="true" aria-label="Choose the lettering" title="Lettering">Aa</button>`;
@@ -595,7 +595,7 @@ function addHomeChrome() {
 }
 function updateChip() {
   const c = $l('lp-badge-chip'); if (!c) return; const n = earnedCount();
-  c.innerHTML = pinSVG(VIEWPOINTS[0], 0) + `<span>${n}/${VIEWPOINTS.length}</span>`; c.setAttribute('aria-label', `Summit badges: ${n} of ${VIEWPOINTS.length}`); c.title = 'Summit badges';
+  c.innerHTML = pinSVG(VIEWPOINTS[0], 0) + `<small>Summits</small><span>${n}/${VIEWPOINTS.length}</span>`; c.setAttribute('aria-label', `Summit badges: ${n} of ${VIEWPOINTS.length}`); c.title = 'Summit badges';
 }
 function renderShelf() {
   $l('lp-pins').innerHTML = ORDER.map((v, i) => `<div class="lp-pin ${earned(v) ? '' : 'locked'}" title="${earned(v) ? 'Earned' : 'Name ' + v.main + ' from ' + v.short}">${pinSVG(v, i)}<span>${v.short}</span></div>`).join('');
@@ -876,7 +876,7 @@ const Treks = (() => {
     const bar = document.querySelector('#home .bar'); if (!bar || $l('lp-treks-chip')) return;
     const chip = document.createElement('button'); chip.className = 'lp-chip'; chip.id = 'lp-treks-chip'; chip.type = 'button';
     chip.setAttribute('aria-haspopup', 'true'); chip.title = 'Treks: fly a whole trek in 3D'; chip.innerHTML = `${TREK_SVG}<span>Treks</span>`;
-    bar.insertBefore(chip, $l('lp-badge-chip') || bar.querySelector('.chip'));
+    bar.insertBefore(chip, $l('lp-badge-chip') || bar.querySelector('.lp-icons'));
     renderPop(); chip.onclick = (e) => { renderPop(); togglePop($l('lp-treks'), e.currentTarget); if (!$l('lp-treks').hidden) Sound.tick(); };
   }
   return { TREKS, open, fly, focus, setOn, link, addButton, ready, isOn: () => on };

@@ -58,6 +58,9 @@ H.run('landing: night cabin → clouds → map → postcard → dive', async (ke
   // one badge per viewpoint on the map (5 until PR 60 added Annapurna Base Camp): read the count instead of hard-coding it
   const chip = await page.evaluate(() => ({ text: document.getElementById('lp-badge-chip').textContent, n: Object.keys(vpMarkerEls).length }));
   H.check(chip.n >= 5 && new RegExp('0/' + chip.n + '(?!\\d)').test(chip.text), `the badge chip reads 0/${chip.n} (${chip.text.trim()})`);
+  // owner's pick (19 Dec): one count per place, each named: "Summits" on the map, "Peaks named" in the valley, no Score chip
+  const counts = await page.evaluate(() => ({ score: !!document.getElementById('home-score'), pano: document.querySelector('#pl-progress').previousElementSibling.textContent }));
+  H.check(/^Summits\s*0\//.test(chip.text.trim()) && !counts.score && counts.pano === 'Peaks named', `progress labels: "${chip.text.trim()}", panorama "${counts.pano}", score chip ${counts.score ? 'still there' : 'gone'}`);
   H.check(await page.evaluate(() => !!(map && map.getLayer('lp-route'))), 'the copper route line is on the map');
 
   await page.evaluate(() => vpMarkerEls.kalapatthar.click());
