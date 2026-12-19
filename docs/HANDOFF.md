@@ -17,6 +17,14 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-19, owner's agent: design review fixes (PR 106)
+
+- One type system: the panorama and trek film use the token fonts (`--f-ui` = Cormorant Garamond, JetBrains Mono numbers; no system sans or system mono). Labels are italic sentence case, not ALL CAPS with middle dots. Small copper text uses copper-deep `#a5623b`. `tests/type.test.js` checks this.
+- Whole themes: the dark map has a charcoal postcard; the dawn trek film has a light paper timeline (`#bar` gets light `--ink` and `--paper`).
+- No progress counters on the map (owner: 200+ places later). `#home-score`, `#lp-badge-chip` and `#lp-shelf` are gone; badges stay on pins, postcards and the toast. The panorama's "Peaks named" pill shows only during the quiz (`paintQuizBtn`). Don't bring the counters back.
+- The cabin window always shows the 3840 px Everest photo; `window-massif.jpg` is removed (its `DEM_WINDOW` tiles are still bundled).
+- `trek-film-script.test.js` now checks terrain texture above the timeline instead of whole-screen tone spread, which only passed because of the old charcoal bar.
+
 ## 2026-12-19, owner's agent: dead viewpoint card gone, src/util.js (PR 105)
 
 - The old `#vp-card` (Fly in / Close) is deleted; the landing postcard is the only viewpoint card. game.js `selectVp` just hands to `GameHooks.selectVp`.
@@ -647,7 +655,7 @@ Touched only Terra-owned code (`Terra` class, `glsl-terra-*` shaders, `tests/ter
 
 ---
 
-## 2026-12-12, owner's agent: the app reads the design tokens (PR open)
+## 2026-12-12, owner's agent: the app reads the design tokens (PR #27, merged)
 
 - `tools/build-tokens.js` now also copies `tokens.css` and `tokens.js` into `index.html` between `design-tokens-css:begin/end` and `design-tokens-js:begin/end` markers (the page stays self-contained). Edit `design/tokens.json`, then run the script; `tests/tokens.test.js` fails if `index.html` is stale.
 - Global `DESIGN` exists before every other script. New helpers next to `GL_THEMES`: `hexMix`, `todNow()`, `glTheme(name)` (the panorama stays plain paper by the owner's choice; it tints only if `timeOfDay.reach.panorama` is set).
