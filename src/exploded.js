@@ -258,6 +258,10 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     // cut walls
     const w = []; for (let b = 0; b < N; b++) contour(H, uv.L[b], w, b, uv.isl && (b ? uv.isl.M1 : uv.isl.M0));
     g.wN = w.length / 6; g.wvao = vao();
+    // a few points along each sheet's cut edge, where its height label can sit (the one nearest the viewer wins)
+    g.cand = []; for (let b = 0; b < N; b++) g.cand.push([]);
+    for (let i = 0; i < w.length; i += 36) g.cand[w[i + 4]].push(w[i], w[i + 1]);
+    g.cand = g.cand.map((c) => { const k = Math.max(1, Math.floor(c.length / 2 / 48)), o = []; for (let i = 0; i < c.length; i += 2 * k) o.push(c[i], c[i + 1]); return o; });
     gl.bindBuffer(gl.ARRAY_BUFFER, buf()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(w), gl.STATIC_DRAW);
     attr(g.pW, 'aUv', 2, 24, 0); attr(g.pW, 'aN', 2, 24, 8); attr(g.pW, 'aBF', 2, 24, 16);
     // the paper underneath: a wide square around the model
@@ -324,7 +328,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
         const [g, t] = await Promise.all([fetch(trek + 'route.geojson').then((r) => r.json()), fetch(trek + 'trek.json').then((r) => r.json()).catch(() => ({}))]);
         legs = g.features.filter((f) => f.geometry.type === 'LineString').map((f) => f.geometry.coordinates.map(([lo, la]) => hd.uv(lo, la)));
         // in the quiz a stop named after a peak not yet named ("Annapurna Base Camp") would give it away
-        stops = (t.waypoints || []).filter((w) => !secret.some((n) => w.name.includes(n))).map((w) => ({ n: w.name, la: w.lonlat[1], lo: w.lonlat[0], stop: true }));
+        stops = (t.waypoints || []).filter((w) => !secret.some((n) => w.name.includes(n))).map((w) => ({ n: w.name, la: w.lonlat[1], lo: w.lonlat[0], ele: w.ele, stop: true }));
       }
     } catch (e) { if (my === gen) { ui.querySelector('#ex-note').textContent = 'The ground could not be loaded. Check the connection and try again.'; ui.classList.remove('loading'); } return false; }
     if (my !== gen) return false;
@@ -362,8 +366,15 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
       const k = { ...m, uv: hd.uv(m.lo, m.la) };
       if (k.uv[0] > .02 && k.uv[0] < .98 && k.uv[1] > .02 && k.uv[1] < .98 && !marks.some((o) => near(o, k))) marks.push(k);
     }
-    const tags = marks.map((m) => { const e = document.createElement('div'); e.className = 'ex-tag' + (m.here ? ' here' : m.stop ? ' stop' : ''); e.textContent = m.here ? 'You are here' : m.n; tagsEl.append(e); return { m, e }; });
-    st = { gl, cv, g, km: hd.km, lo, hi, step, L, bandOf, round, ctr, size, box: new Float32Array(box), hAt, tags, pal: palette(), ex: { u: 0, v: 0, to: EX0, omega: OMEGA }, yaw: yaw0, pitch: .58, dist: 1.45 * hd.km, need: true, raf: 0, last: 0, legs: legsIn.length };
+    const tags = marks.map((m) => { const e = document.createElement('div'); e.className = 'ex-tag' + (m.here ? ' here' : m.stop ? ' stop' : ''); e.textContent = m.here ? 'You are here' : m.n + (m.ele ? ` · ${m.ele.toLocaleString('en')} m` : ''); tagsEl.append(e); return { m, e }; });
+    // heights: every second sheet of the mountain gets its cut height on its front edge, shown once the sheets are apart
+    const hts = [];
+    for (let b = round ? 1 : 0; b < N; b += 2) {
+      if (!g.cand[b] || !g.cand[b].length) continue;
+      const e = document.createElement('div'); e.className = 'ex-h'; e.textContent = `${(Math.round(L[b] * 100) * 10).toLocaleString('en')} m`; tagsEl.append(e);
+      hts.push({ b, e });
+    }
+    st = { gl, cv, g, km: hd.km, lo, hi, step, L, bandOf, round, ctr, size, box: new Float32Array(box), hAt, tags, heights: hts, pal: palette(), ex: { u: 0, v: 0, to: EX0, omega: OMEGA }, yaw: yaw0, pitch: .58, dist: 1.45 * hd.km, need: true, raf: 0, last: 0, legs: legsIn.length };
     ui.querySelector('#ex-ex').value = EX0;
     ui.querySelector('#ex-note').textContent = `${Math.round(hd.km)} × ${Math.round(hd.km)} km · ${round ? N - 1 : N} sheets of ${Math.round(step * 1000)} m` + (legsIn.length ? ' · red: the trek' : '');
     ui.classList.remove('loading');
@@ -430,11 +441,26 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
       t.x = x; t.y = y; t.on = c[3] > 0;
       t.e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     }
+    const proj = (u, v, z) => { const p = [(u - .5) * km, (.5 - v) * km, z], c = [0, 0, 0, 0]; for (let i = 0; i < 4; i++) c[i] = M[i] * p[0] + M[4 + i] * p[1] + M[8 + i] * p[2] + M[12 + i]; return c[3] > 0 ? [(c[0] / c[3] * .5 + .5) * r.width, (.5 - c[1] / c[3] * .5) * r.height] : null; };
+    const apart = Math.max(0, Math.min(1, (ex - .5) / .25));                 // heights fade in once the gaps open
+    for (const t of st.heights) {
+      const c = g.cand[t.b], z = Zs[t.b] - Ts[t.b] * .5; t.qs = [];
+      if (apart > 0) for (let i = 0; i < c.length; i += 2) { const q = proj(c[i], c[i + 1], z); if (q && q[0] > 30 && q[0] < r.width - 30 && q[1] > 30 && q[1] < r.height - 80) t.qs.push(q); }
+      t.qs.sort((a, b) => b[1] - a[1]); t.qs.length = Math.min(t.qs.length, 12);   // the edge points nearest the viewer first
+    }
     // a tag that would sit on top of an earlier one (the summit first, then peaks, then stops) waits until there is room
     const shown = [];
     for (const t of st.tags) {
       const w = t.w || (t.w = t.e.offsetWidth + 6), clash = shown.some((o) => Math.abs(o.y - t.y) < 22 && t.x < o.x + o.w && o.x < t.x + w);
       const on = t.on && !clash; t.e.style.opacity = on ? 1 : 0; if (on) shown.push(t);
+    }
+    for (const t of st.heights) {                                         // heights come last and give way to every tag
+      const w = t.w || (t.w = t.e.offsetWidth + 6);
+      // boxes on screen: a tag sits up and right of its point (css margin -30px 0 0 6px), a height just under its point
+      const hit = (q) => shown.some((o) => { const oy = o.h ? o.y + 7 : o.y - 20, ox = o.h ? o.x : o.x + 6; return Math.abs(oy - (q[1] + 7)) < 19 && q[0] - w / 2 < ox + o.w && ox < q[0] + w / 2; });
+      const q = t.qs.find((q) => !hit(q));
+      t.e.style.opacity = q ? apart : 0;
+      if (q) { t.e.style.transform = `translate(${q[0].toFixed(1)}px, ${q[1].toFixed(1)}px)`; shown.push({ x: q[0] - w / 2, y: q[1], w, h: true }); }
     }
   }
   function loop(t) {
@@ -512,6 +538,6 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     ui.dispatchEvent(new Event('exploded-close', { bubbles: true }));
   }
 
-  const state = () => (st && st.g ? { open: !ui.hidden, km: st.km, lo: st.lo, hi: st.hi, ex: +st.ex.u.toFixed(3), exTo: st.ex.to, stack: st.Zs ? +(st.Zs[N - 1] / st.km).toFixed(4) : 0, walls: st.g.wN, tags: st.tags.map((t) => t.e.textContent), legs: st.legs, frames: st.frames || 0, moving: !!st.raf } : { open: !!(ui && !ui.hidden) });
+  const state = () => (st && st.g ? { open: !ui.hidden, km: st.km, lo: st.lo, hi: st.hi, ex: +st.ex.u.toFixed(3), exTo: st.ex.to, stack: st.Zs ? +(st.Zs[N - 1] / st.km).toFixed(4) : 0, walls: st.g.wN, tags: st.tags.map((t) => t.e.textContent), heights: st.heights.filter((t) => +t.e.style.opacity > .5).map((t) => t.e.textContent), legs: st.legs, frames: st.frames || 0, moving: !!st.raf } : { open: !!(ui && !ui.hidden) });
   return { open, close, state, isOpen: () => !!(ui && !ui.hidden) };
 })();

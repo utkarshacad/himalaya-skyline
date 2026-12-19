@@ -600,3 +600,6 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 [data-theme=dark] #exploded .ex-tag.here { color: var(--c-ink); }
 @media (max-width: 640px) { #exploded .ex-note { left: 0; right: 0; text-align: center; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); } #exploded .ex-bar input[type=range] { width: 100px; } }
 #exploded .ex-tag.stop { font: 500 11.5px/1 var(--f-text); font-style: normal; opacity: .88; }
+/* a sheet's cut height on its front edge (owner, 19 Dec): small mono, with a paper halo so it reads over the walls */
+#exploded .ex-h { position: absolute; left: 0; top: 0; white-space: nowrap; font: 500 10px/1 var(--f-mono); letter-spacing: .04em; color: var(--c-ink);
+  margin: 4px 0 0; translate: -50% 0; text-shadow: 0 0 3px var(--c-paper), 0 0 3px var(--c-paper), 0 0 6px var(--c-paper); opacity: 0; will-change: transform, opacity; }
