@@ -367,17 +367,22 @@ function drawCompass() {
   const left = view.heading - (W / 2) / p, right = view.heading + (W / 2) / p;
   const startDeg = Math.floor(left * 180 / Math.PI / minor) * minor;
   ctx.font = '500 12px ui-monospace, Menlo, monospace'; ctx.lineWidth = 1.2; ctx.textAlign = 'center';
+  // no band behind the ruler (owner, 19 Dec): only a blur of the panorama. The ranges along the bottom are the darkest
+  // part of both themes, so ticks and numbers are light (paper) with a soft dark halo: legible on dark ridges and pale sky alike
+  const ink = PREFS.theme === 'light' ? '251,249,244' : th.ink;
+  ctx.shadowColor = 'rgba(12,13,15,.55)'; ctx.shadowBlur = 3;
   for (let dg = startDeg; dg <= right * 180 / Math.PI + minor; dg += minor) {
     const x = W / 2 + (dg * Math.PI / 180 - view.heading) * p;
     const norm = ((dg % 360) + 360) % 360, isMajor = norm % major === 0;
-    ctx.strokeStyle = `rgba(${th.ink},${isMajor ? .85 : .42})`;
+    ctx.strokeStyle = `rgba(${ink},${isMajor ? .9 : .55})`;
     ctx.beginPath(); ctx.moveTo(x, B); ctx.lineTo(x, B - (isMajor ? 12 : 6)); ctx.stroke();
     if (isMajor) {
       const card = norm % 45 === 0 ? ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][norm / 45] : null;
-      ctx.fillStyle = card ? th.accent : `rgba(${th.ink},.88)`;
+      ctx.fillStyle = card ? th.accent : `rgba(${ink},.95)`;
       ctx.fillText(card || (norm + '°'), x, B - 18);
     }
   }
+  ctx.shadowBlur = 0;
   ctx.fillStyle = th.accent; ctx.beginPath(); ctx.moveTo(W / 2 - 6, B); ctx.lineTo(W / 2 + 6, B); ctx.lineTo(W / 2, B - 8); ctx.fill();
 }
 

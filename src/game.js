@@ -5,9 +5,10 @@
 //    selectVp: fn(v) or null           shows the viewpoint's card (the postcard)
 //    beforeSolve, afterSolve: [fn(p, pts)]   run around naming a peak
 //    goHome: [fn()]                    run first, when the panorama goes back to the map
+//    enterVp: [fn(def)]                run once a viewpoint's panorama is set up (CUR is ready)
 //    treks: []                         the trek list; landing.js fills it (the exploded view reads it)
 // =====================================================================================
-const GameHooks = { refreshHome: [], selectVp: null, beforeSolve: [], afterSolve: [], goHome: [], treks: [] };
+const GameHooks = { refreshHome: [], selectVp: null, beforeSolve: [], afterSolve: [], goHome: [], enterVp: [], treks: [] };
 
 // =====================================================================================
 //  Game: guessing
@@ -264,6 +265,7 @@ function commitViewpoint(S) {
   CUR.startPitch = view.pitch;
   $('pl-name').textContent = def.name;
   buildLabelEls(); updateProgress(); updateFlyUI();
+  for (const f of GameHooks.enterVp) f(def);
   hideLoader();
 }
 
@@ -642,13 +644,22 @@ function demLocal(z, x, y) {
 }
 function demProtocol() {
   if (demProtocol.done || !window.maplibregl || !maplibregl.addProtocol) return !!demProtocol.done; demProtocol.done = true;
+  addEventListener('beforeunload', () => { demProtocol.leaving = true; }); addEventListener('pageshow', () => { demProtocol.leaving = false; });
   maplibregl.addProtocol('hdem', async (params, abort) => {
     const [z, x, y] = params.url.slice(7).split('/').map(Number);
     const local = demLocal(z, x, y), url = local ? `assets/dem/${z}/${x}/${y}.webp` : TILE_URLS[0].replace('{z}', z).replace('{x}', x).replace('{y}', y);
     // tiles the panorama's warm build already fetched sit in the device store: the dive's close-up ground comes from there, at once
     if (!local) { const store = await openTileStore(); if (store) { try { const hit = await store.match(url); if (hit) return { data: await hit.arrayBuffer() }; } catch (e) {} } }
-    let r = await fetch(url, { signal: abort.signal });
-    if (!r.ok && url.startsWith('assets/')) r = await fetch(TILE_URLS[0].replace('{z}', z).replace('{x}', x).replace('{y}', y), { signal: abort.signal });
+    let r;
+    try {
+      r = await fetch(url, { signal: abort.signal });
+      if (!r.ok && url.startsWith('assets/')) r = await fetch(TILE_URLS[0].replace('{z}', z).replace('{x}', x).replace('{y}', y), { signal: abort.signal });
+    } catch (e) {
+      // leaving the page (Fly-In opens the film while tiles still load) cuts these fetches: report it as an abort, which
+      // MapLibre drops quietly, instead of a "Failed to fetch" console error (trek-pano.test.js)
+      if (demProtocol.leaving) throw new DOMException('page is closing', 'AbortError');
+      throw e;
+    }
     if (!r.ok) throw new Error('tile ' + r.status);
     return { data: await r.arrayBuffer() };
   });

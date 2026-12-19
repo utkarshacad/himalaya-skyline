@@ -5,7 +5,10 @@ const $l = (id) => document.getElementById(id);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const qs = new URLSearchParams(location.search);
 // automated tests open the game straight onto the map unless they ask for the intro (?intro)
-const SKIP = qs.has('nointro') || (navigator.webdriver && !qs.has('intro'));
+// back from a trek film opened in the panorama, when the browser did not keep this page as it was: dive straight back in
+const BACK_VP = (() => { try { const id = sessionStorage.getItem('hs-pano-back'); sessionStorage.removeItem('hs-pano-back');
+  const nav = performance.getEntriesByType('navigation')[0]; return id && nav && nav.type === 'back_forward' ? id : null; } catch (e) { return null; } })();
+const SKIP = qs.has('nointro') || !!BACK_VP || (navigator.webdriver && !qs.has('intro'));
 const fmtM = (n) => Math.round(n).toLocaleString('en-IN');
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease3 = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -547,13 +550,13 @@ function drift() {
   map.easeTo({ ...driftCam(), duration: 75000, easing: (t) => t, essential: true });   // a slow glide toward the peaks, over ground already loaded under the clouds
 }
 // a shared link (?vp=<id>, from a v/<id>/ page) opens that viewpoint's postcard once the clouds part
-let deepVp = VIEWPOINTS.find(v => v.id === qs.get('vp')) || null;
+let deepVp = VIEWPOINTS.find(v => v.id === (BACK_VP || qs.get('vp'))) || null;
 // ?trek=<id> (a shared trek, or the way back from its film) opens that trek's postcard over the map; the film never autoplays
 let deepTrek = qs.get('trek') || null;
 function openDeepLink() {
   const t = deepTrek && Treks.TREKS.find(x => x.id === deepTrek); deepTrek = null;
   if (t) { setTimeout(() => Treks.open(t), RM ? 0 : 500); return true; }
-  const v = deepVp; deepVp = null; if (v) setTimeout(() => selectVp(v), RM ? 0 : 500); return !!v; }
+  const v = deepVp; deepVp = null; if (v) setTimeout(() => BACK_VP ? diveInto(v) : selectVp(v), RM ? 0 : 500); return !!v; }
 function reveal() {
   if (openDeepLink()) return;
   // one continuous shot: the whole range glides very slowly toward the peaks until the first touch, key or wheel
@@ -596,7 +599,7 @@ function toast(html) {
 }
 
 // ---------- postcards and the dive ----------
-let cardVp = null, cardTrek = null;
+let cardVp = null, cardTrek = null, cardAlt = null;   // cardAlt: the card's second button's trek (viewpoint card) or viewpoint (trek card)
 function openCard(v) {
   const c = CARDS[v.id] || {}, m = mainPeak(v), card = $l('lp-card');
   cardVp = v; trekCardMode(null, v);
@@ -746,26 +749,30 @@ GameHooks.selectVp = function (v) {
 };
 // ---------- treks: a Treks button, an optional trail layer, and a trek postcard that flies into the 3D film ----------
 // Owner, 13 Dec: a labelled Treks button plus trails on the map; trails sit behind a switch that is OFF by default.
-// A trek's postcard always shows its own trail (in copper) while it is open. "Fly the trek" glides down to the
+// A trek's postcard always shows its own trail (in copper) while it is open. "Fly-In" glides down to the
 // trailhead and dissolves into the film's own opening frame (its poster), so the page change reads as one cut.
 const TREKS = [
   { id: 'pangarchulla', name: 'Pangarchulla', region: 'Garhwal Himalaya · Tugasi route', vp: 'pangarchulla', dir: 'assets/treks/pangarchulla/',
     days: 6, km: 26.6, climb: 2744, top: 4590, start: [79.5712, 30.5519], frame: { center: [79.60, 30.485], zoom: 10.4 }, head: { zoom: 11.6, pitch: 66, bearing: 196 },
     blurb: 'From Joshimath through oak and birch to Khulara, a day on Kuari Pass, then a 3 AM climb to the summit at first light.' },
 ];
+// Owner, 19 Dec: Dive in and Fly-In sit side by side on ONE postcard (no second card to open first). A viewpoint
+// with a trek film shows [Dive in] [Fly-In]; a trek's postcard shows [Fly-In] [Dive in] when it ends on a viewpoint.
+// The film button is named "Fly-In" and shows only where a film exists (owner, 19 Dec).
 function trekCardMode(t, v) {
-  const card = $l('lp-card'), img = $l('lp-img'), goal = $l('lp-card-goal');
+  const card = $l('lp-card'), alt = $l('lp-alt-btn');
   cardTrek = t; card.classList.toggle('trek', !!t);
-  $l('lp-dive-btn').textContent = t ? 'Fly the trek' : 'Dive in';
-  const old = card.querySelector('.lp-card-trek'); if (old) old.remove();
-  if (t) return;
-  // a viewpoint where a trek ends offers that trek too: the quiet way people find the films
-  const tk = v && TREKS.find(x => x.vp === v.id); if (!tk) return;
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'lp-card-trek';
-  b.innerHTML = `${TREK_SVG}<span>Walk here: <b>fly the ${tk.days}-day trek</b></span>`;
-  b.onclick = () => { Sound.tick(); Treks.open(tk); };
-  goal.after(b);
+  $l('lp-dive-btn').textContent = t ? 'Fly-In' : 'Dive in';   // owner, 19 Dec: the film button is called "Fly-In"
+  cardAlt = t ? (VIEWPOINTS.find(x => x.id === t.vp) || null) : (v && TREKS.find(x => x.vp === v.id)) || null;
+  alt.hidden = !cardAlt;
+  if (!cardAlt) return;
+  if (t) { alt.textContent = 'Dive in'; alt.title = `Dive in to the view from ${cardAlt.short}`; if (!diving) warmViewpoint(cardAlt); }   // build the panorama while the card is read
+  else { alt.innerHTML = `${TREK_SVG}<span>Fly-In</span>`; alt.title = `Fly-In: the ${cardAlt.days}-day ${cardAlt.name} trek as a 3D film`; }
 }
+$l('lp-alt-btn').onclick = () => {
+  const a = cardAlt; if (!a) return; Sound.tick();
+  if (cardTrek) diveInto(a); else Treks.fly(a);
+};
 const TREK_SVG = '<svg class="trek-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5c3.4 0 4-4 7.2-4s3.4 2.6 6.3.4" stroke-dasharray="0.1 3"/><path d="M12.6 12.4 16.8 5l4.2 7.4z" fill="currentColor" stroke-width="1.2"/><path d="M16.8 5V2.4l2.4 1-2.4 1" stroke-width="1.3"/></svg>';
 const Treks = (() => {
   let on = false; try { on = localStorage.getItem('hs-trails') === '1'; } catch (e) {}
@@ -839,13 +846,23 @@ const Treks = (() => {
   // the address follows the open trek postcard (other parameters such as ?engine=terra stay), so a reload or a copied link lands back on it
   const urlTrek = (t) => { try { const u = new URL(location.href); if (t) u.searchParams.set('trek', t.id); else u.searchParams.delete('trek');
     if (u.href !== location.href) history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) {} };
-  // Fly the trek: down to the trailhead, then the film's own first frame fades up over the map and the film page takes over
-  function fly(t) {
+  // Fly-In: down to the trailhead, then the film's own first frame fades up over the map and the film page takes over
+  // From the panorama (owner, 19 Dec: "fly in even from the panorama view") there is no map move: the film's first frame
+  // fades straight up over the view, and Back from the film returns to the same panorama.
+  function fly(t, fromPano) {
     if (fly.busy) return; fly.busy = true;
-    closeCard(); focus(t); Sound.swell(.6);
     const p = posterOf(t), v = $l('trek-veil'); v.style.backgroundImage = `url("${p.src}")`;
-    const url = `${t.dir}flythrough.html?from=map${PREFS.theme === 'dark' ? '&theme=dark' : ''}`;
+    const url = `${t.dir}flythrough.html?from=map${fromPano ? '&back=pano' : ''}${PREFS.theme === 'dark' ? '&theme=dark' : ''}`;   // back=pano: the film's back button says "Back to the panorama"
     const fast = reduced || RM;
+    fly.fromPano = !!fromPano;
+    if (fly.fromPano) {
+      focused = t; Sound.swell(.6); warm(t);
+      try { sessionStorage.setItem('hs-pano-back', CUR.def.id); } catch (e) {}
+      requestAnimationFrame(() => v.classList.add('on'));
+      setTimeout(() => { location.href = url; }, fast ? 450 : 1000);
+      return;
+    }
+    closeCard(); focus(t); Sound.swell(.6);
     try { if (map) map.flyTo({ center: t.start, ...t.head, duration: fast ? 0 : 2400, curve: 1.2, easing: glideIO, essential: true }); } catch (e) {}
     setTimeout(() => v.classList.add('on'), fast ? 0 : 1500);
     setTimeout(() => { location.href = url; }, fast ? 250 : 2450);
@@ -853,6 +870,7 @@ const Treks = (() => {
   // back from the film (the browser keeps this page as it was): the veil lifts off the trailhead and the camera rises to the trek
   addEventListener('pageshow', (e) => {
     const v = $l('trek-veil'); if (!v || !v.classList.contains('on')) return; fly.busy = false;
+    if (fly.fromPano) { fly.fromPano = false; try { sessionStorage.removeItem('hs-pano-back'); } catch (e) {} focused = null; requestAnimationFrame(() => v.classList.remove('on')); return; }   // back into the same panorama
     const t = TREKS.find(x => x === focused) || TREKS[0];
     requestAnimationFrame(() => { v.classList.remove('on'); setTimeout(() => open(t), reduced ? 0 : 500); });
   });
@@ -871,6 +889,11 @@ const Treks = (() => {
     bar.insertBefore(chip, bar.querySelector('.lp-icons'));
     renderPop(); chip.onclick = (e) => { renderPop(); togglePop($l('lp-treks'), e.currentTarget); if (!$l('lp-treks').hidden) Sound.tick(); };
   }
+  // the panorama's round trek button: shown only on a viewpoint where a trek ends
+  const panoTrek = () => (CUR && TREKS.find(x => x.vp === CUR.def.id)) || null;
+  GameHooks.enterVp.push((def) => { const b = $l('trek-btn'), t = TREKS.find(x => x.vp === def.id); if (!b) return;
+    b.hidden = !t; if (t) b.title = `Fly-In: the ${t.days}-day ${t.name} trek to this summit as a 3D film`; });
+  if ($l('trek-btn')) $l('trek-btn').onclick = () => { const t = panoTrek(); if (t) { Sound.tick(); fly(t, true); } };
   return { TREKS, open, fly, focus, setOn, link, addButton, ready, isOn: () => on };
 })();
 if (TEST_HOOKS) window.__treks = Treks;
