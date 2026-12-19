@@ -25,7 +25,7 @@ function serve() {
 
 const LAUNCH_ARGS = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'];
 
-// open({ theme, viewport, noWebGL2, noMap, dpr, browser, context, blockTiles, init, lines, rivers, clock })  clock: frame stepping, see pauseClock  rivers: switch the (default-off) rivers on  lines: keep flow lines drawn  init: a function run before the page's scripts
+// open({ theme, viewport, noWebGL2, noMap, dpr, browser, context, blockTiles, init, lines, rivers, clock, visitor })  visitor: act as a real visitor (no WebDriver flag, so no test hooks)  clock: frame stepping, see pauseClock  rivers: switch the (default-off) rivers on  lines: keep flow lines drawn  init: a function run before the page's scripts
 // noMap: MapLibre fails to load, so only the panorama's own tile fetches show up in `requests` → { page, browser, context, errors, requests }
 async function open(opts = {}) {
   const url = await serve();
@@ -61,6 +61,7 @@ async function open(opts = {}) {
   // Time still flows normally until a test calls pauseClock(page); then only stepFrames(page, …) moves it, so a
   // motion can be checked frame by frame and two runs draw the same frame (Exploded View's test hook, 18 Dec)
   if (opts.clock) await page.clock.install();
+  if (opts.visitor) await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));   // looks like a visitor: no test hooks (tests/test-hooks.test.js)
   if (opts.init) await page.addInitScript(opts.init);
   // Terra is the default map since 18 Dec. Most tests were written on MapLibre (the old default) and use its API, so a
   // query that names no engine is pinned to ?engine=maplibre; Terra tests ask for engine=terra, and engine=default
@@ -69,7 +70,7 @@ async function open(opts = {}) {
   if (/[?&]engine=default\b/.test(q)) q = q.replace(/[?&]engine=default\b/, '').replace(/^&/, '?');
   else if (!/[?&]engine=/.test(q)) q = q ? q + '&engine=maplibre' : '?engine=maplibre';
   await page.goto(url + 'index.html' + q);   // opts.query: appended to the url, e.g. '?intro' keeps the landing intro
-  await page.waitForFunction(() => !!window.__game);
+  if (!opts.visitor || /[?&]test(&|$)/.test(q)) await page.waitForFunction(() => !!window.__game);
   page.__lines = !!opts.lines;
   return { page, browser, context, errors, requests };
 }

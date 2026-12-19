@@ -434,7 +434,7 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
         else { back = 0; glide = true; tgt = 0; told = false; PS = .62; }
       } else if (auto) PS = .62 + .38 * easeIO(clamp((t - auto) / (RM ? .3 : 2.4), 0, 1));
       else PS = .62 * cur / SPAN();
-      if (window.__cabinForce != null) PS = window.__cabinForce;   // tests and renders only
+      if (TEST_HOOKS && window.__cabinForce != null) PS = window.__cabinForce;   // tests and renders only
       const a = sst(0, .5, PS), lift = sst(0, .14, PS), top = 1 - sst(.02, .2, PS), cover = sst(.3, .58, PS), open = sst(.62, .98, PS);
       const pw = L.ww * .62, ph = L.wh * .71, Z = 1 + (Math.max(L.w / pw, L.h / ph) * 1.5 - 1) * a * a, ease = a * (2 - a);
       const kk = 1 - Math.exp(-dt * 3); vx += (mx * 8 - nx) * kk; vy += (my * 6 - ny) * kk; vx *= .8; vy *= .8; nx += vx * kk * 2; ny += vy * kk * 2;
@@ -471,7 +471,7 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
     let last = performance.now();
     const loop = (now) => { const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now; if (frame(now / 1000, dt)) requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
-    window.__cabin = { get p() { return PS; }, get scale() { return s.scale; } };
+    if (TEST_HOOKS) window.__cabin = { get p() { return PS; }, get scale() { return s.scale; } };
   }
   return { run, get open() { return !$l('lp-cabin').hidden; }, photo: () => (S && S.gl ? { hasImg: S.hasImg, aspect: S.aspect } : null) };
 })();
@@ -715,7 +715,8 @@ async function diveInto(v) {
   setTimeout(() => { home.classList.remove('grade', 'native'); home.classList.add('gone'); mapGradeTo(0, 0); routeFade(1); }, 800);
   animateTo(view.heading, CUR.startPitch, 1800);
 }
-const diveStats = window.__diveStats = { last: null };
+const diveStats = { last: null };
+if (TEST_HOOKS) window.__diveStats = diveStats;
 $l('lp-dive-btn').onclick = () => { if (cardTrek) Treks.fly(cardTrek); else if (cardVp) diveInto(cardVp); };
 // share: each viewpoint has a static page (v/<id>/) whose link preview is that viewpoint's title card; it forwards to ?vp=<id>
 const shareUrl = (v) => new URL(v ? `v/${v.id}/` : './', location.href.split(/[?#]/)[0]).href;
@@ -872,7 +873,7 @@ const Treks = (() => {
   }
   return { TREKS, open, fly, focus, setOn, link, addButton, ready, isOn: () => on };
 })();
-window.__treks = Treks;
+if (TEST_HOOKS) window.__treks = Treks;
 let solveWasEarned = true;
 GameHooks.beforeSolve.push(() => { const v = CUR && CUR.def; solveWasEarned = v ? earned(v) : true; });
 GameHooks.afterSolve.push(() => {
@@ -989,16 +990,18 @@ document.addEventListener('keydown', (e) => {
 
 // ---------- start ----------
 buildRoute();
-window.__landing = { Sound, setFont, openCard, closeCard, earnedCount, SKIP, treks: TREKS };
+const LandingTest = { Sound, setFont, openCard, closeCard, earnedCount, SKIP, treks: TREKS };
 addHomeChrome();
 Treks.addButton(); Treks.ready();
 $l('home-brand').onclick = backToCabin;
-window.__landing.backToCabin = backToCabin;
-window.__landing.windowCam = () => WINDOW_VIEW.cam;
-window.__landing.windowView = () => WINDOW_VIEW;   // §13.3 opening-view tests
-window.__landing.cabinPhoto = () => Cabin.photo();
-window.__landing.startCam = startCam; window.__landing.drift = drift; window.__landing.reveal = reveal;
-window.__landing.shareUrl = shareUrl;
+LandingTest.backToCabin = backToCabin;
+LandingTest.windowCam = () => WINDOW_VIEW.cam;
+LandingTest.windowView = () => WINDOW_VIEW;   // §13.3 opening-view tests
+LandingTest.cabinPhoto = () => Cabin.photo();
+LandingTest.startCam = startCam; LandingTest.drift = drift; LandingTest.reveal = reveal;
+LandingTest.shareUrl = shareUrl;
+if (TEST_HOOKS) window.__landing = LandingTest;
+GameHooks.treks.push(...TREKS);   // the exploded view finds a viewpoint's trek here
 if (SKIP) { if (deepVp || deepTrek) warmOpen().then(openDeepLink); return; }
 runCabin();
 })();

@@ -5,8 +5,9 @@
 //    selectVp: fn(v) or null           shows the viewpoint's card (the postcard)
 //    beforeSolve, afterSolve: [fn(p, pts)]   run around naming a peak
 //    goHome: [fn()]                    run first, when the panorama goes back to the map
+//    treks: []                         the trek list; landing.js fills it (the exploded view reads it)
 // =====================================================================================
-const GameHooks = { refreshHome: [], selectVp: null, beforeSolve: [], afterSolve: [], goHome: [] };
+const GameHooks = { refreshHome: [], selectVp: null, beforeSolve: [], afterSolve: [], goHome: [], treks: [] };
 
 // =====================================================================================
 //  Game: guessing
@@ -970,7 +971,7 @@ if (window.ENGINE_TERRA) {
   if (map && map.overview) { const rb = $('map-reset'); rb.hidden = false; rb.onclick = () => { if (typeof Glide !== 'undefined' && Glide.stop) Glide.stop(); map.overview(reduced ? 0 : 1400); try { Sound.tick(); } catch (e) {} }; }
   if (map) refreshHome();
 } else startMapLibre();
-window.__game = { VIEWPOINTS, exploded: () => Exploded.state(), motion: () => Motion.state(), springStep: Motion.step, ripple: () => Ripple.state(), get CUR() { return CUR; }, view, selectVp, enterViewpoint, showPlay, onViewChanged, goHome, animateTo,
+const GameTest = { VIEWPOINTS, exploded: () => Exploded.state(), motion: () => Motion.state(), springStep: Motion.step, ripple: () => Ripple.state(), get CUR() { return CUR; }, view, selectVp, enterViewpoint, showPlay, onViewChanged, goHome, animateTo,
   diveStats: () => window.__diveStats && window.__diveStats.last, warmState: () => (Warm.job ? { id: Warm.job.def.id, ready: !!Warm.job.S, ms: Warm.job.tReady ? Math.round(Warm.job.tReady - Warm.job.t0) : null } : null),
   ready: () => !!(CUR && (GLPano.ok ? GLPano.ready : (G && visibleReady(G)))),
   glActive: () => GLPano.ok && !!GLPano.mesh,
@@ -1030,7 +1031,7 @@ window.__game = { VIEWPOINTS, exploded: () => Exploded.state(), motion: () => Mo
   },
   // the most concave terrain on screen between 3 and 40 km (gully bottoms): css positions
   concaveCells: async (n) => {
-    const g = window.__game.gridInfo().filter(c => c.d > 3000 && c.d < 40000 && c.x > 12 && c.x < cssSize().W - 12 && c.y > 4);
+    const g = GameTest.gridInfo().filter(c => c.d > 3000 && c.d < 40000 && c.x > 12 && c.x < cssSize().W - 12 && c.y > 4);
     const pick = g.filter((_, k) => k % Math.max(1, Math.floor(g.length / 2500)) === 0), q = [];
     for (const c of pick) { const e2 = (c.d < 7000 ? 70 : c.d < 20000 ? 140 : 280) * 2.5, x = c.d * Math.sin(c.az), y = c.d * Math.cos(c.az);
       for (const [dx, dy] of [[0, 0], [e2, 0], [-e2, 0], [0, e2], [0, -e2]]) q.push([Math.atan2(x + dx, y + dy), Math.hypot(x + dx, y + dy)]); }
@@ -1059,3 +1060,4 @@ window.__game = { VIEWPOINTS, exploded: () => Exploded.state(), motion: () => Mo
     return ask(w, { cmd: 'x' }, [], ms).then(() => 'answered', (e) => (/timed out/.test(e.message) ? 'timeout' : e.message)).finally(() => w.terminate()); },
   buildMeshForTest: () => buildMesh(),
   elevAtPolarForTest: (pts) => ask(workers[0], { cmd: 'elev', pts }).then(m => m.h) };
+if (TEST_HOOKS) window.__game = GameTest;
