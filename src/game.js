@@ -5,8 +5,9 @@
 //    selectVp: fn(v) or null           shows the viewpoint's card (the postcard)
 //    beforeSolve, afterSolve: [fn(p, pts)]   run around naming a peak
 //    goHome: [fn()]                    run first, when the panorama goes back to the map
+//    enterVp: [fn(def)]                run once a viewpoint's panorama is set up (CUR is ready)
 // =====================================================================================
-const GameHooks = { refreshHome: [], selectVp: null, beforeSolve: [], afterSolve: [], goHome: [] };
+const GameHooks = { refreshHome: [], selectVp: null, beforeSolve: [], afterSolve: [], goHome: [], enterVp: [] };
 
 // =====================================================================================
 //  Game: guessing
@@ -264,6 +265,7 @@ function commitViewpoint(S) {
   CUR.startPitch = view.pitch;
   $('pl-name').textContent = def.name;
   buildLabelEls(); updateProgress(); updateFlyUI();
+  for (const f of GameHooks.enterVp) f(def);
   hideLoader();
 }
 

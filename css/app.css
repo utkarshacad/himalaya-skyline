@@ -375,6 +375,7 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 .rb:hover { background: var(--rb-hover); }
 .rb:active { transform: scale(.94); }
 .rb.on { background: var(--accent); color: #ffffff; }
+#trek-btn svg { color: var(--accent); }   /* the panorama's Fly-In button wears the copper of the trek icon elsewhere */
 .rb svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .rb.sm { width: 40px; height: 40px; }
 .rb.sm svg { width: 20px; height: 20px; }
