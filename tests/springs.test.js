@@ -23,7 +23,7 @@ H.run('springs: panels settle without overshoot and keep their speed when revers
 
   await H.enter(page, 'pangarchulla');
   const ids = (await page.evaluate(() => window.__game.motion().map((m) => m.id))).sort().join(',');
-  H.check(ids === 'done,guess,info,mini,tune,vp-card', `panels on springs: ${ids}`);
+  H.check(ids === 'done,guess,info,mini,tune', `panels on springs: ${ids}`);
 
   // 2. the info bar opens on the spring: frames in between, then fully shown
   const open = await page.evaluate(() => new Promise((res) => {

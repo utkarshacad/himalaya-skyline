@@ -17,6 +17,19 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-19, owner's agent: dead viewpoint card gone, src/util.js (PR 105)
+
+- The old `#vp-card` (Fly in / Close) is deleted; the landing postcard is the only viewpoint card. game.js `selectVp` just hands to `GameHooks.selectVp`.
+- New `src/util.js` (loads before shared.js) holds `clamp`, `easeIO`, `glideIO` once. Don't re-declare them in another file: a second top-level `const` with the same name breaks that whole file. landing.js uses shared.js `mercN`.
+- Not touched: off-token colours and colour parsers (the design-system thread owns those).
+
+## 2026-12-19, owner's agent: exploded view remade as flat paper sheets
+
+- Owner, 19 Dec: our contour view should look like their "Exploded View" artifact: sheets that cast shadows on each other, much wider gaps, totally flat when put together, no sun slider, scroll to pull apart.
+- `src/exploded.js`: each band is now a flat sheet of card at its own height (top cut along its contour by `discard`, cut walls built on the CPU by marching squares in `contour()`), plus a paper plane underneath. Pulling apart runs in two parts like the reference: up to 0.4 the flat sheets gain thickness (`TH`, ~1% of the width each, lowest first) into a solid stack; then gaps (`GAP`) open from the top down. Closed it is a flat map. Per-sheet tops and thicknesses go to the shaders as `uZ`/`uT`. `sunVis()` marches a fixed NW sun up through the sheets above, so sheets shadow the ones below and the paper. The `EXAG` relief and the sun slider (`#ex-sun`) are gone.
+- Controls: wheel / two-finger scroll = pull apart (`spread()`, keeps `#ex-ex` in step), sideways swipe = turn, Ctrl+wheel (trackpad pinch) = zoom, drag = turn and tilt, two fingers up/down on touch = pull apart, arrows turn, + and - pull apart. `state()` adds `stack` and `walls`.
+- Only the mountain lifts (owner, later 19 Dec): `island()` takes the ground joined to the summit above the level where it covers `AREA` (a fifth) of the square, cut into sheets 1..12 by share of ground (`levels()`, `&exlev=even` for equal heights); sheet 0 is a base plate one cut lower that lifts only when scrolling past fully open, against a spring (`OVER`), and settles back. Masks go in the height texture's g/b channels. The camera starts on the side away from where the mountain runs off the square (`yaw0`). Everything else is a faint flat contour map, drawn ONCE into a 1024 px texture (`M_FS`) from the square plus a 3x wider zoom-10 ring (`heights(..., HALF_KM * 3, Z - 3)`); drawing it per frame was too slow. `&exedge=square` gives the old whole-square cut.
+- Test: `tests/exploded.test.js` (flat when closed, wheel pulls apart, base plate lifts and settles, no sun slider). Screenshots `docs/screenshots/exploded*.png`.
 ## 2026-12-19, owner's agent: Terra passes the owner's iPhone run
 
 - After PR 101: 60 fps on every step, first picture at 2.1 s (was 3.1 s), GPU setup 15 ms (was 1.5 s), all rows PASS. Report: `docs/perf-reports/2026-12-19-terra-default-iphone.md`. With this, every M5 point is closed (`docs/terra-acceptance.md`).

@@ -216,9 +216,8 @@ function pinSVG(v, i) {
 }
 
 // ---------- contours (drawn on the map) ----------
-const mercY = (lat) => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
 const topoXY = (lon, lat) => { const [w0, s0, e0, n0] = TOPO.bbox;
-  return [(lon - w0) / (e0 - w0) * TOPO.w, (mercY(n0) - mercY(lat)) / (mercY(n0) - mercY(s0)) * TOPO.h]; };
+  return [(lon - w0) / (e0 - w0) * TOPO.w, (mercN(n0) - mercN(lat)) / (mercN(n0) - mercN(s0)) * TOPO.h]; };
 function parseTopo() {
   const out = [];
   for (const L in TOPO.levels) for (const d of TOPO.levels[L]) {
@@ -333,8 +332,7 @@ void main(){
 }`;
   const VS = `#version 300 es
 in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
-  const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  const easeIO = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   // tileable value-noise fbm: R starts at 4 cells across the texture, G at 16 (so the shader's R/G read one cell per unit)
   function noise(N = 256) {
     const lat = (P, seed) => { const a = new Float32Array(P * P); let s = seed; for (let i = 0; i < a.length; i++) { s = (s * 16807) % 2147483647; a[i] = s / 2147483647; } return a; };
@@ -662,7 +660,7 @@ function camOf(c) { const ce = c.center.lng !== undefined ? [c.center.lng, c.cen
 async function diveInto(v) {
   if (diving) return; diving = Warm.diving = true;
   const RMd = RM || reduced, home = $('home'), play = $('play');
-  closeCard(); document.body.classList.add('lp-diving'); document.body.classList.remove('has-card');
+  closeCard(); document.body.classList.add('lp-diving');
   selected = v; refreshHome(); Sound.swell(.7);
   const tTap = performance.now(); diveStats.last = { id: v.id, tap: tTap, warmAtTap: !!(Warm.job && Warm.job.def === v && Warm.job.S) };
   const done = (ok) => { diving = Warm.diving = false; document.body.classList.remove('lp-diving'); diveStats.last.total = performance.now() - tTap; diveStats.last.ok = ok; };
@@ -907,7 +905,7 @@ GameHooks.goHome.push(() => closeCard());
       for (let k = 0; k <= 24; k++) { const t = k / 24; line.push([(1 - t) * (1 - t) * a[0] + 2 * (1 - t) * t * mid[0] + t * t * b[0], (1 - t) * (1 - t) * a[1] + 2 * (1 - t) * t * mid[1] + t * t * b[1]]); }
     }
     // the loader's contours, laid on the atlas so the map reads like the loading screen; they fade as the terrain's own detail takes over
-    const [w0, s0, e0, n0] = TOPO.bbox, ny = mercY(n0), sy = mercY(s0);
+    const [w0, s0, e0, n0] = TOPO.bbox, ny = mercN(n0), sy = mercN(s0);
     const toLL = (x, y) => [w0 + x / TOPO.w * (e0 - w0), (2 * Math.atan(Math.exp(ny - y / TOPO.h * (ny - sy))) - Math.PI / 2) * 180 / Math.PI];
     const feats = parseTopo().map(({ L, pts }) => { const c = []; for (let i = 0; i < pts.length; i += 2) c.push(toLL(pts[i], pts[i + 1]));
       return { type: 'Feature', properties: { idx: [1200, 3000, 5700].includes(L) ? 1 : 0, dot: [800, 2400, 4200].includes(L) ? 1 : 0 }, geometry: { type: 'LineString', coordinates: c } }; });

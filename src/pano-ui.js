@@ -198,7 +198,6 @@ Motion.panel($('tune'), { x: -6, y: 10, s: .94 });
 Motion.panel($('mini'), { s: .4 });
 Motion.enter($('guess'), { y: 14, s: .97 });
 Motion.enter($('done'), { y: 14, s: .97 });
-Motion.enter($('vp-card'), { y: 18 });
 // drag the info bar down to put it away; a flick keeps its speed
 {
   let d = null;

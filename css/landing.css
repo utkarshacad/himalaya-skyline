@@ -135,7 +135,6 @@ body #home .vp-marker .nm { color: var(--lp-ink); text-shadow: 0 0 3px #f6f3ec, 
 .vp-marker:focus-visible .mt { color: var(--lp-copper); }
 .vp-marker.tucked:not(.sel):not(:hover) .nm { opacity: 0; pointer-events: none; }
 .vp-marker.tucked:not(.sel):not(:hover) .badge { transform: scale(.42); }
-#home #vp-card { display: none !important; }
 /* the route: six stops along a dashed copper line, west to east. It replaces the belts-and-sections grid. */
 #home #grid-panel { display: none !important; }
 #lp-route { position: absolute; z-index: 22; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
