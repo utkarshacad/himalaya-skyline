@@ -528,7 +528,7 @@ const Cam = (() => {
 function alertCard(t) { const m = $('cam-msg'); $('play').classList.add('cam-alert'); m.style.display = 'block'; m.textContent = t; setTimeout(() => { m.style.display = ''; m.textContent = ''; $('play').classList.remove('cam-alert'); }, 5000); }
 
 // one animation loop: smooth zoom, momentum, fly-up film, redraw when anything moved, river glints
-let lastT = performance.now();
+let lastT = performance.now(), tickOn = true;
 function tick(t) {
   const dt = Math.min(64, t - lastT); lastT = t;
   if (CUR && !$('play').classList.contains('fade')) try {
@@ -558,8 +558,12 @@ function tick(t) {
     }
     drawRivers(t);
   } catch (e) { console.error(e); }
+  // on the home map nothing here has work: sleep (no frame callbacks, easier on a phone's battery) until the panorama is shown
+  if (!CUR || $('play').classList.contains('fade')) { tickOn = false; return; }
   requestAnimationFrame(tick);
 }
+function wakeTick() { if (tickOn) return; tickOn = true; lastT = performance.now(); requestAnimationFrame(tick); }
+new MutationObserver(wakeTick).observe($('play'), { attributes: true, attributeFilter: ['class'] });
 requestAnimationFrame(tick);
 // =====================================================================================
 //  Home: map, grid, viewpoint cards
@@ -1058,6 +1062,7 @@ const GameTest = { VIEWPOINTS, exploded: () => Exploded.state(), motion: () => M
     return ask(w, { cmd: 'x' }, [], 30000).then(() => 'answered', (e) => (/failed/.test(e.message) ? 'rejected' : e.message)).finally(() => w.terminate()); },
   askSilentWorker: (ms) => { const w = wireWorker(new Worker(URL.createObjectURL(new Blob(['onmessage = () => {};'], { type: 'text/javascript' }))));
     return ask(w, { cmd: 'x' }, [], ms).then(() => 'answered', (e) => (/timed out/.test(e.message) ? 'timeout' : e.message)).finally(() => w.terminate()); },
+  tickAsleep: () => !tickOn,   // the panorama's frame loop sleeps on the home map
   buildMeshForTest: () => buildMesh(),
   elevAtPolarForTest: (pts) => ask(workers[0], { cmd: 'elev', pts }).then(m => m.h) };
 if (TEST_HOOKS) window.__game = GameTest;
