@@ -306,9 +306,24 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); this._needDraw = true; }
 
     // ---------- gl setup ----------
-    _prog(vs, fs){ const gl = this.gl, sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
-      const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
-      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; }
+    _prog(vs, fs){ return this._progEnd(this._progStart(vs, fs)); }
+    // start a compile + link without asking for its result: with KHR_parallel_shader_compile the driver builds it in the
+    // background, so the question (_progEnd) is only asked once the program is needed
+    _progStart(vs, fs){ const gl = this.gl, sh = (t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); return x; };
+      const p = gl.createProgram(), v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs); gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p); return { p, v, f }; }
+    _progEnd(x){ const gl = this.gl;
+      if (!gl.getProgramParameter(x.p, gl.LINK_STATUS)){
+        for (const sh of [x.v, x.f]) if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+        throw new Error(gl.getProgramInfoLog(x.p)); }
+      return x.p; }
+    // 19 Dec (iPhone: GPU setup 1.5 s held the first picture to 3.1 s): the close-up detail program is not needed for the
+    // first, whole-range frame. It compiles in the background and is taken into use once ready (never blocking a frame
+    // where the driver can tell us it is still building); until then the overview draws without the detail patch.
+    _detailReady(){ if (this.pDetail) return true; const gl = this.gl, x = this._detP; if (!x) return false;
+      if (this._kpc && !gl.getProgramParameter(x.p, this._kpc.COMPLETION_STATUS_KHR)){ this._needDraw = true; return false; }   // ask again next frame
+      this.pDetail = this._progEnd(x); this._detP = null; this.detailBuiltAt = performance.now();
+      this.uD = {}; for (const n of Terra.DETAIL_UNIFORMS) this.uD[n] = gl.getUniformLocation(this.pDetail, n);
+      return true; }
     _src(id){ return window.GLSL[id].replace('// #include dither-lib', window.GLSL['glsl-dither-lib']); }
     _initGL(){
       const gl = this.canvas.getContext('webgl2', { antialias: !/[?&]noaa(&|$)/.test(location.search), depth: true, powerPreference: 'high-performance' });
@@ -318,9 +333,10 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       this.ramp.tex = null;
       this.pGround = this._prog(this._src('glsl-terra-ground-vs'), this._src('glsl-terra-ground-fs'));
       this.pSky = this._prog(this._src('glsl-terra-sky-vs'), this._src('glsl-terra-sky-fs'));
-      this.pDetail = this._prog(this._src('glsl-terra-detail-vs'), this._src('glsl-terra-detail-fs'));
+      this._kpc = gl.getExtension('KHR_parallel_shader_compile');
+      this.pDetail = null; this._detP = this._progStart(this._src('glsl-terra-detail-vs'), this._src('glsl-terra-detail-fs'));   // see _detailReady
       this.uG = {}; for (const n of ['uHeight', 'uHF', 'uHFOn', 'uPixN', 'uPatchR', 'uPanoLit', 'uPanoLitK', 'uSur', 'uSurR', 'uSurOn', 'uTopoR', 'uTopoAmt', 'uTopoCol', 'uDpr', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
-      this.uD = {}; for (const n of ['uHeight', 'uHF', 'uHFOn', 'uPanoLit', 'uPanoLitK', 'uDetail', 'uMos', 'uDetN', 'uCell', 'uPatchC', 'uPatchH', 'uStep', 'uOrigin', 'uView', 'uProj', 'uExag', 'uDetailMix', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uMistCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uMistAmt', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief']) this.uD[n] = gl.getUniformLocation(this.pDetail, n);
+      this.uD = {};   // filled by _detailReady
       this.uS = {}; for (const n of ['uRes', 'uTop', 'uHorizon']) this.uS[n] = gl.getUniformLocation(this.pSky, n);
       // fullscreen triangle for the sky
       this.skyVAO = gl.createVertexArray(); gl.bindVertexArray(this.skyVAO);
@@ -412,7 +428,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         if (!this.heights || !this._fullMos){ const H = this._heightsFrom(img); this.heights = H.hs; this._hw = H.w; this._hh = H.h; this._vhC = null; }
         this._heightFTex();
         if (img.bmp && img.bmp.close) img.bmp.close();
-        this.ready = true; this._needDraw = true; this._wake();
+        this.ready = true; if (this.readyAt == null) this.readyAt = performance.now(); this._needDraw = true; this._wake();
         if (!restore){ this._emit('style.load'); this._emit('load'); }
         this._settleCam(this.t); this._needDraw = true; this._wake();   // now the camera target can sit on the ground
         this._fullMos = false;
@@ -740,7 +756,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     // viewport, right after the first picture, moves that cost to a moment nobody is looking at.
     // round 5: every level's ring is allocated and drawn once here, one level every 400 ms while the map is still,
     // so the first visit to a level never pays for the allocation + WebGL's zero-fill (the 0.5-2 s zoom-pump freeze)
-    _warmDetail(z){ const gl = this.gl; if (!gl || !this.pDetail || gl.isContextLost()) return;
+    _warmDetail(z){ const gl = this.gl; if (!gl || gl.isContextLost()) return;
+      if (!this._detailReady()){ setTimeout(() => this._warmDetail(z), 300); return; }
       const lo = 8, hi = this._demMaxzoom || 12; if (z == null) z = clamp(Math.round(this.s.zoom), lo, hi);
       if (this.anim || performance.now() - (this._lastMove || 0) < 600){ setTimeout(() => this._warmDetail(z), 400); return; }
       const next = () => { this._warmedLv = this._warmedLv || {}; this._warmedLv[z] = true;
@@ -811,13 +828,13 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       gl.uniform1f(this.uG.uContourAmt, cAmt); gl.uniform1f(this.uG.uContourInt, this.contour.int);
       gl.uniform1f(this.uG.uPano, this._panoBlend); gl.uniform3fv(this.uG.uPanoNear, this._pano.near); gl.uniform3fv(this.uG.uPanoFar, this._pano.far); gl.uniform3fv(this.uG.uPanoLit, this._pano.lit || this._pano.near); gl.uniform1f(this.uG.uPanoLitK, this._pano.litK || 0);
       { const sh = this._rings && this._rings[this._mixLvl];
-        if (this._det && sh && this._detailMix > 0.01){ const ph = 2.1 / (1 << sh.z) * Terra.PATCH_CORE, dc = this._detailC(), wu = (dc.lon + 180) / 360, wv = (1 - Math.asinh(Math.tan(dc.lat * D2R)) / Math.PI) / 2;
+        if (this._det && sh && this._detailMix > 0.01 && this._detailReady()){ const ph = 2.1 / (1 << sh.z) * Terra.PATCH_CORE, dc = this._detailC(), wu = (dc.lon + 180) / 360, wv = (1 - Math.asinh(Math.tan(dc.lat * D2R)) / Math.PI) / 2;
           gl.uniform4f(this.uG.uPatchR, wu - ph, wv - ph, wu + ph, wv + ph); }
         else gl.uniform4f(this.uG.uPatchR, 0, 0, 0, 0); }
       gl.drawElements(gl.TRIANGLES, this.meshN, gl.UNSIGNED_INT, 0);
       // ---- M2 close-up: the detail patch over the overview (ease state is maintained in _frame) ----
       const shown = this._rings && this._rings[this._mixLvl];
-      if (this._det && shown && this._detailMix > 0.01){
+      if (this._det && shown && this._detailMix > 0.01 && this.pDetail){
         const TZ = shown.z, n = 1 << TZ, RAD = 2.1, ph = RAD / n;
         const dc = this._detailC(), wu = (dc.lon + 180) / 360, wv = (1 - Math.asinh(Math.tan(dc.lat * D2R)) / Math.PI) / 2;
         gl.useProgram(this.pDetail); gl.bindVertexArray(this.patchVAO);
@@ -1050,6 +1067,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
   // gestures can tilt at most 35° when zoomed out, opening up to 89° by zoom 7.5 (scripted flights are not limited)
   Terra.pitchCap = (z) => 35 + 54 * clamp((z - 5.5) / 2, 0, 1);
   Terra.closeLook = () => { const m = /[?&]close=(ink|paper|dawn)/.exec(location.search); return m ? m[1] : Terra.CLOSE_LOOK; };
+  Terra.DETAIL_UNIFORMS = ['uHeight', 'uHF', 'uHFOn', 'uPanoLit', 'uPanoLitK', 'uDetail', 'uMos', 'uDetN', 'uCell', 'uPatchC', 'uPatchH', 'uStep', 'uOrigin', 'uView', 'uProj', 'uExag', 'uDetailMix', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uMistCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uMistAmt', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief'];
   Terra.NIGHT_SUN = [-0.6, 0.35, 0.72];   // the fixed hillshade sun (dark theme, and before the light theme's hour palette)
   Terra.CLOSE_LOOK = 'dawn';  // light-theme close-up look (round 12, owner's pick 13 Dec: Dawn); 'ink' (ink-wash, until round 11) and 'paper' stay for &close=
   Terra.darkCloseLook = () => { const m = /[?&]dclose=(flat|mix|silver|plain)/.exec(location.search); return m ? m[1] : Terra.DARK_CLOSE_LOOK; };

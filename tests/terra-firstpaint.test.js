@@ -16,6 +16,10 @@ H.run('terra: first picture is the sky (before the mosaic) and the loop sleeps w
   // the ground still comes up
   await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
   H.check(true, 'the ground (mosaic) becomes ready');
+  // 19 Dec (iPhone: GPU setup 1.5 s held the first picture to 3.1 s): the close-up detail program is built after the
+  // first whole-range picture, not before it (it is only needed once the camera nears the ground)
+  const det = await page.evaluate(() => ({ ready: window.__terra.readyAt, built: window.__terra.detailBuiltAt }));
+  H.check(det.ready > 0 && (det.built == null || det.built > det.ready), `the close-up shader is taken into use only after the ground is ready (ready ${det.ready | 0} ms, shader ${det.built == null ? 'not yet' : (det.built | 0) + ' ms'})`);
 
   // settle on a still overview, then count draws over ~1.2 s: when nothing moves and tiles have arrived, the loop
   // must stop (a few draws from late tiles are fine; a spinning loop would be ~45+ in this window).
@@ -31,6 +35,10 @@ H.run('terra: first picture is the sky (before the mosaic) and the loop sleeps w
   const parked = await page.waitForFunction(() => !window.__terra._running, null, { timeout: 5000, polling: 50 }).then(() => true, () => false);
   H.check(parked, 'the raf loop has parked itself (not running) while still');
 
+  // and it is taken into use once the camera goes near the ground
+  await page.evaluate(() => window.__terra.jumpTo({ center: [86.925, 27.98], zoom: 12, pitch: 52, bearing: 0 }));
+  await page.waitForFunction(() => { const t = window.__terra; return t.pDetail && t._det && t._det.loaded >= 16 && t._detailMix > 0.85; }, null, { timeout: 60000, polling: 200 });
+  H.check(true, 'close up, the detail shader is built and the detail patch draws');
   H.check(await page.evaluate(() => !window.__terra.gl.isContextLost()), 'GL context healthy');
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 4).join(' | ') : ''));
   return browser;
