@@ -151,8 +151,8 @@
   --river: #6ec3ff;
   --good: #7fd18b;
   --bad: #ff7a6b;
-  --f-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --f-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* one type system (design review, 16 Dec): the panorama's words take the reading font, numbers the token mono (JetBrains Mono, set in the tokens above) */
+  --f-ui: var(--f-text);
   color-scheme: dark;
   /* panorama theme (dark = PeakFinder's dark theme) */
   --pano-bg: #1f1f21; --stem: rgba(255,255,255,.72); --lbl-fg: #ffffff; --lbl-bg: rgba(26,27,30,.8);
@@ -181,9 +181,13 @@ body[data-theme=light] .rb, body[data-theme=light] #play .pill, body[data-theme=
 body[data-theme=light] .rb:hover { color: #b8734a; }
 body[data-theme=light] .rb.on { color: #fbf9f4; }
 body[data-theme=light] .pill small { color: #7a818c; }
+/* legibility (design review, 16 Dec): small text on paper meets 4.5:1. Copper as small text uses copper-deep; the altitude readout uses ink */
+body[data-theme=light] .fly .alt { color: #5f6774; }
+body[data-theme=light] .fly .alt.up, body[data-theme=light] .tag, body[data-theme=light] .pk .txt .mk { color: var(--c-copper-deep); }
+body[data-theme=light] .pill small { color: #5f6774; }
 html, body { height: 100%; margin: 0; }
 [hidden] { display: none !important; }
-body { background: var(--ink); color: var(--text); font-family: var(--f-ui); overflow: hidden; -webkit-font-smoothing: antialiased; }
+body { background: var(--ink); color: var(--text); font-family: var(--f-ui); font-size-adjust: .5; font-variant-numeric: lining-nums; overflow: hidden; -webkit-font-smoothing: antialiased; }
 button { font-family: inherit; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -245,7 +249,7 @@ body[data-theme=light] .brand span { color: #5b6370; }
 .vp-marker .nm { font-size: 11.5px; font-weight: 600; color: #f4f5f7; background: rgba(16,18,22,.8); padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
 /* Panels over the moving map use solid, slightly translucent fills instead of a live backdrop blur:
    a blur re-samples the map behind it on every frame of a pan or flight, which is the main cost on phones. */
-#home .bar *, #home .maplibregl-ctrl-group, #home .grid-panel, #home .card, #lp-route, #lp-card, #lp-shelf, #lp-coach, #lp-toast, .lp-chip, .lp-pop,
+#home .bar *, #home .maplibregl-ctrl-group, #home .grid-panel, #home .card, #lp-route, #lp-card, #lp-coach, #lp-toast, .lp-chip, .lp-pop,
 #home .lp-icons .lp-round, #home .bar .chip { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 body:not([data-theme=dark]) #lp-route, body:not([data-theme=dark]) #home .maplibregl-ctrl-group, body:not([data-theme=dark]) .lp-chip,
 body:not([data-theme=dark]) #home .bar .chip, body:not([data-theme=dark]) #home .lp-icons .lp-round, body:not([data-theme=dark]) #home #map-reset { background-color: rgba(247,244,238,.95); }
@@ -265,7 +269,7 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 .card .meta { font: 12px/1.4 var(--f-mono); color: var(--muted); }
 .card p { margin: 0; font-size: 14px; line-height: 1.5; color: #d5dde8; }
 .card .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.tag { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.tag { font-size: 14px; font-style: italic; letter-spacing: .01em; color: var(--accent); }   /* sentence case, no tracked caps (design review) */
 
 .grid-panel {
   position: absolute; z-index: 24;
@@ -285,16 +289,16 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 .gp-tab:hover { background: var(--accent); color: #fff; }
 .gp-tab svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .45s var(--ease-glide); }
 .grid-panel:not(.tucked) .gp-tab svg { transform: rotate(180deg); }
-.gp-tab span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; }
+.gp-tab span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 13px; font-style: italic; letter-spacing: .02em; }
 .grid-panel:not(.tucked) .grid > *, .grid-panel:not(.tucked) .gp-title { animation: gpIn .5s var(--ease-glide) both; }
 .grid-panel:not(.tucked) .gp-title { animation-delay: .12s; }
 .grid-panel:not(.tucked) .grid > * { animation-delay: .18s; }
 @keyframes gpIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .grid-panel, .gp-tab svg { transition: none; } .grid-panel:not(.tucked) .grid > *, .grid-panel:not(.tucked) .gp-title { animation: none; } }
-.gp-title { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--panel-fg); }
+.gp-title { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; font-size: 14px; font-style: italic; letter-spacing: .01em; color: var(--panel-fg); }
 .gp-title small { font-size: 10px; letter-spacing: .04em; text-transform: none; color: var(--panel-mute); }
 .grid { display: grid; grid-template-columns: auto repeat(4, 54px); font-size: 11px; position: relative; }
-.grid .h { color: var(--panel-mute); text-align: center; padding-bottom: 6px; font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; }
+.grid .h { color: var(--panel-mute); text-align: center; padding-bottom: 6px; font-size: 12.5px; font-style: italic; letter-spacing: .01em; }
 .grid .rh { color: var(--panel-mute); padding-right: 12px; display: flex; align-items: center; white-space: nowrap; height: 30px; font-size: 11px; }
 .grid .cell { height: 30px; display: grid; place-items: center; grid-auto-flow: column; gap: 2px; border-left: 1px solid var(--panel-line); border-top: 1px solid var(--panel-line); }
 .grid .cell.greater { background: linear-gradient(180deg, var(--chip-on), transparent); }
@@ -336,10 +340,10 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 .pk .stem { position: absolute; left: 0; top: 0; width: 1px; background: var(--stem); }
 .pk .txt {
   position: absolute; left: -3px; top: 0; transform-origin: 0 50%; transform: rotate(-52deg);
-  white-space: nowrap; font-size: 13px; line-height: 1; letter-spacing: .01em; color: var(--lbl-fg);
+  white-space: nowrap; font: italic 600 13.5px/1 var(--f-text); font-size-adjust: .5; letter-spacing: .01em; color: var(--lbl-fg);
   background: var(--lbl-bg); padding: 4px 7px 4px 6px; border-radius: 6px; pointer-events: auto; cursor: pointer;
 }
-.pk .txt small { font-size: 10.5px; margin-left: 5px; opacity: .78; font-variant-numeric: tabular-nums; }
+.pk .txt small { font: normal 500 10px/1 var(--f-mono); font-size-adjust: none; margin-left: 5px; opacity: .78; font-variant-numeric: tabular-nums; }
 .pk .txt small i { font-style: normal; font-size: 8.5px; margin-left: 1px; }
 .pk .txt .mk { color: var(--accent); margin-right: 4px; font-size: 11px; }
 .pk.solved .txt { box-shadow: inset 0 -1.5px 0 var(--accent); }
@@ -468,7 +472,7 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 #tune.off { transform: translateX(-6px) scale(.96); opacity: 0; pointer-events: none; }
 #play.tuning .c-ml { opacity: 0; pointer-events: none; }
 .c-ml { transition: opacity .25s; }
-.t-lab { display: flex; justify-content: space-between; align-items: baseline; font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--panel-mute); }
+.t-lab { display: flex; justify-content: space-between; align-items: baseline; font-size: 13.5px; font-style: italic; letter-spacing: .01em; color: var(--panel-mute); }
 .t-lab b { font: 500 11px var(--f-mono); letter-spacing: 0; text-transform: none; color: var(--panel-fg); }
 .t-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .t-vis { display: flex; flex-direction: column; align-items: stretch; gap: 9px; }
@@ -599,4 +603,18 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 #exploded .ex-tag.here { font: 600 10.5px/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; background: var(--accent); color: var(--c-paper); }
 [data-theme=dark] #exploded .ex-tag.here { color: var(--c-ink); }
 @media (max-width: 640px) { #exploded .ex-note { left: 0; right: 0; text-align: center; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); } #exploded .ex-bar input[type=range] { width: 100px; } }
+/* colour schemes with a dark ground: the panel's text turns light (owner's scheme trial, 19 Dec) */
+#exploded.ex-deep { --c-ink: #ece6dd; --c-ink2: #c9c1b6; --c-chrome: rgba(24,22,22,.72); --c-paper: var(--ex-bg); color: var(--c-ink); }
+/* how to use it: a quiet strip above the slider, shown a few seconds after opening */
+#exploded .ex-hint { position: absolute; left: 50%; bottom: calc(104px + env(safe-area-inset-bottom, 0px)); translate: -50% 6px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px;
+  max-width: min(92vw, 640px); padding: 9px 16px; color: var(--c-ink); font: italic 400 16px/1.3 var(--f-text);
+  text-shadow: 0 0 4px var(--ex-bg, var(--c-paper)), 0 0 10px var(--ex-bg, var(--c-paper)), 0 0 18px var(--ex-bg, var(--c-paper));
+  opacity: 0; pointer-events: none; transition: opacity var(--t-reveal) var(--ease-glide), translate var(--t-reveal) var(--ease-glide); }
+#exploded .ex-hint.on { opacity: 1; translate: -50% 0; transition-duration: var(--t-ui); }
+#exploded .ex-hint b { font: italic 600 16px/1.3 var(--f-text); color: var(--accent); margin-right: 2px; }
+@media (max-width: 640px) { #exploded .ex-hint { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); font-size: 14.5px; } #exploded .ex-hint b { font-size: 14.5px; } }
+@media (prefers-reduced-motion: reduce) { #exploded .ex-hint { transition: none; translate: -50% 0; } }
 #exploded .ex-tag.stop { font: 500 11.5px/1 var(--f-text); font-style: normal; opacity: .88; }
+/* a sheet's cut height on its front edge (owner, 19 Dec): small mono, with a paper halo so it reads over the walls */
+#exploded .ex-h { position: absolute; left: 0; top: 0; white-space: nowrap; font: 500 10px/1 var(--f-mono); letter-spacing: .04em; color: var(--c-ink);
+  margin: 4px 0 0; translate: -50% 0; text-shadow: 0 0 3px var(--c-paper), 0 0 3px var(--c-paper), 0 0 6px var(--c-paper); opacity: 0; will-change: transform, opacity; }

@@ -46,10 +46,10 @@ H.run('game-hooks: the landing page joins the game through hooks, not by overwri
     const p = CUR.peaks.find((q) => q.name === CUR.def.main); if (!p) return { err: 'main peak not in the list' };
     solve(p, 3);
     const t = document.getElementById('lp-toast');
-    return { text: t.textContent, show: t.classList.contains('show'), chip: (document.getElementById('lp-badge-chip') || {}).textContent || '' };
+    return { text: t.textContent, show: t.classList.contains('show'), earned: window.__landing.earnedCount() >= 1 };
   });
   H.check(badge.show && /Summit badge/.test(badge.text), 'naming the main peak shows the summit badge toast' + (badge.err ? ': ' + badge.err : ` ("${(badge.text || '').slice(0, 60)}")`));
-  H.check(/1\s*\/\s*\d/.test(badge.chip), `the badge chip counts it (${badge.chip.trim()})`);
+  H.check(badge.earned === true, 'the viewpoint counts as earned');
 
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   return browser;

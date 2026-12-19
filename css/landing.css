@@ -79,7 +79,7 @@ html[data-font=summit] { --lp-w-size: min(17vw, 29vh); --lp-w-m: 18vw; }
 .lp-pop { position: fixed; z-index: 260; min-width: 230px; background: rgba(246,243,236,.97); color: var(--lp-ink); border: 1px solid var(--lp-line); border-radius: 16px;
   padding: 10px; box-shadow: 0 18px 50px rgba(47,53,64,.18); display: grid; gap: 4px; font-family: var(--f-serif); font-size-adjust: .5; }
 .lp-pop[hidden] { display: none; }
-.lp-pop h4 { margin: 4px 8px 6px; font: 500 11px/1 var(--f-serif); letter-spacing: .18em; text-transform: uppercase; color: var(--lp-ink3); font-size-adjust: .5; }
+.lp-pop h4 { margin: 4px 8px 6px; font: italic 500 15px/1 var(--f-serif); letter-spacing: .01em; color: var(--lp-ink3); font-size-adjust: .5; }
 .lp-pop button { all: unset; cursor: pointer; padding: 9px 10px; border-radius: 10px; display: grid; gap: 3px; }
 .lp-pop button:hover, .lp-pop button[aria-pressed=true] { background: var(--lp-copper-soft); }
 .lp-pop button b { font-size: 22px; line-height: 1; }
@@ -103,7 +103,7 @@ body[data-theme=dark] #home .vp-marker .nm { text-shadow: 0 0 3px #121418, 0 0 8
   --river-tag: #4f7fa8; --river-tag-bg: rgba(246,243,236,.9); }
 body #home.grade:not(.native) #map { filter: grayscale(1) brightness(1.12) contrast(.9); }
 body #home .grid-panel { box-shadow: 0 18px 50px rgba(47,53,64,.14); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-#home, #lp-card, #lp-shelf { --accent: #b8734a; --accent-soft: rgba(184,115,74,.3); }   /* copper on the landing pages only; the panorama keeps its own theme */
+#home, #lp-card { --accent: #b8734a; --accent-soft: rgba(184,115,74,.3); }   /* copper on the landing pages only; the panorama keeps its own theme */
 body #home #map { background: #eef1ef; }
 body #home .chip { background: rgba(246,243,236,.88); color: var(--lp-ink); border-color: var(--lp-line); font-family: var(--f-serif); font-size-adjust: .5; }
 body #home .chip small { color: var(--lp-ink2); }
@@ -168,6 +168,11 @@ body #home .vp-marker .nm { color: var(--lp-ink); text-shadow: 0 0 3px #f6f3ec, 
   #lp-route li button { width: 44px; }
   #lp-route .nm { display: none; }
   #lp-route li.on .nm { display: block; position: absolute; top: 100%; margin-top: 2px; font-size: 12px; }
+  /* phone (design review): the numbers say nothing alone, so the strip names the chosen stop or says what it is */
+  #lp-route .n { display: none; }
+  #lp-route li button { padding-top: 12px; }
+  #lp-route:not(:has(li.on))::after { content: "Viewpoints, west to east"; position: absolute; left: 0; right: 0; bottom: 5px; text-align: center;
+    font: italic 500 12.5px/1 var(--f-serif); font-size-adjust: .5; color: var(--lp-ink2); pointer-events: none; }
   #lp-route { padding-bottom: 22px; }
   body.lp-card-open #lp-route { opacity: 0; pointer-events: none; }
   .lp-rt-arrow { width: 34px; height: 34px; }
@@ -183,23 +188,18 @@ body #home .vp-marker .nm { color: var(--lp-ink); text-shadow: 0 0 3px #f6f3ec, 
 /* the top bar's chips and round buttons share one look */
 #home .bar .chip, #home .lp-chip, #home .lp-icons .lp-round { height: 36px; box-sizing: border-box; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 6px 18px rgba(47,53,64,.1);
   transition: transform .18s ease, border-color .2s ease, box-shadow .2s ease; }
-#home .bar .chip { padding: 0 14px; }
 #home .lp-chip:hover, #home .lp-icons .lp-round:hover { transform: translateY(-2px); border-color: rgba(184,115,74,.55); box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 10px 24px rgba(47,53,64,.16); }
 #home .lp-chip:active, #home .lp-icons .lp-round:active { transform: translateY(0) scale(.95); }
-#home .bar .chip b { font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) {
   #home .maplibregl-ctrl-top-right { top: calc(58px + env(safe-area-inset-top, 0px)); }
   #home .maplibregl-ctrl-group button { width: 34px; height: 34px; }
   #home .bar { gap: 7px; }
-  #home-score::after { content: " pts"; font-weight: 400; opacity: .7; }
   /* phone header: the title and its line on the left, two rows of controls on the right, nothing squeezed */
-  #home .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "brand icons icons" "brand badge score"; column-gap: 7px; row-gap: 8px; align-items: center; padding-bottom: 18px; }
+  #home .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "brand icons icons"; column-gap: 7px; row-gap: 8px; align-items: start; padding-bottom: 18px; }
   #home .bar .spacer { display: none; }
   #home .brand.lc-back { grid-area: brand; align-self: start; padding-top: 6px; font-size: 14px; letter-spacing: .09em; line-height: 1.15; white-space: normal; }
   #home .brand.lc-back span::before { content: none; }
   #home .brand.lc-back span { display: block; margin-top: 7px; font-size: 13px; line-height: 1.25; opacity: .85; }
-  #home .bar .lp-chip { grid-area: badge; }
-  #home .bar .chip { grid-area: score; flex-shrink: 0; justify-content: center; min-width: 52px; padding: 0 12px; }
   #home .bar .lp-icons { grid-area: icons; justify-self: end; }
   #home .maplibregl-ctrl-top-right { top: calc(102px + env(safe-area-inset-top, 0px)); }
   /* the attribution "i" sits clear above the route strip */
@@ -224,15 +224,6 @@ body[data-theme=dark] .terra-attrib .tx, body[data-theme=dark] .terra-attrib .i 
 .lp-icons { display: flex; gap: 8px; }
 .lp-icons .lp-round { width: 36px; height: 36px; }
 
-#lp-shelf { position: fixed; z-index: 240; right: max(14px, env(safe-area-inset-right, 0px)); top: calc(62px + env(safe-area-inset-top, 0px)); width: min(360px, calc(100vw - 28px));
-  background: rgba(246,243,236,.97); color: var(--lp-ink); border: 1px solid var(--lp-line); border-radius: 18px; padding: 18px; box-shadow: 0 22px 60px rgba(47,53,64,.2); font-family: var(--f-serif); font-size-adjust: .5; }
-#lp-shelf h3 { margin: 0; font: var(--lp-d-weight) 24px/1 var(--f-display); letter-spacing: var(--lp-d-track); text-transform: var(--lp-d-case); }
-#lp-shelf p { margin: 6px 0 14px; font-size: 13.5px; line-height: 1.45; color: var(--lp-ink2); }
-.lp-pins { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-.lp-pin { display: grid; justify-items: center; gap: 6px; text-align: center; font: 500 11px/1.15 var(--f-serif); color: var(--lp-ink2); font-size-adjust: .5; }
-.lp-pin svg { width: 58px; height: 58px; transition: transform .25s ease; }
-.lp-pin:hover svg { transform: translateY(-2px) rotate(-4deg); }
-.lp-pin.locked svg { filter: grayscale(1); opacity: .42; }
 
 #lp-toast { position: fixed; z-index: 250; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
   display: flex; align-items: center; gap: 14px; padding: 12px 20px 12px 12px; border-radius: 999px; background: rgba(246,243,236,.97); color: var(--lp-ink); border: 1px solid var(--lp-line);
@@ -259,6 +250,13 @@ body[data-theme=dark] .terra-attrib .tx, body[data-theme=dark] .terra-attrib .i 
 #lp-card { position: fixed; z-index: 235; right: max(22px, env(safe-area-inset-right, 0px)); top: 50%; width: min(400px, calc(100vw - 28px));
   transform: translateY(-50%) rotate(-1.4deg); transform-origin: 70% 60%; background: #fbf9f4; color: var(--lp-ink); border-radius: 6px; padding: 12px 12px 16px;
   box-shadow: 0 2px 0 #e9e3d6, 0 28px 70px rgba(47,53,64,.28); font-family: var(--f-serif); font-size-adjust: .5; }
+/* the postcard follows the theme (design review, 16 Dec): charcoal card on the charcoal map */
+body[data-theme=dark] #lp-card { background: #1f232a; box-shadow: 0 2px 0 #121418, 0 28px 70px rgba(0,0,0,.5);
+  --lp-paper: #121418; --lp-ink: #e8ebef; --lp-ink2: #b9c1cc; --lp-ink3: #8f98a5; --lp-copper: #cf8f66; --lp-copper-soft: rgba(207,143,102,.16); --lp-line: rgba(232,235,239,.16); }
+body[data-theme=dark] #lp-card .lp-stamp { background: #1f232a; box-shadow: 0 0 0 3px #1f232a, 0 0 0 4px rgba(232,235,239,.2); }
+body[data-theme=dark] #lp-card .lp-photo::after { opacity: .35; }
+body[data-theme=dark] #lp-card .lp-card-tag { color: var(--lp-copper); }
+body[data-theme=dark] #lp-card .lp-share { background: rgba(232,235,239,.08); color: var(--lp-ink); border-color: var(--lp-line); }
 #lp-card[hidden] { display: none; }
 #lp-card.pop { animation: lpPop .75s var(--ease-glide); }
 @keyframes lpPop { from { opacity: 0; transform: translateY(-46%) rotate(-7deg) scale(.86); } }
@@ -274,9 +272,9 @@ body[data-theme=dark] .terra-attrib .tx, body[data-theme=dark] .terra-attrib .i 
 .lp-stamp { position: absolute; z-index: 2; right: 10px; top: 10px; width: 66px; height: 74px; background: #fbf9f4; border-radius: 3px; display: grid; place-items: center;
   text-align: center; transform: rotate(4deg); box-shadow: 0 0 0 3px #fbf9f4, 0 0 0 4px rgba(47,53,64,.18); padding: 4px; }
 .lp-stamp b { font: var(--lp-d-weight) 18px/1 var(--f-display); color: var(--lp-copper); display: block; }
-.lp-stamp small { font: 500 8.5px/1.1 var(--f-serif); letter-spacing: .14em; text-transform: uppercase; color: var(--lp-ink2); font-size-adjust: .5; }
+.lp-stamp small { font: italic 500 11px/1.1 var(--f-serif); letter-spacing: .01em; color: var(--lp-ink2); font-size-adjust: .5; }
 .lp-card-body { padding: 14px 6px 0; }
-.lp-card-tag { font: 500 10.5px/1.2 var(--f-serif); letter-spacing: .18em; text-transform: uppercase; color: var(--lp-copper); font-size-adjust: .5; }
+.lp-card-tag { font: italic 500 14.5px/1.2 var(--f-serif); letter-spacing: .01em; color: var(--c-copper-deep); font-size-adjust: .5; }
 #lp-card h2 { margin: 8px 0 0; font: var(--lp-d-weight) 38px/.9 var(--f-display); letter-spacing: var(--lp-d-track); text-transform: var(--lp-d-case); transform: skewX(-6deg); transform-origin: left; }
 .lp-card-meta { margin-top: 8px; font: italic 400 13.5px/1.3 var(--f-serif); color: var(--lp-ink2); font-size-adjust: .5; }
 .lp-card-blurb { margin: 10px 0 0; font-size: 14.5px; line-height: 1.55; color: var(--lp-ink); }
@@ -291,7 +289,6 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
 
 @media (max-width: 640px) {
   #home .lp-icons [aria-haspopup] { display: none; }
-  #home .bar .chip small { display: none; }
   #lp-card { left: 14px; right: 14px; width: auto; top: auto; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: rotate(-.8deg); }
   @keyframes lpPop { from { opacity: 0; transform: translateY(40px) rotate(-5deg) scale(.9); } }
   #lp-card .lp-card-blurb { display: none; }
@@ -323,7 +320,7 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
 #trek-veil { position: fixed; inset: 0; z-index: 400; pointer-events: none; opacity: 0; background: #f6f3ec center / cover no-repeat; transition: opacity .9s cubic-bezier(.65,0,.35,1); }
 #trek-veil.on { opacity: 1; pointer-events: auto; }
 @media (max-width: 640px) {
-  #home .bar { grid-template-areas: "brand treks icons" "brand badge score"; }
+  #home .bar { grid-template-areas: "brand treks icons"; }
   #home .bar #lp-treks-chip { grid-area: treks; justify-self: end; padding-right: 12px; }
   #home .bar .lp-icons { grid-area: icons; }
   /* owner, 13 Dec: a smaller postcard on the phone map, so the map stays in view */
@@ -334,7 +331,7 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
   #lp-card .lp-stamp b { font-size: 14px; }
   #lp-card .lp-stamp small { font-size: 7px; }
   #lp-card .lp-card-body { padding: 9px 4px 0; }
-  #lp-card .lp-card-tag { font-size: 9px; }
+  #lp-card .lp-card-tag { font-size: 12.5px; }
   #lp-card h2 { font-size: 25px; margin-top: 5px; }
   #lp-card .lp-card-meta { font-size: 12px; margin-top: 5px; }
   #lp-card .lp-card-goal { margin-top: 8px; padding: 6px 9px; font-size: 11.5px; gap: 8px; }
