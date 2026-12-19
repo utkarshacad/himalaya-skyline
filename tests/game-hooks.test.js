@@ -26,10 +26,10 @@ H.run('game-hooks: the landing page joins the game through hooks, not by overwri
   await page.evaluate(() => window.__game.selectVp(window.__game.VIEWPOINTS[0]));
   await page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 15000, polling: 100 })
     .catch(() => {});
-  const st = await page.evaluate(() => ({ post: !document.getElementById('lp-card').hidden, legacy: !document.getElementById('vp-card').hidden,
+  const st = await page.evaluate(() => ({ post: !document.getElementById('lp-card').hidden, legacy: !!document.getElementById('vp-card'),
     sel: !!document.querySelector('.sel') }));
   H.check(st.post, '__game.selectVp opens the postcard users see');
-  H.check(!st.legacy, '__game.selectVp does not open the legacy viewpoint card');
+  H.check(!st.legacy, 'the legacy viewpoint card is gone (the postcard is the only card)');
   H.check(st.sel, 'selecting marks the viewpoint as selected (refreshHome ran)');
 
   // 3. going home closes the postcard first (the goHome hook)

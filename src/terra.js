@@ -10,9 +10,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
   const mercY = (lat) => R * Math.asinh(Math.tan(lat * D2R));
   const lonOf = (x) => x / R / D2R;
   const latOf = (y) => Math.atan(Math.sinh(y / R)) / D2R;
-  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const hex = (c) => { if (typeof c !== 'string' || c[0] !== '#') return [0.5, 0.5, 0.5]; const n = parseInt(c.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
-  const glideIO = (t) => t < .5 ? 16 * t ** 5 : 1 - Math.pow(-2 * t + 2, 5) / 2;
   // §13.7 time-of-day skies (light theme): four pastel moods as keyframes at the quarter centres (night 3h, dawn 9h,
   // day 15h, dusk 21h). The sky, horizon glow, hillshade light/shade and mist tint take these; the sun swings from the
   // east at dawn, high in the south by day, to the west at dusk, soft moonlight at night. Blended smoothly by the hour.

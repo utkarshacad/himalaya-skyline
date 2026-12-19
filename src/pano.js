@@ -232,7 +232,6 @@ const THEMES = {
 const hexRGB = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
 function themeRGB(name) { const t = THEMES[name], o = {}; for (const k in t) o[k] = typeof t[k] === 'string' && t[k][0] === '#' ? hexRGB(t[k]) : t[k]; return o; }
 const TH = () => THEMES[PREFS.theme];
-const easeIO = (k) => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 
 // ---------- worker pool ----------
 function makeWorker() {
