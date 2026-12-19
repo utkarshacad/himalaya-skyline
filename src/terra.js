@@ -205,7 +205,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       this._loadMosaic();
       this._raf = requestAnimationFrame(this._frame.bind(this));
       this._last = performance.now();
-      try { window.__terra = this; } catch (e) {}
+      if (TEST_HOOKS) window.__terra = this;
     }
 
     // ---------- style ----------

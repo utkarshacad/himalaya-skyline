@@ -896,7 +896,7 @@ function setLabels(v) { if (v !== 'quiz') PREFS.lastNames = v; PREFS.labels = v;
 $('ex-btn').onclick = (e) => {
   e.stopPropagation(); if (!CUR) return;
   const d = CUR.def, solved = vpSolved(d.id), quiz = PREFS.labels === 'quiz';
-  const tk = window.__landing && window.__landing.treks.find((t) => t.vp === d.id);   // the landing script owns the trek list
+  const tk = GameHooks.treks.find((t) => t.vp === d.id);   // the landing script owns the trek list
   Exploded.open({ host: $('play'), lat: d.lat, lon: d.lon, name: d.short || d.name,
     peaks: d.peaks.filter(([n]) => !quiz || solved[n] !== undefined).map(([name, lat, lon]) => ({ name, lat, lon })), trek: tk ? tk.dir : null,
     secret: quiz ? d.peaks.map(([n]) => n).filter((n) => solved[n] === undefined) : [] });
