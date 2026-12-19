@@ -8,8 +8,35 @@
 //  Uses from the page at call time: loadTile (terrain tiles, shared cache), Motion.step, DESIGN, reduced.
 // =====================================================================================
 const Exploded = (() => {
-  const Z = 13, HALF_KM = 5.5, C = 160, N = 12, OMEGA = 7.7;
+  const Z = 13, HALF_KM = +(new URLSearchParams(location.search).get('exkm') || 5.5), C = 160, N = 12, OMEGA = 7.7;
   const TH = .0098, GAP = .036, EX0 = 1;   // each sheet's full thickness and its widest gap, as parts of the width; opening spread
+  const sm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+  const qs = new URLSearchParams(location.search), LEV = qs.get('exlev') || 'area', EDGE = qs.get('exedge') || 'island';
+  // Where each sheet is cut (owner, 19 Dec: evenly spaced heights left the low sheets as full squares, a solid
+  // block). 'area' cuts mostly by share of ground, so every sheet is smaller than the one below; 'even' = equal heights.
+  // The mountain (owner, 19 Dec: "lift every contour up piece by piece", the ground around stays a flat map): the
+  // lowest contour that closes around the summit without running off the square. Starting from the highest
+  // ground within 1 km of the centre, the level comes down until the ground above it would touch the edge.
+  // Returns that level and a mask of the cells inside it, or null when no contour closes (then: whole square).
+  function island(H, lo, km) {
+    const r = Math.round(C / km), c0 = C >> 1; let s0 = c0 * C + c0;
+    for (let j = c0 - r; j <= c0 + r; j++) for (let i = c0 - r; i <= c0 + r; i++) if (H[j * C + i] > H[s0]) s0 = j * C + i;
+    const fill = (lev) => { const M = new Uint8Array(C * C), q = [s0]; M[s0] = 1; let edge = false;
+      while (q.length) { const k = q.pop(), i = k % C, j = (k / C) | 0; if (i === 0 || j === 0 || i === C - 1 || j === C - 1) edge = true;
+        for (const n of [k - 1, k + 1, k - C, k + C]) if (n >= 0 && n < C * C && !M[n] && Math.abs((n % C) - i) <= 1 && H[n] >= lev) { M[n] = 1; q.push(n); } }
+      return edge ? null : M; };
+    let best = null;
+    for (let lev = H[s0] - .03; lev > lo; lev -= .03) { const M = fill(lev); if (!M) break; best = { lev, M }; }
+    return best && best.lev < H[s0] - .3 ? best : null;          // at least 300 m of mountain, or it is not worth lifting
+  }
+  // where each sheet is cut: mostly by share of the mountain's ground, so every sheet is smaller than the one below
+  function levels(H, M, b0, hi) {
+    const v = []; for (let k = 0; k < C * C; k++) if (!M || M[k]) v.push(H[k]);
+    v.sort((a, b) => a - b);
+    const e = (hi - b0) / N, L = [b0];
+    for (let b = 1; b < N; b++) { const even = b0 + b * e, q = v[Math.floor(v.length * b / N)]; L.push(LEV === 'even' ? even : .3 * even + .7 * q); }
+    L.push(hi + 1e-4); return L;
+  }
   let ui = null, st = null, gen = 0, glc = null, opener = null;   // st is set only while a view is ready to draw
 
   // ---------- heights: an evenly spaced C x C grid (km), north up, centred on the viewpoint ----------
@@ -43,9 +70,10 @@ const Exploded = (() => {
   // through the sheets above, so each sheet throws its shadow on the ones below and on the paper under it all.
   const HEAD = `#version 300 es
 precision highp float;
-uniform sampler2D uH; uniform mat4 uM; uniform float uK, uLo, uStep, uZ[${N}], uT[${N}];   // uZ: top of each sheet, uT: its thickness
+uniform sampler2D uH; uniform mat4 uM; uniform float uK, uStep, uRound, uZ[${N}], uT[${N}], uL[${N + 1}];   // uZ: top of each sheet, uT: its thickness, uL: the height each sheet is cut at (uL[N] = the top)
 uniform vec3 uSun;
 float hAt(vec2 uv){ return texture(uH, clamp(uv, 0., 1.)).r; }
+float inIsland(vec2 uv){ return uRound > .5 ? step(.5, texture(uH, clamp(uv, 0., 1.)).g) : 1.; }
 vec3 world(vec2 uv, float z){ return vec3((uv.x - .5) * uK, (.5 - uv.y) * uK, z); }
 `;
   const LIGHT = `
@@ -66,7 +94,7 @@ float sunVis(vec2 uv, float z, int from){
     float m = min(min(q.x, 1. - q.x), min(q.y, 1. - q.y)) * uK;      // km inside the square
     float edge = smoothstep(-pw, pw, m); if (edge <= 0.) continue;
     float w = uStep * (.04 + run / uK * 1.2);
-    float on = j == 0 ? 1. : smoothstep(-w, w, hAt(q) - (uLo + float(j) * uStep));
+    float on = smoothstep(-w, w, hAt(q) - uL[j]) * inIsland(q);
     vis *= 1. - .3 * edge * on / (1. + run / uK * 4.);
   }
   return vis;
@@ -80,8 +108,8 @@ void main(){ vUv = aUv; vec3 p = world(aUv, uZ[int(uBand)]); vP = p; gl_Position
   const T_FS = HEAD + LIGHT + `
 uniform float uBand; in vec2 vUv; in vec3 vP; out vec4 o;
 void main(){
-  int b = int(uBand); float h = hAt(vUv), lev = uLo + uBand * uStep;
-  if (b > 0 && h < lev) discard;                                      // the sheet is cut along its contour
+  int b = int(uBand); float h = hAt(vUv), lev = uL[b], up = uL[b + 1] - lev;
+  if (h < lev || inIsland(vUv) < .5) discard;                                      // the sheet is cut along its contour
   vec2 e = 1. / vec2(textureSize(uH, 0));
   vec2 gr = vec2(hAt(vUv + vec2(e.x, 0.)) - hAt(vUv - vec2(e.x, 0.)), hAt(vUv - vec2(0., e.y)) - hAt(vUv + vec2(0., e.y))) / (2. * e * uK);
   float g = max(length(gr), 1e-3), t = uBand / ${(N - 1).toFixed(1)};
@@ -89,13 +117,13 @@ void main(){
   alb = mix(alb, uSnow, smoothstep(4.15, 4.45, lev) * .55);
   float ao = 1.;
   if (b < ${N - 1}) {                                                 // shade under the sheet above, strongest at its edge
-    float gapUp = uZ[b + 1] - uT[b + 1] - uZ[b], din = (lev + uStep - h) / g;
+    float gapUp = uZ[b + 1] - uT[b + 1] - uZ[b], din = (lev + up - h) / g;
     float open = smoothstep(0., uK * .02, gapUp);                    // lying flat there is only the card's own step
     ao = 1. - mix(.1 * exp(-max(din, 0.) / (uK * .0012)), min(.24, .6 * edgeOcc(din, gapUp * .35 + uT[b + 1] * 1.5 + uK * .002)), open);
   }
   float vis = sunVis(vUv, vP.z, b + 1);
   vec3 c = alb * mix(vec3(.8, .81, .86) + .04 * uDark, uSunC, vis) * ao;
-  float f = (h - lev) / (uStep * .5), fw = fwidth(f);                // one fine contour halfway up each sheet, like the paper map
+  float f = (h - lev) / (up * .5), fw = fwidth(f);                // one fine contour halfway up each sheet, like the paper map
   c = mix(c, c * (1. - .09 - .08 * uDark), (1. - smoothstep(.4, 1.2, abs(fract(f + .5) - .5) / max(fw, 1e-4))) * step(.5, f) * step(f, 1.5) * smoothstep(1.5, .6, fw));
   float fe = (h - lev) / max(fwidth(h), 1e-5);                       // the cut edge, one fine ink line
   if (b > 0) c = mix(c, uLine, (1. - smoothstep(.6, 1.8, fe)) * .55);
@@ -129,12 +157,25 @@ void main(){
   vec2 q = abs(vUv - .5) - .5; float sd = (length(max(q, 0.)) + min(max(q.x, q.y), 0.)) * uK;   // km outside the square
   float vis = sunVis(vUv, vP.z, 0);
   float ao = 1. - .35 * exp(-max(sd, 0.) / (uK * .006)) - .12 * exp(-max(sd, 0.) / (uK * .05));
-  vec3 c = uBg * mix(vec3(.8, .81, .85) + .1 * uDark, vec3(1.), vis) * ao;
+  vec3 c = uBg;
+  if (uRound > .5 && sd < 0.) {                                        // the ground around the mountain: a flat ink-wash map
+    vec2 e = 1. / vec2(textureSize(uH, 0)); float h = hAt(vUv);
+    vec2 gr = vec2(hAt(vUv + vec2(e.x, 0.)) - hAt(vUv - vec2(e.x, 0.)), hAt(vUv - vec2(0., e.y)) - hAt(vUv + vec2(0., e.y))) / (2. * e * uK);
+    vec3 n = normalize(vec3(-gr * 1.6, 1.)); float sh = dot(n, normalize(vec3(-.6, .6, .7)));
+    float t = clamp((h - uL[0] + 2.5 * uStep) / (3. * uStep), 0., 1.);
+    vec3 m = mix(uBg, mix(uLo3, uBg, .35), .2 + .4 * t) * (.9 + .14 * sh);
+    float f = h / .1, fw = fwidth(f);                                 // a fine contour line every 100 m, as on the paper map
+    m = mix(m, uLine, (1. - smoothstep(.5, 1.4, abs(fract(f + .5) - .5) / max(fw, 1e-4))) * .14 * smoothstep(1.5, .5, fw));
+    float fade = smoothstep(0., uK * .06, -sd);                       // fades out into the paper toward the edge
+    c = mix(uBg, m, fade);
+  }
+  if (uRound > .5) ao = 1.;
+  c *= mix(vec3(.8, .81, .85) + .1 * uDark, vec3(1.), vis) * ao;
   o = vec4(finish(c), 1.);
 }`;
   const R_VS = HEAD + `
 in vec3 aP; in float aB;
-void main(){ vec3 p = world(aP.xy, uZ[int(aB)] + uK * .0008); gl_Position = uM * vec4(p, 1.); }`;
+void main(){ vec3 p = world(aP.xy, (aB < 0. ? uZ[0] - uT[0] - uK * .0004 : uZ[int(aB)]) + uK * .0008); gl_Position = uM * vec4(p, 1.); }`;
   const R_FS = `#version 300 es
 precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol, 1.); }`;
 
@@ -150,8 +191,8 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
 
   // contour of the height grid at one level, as segments in uv. The grid is padded with a very low rim, so a
   // sheet that reaches the edge of the square is closed along the edge too.
-  function contour(H, lev, out, band) {
-    const P = C + 2, pad = -1e3, g = (I, J) => (I < 1 || J < 1 || I > C || J > C ? pad : H[(J - 1) * C + I - 1]);
+  function contour(H, lev, out, band, M) {
+    const P = C + 2, pad = -1e3, g = (I, J) => (I < 1 || J < 1 || I > C || J > C || (M && !M[(J - 1) * C + I - 1]) ? pad : H[(J - 1) * C + I - 1]);
     const uvOf = (I, J) => [(I - .5) / C, (J - .5) / C];
     const cut = (I0, J0, I1, J1) => { const a = g(I0, J0), b = g(I1, J1), t = Math.min(1, Math.max(0, (lev - a) / (b - a))), p = uvOf(I0, J0), q = uvOf(I1, J1); return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; };
     for (let J = 0; J < P - 1; J++) for (let I = 0; I < P - 1; I++) {
@@ -180,7 +221,8 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     const vao = () => { const v = gl.createVertexArray(); g.vaos.push(v); gl.bindVertexArray(v); return v; };
     const attr = (p, name, n, stride, off) => { const l = gl.getAttribLocation(p, name); if (l < 0) return; gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, stride, off); };
     g.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, g.tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, C, C, 0, gl.RED, gl.FLOAT, H);   // R16F filters linearly (R32F would need an extension)
+    const HM = new Float32Array(C * C * 2); for (let k = 0; k < C * C; k++) { HM[k * 2] = H[k]; HM[k * 2 + 1] = !uv.M || uv.M[k] ? 1 : 0; }
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, C, C, 0, gl.RG, gl.FLOAT, HM);   // r: height, g: inside the mountain. 16F filters linearly (32F would need an extension)
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     // sheet tops: one grid, drawn once per band at that band's height
     const uvs = new Float32Array(C * C * 2); for (let j = 0; j < C; j++) for (let i = 0; i < C; i++) { uvs[(j * C + i) * 2] = (i + .5) / C; uvs[(j * C + i) * 2 + 1] = (j + .5) / C; }
@@ -191,7 +233,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     gl.bindBuffer(gl.ARRAY_BUFFER, buf()); gl.bufferData(gl.ARRAY_BUFFER, uvs, gl.STATIC_DRAW); attr(g.pT, 'aUv', 2, 0, 0);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
     // cut walls
-    const w = []; for (let b = 0; b < N; b++) contour(H, b ? uv.lo + b * uv.step : uv.lo - uv.step, w, b);
+    const w = []; for (let b = 0; b < N; b++) contour(H, uv.L[b], w, b, uv.M);
     g.wN = w.length / 6; g.wvao = vao();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(w), gl.STATIC_DRAW);
     attr(g.pW, 'aUv', 2, 24, 0); attr(g.pW, 'aN', 2, 24, 8); attr(g.pW, 'aBF', 2, 24, 16);
@@ -202,7 +244,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     g.rN = 0;
     if (legs.length) {
       const out = [], wkm = .03 * 11 / uv.km;
-      const band = (u, v) => Math.max(0, Math.min(N - 1, Math.floor((uv.hAt(u, v) - uv.lo) / uv.step)));
+      const band = (u, v) => uv.bandOf(uv.hAt(u, v), u, v);
       for (const leg of legs) for (let i = 0; i < leg.length - 1; i++) {
         const [u0, v0] = leg[i], [u1, v1] = leg[i + 1];
         const dx = u1 - u0, dy = v1 - v0, L = Math.hypot(dx, dy) || 1, nx = -dy / L * wkm / 11, ny = dx / L * wkm / 11;
@@ -263,13 +305,22 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     } catch (e) { if (my === gen) { ui.querySelector('#ex-note').textContent = 'The ground could not be loaded. Check the connection and try again.'; ui.classList.remove('loading'); } return false; }
     if (my !== gen) return false;
     let lo = Infinity, hi = -Infinity; for (const h of hd.H) { if (h < lo) lo = h; if (h > hi) hi = h; }
-    const step = (hi - lo + 1e-4) / N;
+    const isl = EDGE === 'island' ? island(hd.H, lo, hd.km) : null, round = !!isl, M = isl && isl.M;
+    let ctr = [0, 0], size = hd.km;                                      // the mountain's middle (km from the centre) and width
+    if (isl) {
+      hi = -Infinity; let n = 0, x0 = C, x1 = 0, y0 = C, y1 = 0;
+      for (let k = 0; k < C * C; k++) if (M[k]) { const i = k % C, j = (k / C) | 0; if (hd.H[k] > hi) hi = hd.H[k]; ctr[0] += i; ctr[1] += j; n++; x0 = Math.min(x0, i); x1 = Math.max(x1, i); y0 = Math.min(y0, j); y1 = Math.max(y1, j); }
+      ctr = [((ctr[0] / n + .5) / C - .5) * hd.km, (.5 - (ctr[1] / n + .5) / C) * hd.km];
+      size = Math.max(hd.km * .3, Math.max(x1 - x0, y1 - y0) / C * hd.km * 1.4);
+    }
+    const L = levels(hd.H, M, isl ? isl.lev : lo - (hi - lo) / N, hi), step = (hi - L[0]) / N;
+    const bandOf = (h, u, v) => { if (round && (h < L[0] || !M[Math.min(C - 1, Math.max(0, Math.floor(v * C))) * C + Math.min(C - 1, Math.max(0, Math.floor(u * C)))])) return -1; let b = 0; while (b < N - 1 && h >= L[b + 1]) b++; return b; };
     const hAt = (u, v) => { const fx = Math.min(C - 1.001, Math.max(0, u * C - .5)), fy = Math.min(C - 1.001, Math.max(0, v * C - .5)), i = fx | 0, j = fy | 0, a = fx - i, b = fy - j, p = (ii, jj) => hd.H[jj * C + ii];
       return (p(i, j) * (1 - a) + p(i + 1, j) * a) * (1 - b) + (p(i, j + 1) * (1 - a) + p(i + 1, j + 1) * a) * b; };
     // keep only route points inside the square, split where it leaves
     const legsIn = []; for (const leg of legs) { let cur = []; for (const p of leg) { if (p[0] >= 0 && p[0] <= 1 && p[1] >= 0 && p[1] <= 1) cur.push(p); else if (cur.length) { if (cur.length > 1) legsIn.push(cur); cur = []; } } if (cur.length > 1) legsIn.push(cur); }
     let g;
-    try { g = build(gl, hd.H, legsIn, { km: hd.km, hAt, lo, step }); }
+    try { g = build(gl, hd.H, legsIn, { km: hd.km, hAt, lo, step, L, bandOf, M }); }
     catch (e) { ui.querySelector('#ex-note').textContent = 'This view could not start here.'; ui.classList.remove('loading'); return false; }
     const tagsEl = ui.querySelector('#ex-tags');
     const near = (a, b) => Math.hypot(a.uv[0] - b.uv[0], a.uv[1] - b.uv[1]) * hd.km < .4;   // closer than 400 m: one tag is enough
@@ -279,7 +330,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
       if (k.uv[0] > .02 && k.uv[0] < .98 && k.uv[1] > .02 && k.uv[1] < .98 && !marks.some((o) => near(o, k))) marks.push(k);
     }
     const tags = marks.map((m) => { const e = document.createElement('div'); e.className = 'ex-tag' + (m.here ? ' here' : m.stop ? ' stop' : ''); e.textContent = m.here ? 'You are here' : m.n; tagsEl.append(e); return { m, e }; });
-    st = { gl, cv, g, km: hd.km, lo, hi, step, hAt, tags, pal: palette(), ex: { u: 0, v: 0, to: EX0, omega: OMEGA }, yaw: 1.25, pitch: .58, dist: 2.5 * hd.km, need: true, raf: 0, last: 0, legs: legsIn.length };
+    st = { gl, cv, g, km: hd.km, lo, hi, step, L, bandOf, round, ctr, size, hAt, tags, pal: palette(), ex: { u: 0, v: 0, to: EX0, omega: OMEGA }, yaw: 1.25, pitch: .58, dist: 2.5 * Math.max(size, hd.km * .6), need: true, raf: 0, last: 0, legs: legsIn.length };
     ui.querySelector('#ex-ex').value = EX0;
     ui.querySelector('#ex-note').textContent = `${Math.round(hd.km)} × ${Math.round(hd.km)} km · ${N} sheets of ${Math.round(step * 1000)} m` + (legsIn.length ? ' · red: the trek' : '');
     ui.classList.remove('loading');
@@ -290,7 +341,6 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
 
   // Pulling apart runs in two parts: up to 0.4 the flat sheets gain thickness, lowest first, and stack into a solid
   // mountain; after that gaps open between them, from the top down. Returns each sheet's top and its thickness.
-  const sm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
   const zOf = (km, ex) => {
     const a = ex / .4, b = (ex - .4) / .6, Z = [], T = []; let z = 0;
     for (let k = 0; k < N; k++) {
@@ -304,14 +354,14 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     const dpr = Math.min(2, devicePixelRatio || 1), w = Math.max(1, Math.round(cv.clientWidth * dpr)), h = Math.max(1, Math.round(cv.clientHeight * dpr));
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h);
-    const ex = st.ex.u, [Zs, Ts] = zOf(km, Math.max(0, ex)), zc = Zs[N - 1] * .4; st.Zs = Zs; st.Ts = Ts;
-    const tgt = [0, 0, zc - km * .04], e = [st.dist * Math.cos(st.pitch) * Math.sin(st.yaw), -st.dist * Math.cos(st.pitch) * Math.cos(st.yaw), zc + st.dist * Math.sin(st.pitch)];
+    const ex = st.ex.u, [Zs, Ts] = zOf(st.size, Math.max(0, ex)), zc = Zs[N - 1] * .4; st.Zs = Zs; st.Ts = Ts;
+    const tgt = [st.ctr[0], st.ctr[1], zc - km * .04], e = [tgt[0] + st.dist * Math.cos(st.pitch) * Math.sin(st.yaw), tgt[1] - st.dist * Math.cos(st.pitch) * Math.cos(st.yaw), zc + st.dist * Math.sin(st.pitch)];
     const M = st.M = mul(persp(.62, w / h, km * .05, km * 14), lookAt(e, tgt, [0, 0, 1]));
     gl.clearColor(pal.bg[0], pal.bg[1], pal.bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
     // one fixed afternoon sun from the north-west, the way maps are lit, low enough for long shadows
     const az = -Math.PI / 4, el = .62, sun = [Math.cos(el) * Math.sin(az), Math.cos(el) * Math.cos(az), Math.sin(el)];
     const common = (U) => {
-      gl.uniformMatrix4fv(U.uM, false, M); gl.uniform1f(U.uK, km); gl.uniform1f(U.uLo, lo); gl.uniform1f(U.uStep, step); gl.uniform1fv(U.uT, st.Ts);
+      gl.uniformMatrix4fv(U.uM, false, M); gl.uniform1f(U.uK, km); gl.uniform1f(U.uStep, step); gl.uniform1fv(U.uL, st.L); if (U.uRound) gl.uniform1f(U.uRound, st.round ? 1 : 0); gl.uniform1fv(U.uT, st.Ts);
       gl.uniform1fv(U.uZ, Zs); if (U.uSun) gl.uniform3fv(U.uSun, sun);
       for (const [u, v] of [['uBg', pal.bg], ['uLo3', pal.lo], ['uHi3', pal.hi], ['uSnow', pal.snow], ['uWall', pal.wall], ['uLine', pal.line], ['uSunC', pal.sunC]]) if (U[u]) gl.uniform3fv(U[u], v);
       if (U.uDark) gl.uniform1f(U.uDark, pal.dark ? 1 : 0);
@@ -325,7 +375,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     gl.bindVertexArray(null);
     const r = cv.getBoundingClientRect();
     for (const t of st.tags) {
-      const hh = st.hAt(t.m.uv[0], t.m.uv[1]), b = Math.max(0, Math.min(N - 1, Math.floor((hh - lo) / step))), z = Zs[b] + km * .002;
+      const b = st.bandOf(st.hAt(t.m.uv[0], t.m.uv[1]), t.m.uv[0], t.m.uv[1]), z = (b < 0 ? 0 : Zs[b]) + km * .002;
       const p = [(t.m.uv[0] - .5) * km, (.5 - t.m.uv[1]) * km, z], c = [0, 0, 0, 0];
       for (let i = 0; i < 4; i++) c[i] = M[i] * p[0] + M[4 + i] * p[1] + M[8 + i] * p[2] + M[12 + i];
       const x = (c[0] / c[3] * .5 + .5) * r.width, y = (.5 - c[1] / c[3] * .5) * r.height;
