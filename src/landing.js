@@ -860,7 +860,7 @@ const Treks = (() => {
   function fly(t, fromPano) {
     if (fly.busy) return; fly.busy = true;
     const p = posterOf(t), v = $l('trek-veil'); v.style.backgroundImage = `url("${p.src}")`;
-    const url = `${t.dir}flythrough.html?from=map${PREFS.theme === 'dark' ? '&theme=dark' : ''}`;
+    const url = `${t.dir}flythrough.html?from=map${fromPano ? '&back=pano' : ''}${PREFS.theme === 'dark' ? '&theme=dark' : ''}`;   // back=pano: the film's back button says "Back to the panorama"
     const fast = reduced || RM;
     fly.fromPano = !!fromPano;
     if (fly.fromPano) {
