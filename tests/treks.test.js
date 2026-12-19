@@ -1,5 +1,5 @@
 // Treks on the home map: the labelled Treks button, the trails switch (off by default), the trek postcard,
-// ?trek= links, the Pangarchulla viewpoint's "fly the trek" link, and the hand-over into the 3D film (both engines).
+// ?trek= links, Dive in and Fly-In side by side on the Pangarchulla postcard, and the hand-over into the 3D film (both engines).
 const H = require('./harness');
 // press buttons from the page (no pointer clicks): CI runners draw the 3D film slowly, and a pointer click waits for the page to settle
 const press = (page, sel) => page.evaluate((s) => document.querySelector(s).click(), sel);
@@ -34,7 +34,9 @@ H.run('treks: button, trails switch, trek postcard, ?trek= link, fly into the fi
     const card = await page.evaluate(() => ({ name: document.getElementById('lp-card-name').textContent, btn: document.getElementById('lp-dive-btn').textContent,
       trek: document.getElementById('lp-card').classList.contains('trek'), url: location.search,
       line: map.getLayoutProperty ? map.getLayoutProperty('hs-treks', 'visibility') : map.getLayer('hs-treks').layout.visibility }));
-    H.check(card.name === 'Pangarchulla trek' && card.btn === 'Fly the trek' && card.trek, 'the trek postcard opens with "Fly the trek"');
+    H.check(card.name === 'Pangarchulla trek' && card.btn === 'Fly-In' && card.trek, 'the trek postcard opens with "Fly-In"');
+    H.check(await page.evaluate(() => { const a = document.getElementById('lp-alt-btn'); return !a.hidden && a.textContent.trim() === 'Dive in'; }),
+      'the same card also offers "Dive in" to the Pangarchulla panorama (owner, 19 Dec: both on one card)');
     H.check(card.line === 'visible', 'its trail shows while the postcard is open, even with trails off');
     H.check(/[?&]trek=pangarchulla/.test(card.url) && (eng !== 'terra' || /engine=terra/.test(card.url)), 'the address follows the postcard and keeps other parameters');
     await page.waitForTimeout(3000); await H.shot(page, `treks-card-${eng}`);
@@ -46,12 +48,16 @@ H.run('treks: button, trails switch, trek postcard, ?trek= link, fly into the fi
     // the viewpoint where the trek ends offers it, and a viewpoint postcard is back to "Dive in"
     await page.evaluate(() => selectVp(window.__game.VIEWPOINTS.find(v => v.id === 'pangarchulla')));
     await page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 30000 });
-    H.check(await page.evaluate(() => document.getElementById('lp-dive-btn').textContent === 'Dive in' && !document.getElementById('lp-card').classList.contains('trek') && !!document.querySelector('.lp-card-trek')),
-      'the Pangarchulla viewpoint postcard says "Dive in" and offers "fly the 6-day trek"');
+    H.check(await page.evaluate(() => { const a = document.getElementById('lp-alt-btn');
+      return document.getElementById('lp-dive-btn').textContent === 'Dive in' && !document.getElementById('lp-card').classList.contains('trek') && !a.hidden && a.textContent.trim() === 'Fly-In'; }),
+      'the Pangarchulla viewpoint postcard has "Dive in" and "Fly-In" side by side');
+    H.check(await page.evaluate(() => { const a = document.getElementById('lp-alt-btn').getBoundingClientRect(), d = document.getElementById('lp-dive-btn').getBoundingClientRect();
+      return a.width > 0 && Math.abs(a.top - d.top) < 4; }), 'both buttons sit on the same row');
+    await H.shot(page, `treks-vp-card-${eng}`);
     await page.evaluate(() => selectVp(window.__game.VIEWPOINTS.find(v => v.id === 'kalapatthar')));
-    H.check(await page.evaluate(() => !document.querySelector('.lp-card-trek')), 'other viewpoints have no trek link');
+    H.check(await page.evaluate(() => document.getElementById('lp-alt-btn').hidden), 'other viewpoints show no trek button');
     await press(page, '#lp-card-close');
-    // ?trek= opens the trek postcard, then Fly the trek hands over to the film page
+    // ?trek= opens the trek postcard, then Fly-In hands over to the film page
     const base = await H.serve();
     await page.goto(base + 'index.html' + q + '&trek=pangarchulla');
     await page.waitForFunction(() => { const c = document.getElementById('lp-card'); return c && !c.hidden && c.classList.contains('trek'); }, null, { timeout: 90000 });

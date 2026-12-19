@@ -1034,6 +1034,8 @@ var tLoad=performance.now(), nBytes=0;
 // opened from the game's map (?from=map): a round map button goes back. The browser usually still holds the map page as it was,
 // so history.back() returns to the same camera; otherwise the map opens on this trek's postcard.
 (function(){ if(!/[?&]from=map/.test(location.search)) return; document.documentElement.classList.add('from-map');
+  // opened from the panorama's Fly-In button (&back=pano): the same button goes back to that panorama, so say so
+  if(/[?&]back=pano/.test(location.search)){var bk=$('back'); bk.setAttribute('aria-label','Back to the panorama'); bk.title='Back to the panorama'; bk.querySelector('svg').innerHTML='<path d="M3 18.5h18"/><path d="M3 15.5l5-6.5 3.5 4 3-3.5 6.5 6"/>'}
   $('back').onclick=function(){ var r=document.referrer||''; if(history.length>1&&r.indexOf(location.origin)===0&&r.indexOf('/treks/')<0){history.back();return}
     location.href='../../../?trek='+encodeURIComponent((T&&T.id)||'')+'&nointro'; } })();
 function dropPoster(){var P=$('poster'); if(!P) return; P.classList.add('gone'); setTimeout(function(){P.remove()},1000)}

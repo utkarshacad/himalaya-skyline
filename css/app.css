@@ -158,7 +158,7 @@
   --pano-bg: #1f1f21; --stem: rgba(255,255,255,.72); --lbl-fg: #ffffff; --lbl-bg: rgba(26,27,30,.8);
   --q-line: #ffffff; --q-bg: rgba(20,21,24,.62); --q-fg: #ffffff; --river-shadow: 0 1px 3px #000;
   --rb-bg: rgba(26,27,30,.9); --rb-hover: rgba(48,50,55,.95); --rose-txt: #e9ebee; --rose-bg: rgba(26,27,30,.85);
-  --ruler-bg: linear-gradient(0deg, rgba(23,24,27,.94) 50%, rgba(23,24,27,0)); --ruler-end: rgba(23,24,27,.94);
+  --ruler-bg: transparent; --ruler-end: transparent;
   --mini-bg: rgba(24,25,28,.86);
   --river-tag: #9fd3ff; --river-tag-bg: rgba(16,20,26,.78);
   --panel-bg: rgba(24,25,28,.82); --panel-fg: #eef0f3; --panel-mute: #8d939c; --panel-line: rgba(255,255,255,.1); --chip-on: rgba(255,255,255,.09); --accent-soft: rgba(184,115,74,.35);
@@ -171,7 +171,7 @@ body[data-theme=light] {
   --pano-bg: #f6f3ec; --stem: rgba(47,53,64,.62); --lbl-fg: #2f3540; --lbl-bg: rgba(246,243,236,.9);
   --q-line: #2f3540; --q-bg: rgba(246,243,236,.82); --q-fg: #2f3540; --river: var(--c-river); --river-shadow: 0 0 3px #f6f3ec, 0 0 6px #f6f3ec;
   --rb-bg: rgba(246,243,236,.9); --rb-hover: rgba(236,230,218,.97); --rose-txt: #2f3540; --rose-bg: rgba(246,243,236,.88);
-  --ruler-bg: linear-gradient(0deg, rgba(246,243,236,.95) 50%, rgba(246,243,236,0)); --ruler-end: rgba(246,243,236,.95);
+  --ruler-bg: transparent; --ruler-end: transparent;
   --mini-bg: rgba(246,243,236,.92);
   --river-tag: var(--c-river); --river-tag-bg: rgba(246,243,236,.9);
   --panel-bg: rgba(246,243,236,.88); --panel-fg: #2f3540; --panel-mute: #7a818c; --panel-line: rgba(47,53,64,.12); --chip-on: rgba(184,115,74,.12);
@@ -379,6 +379,7 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 .rb:hover { background: var(--rb-hover); }
 .rb:active { transform: scale(.94); }
 .rb.on { background: var(--accent); color: #ffffff; }
+#trek-btn svg { color: var(--accent); }   /* the panorama's Fly-In button wears the copper of the trek icon elsewhere */
 .rb svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .rb.sm { width: 40px; height: 40px; }
 .rb.sm svg { width: 20px; height: 20px; }
@@ -446,7 +447,12 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 #mini.off { transform: scale(.4); opacity: 0; pointer-events: none; }
 
 /* degree ruler along the bottom edge */
-#compass { position: absolute; z-index: 15; left: 0; right: 0; bottom: 0; height: calc(46px + env(safe-area-inset-bottom, 0px)); background: var(--ruler-bg); pointer-events: none; }
+#compass { position: absolute; z-index: 15; left: 0; right: 0; bottom: 0; height: calc(46px + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
+/* no band (owner, 19 Dec): the ruler's values float on a blur of the panorama itself, with no tint, and the blur fades
+   out at its top edge so there is no visible strip. Its own layer under the ticks, so only the blur is masked. GPU only. */
+#compass::before { content: ''; position: absolute; inset: -14px 0 0; z-index: -1;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(0deg, #000 55%, transparent); mask-image: linear-gradient(0deg, #000 55%, transparent); }
 #compass canvas { width: 100%; height: 46px; display: block; }
 /* its two ends turn the view: a soft fade over the degrees with a chevron, copper on hover */
 #compass .cmp-end { position: absolute; top: 0; height: 46px; width: 76px; border: 0; padding: 0 0 9px; cursor: pointer; pointer-events: auto; display: grid; align-items: end;
@@ -454,6 +460,9 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 #cmp-left { left: 0; justify-items: start; padding-left: max(12px, env(safe-area-inset-left, 0px)) !important; background: linear-gradient(90deg, var(--ruler-end) 30%, transparent) !important; }
 #cmp-right { right: 0; justify-items: end; padding-right: max(12px, env(safe-area-inset-right, 0px)) !important; background: linear-gradient(270deg, var(--ruler-end) 30%, transparent) !important; }
 #compass .cmp-end svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .8; transition: opacity .2s, transform .25s; }
+/* light chevrons with a soft dark halo, like the ruler's numbers (no band behind them since 19 Dec) */
+#compass .cmp-end { color: var(--c-paper-high, #fbf9f4); }
+#compass .cmp-end svg { filter: drop-shadow(0 0 2px rgba(12,13,15,.55)); }
 #compass .cmp-end:hover, #compass .cmp-end:focus-visible { color: var(--accent); }
 #compass .cmp-end:hover svg { opacity: 1; }
 #cmp-left:hover svg { transform: translateX(-2px); }
@@ -603,4 +612,18 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 #exploded .ex-tag.here { font: 600 10.5px/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; background: var(--accent); color: var(--c-paper); }
 [data-theme=dark] #exploded .ex-tag.here { color: var(--c-ink); }
 @media (max-width: 640px) { #exploded .ex-note { left: 0; right: 0; text-align: center; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); } #exploded .ex-bar input[type=range] { width: 100px; } }
+/* colour schemes with a dark ground: the panel's text turns light (owner's scheme trial, 19 Dec) */
+#exploded.ex-deep { --c-ink: #ece6dd; --c-ink2: #c9c1b6; --c-chrome: rgba(24,22,22,.72); --c-paper: var(--ex-bg); color: var(--c-ink); }
+/* how to use it: a quiet strip above the slider, shown a few seconds after opening */
+#exploded .ex-hint { position: absolute; left: 50%; bottom: calc(104px + env(safe-area-inset-bottom, 0px)); translate: -50% 6px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px;
+  max-width: min(92vw, 640px); padding: 9px 16px; color: var(--c-ink); font: italic 400 16px/1.3 var(--f-text);
+  text-shadow: 0 0 4px var(--ex-bg, var(--c-paper)), 0 0 10px var(--ex-bg, var(--c-paper)), 0 0 18px var(--ex-bg, var(--c-paper));
+  opacity: 0; pointer-events: none; transition: opacity var(--t-reveal) var(--ease-glide), translate var(--t-reveal) var(--ease-glide); }
+#exploded .ex-hint.on { opacity: 1; translate: -50% 0; transition-duration: var(--t-ui); }
+#exploded .ex-hint b { font: italic 600 16px/1.3 var(--f-text); color: var(--accent); margin-right: 2px; }
+@media (max-width: 640px) { #exploded .ex-hint { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); font-size: 14.5px; } #exploded .ex-hint b { font-size: 14.5px; } }
+@media (prefers-reduced-motion: reduce) { #exploded .ex-hint { transition: none; translate: -50% 0; } }
 #exploded .ex-tag.stop { font: 500 11.5px/1 var(--f-text); font-style: normal; opacity: .88; }
+/* a sheet's cut height on its front edge (owner, 19 Dec): small mono, with a paper halo so it reads over the walls */
+#exploded .ex-h { position: absolute; left: 0; top: 0; white-space: nowrap; font: 500 10px/1 var(--f-mono); letter-spacing: .04em; color: var(--c-ink);
+  margin: 4px 0 0; translate: -50% 0; text-shadow: 0 0 3px var(--c-paper), 0 0 3px var(--c-paper), 0 0 6px var(--c-paper); opacity: 0; will-change: transform, opacity; }

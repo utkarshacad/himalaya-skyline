@@ -312,11 +312,9 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
 #lp-card.trek .lp-photo img { filter: none; transform: scale(1.02); }
 #lp-card.trek .lp-photo::after { opacity: .25; }
 #lp-card.trek .lp-card-goal svg { width: 30px; height: 30px; color: var(--lp-copper); }
-.lp-card-trek { all: unset; cursor: pointer; margin-top: 8px; display: flex; align-items: center; gap: 9px; padding: 6px 11px 6px 9px; border-radius: 999px;
-  border: 1px solid rgba(184,115,74,.4); font: 500 13px/1.2 var(--f-serif); color: var(--lp-ink2); font-size-adjust: .5; transition: background .2s ease, border-color .2s ease; }
-.lp-card-trek svg { width: 20px; height: 20px; color: var(--lp-copper); flex: none; }
-.lp-card-trek b { color: var(--lp-ink); font-weight: 600; }
-.lp-card-trek:hover, .lp-card-trek:focus-visible { background: var(--lp-copper-soft); border-color: var(--lp-copper); }
+/* the postcard's second button (owner, 19 Dec): Fly-In beside Dive in, or Dive in beside Fly-In */
+.lp-card-row .lp-alt { display: inline-flex; align-items: center; gap: 7px; }
+.lp-card-row .lp-alt .trek-ic { width: 18px; height: 18px; margin: -4px 0 -4px -4px; color: var(--lp-copper); flex: none; }
 #trek-veil { position: fixed; inset: 0; z-index: 400; pointer-events: none; opacity: 0; background: #f6f3ec center / cover no-repeat; transition: opacity .9s cubic-bezier(.65,0,.35,1); }
 #trek-veil.on { opacity: 1; pointer-events: auto; }
 @media (max-width: 640px) {
@@ -336,8 +334,7 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
   #lp-card .lp-card-meta { font-size: 12px; margin-top: 5px; }
   #lp-card .lp-card-goal { margin-top: 8px; padding: 6px 9px; font-size: 11.5px; gap: 8px; }
   #lp-card .lp-card-goal svg { width: 24px; height: 24px; }
-  #lp-card .lp-card-trek { margin-top: 6px; font-size: 11.5px; padding: 4px 10px 4px 7px; }
-  #lp-card .lp-card-trek svg { width: 16px; height: 16px; }
+  #lp-card .lp-card-row .lp-alt .trek-ic { width: 15px; height: 15px; }
   #lp-card .lp-card-row { margin-top: 9px; gap: 8px; }
   #lp-card .lp-card-row .lp-btn { padding: 9px 15px; font-size: 13px; }
   #lp-card .lp-card-row .lp-share { width: 34px; height: 34px; }
