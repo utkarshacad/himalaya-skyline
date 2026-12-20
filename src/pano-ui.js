@@ -921,7 +921,8 @@ $('ex-btn').onclick = (e) => {
 };
 $('quiz-btn').onclick = () => { setLabels(PREFS.labels === 'quiz' ? (PREFS.lastNames || 'all') : 'quiz'); try { Sound.tick(); } catch (e) {} };
 paintQuizBtn();
-PREFS.ct = Object.assign({ dark: false, light: true }, PREFS.ct);
+PREFS.ct = Object.assign({ dark: false, light: false }, PREFS.ct);
+$('tune-btn').hidden = !LAB;   // the settings button: lab mode only (see LAB in pano.js)
 segInit('seg-contours', contoursOn() ? 'on' : 'off', (v) => { PREFS.ct[PREFS.theme] = v === 'on'; savePrefs(); GLPano.art.contours = contoursOn(); applyMapContours(); needDraw = true; if (CUR && !flying) newGen(); });
 // the moon / sun button: one switch for the map, the panorama and the chrome
 function setAppTheme(v) {

@@ -30,6 +30,14 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ---
 
+## 2026-12-19, owner's agent: Fly-In on one card, in the panorama; compass with no band (PR 109); settings only with ?lab
+
+- Owner: the trek film button is called **Fly-In**. `#lp-alt-btn` sits beside `#lp-dive-btn` on the same postcard (`trekCardMode`, `cardAlt` in landing.js): viewpoint card = [Dive in] [Fly-In], trek card = [Fly-In] [Dive in]. The old `.lp-card-trek` link is gone. Fly-In shows only where `TREKS` has a film.
+- Panorama: round copper `#trek-btn` (top left), shown by the new `GameHooks.enterVp` list. `Treks.fly(t, true)` fades the poster over the view, opens the film with `&back=pano` (its back button then says "Back to the panorama"), and Back returns to the same panorama; if the browser reloaded, `BACK_VP` (sessionStorage `hs-pano-back`) dives back in.
+- Compass strip: no tint, only `#compass::before` backdrop blur fading at the top; ticks/numbers are light paper with a dark halo (`drawCompass`). Owner rejected any visible band.
+- hdem tile protocol: fetches cut by leaving the page throw AbortError (MapLibre drops them), not "Failed to fetch".
+- Settings (Visibility, Contours): `#tune-btn` hidden unless `?lab` (`LAB` in pano.js). Without it everyone gets 150 km and no panorama contours, whatever a lab session saved. Panorama contours default off. Test: `tests/lab-settings.test.js`; `tests/trek-pano.test.js` covers Fly-In.
+
 ## 2026-12-19, owner's agent: design review fixes (PR 106)
 
 - One type system: the panorama and trek film use the token fonts (`--f-ui` = Cormorant Garamond, JetBrains Mono numbers; no system sans or system mono). Labels are italic sentence case, not ALL CAPS with middle dots. Small copper text uses copper-deep `#a5623b`. `tests/type.test.js` checks this.

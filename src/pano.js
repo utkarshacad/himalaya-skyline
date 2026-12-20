@@ -187,8 +187,12 @@ let rivers = { verts: null, lines: null, ang: null, nv: 0, vis: null, buckets: n
 let intro = null;
 let needDraw = false, settleT = null, miniOn = false, scopeOn = false, tuneOn = false;
 
-let PREFS = { theme: 'light', style: 'shaded', vis: 150, labels: 'all', ct: { dark: false, light: true } };
+let PREFS = { theme: 'light', style: 'shaded', vis: 150, labels: 'all', ct: { dark: false, light: false } };
 try { Object.assign(PREFS, JSON.parse(localStorage.getItem('himalaya-skyline-prefs') || '{}')); } catch (e) {}
+// owner, 19 Dec (keep it simple): the Visibility and Contours settings are for the owner's own testing only. Their
+// button shows with ?lab; everyone else always gets 150 km and no panorama contours, whatever a lab session saved here.
+const LAB = new URLSearchParams(location.search).has('lab');
+if (!LAB) { PREFS.vis = 150; PREFS.ct = { dark: false, light: false }; }
 if (!PREFS.keepTheme && !PREFS.themePicked) PREFS.theme = 'light';   // light by default (owner, Dec 2026); dark only when picked with the moon button
 // owner, 13 Dec: the settings keep only Visibility and Contours. The panorama is always Shaded (the outline lives on only
 // as the copper skyline over the camera, see Cam); names are shown or quizzed with the round ? button, so the old
