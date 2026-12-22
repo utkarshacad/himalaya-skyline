@@ -1087,8 +1087,8 @@ const GLPano = (() => {
       try { progT = finish(startGround(rock)); ground(progT, T, rock);
         if (dusk && !rock && dusk.night > 0 && (!kpc || gl.getProgramParameter(startGround(1).p, kpc.COMPLETION_STATUS_KHR))) {
           // the last light: the night ground over it, in the picture only (distances are the same); both have the same shape
-          const night = finish(startGround(1)), now = performance.now(); dusk.at = dusk.at || now;
-          const a = dusk.night * Math.min(1, (now - dusk.at + 16) / 1500);   // a phone that was slow to build it: it still fades in
+          const night = finish(startGround(1)), now = performance.now(); dusk.at = dusk.at || (dusk.night < 0.02 ? 1 : now);
+          const a = dusk.night * Math.min(1, (now - dusk.at) / 1500);   // a phone that was slow to build it: it still fades in
           gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]); gl.depthFunc(gl.LEQUAL); gl.depthMask(false);
           gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, a); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
           ground(night, dusk.B, 1);

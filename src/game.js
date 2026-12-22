@@ -6,7 +6,7 @@
 //    beforeSolve, afterSolve: [fn(p, pts)]   run around naming a peak
 //    goHome: [fn()]                    run first, when the panorama goes back to the map
 //    enterVp: [fn(def)]                run once a viewpoint's panorama is set up (CUR is ready)
-//    treks: []                         the trek list; landing.js fills it (the exploded view reads it)
+//    treks: []                         the trek list; treks.js fills it (the exploded view reads it)
 // =====================================================================================
 const GameHooks = { refreshHome: [], selectVp: null, beforeSolve: [], afterSolve: [], goHome: [], enterVp: [], treks: [] };
 

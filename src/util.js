@@ -8,3 +8,4 @@ const glideIO = (t) => t < .5 ? 16 * t ** 5 : 1 - Math.pow(-2 * t + 2, 5) / 2;  
 // Test hooks (window.__game, __terra, __landing, __treks, __cabin, __diveStats) exist only for automated tests (a browser
 // driven by WebDriver, as Playwright does), or when the address has ?test. Visitors get none of them (quality review 13 Dec 2026).
 const TEST_HOOKS = navigator.webdriver === true || /[?&]test(&|$)/.test(location.search);
+const fmtM = (n) => Math.round(n).toLocaleString('en-IN');   // metres as text: 8,849

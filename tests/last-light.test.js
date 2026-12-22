@@ -25,7 +25,8 @@ H.run('last light: the slow switch from light to dark', async (keep) => {
   const day = await look(null);
   await press();
   H.check((await state()).on && (await state()).theme === 'light', 'the button starts the sunset; the controls are still light');
-  const first = await look(4), glow = await look(8.5), late = await look(12), last = await look(14), dusk = await look(18.8);
+  const first = await look(4); await look(5.3);   // night begins to show at 5 s; first seen later, it fades in over 1.5 s of its own
+  const glow = await look(8.5), late = await look(12), last = await look(14), dusk = await look(18.8);
   const up = (a, k) => warm(a[k]) - warm(day[k]), fmt = (...v) => v.map((q) => q.toFixed(0)).join(', ');
   H.check(up(first, 'foot') > 15 && up(first, 'foot') > up(first, 'peak') + 10, `the light starts at the bottom (${fmt(up(first, 'foot'), up(first, 'peak'))} on the peak)`);
   H.check(up(glow, 'peak') > 25, `then it reaches the main peak (${fmt(up(glow, 'peak'))})`);
