@@ -1,4 +1,4 @@
-// Landing: the night cabin (scroll down through the clouds) → the map, with postcard route points, summit badges, sound and lettering.
+// Landing: the night cabin (scroll down through the clouds) → the map, with postcard route points, summit badges and sound.
 // Runs after the main script and joins it through GameHooks (src/game.js): selectVp, solve, refreshHome, goHome; map/selected are read.
 (() => {
 const $l = (id) => document.getElementById(id);
@@ -28,15 +28,7 @@ const mainPeak = (v) => v.peaks.find(p => p[0] === v.main) || v.peaks[0];
 const earned = (v) => !!(SAVE.solved[v.id] && SAVE.solved[v.id][v.main] !== undefined);
 const earnedCount = () => VIEWPOINTS.filter(earned).length;
 
-// ---------- lettering ----------
-const FONT_KEY = 'himalaya-skyline-font';
-function setFont(f) {
-  if (!['royal', 'poster', 'summit', 'roadside', 'classic'].includes(f)) f = 'royal';
-  document.documentElement.dataset.font = f;
-  try { localStorage.setItem(FONT_KEY, f); } catch (e) {}
-  for (const b of document.querySelectorAll('#lp-fonts [data-font]')) b.setAttribute('aria-pressed', b.dataset.font === f);
-}
-setFont((() => { try { return localStorage.getItem(FONT_KEY); } catch (e) { return null; } })() || 'royal');
+// ---------- popups that open on demand (the Treks list) ----------
 function togglePop(pop, btn) {
   const open = pop.hidden;
   for (const p of document.querySelectorAll('.lp-pop')) p.hidden = true;
@@ -46,7 +38,6 @@ function togglePop(pop, btn) {
   pop.style.left = Math.max(10, Math.min(innerWidth - w - 10, r.right - w)) + 'px';
   pop.style.top = (r.bottom + 10) + 'px';
 }
-$l('lp-fonts').addEventListener('click', (e) => { const b = e.target.closest('[data-font]'); if (b) { setFont(b.dataset.font); Sound.tick(); } });
 document.addEventListener('pointerdown', (e) => {
   if (!e.target.closest('.lp-pop, [aria-haspopup]')) for (const p of document.querySelectorAll('.lp-pop')) p.hidden = true;
 });
@@ -586,15 +577,14 @@ function coach(i = 0) {
   c.querySelector('button').onclick = () => { Sound.tick(); if (i < COACH.length - 1) coach(i + 1); else { c.remove(); try { localStorage.setItem('himalaya-skyline-coached', '1'); } catch (e) {} } };
 }
 
-// ---------- home chrome: summit badges, sound, lettering ----------
+// ---------- home chrome: summit badges, sound, theme ----------
 function addHomeChrome() {
   // no summit counter in the bar (owner, 19 Dec: there will be 200+ places, counting them means nothing); badges live on the pins and postcards
   const bar = document.querySelector('#home .bar'); if (!bar || bar.querySelector('.lp-icons')) return;
   const icons = document.createElement('div'); icons.className = 'lp-icons';
-  icons.innerHTML = `<button class="lp-round lp-sound" type="button"></button><button class="lp-round lp-theme" type="button"></button><button class="lp-round" type="button" aria-haspopup="true" aria-label="Choose the lettering" title="Lettering">Aa</button>`;
+  icons.innerHTML = `<button class="lp-round lp-sound" type="button"></button><button class="lp-round lp-theme" type="button"></button>`;
   bar.append(icons);
   for (const b of document.querySelectorAll('.lp-theme')) { paintThemeBtn(b); b.onclick = () => { if (b.id === 'theme-btn') cyclePanoLook(); else setAppTheme(PREFS.theme === 'dark' ? 'light' : 'dark'); Sound.tick(); }; }
-  icons.children[2].onclick = (e) => togglePop($l('lp-fonts'), e.currentTarget);
   // the panorama gets a sound button beside "back to the map"
   const tl = document.querySelector('#play .c-tl');
   if (tl && !tl.querySelector('.lp-sound')) { const b = document.createElement('button'); b.className = 'rb lp-sound'; b.type = 'button'; tl.insertBefore(b, tl.children[1] || null); }
@@ -1021,7 +1011,7 @@ document.addEventListener('keydown', (e) => {
 
 // ---------- start ----------
 buildRoute();
-const LandingTest = { Sound, setFont, openCard, closeCard, earnedCount, SKIP, treks: TREKS };
+const LandingTest = { Sound, openCard, closeCard, earnedCount, SKIP, treks: TREKS };
 addHomeChrome();
 Treks.addButton(); Treks.ready();
 $l('home-brand').onclick = backToCabin;
