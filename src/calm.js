@@ -32,7 +32,11 @@ const Calm = (() => {
     try {
       const m = await ask(workers[0], { cmd: 'calm', n: AZ_N, eye: c.eye, maxD: 150000, nearD: NEAR_M });
       if (CUR !== c) return;
-      land = m.h; path = climbLine(land, c.eye, view.heading); camp = campSite(land, c.eye, view.heading);
+      land = m.h; path = climbLine(land, c.eye, view.heading);
+      const at = GLPano.ok ? campSite(land, view.heading) : null; if (!at) return;
+      // the same crest again, much finer, so the tents stand on it at any zoom
+      const fine = await ask(workers[0], { cmd: 'calm', n: CAMP_N, eye: c.eye, maxD: NEAR_M, nearD: NEAR_M, only: [at.az - CAMP_R, at.az + CAMP_R] });
+      if (CUR === c) camp = campLine(fine.h, c.eye, at);
     } catch (e) { if (CUR === c) land = path = camp = null; }       // no survey: no lights, the panorama is untouched. A late failure from a place already left changes nothing
   }
   // the best stretch of near crest for a rope party: it rises steadily, has no gaps, and lies close to where the view opens
@@ -54,19 +58,28 @@ const Calm = (() => {
     return best && best.P.map((p) => ({ az: p.az, d: p.d, h: eye + p.d * Math.tan(p.alt - .05 * RAD) + p.d * p.d * CURV }));
   }
   // a shoulder of the near crest flat enough to pitch tents on: level, unbroken, not too far, and near where the view opens
-  function campSite(L, eye, heading) {
+  const CAMP_N = 121, CAMP_R = 5 * RAD;                    // the crest is read again 5° to either side of it
+  function campSite(L, heading) {
     let best = null;
     for (let i = 0; i < AZ_N; i++) {
-      const P = []; let lo = 9, hi = -9, ok = true;
+      let lo = 9, hi = -9, ok = true, last = 0;
       for (let j = -3; j <= 3 && ok; j++) {
         const k = (i + j + AZ_N) % AZ_N, alt = L[k * 3 + 1], d = L[k * 3 + 2];
-        ok = d > 250 && d < 5000 && (!P.length || Math.abs(d / P[P.length - 1].d - 1) < .2); lo = Math.min(lo, alt); hi = Math.max(hi, alt); P.push({ az: k / AZ_N * TAU, alt, d });
+        ok = d > 250 && d < 5000 && (!last || Math.abs(d / last - 1) < .2); lo = Math.min(lo, alt); hi = Math.max(hi, alt); last = d;
       }
       if (!ok || hi - lo > .9 * RAD) continue;
-      const score = -(hi - lo) / RAD * 6 - Math.abs(angDiff(P[3].az, heading)) / RAD / 9;
-      if (!best || score > best.score) best = { score, P };
+      const az = i / AZ_N * TAU, score = -(hi - lo) / RAD * 6 - Math.abs(angDiff(az, heading)) / RAD / 9;
+      if (!best || score > best.score) best = { score, az };
     }
-    return best && best.P.map((p) => ({ az: p.az, d: p.d, h: eye + p.d * Math.tan(p.alt) + p.d * p.d * CURV }));
+    return best;
+  }
+  // the crest round the camp as points on the ground, as far to each side as it runs unbroken; r = the shorter side, in radians
+  function campLine(F, eye, at) {
+    const mid = CAMP_N >> 1, step = 2 * CAMP_R / (CAMP_N - 1), pt = (i) => { const alt = F[i * 3 + 1], d = F[i * 3 + 2]; return { az: at.az + (i - mid) * step, d, h: eye + d * Math.tan(alt) + d * d * CURV }; };
+    let a = mid, b = mid; const ok = (i, j) => F[i * 3 + 2] > 250 && Math.abs(F[i * 3 + 2] / F[j * 3 + 2] - 1) < .12;
+    while (a > 0 && ok(a - 1, a)) a--; while (b < CAMP_N - 1 && ok(b + 1, b)) b++;
+    const pts = []; for (let i = a; i <= b; i++) pts.push(pt(i));
+    return { az: at.az, d: F[mid * 3 + 2], mid: mid - a, r: Math.min(mid - a, b - mid) * step, pts };
   }
   const skyAt = (az) => land[Math.round(wrap(az) / TAU * AZ_N) % AZ_N * 3];   // the skyline's height angle at an azimuth
   const light = (s, x, y, r, a) => { if (a > .004) { g.globalAlpha = Math.min(1, a); g.drawImage(s, x - r, y - r, r * 2, r * 2); } };
@@ -119,13 +132,15 @@ const Calm = (() => {
   const TENTS = [[-1.45, .84, 1.7], [0, 1, 2.6], [1.3, .74, 3.4]];   // place along the ridge (tent widths), size, its own beat
   const cloth = (T, k) => hexMix(T.near, T.far, k);
   function drawCamp(t, W) {
-    const p = W / view.hfov, mid = camp[3], dx = angDiff(mid.az, view.heading) * p; if (Math.abs(dx) > W / 2 + 60) return 0;
-    const day = GL_THEMES[panoLightLook() === 'paper' ? 'light' : 'dawn'], dark = GL_THEMES.dark, n = LastLight.night(), w0 = Math.max(13, Math.min(26, p * .014));
+    const p = W / view.hfov, dx = angDiff(camp.az, view.heading) * p; if (Math.abs(dx) > W / 2 + 60) return 0;
+    // never wider than the ridge it stands on; too small to read (a very wide view) = not drawn
+    const w0 = Math.min(Math.max(13, Math.min(26, p * .014)), camp.r * p / 2.1); if (w0 < 5) return 0;
+    const day = GL_THEMES[panoLightLook() === 'paper' ? 'light' : 'dawn'], dark = GL_THEMES.dark, n = LastLight.night();
     const lit = hexMix(cloth(day, .5), hexMix(dark.far, dark.snow, .3), n), shade = hexMix(cloth(day, .24), cloth(dark, .75), n), door = hexMix(day.deep, dark.deep, n);
-    const pts = camp.map((c) => project(c.az, c.d, c.h)), crest = (x) => { let i = 0; while (i < pts.length - 2 && pts[i + 1].x < x) i++; const a = pts[i], b = pts[i + 1], f = Math.max(0, Math.min(1, (x - a.x) / (b.x - a.x || 1))); return a.y + (b.y - a.y) * f; };
+    const pts = camp.pts.map((c) => project(c.az, c.d, c.h)), crest = (x) => { let i = 0; while (i < pts.length - 2 && pts[i + 1].x < x) i++; const a = pts[i], b = pts[i + 1], f = Math.max(0, Math.min(1, (x - a.x) / (b.x - a.x || 1))); return a.y + (b.y - a.y) * f; };
     g.globalAlpha = 1; g.lineJoin = 'round';
     for (const [at, size, beat] of TENTS) {
-      const w = w0 * size, h = w * .54, x = pts[3].x + at * w0, y = crest(x) + 1.5, gust = .35 + .65 * noise(t * .5, beat * 10 | 0);
+      const w = w0 * size, h = w * .54, x = pts[camp.mid].x + at * w0, y = crest(x) + 1.5, gust = .35 + .65 * noise(t * .5, beat * 10 | 0);
       const f = (o) => gust * Math.sin(t * (4.6 + beat * .4) + o) * w * .024, sway = gust * w * .045 + f(1) * .5, tx = x - w * .06 + sway, ty = y - h;
       g.strokeStyle = door; g.lineWidth = .5; g.globalAlpha = .55; g.beginPath(); g.moveTo(x - w * .72, y); g.lineTo(tx, ty); g.lineTo(x + w * .78, y); g.stroke(); g.globalAlpha = 1;
       const left = () => { g.beginPath(); g.moveTo(x - w * .5, y); g.bezierCurveTo(x - w * .4 + f(0), y - h * .45 + f(2), x - w * .24 + f(1.3), y - h * .92, tx, ty); };
@@ -133,9 +148,9 @@ const Calm = (() => {
       left(); g.quadraticCurveTo(x - w * .12 + f(2.8), y - h * .4, x - w * .02 + f(3.6) * .7, y); g.closePath(); g.fillStyle = lit; g.fill();
       g.beginPath(); g.moveTo(tx + w * .01, y - h * .72); g.quadraticCurveTo(x + w * .03 + f(4), y - h * .3, x + w * .1 + f(5) * 1.6, y); g.lineTo(x - w * .06, y); g.closePath(); g.fillStyle = door; g.fill();
     }
-    campXY = [pts[3].x, pts[3].y]; return 1;
+    campXY = [pts[camp.mid].x, pts[camp.mid].y]; campW = w0; return 1;
   }
-  let campXY = null, campSeen = 0;
+  let campXY = null, campSeen = 0, campW = 0;
 
   // a shooting star somewhere in the open sky on screen: its place, slant, length and brightness are different every time
   function shoot(t, span) {
@@ -163,7 +178,7 @@ const Calm = (() => {
     if (CUR !== cur) { cur = CUR; asked = false; land = path = camp = plane = star = null; nightOn = false; t0 = ms + 1500; planeAt = 45; starAt = 60 + Math.random() * 60; if (shown) { shown = false; cv.classList.remove('on'); } kick = 0; kickAt = 9; needle = 0; }
     const t = (ms - t0) / 1000, busy = intro || flying || Cam.on || playEl.classList.contains('intro') || (typeof Exploded !== 'undefined' && Exploded.isOpen());   // the class outlives `intro` while the mist thins
     if (t < 0) return;
-    if (t > 3 && !land && cur && !asked && !busy) { asked = true; survey(cur); }
+    if (t > 3 && !land && cur && !asked && !busy && (GLPano.ok || PREFS.theme === 'dark')) { asked = true; survey(cur); }
     if (!busy || needle) stepNeedle(t);                    // a tremble that has begun always settles
     const scene = !!land && !busy && (!GLPano.ok || GLPano.ready);   // not over an empty scene after a lost graphics context
     const dark = scene && PREFS.theme === 'dark' && !LastLight.on(), tents = scene && !!camp && GLPano.ok && GLPano.style !== 'outline', on = dark || tents;
@@ -246,6 +261,6 @@ const Calm = (() => {
     curl.addEventListener('click', (e) => { flat(); later(35); const b = document.elementFromPoint(e.clientX, e.clientY), press = b && b.closest('#lp-card button, #lp-card a'); if (press) press.click(); });
   }
   return { frame, needle: () => needle, climbLine,
-    state: () => ({ off: OFF, shown, night: nightOn, camp: camp && { seen: !!campSeen, xy: campXY, az: camp[3].az, d: camp[3].d }, stars: drawn, path: path && path.length, plane: !!plane, star: star && { ...star }, lifted: !!strips }),
+    state: () => ({ off: OFF, shown, night: nightOn, camp: camp && { seen: !!campSeen, xy: campXY, az: camp.az, d: camp.d, r: camp.r, w: campW }, stars: drawn, path: path && path.length, plane: !!plane, star: star && { ...star }, lifted: !!strips }),
     test: { level: () => level, star: () => { starAt = 0; }, plane: () => { planeAt = 0; }, planeOn: (s) => { plane.t -= s; }, planeXY: () => planeXY, lift, climb: () => path, hold: (l) => { flat(); strips = build(); if (strips) pose(l); return !!strips; } } };
 })();

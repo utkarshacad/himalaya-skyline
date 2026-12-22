@@ -79,6 +79,8 @@ H.run('calm movements: night lights, compass, paper corner', async (keep) => {
   H.check(camp.drawn > 60 && camp.share < .004, `by day a small camp stands on the ridge (${camp.drawn} pixels)`);
   H.check(camp.moved > 10, `its cloth moves in the wind (${camp.moved})`);
   H.check(camp.other === 0, 'light mode has no night lights');
+  const zooms = []; for (const deg of [100, 40, 6]) zooms.push(await page.evaluate(async (deg) => { const h = view.hfov, hd = view.heading; PanoCam.lens(deg * Math.PI / 180); view.heading = Calm.state().camp.az; await new Promise((r) => setTimeout(r, 500)); const c = Calm.state().camp, p = innerWidth / view.hfov; PanoCam.lens(h); view.heading = hd; return !c.seen || 2.1 * c.w <= c.r * p + .01; }, deg));
+  H.check(zooms.every(Boolean), 'zoomed out or in, the tents never reach past the ridge they stand on');
   const away = await C(page, async () => { const h = view.heading; view.heading = Calm.state().camp.az + Math.PI; await new Promise((r) => setTimeout(r, 600)); const g = document.getElementById('calm').getContext('2d'), real = g.clearRect; let n = 0; g.clearRect = function () { n++; return real.apply(this, arguments); }; await new Promise((r) => setTimeout(r, 700)); delete g.clearRect; const seen = Calm.state().camp.seen; view.heading = h; return { n, seen }; });
   H.check(!away.seen && away.n === 0, `by day, with the camp out of sight, nothing is drawn (${away.n})`);
   await page.close();

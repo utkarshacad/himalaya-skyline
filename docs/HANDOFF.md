@@ -10,7 +10,7 @@ Neither agent can see the other's chat. This file is how they talk to each other
 ## 2026-12-22, owner's agent: a small camp on the ridge
 
 - Three tents in the mountain's own greys stand on a flat part of the near ridge in the panorama, day and night, their cloth pulling in the wind (owner: "mostly high trails dont even have huts they have tents moving a little because of the wind").
-- `campSite()` in `src/calm.js` finds the spot from the ridge the worker already traced for the stars and the headlamps: level, unbroken, 250 m to 5 km away, near where the view opens. No flat ground, no camp. Colours are mixed from `GL_THEMES`, and follow the slow last light.
+- `campSite()` in `src/calm.js` finds the spot from the ridge the worker already traced for the stars and the headlamps: level, unbroken, 250 m to 5 km away, near where the view opens. No flat ground, no camp. The crest is then read again, much finer, 5° to either side, and the tents never reach past it (very wide views on a narrow ridge show none). Colours are mixed from `GL_THEMES`, and follow the slow last light.
 - The `#calm` canvas is now also used by day, but redraws only while the camp is in view. Test: `tests/calm.test.js`.
 
 ## 2026-12-22, owner's agent: last light, the slow switch to dark (`src/last-light.js`)
