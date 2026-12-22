@@ -55,6 +55,16 @@ H.run('descent: one camera from the window to the map and back', async (keep) =>
     H.check(g.u > f.u + .01 && Math.abs(h.u - g.u) < .01 && Math.abs(i.u - h.u) < .001, `dragging moves it, holding holds it (${f.u.toFixed(3)}, ${g.u.toFixed(3)}, ${h.u.toFixed(3)}, ${i.u.toFixed(3)})`);
     await wheel(-200, 12); await still(); const j = await state(page); H.check(j.u === 0 && !j.hidden && j.p < .4 && !(await page.evaluate(() => document.getElementById('lc-gl').style.visibility)), `scrolling up all the way brings the window back (progress ${j.p.toFixed(2)})`);
     await wheel(200, 22); await H.stepFrames(page, 20); const k = await state(page); H.check(k.hidden && k.u === null && !k.flying, 'and scrolling on lands on the map');
+    // a flick whose last touch slips back a pixel still lands; what is scrolled at a shut gate is not saved up; a turned phone keeps its ride
+    const again = async (ready) => { await page.evaluate((r) => { if (!window.__rdy) window.__rdy = Descent.ready; Descent.ready = r ? window.__rdy : () => false; }, ready); };
+    await page.evaluate(() => document.getElementById('home-brand').click()); await H.stepFrames(page, 130); const l = await state(page); await page.setViewportSize({ width: W + 20, height: HT - 80 }); await H.stepFrames(page, 6); const m = await state(page);
+    H.check(l.u > .1 && Math.abs(m.u - l.u) < .12, `a resized window goes on with the ride (${l.u.toFixed(2)}, ${m.u && m.u.toFixed(2)})`);
+    await page.setViewportSize({ width: W, height: HT }); for (let q = 0; q < 60; q++) { await H.stepFrames(page, 1, 192); if ((await state(page)).p < .01) break; }
+    await again(false); await wheel(200, 40); await H.stepFrames(page, 20); await again(true); await H.stepFrames(page, 60); const n = await state(page);
+    H.check(!n.hidden && !(n.u > .05), `a flight that was not ready does not rush off when it is (${n.u})`);
+    const T = (type, y) => page.evaluate(([type, y]) => { const el = document.getElementById('lp-cabin'), touches = y == null ? [] : [new Touch({ identifier: 1, target: el, clientX: 200, clientY: y })]; el.dispatchEvent(new TouchEvent(type, { touches, changedTouches: touches, bubbles: true, cancelable: true })); }, [type, y]);
+    let o; for (let q = 0; q < 8; q++) { await T('touchstart', 650); for (let y = 600; y >= 100; y -= 50) { await T('touchmove', y); await H.stepFrames(page, 1); } await T('touchmove', 101); await T('touchend'); await H.stepFrames(page, 90); o = await state(page); if (o.hidden) break; }
+    H.check(o.hidden && !o.flying, 'a flick with a slip at the end still lands');
     clean(errors, 'control'); await browser.close();
   }
   if (!only || only === 'back') {
