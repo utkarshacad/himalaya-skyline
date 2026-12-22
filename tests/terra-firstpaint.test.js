@@ -50,6 +50,22 @@ H.run('terra: first picture is the sky (before the mosaic) and the loop sleeps w
     try { t._warmDetail(); return { asked, redraw: t._needDraw }; } finally { window.setTimeout = later; delete t.gl.getProgramParameter; t.pDetail = keep; t._kpc = k; } });
   H.check(idle.asked === 1 && !idle.redraw, 'waiting for the close-up shader does not redraw the map');
 
+  // the other look is not built ahead of time (iPhone, 22 Dec: that work is the likely cause of two pauses while moving). At a
+  // theme switch the last picture stays, and the page keeps running, until the driver has the new programs
+  await page.waitForFunction(() => { const t = window.__terra; for (let k = 8; k <= (t._demMaxzoom || 12); k++) if (!(t._warmedLv || {})[k]) return false; return true; }, null, { timeout: 60000, polling: 200 });
+  H.check(await page.evaluate(() => !window.__terra._looks[1]), 'the dark ground is not built while the map is light');
+  const sw = await page.evaluate(async () => { const t = window.__terra, k = t._kpc, g = t.gl.getProgramParameter.bind(t.gl), frame = () => new Promise((r) => requestAnimationFrame(r)); let busy = true, n = 0;
+    const d = t._draw; t._draw = function () { n++; return d.call(this); };
+    t._kpc = { COMPLETION_STATUS_KHR: 37297 }; t.gl.getProgramParameter = (p, q) => (q === 37297 ? !busy : g(p, q));
+    t._light = false; t._needDraw = true; t._wake();
+    try { for (let i = 0; i < 5; i++) await frame(); const held = { n, look: t._look, running: t._running };
+      busy = false; for (let i = 0; i < 200 && t._look !== 1; i++) await frame(); return { held, look: t._look, n }; }
+    finally { delete t._draw; delete t.gl.getProgramParameter; t._kpc = k; } });
+  H.check(sw.held.n === 0 && sw.held.look === 0 && sw.held.running, `a switch waits for the new look without drawing or stopping (${JSON.stringify(sw.held)})`);
+  H.check(sw.look === 1 && sw.n > 0, 'and takes it as soon as it is ready');
+  await page.evaluate(() => { const t = window.__terra; t._light = true; t._needDraw = true; t._wake(); });
+  await page.waitForFunction(() => window.__terra._look === 0, null, { timeout: 30000 });
+
   // a dark ground that can't be built leaves the light one on the map, and the map keeps moving
   const bad = await page.evaluate(() => { const t = window.__terra, warn = console.warn; let n = 0; console.warn = () => { n++; };
     t._looks[1] = { groundP: t._progStart('broken', 'broken'), startDetail: t._looks[0].startDetail }; t._light = false;

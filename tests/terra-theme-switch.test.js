@@ -17,8 +17,9 @@ function share(a, b) {
   return bad / (a.width * a.height);
 }
 
+// _fullMos: the full-size heights come in a few seconds after the half-size ones; the dark look reads its slopes from them, so both pictures wait
 async function settledShot(page) {
-  await page.waitForFunction(() => { const t = window.__terra; return !t.anim && t._det && t._det.loaded === t._det.total && t._detailMix > 0.99 && !t._needDraw; },
+  await page.waitForFunction(() => { const t = window.__terra; return !t.anim && t._det && t._det.loaded === t._det.total && t._detailMix > 0.99 && !t._needDraw && t._fullMos; },
     null, { timeout: 120000, polling: 250 });
   await H.terraDrawn(page);
   return PNG.sync.read(await page.locator('#map canvas').first().screenshot({ timeout: 180000 }));

@@ -326,16 +326,22 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       return true; }
     _detailUniforms(p){ const u = {}; for (const n of Terra.DETAIL_UNIFORMS) u[n] = this.gl.getUniformLocation(p, n); return u; }
     // The ground has two looks, each with its own two programs: 0 = drawn (light), 1 = snow and stone (dark). A visitor only
-    // waits for the one on screen; the other is started once the map has settled (_warmDetail), for a later theme switch.
+    // waits for the one on screen. The other is built at a theme switch, not ahead of time: on an iPhone that background work
+    // is the likely cause of 136 and 151 ms pauses while the camera moved (22 Dec). _lookReady keeps the switch from freezing.
     _startLook(k){ const s = (id) => { const x = this._src(id); return k ? x.replace(/^.*\n/, (first) => first + '#define ROCK\n') : x; };
       return this._looks[k] = this._looks[k] || { groundP: this._progStart(s('glsl-terra-ground-vs'), s('glsl-terra-ground-fs')), startDetail: () => this._progStart(s('glsl-terra-detail-vs'), s('glsl-terra-detail-fs')) }; }
+    // after a theme switch the last picture stays on screen until the new look's programs are built (true at once where the driver can't say)
+    _lookReady(){ const k = this._light === false ? 1 : 0; if (this._look === k || this._badLook === k || !this._kpc) return true;
+      const L = this._startLook(k), done = (x) => this.gl.isContextLost() || this.gl.getProgramParameter(x.p, this._kpc.COMPLETION_STATUS_KHR); L.detP = L.detP || L.startDetail();
+      return !!(done(L.groundP) && (!(this._detailMix > 0.01) || done(L.detP))); }
     _useLook(){ const k = this._light === false ? 1 : 0; if (this._look === k || this._badLook === k) return; const gl = this.gl, L = this._startLook(k), first = this._look < 0;
       // at a theme switch a look that can't be built leaves the old one on the map; at the start it means no Terra (MapLibre takes over)
       try { if (!L.pGround){ const p = this._progEnd(L.groundP); L.uG = {}; for (const n of Terra.GROUND_UNIFORMS) L.uG[n] = gl.getUniformLocation(p, n); L.pGround = p; }
         L.detP = L.detP || L.startDetail();              // see _detailReady
         if (!first && this._detailMix > 0.01 && !L.pDetail) L.pDetail = this._progEnd(L.detP);   // switched close to the ground: the patch must not blink out
       } catch (e) { if (first) throw e; if (!gl.isContextLost()){ this._badLook = k; console.warn('map look', e); } return; }
-      this._look = k; this.pGround = L.pGround; this.uG = L.uG; this.pDetail = L.pDetail || null; if (L.pDetail && !L.uD) L.uD = this._detailUniforms(L.pDetail); this.uD = L.uD || {}; }
+      this._look = k; this.pGround = L.pGround; this.uG = L.uG; this.pDetail = L.pDetail || null; if (L.pDetail && !L.uD) L.uD = this._detailUniforms(L.pDetail); this.uD = L.uD || {};
+      if (!first) setTimeout(() => this._warmDetail(), 400); }   // draw the new close-up shader once at rest, not first in the middle of a dive
     _src(id){ return window.GLSL[id].replace('// #include dither-lib', window.GLSL['glsl-dither-lib']).replace('// #include snowstone-lib', window.GLSL['glsl-snowstone-lib']); }
     _initGL(){
       const gl = this.canvas.getContext('webgl2', { antialias: !/[?&]noaa(&|$)/.test(location.search), depth: true, powerPreference: 'high-performance' });
@@ -794,7 +800,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         else { moving = true; this._needDraw = true; } }
       // soft to sharp ground over about half a second, in at least four steps also when frames are slow (never a jump)
       if (this._blend){ const b = this._blend; b.k += Math.min(now - (b.at || now - 16), 125) / 500; b.at = now; if (b.k >= 1){ this.gl.deleteTexture(b.tex); this._blend = null; this._nowSharp(); } this._needDraw = moving = true; }
-      if (this._needDraw && this.ready){ if (this._firstDrawReady === undefined) this._firstDrawReady = true; this._mat = null; this._draw(); if (!this._flight) this._drawOverlay(); this._needDraw = !!this._lblFading && !this._flight;
+      if (this._needDraw && this.ready && this._lookReady()){ if (this._firstDrawReady === undefined) this._firstDrawReady = true; this._mat = null; this._draw(); if (!this._flight) this._drawOverlay(); this._needDraw = !!this._lblFading && !this._flight;
         if (!this._warmed){ this._warmed = true; setTimeout(() => this._warmDetail(), 50); } }
       else if (this._needDraw && this.gl && this.pSky && !this.ready){ if (this._firstDrawReady === undefined) this._firstDrawReady = false; this._drawSky(); this._needDraw = false; }   // first picture: show the sky at once while the mosaic decodes, instead of a blank wait
       if (this._bands) this._stepBands();
@@ -816,8 +822,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       // not while the page's scripts still arrive (the ground can be up before them) nor while the ground sharpens: these frames are the heaviest
       if (!this.ready || document.readyState === 'loading' || this._blend || this.anim || performance.now() - (this._lastMove || 0) < 600){ setTimeout(() => this._warmDetail(z), 400); return; }
       const next = () => { this._warmedLv = this._warmedLv || {}; this._warmedLv[z] = true;
-        for (let k = lo; k <= hi; k++) if (!this._warmedLv[k]){ setTimeout(() => this._warmDetail(k), 400); return; }
-        if (this._kpc){ const o = this._startLook(1 - this._look); o.detP = o.detP || o.startDetail(); } };   // in the background; a driver that can't do that builds them at the switch
+        for (let k = lo; k <= hi; k++) if (!this._warmedLv[k]){ setTimeout(() => this._warmDetail(k), 400); return; } };
       const keep = [this._det, this._mixLvl, this._detailMix];
       try { const r = this._ring(z), free = r.cells.indexOf(null);
         if (free >= 0){   // a blank tile into a cell no tile claims yet: the first upload into a new texture is the slow one

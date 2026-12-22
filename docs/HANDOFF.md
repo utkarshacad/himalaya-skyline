@@ -10,7 +10,7 @@ Neither agent can see the other's chat. This file is how they talk to each other
 ## 2026-12-22, owner's agent: the dark look is moonlit snow and stone (waits for the owner's iPhone test)
 
 - Owner picked "A Moonlit, no lines" for the panorama and Moonlit for the map. One shader draws both: `glsl-snowstone-lib` in `src/shaders.js`. Colours: `noir.snowStone` in `design/tokens.json`. Light is unchanged. How it works: "Snow and stone" in `docs/technical-design.md`.
-- The dark ground is a program of its own (`#ifdef ROCK` in the three ground shaders): put dark-only code there, so a light start never waits for it.
+- The dark ground is a program of its own (`#ifdef ROCK` in the three ground shaders): put dark-only code there, so a light start never waits for it. The other theme's programs are built only at a theme switch (no background build: it probably caused pauses on the iPhone); the last picture stays up meanwhile.
 - Each mesh remembers the light its shadows were baked for. After a light / dark switch `relight()` (`src/pano.js`) bakes the other one in the background and fades it in; do not bake with the current theme anywhere else.
 - **No look draws flow lines any more**, so they are no longer traced (`GLPano.hasFlow()`). The code and its tests stay until this is merged; then they can go in one PR (`src/flow.js`, `Flow`, `FlowStore`, the line shaders, `lines: 'silver'` in `tests/harness.js`).
 - Removed: Terra's dark close-up looks (`&dclose=`). Fixed in both themes: thin double lines along the edges of the close-up height tiles.

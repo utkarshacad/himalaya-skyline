@@ -687,7 +687,7 @@ const GLPano = (() => {
   // straight away makes the page wait (it cost iPhones part of the first map picture), so the panorama's programs are
   // started once the map shows (P.prepare) and finished when the driver is done, or at the first render if that is sooner.
   // The ground's program is built for one look: drawn, or with ROCK defined, the dark theme's snow and stone. Only the one
-  // on screen has to be ready; the other is started after everything else, for a later theme switch
+  // on screen has to be ready; the other is built at a theme switch, while the last picture stays up (see P.render)
   function start([vsId, fsId], rock) {
     const sh = (type, s) => { if (rock) s = s.replace(/^.*\n/, (first) => first + '#define ROCK\n'); const o = gl.createShader(type); gl.shaderSource(o, s); gl.compileShader(o); return o; };
     const p = gl.createProgram(), shaders = [sh(gl.VERTEX_SHADER, src(vsId)), sh(gl.FRAGMENT_SHADER, src(fsId))];
@@ -767,7 +767,6 @@ const GLPano = (() => {
       () => filled((b) => meshAttribs(b, b), () => { gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LESS); draw(progT, fbo); }),
       () => { if (accFbo) filled(lineAttribs, () => { gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); draw(progLine, accFbo, true); gl.disable(gl.BLEND); gl.depthMask(true); }); },
       () => flat(progCrest, crestFbo), () => flat(progEdge, null), () => flat(progOutl, null),
-      () => { if (kpc) startGround(1 - rockLook()); },
     ];
   }
   // how the mesh's and the flow lines' numbers are laid out, for the vertex array being filled
@@ -839,6 +838,7 @@ const GLPano = (() => {
     const az = (t.sunAz != null ? t.sunAz : 315) * Math.PI / 180, el = (t.sunEl != null ? t.sunEl : 40) * Math.PI / 180;
     theme.sunDir = new Float32Array([Math.sin(az) * Math.cos(el), Math.cos(az) * Math.cos(el), Math.sin(el)]);
     aimMoon();
+    if (built && !gl.isContextLost()) startGround(rockLook());   // on the map: ready before the next dive
     stats.themeBuilds = (stats.themeBuilds || 0) + 1;
   };
   // The drawing buffer (Swarm study, 18 Dec): sharp when still, budgeted while moving. A still view is drawn at the
@@ -989,6 +989,8 @@ const GLPano = (() => {
   }
   P.render = (v) => {
     if (!P.ok || !gl || gl.isContextLost() || !build()) return;
+    // just after a theme switch: the view's last picture stays up until the driver has built the other ground, so nothing freezes
+    if (kpc && last && last.mesh === P.mesh && !gl.getProgramParameter(startGround(rockLook()).p, kpc.COMPLETION_STATUS_KHR)) { P.fading = true; return; }
     let s = P.bufferScale(v.W, v.H, v.dpr), bw = Math.max(1, Math.round(v.W * s)), bh = Math.max(1, Math.round(v.H * s));
     const ex = deviceSize(stage);                          // full scale: match the screen exactly (measured on resize)
     if (ex && s >= Math.min(P.DPR_MAX, v.dpr || 1) && ex.cssW === v.W && ex.cssH === v.H) { bw = ex.w; bh = ex.h; s = bw / v.W; }
@@ -1101,6 +1103,7 @@ const GLPano = (() => {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     if (!last) last = {};
+    last.mesh = P.mesh;
     last.heading = v.heading; last.pitch = v.pitch; last.hfov = v.hfov; last.eye = v.eye; last.ground = v.ground; last.maxD = v.maxD;
     last.W = v.W; last.H = v.H; last.dpr = v.dpr; last.bw = bw; last.bh = bh; last.s = s; last.ppr = ppr; depthCache = null;
     if (vao && nIdx) P.ready = true;
