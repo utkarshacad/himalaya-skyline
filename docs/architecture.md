@@ -1,6 +1,6 @@
 # Architecture on one page
 
-Read this first, then `docs/technical-design.md` for the part you touch. Last checked 19 Dec 2026, after the code split and that day's cleanups.
+Read this first, then `docs/technical-design.md` for the part you touch. Last checked 22 Dec 2026, after the panorama's state got one owner each.
 
 ## The shape
 
@@ -15,10 +15,11 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 5 | `src/exploded.js` | `Exploded`: the exploded mountain, opened from the panorama's layers button |
 | 6 | `src/terra.js` | `Terra`: the default home map (WebGL2), as one IIFE |
 | 7 | `src/topo-data.js` | `VIEWPOINTS`, sections, rivers, `TOPO` contour data |
-| 8 | `src/pano.js` | Helpers, `Motion` (springs), terrain streaming, `GLPano` (the GPU panorama), `SAVE`, `PREFS`, `CUR` |
-| 9 | `src/pano-ui.js` | Labels, info bar, mini map, fly-up (`flyGL`), fly-in, `Ripple`, input |
-| 10 | `src/game.js` | The quiz, loading a viewpoint, the home map set-up, `GameHooks`, the one animation loop `tick` |
-| 11 | `src/landing.js` | One IIFE: the night cabin, postcards, sound, route strip, dive, treks |
+| 8 | `src/pano.js` | Helpers, `Motion` (springs), terrain streaming, `PanoCam` (the camera), `GLPano` (the GPU panorama), `SAVE`, `PREFS`, `CUR` |
+| 9 | `src/rivers.js` | Rivers in the panorama (switched off for now) |
+| 10 | `src/pano-ui.js` | Labels, info bar, mini map, fly-up (`flyGL`), fly-in, `Ripple`, input |
+| 11 | `src/game.js` | The quiz, loading a viewpoint, the home map set-up, `GameHooks`, the one animation loop `tick` |
+| 12 | `src/landing.js` | One IIFE: the night cabin, postcards, sound, route strip, dive, treks |
 
 Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `pano.js` builds a `blob:` that imports it with the shared files) and `src/skyscape.js` (dormant dive sound, used by a prototype).
 
@@ -30,7 +31,16 @@ Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `p
 
 ## How files talk to each other
 
-- **Shared state** is a few globals: `map`, `CUR` (the open viewpoint), `view`, `PREFS`, `SAVE`, `selected`. Do not add new ones; put new state inside the module that owns it.
+- **Every piece of state has one owner: the file that declares it.** Other files may read it, but change it only by calling the owner. `tests/cross-writes.test.js` counts every change that breaks this, and the count may only go down (what is left is `selected` and `Warm`, set by `landing.js`). Do not add new globals; put new state inside the module that owns it.
+
+  | To change | Call | In |
+  |---|---|---|
+  | Where the panorama looks: `view`, `fovTarget`, `eyeOff`, `eyeTarget` | `PanoCam.look`, `.lens`, `.eye`, `.zoomTo`, `.flyTo`, or the smooth moves `animateTo`, `setFov`, `setEyeOffset` | `pano.js`, `pano-ui.js` |
+  | The open viewpoint `CUR` | `openViewpoint` | `pano.js` |
+  | The next picture | `requestDraw`, or `viewMoved` after a camera move | `pano.js` |
+  | The panorama's look | `GLPano.setStyle`, `.setArt`, `.setCam`, `.reveal`, `.showAll`, `.fade` | `pano.js` |
+  | Settings `PREFS`, answers and marks `SAVE` | `setPrefs`, `saveSolved`, `toggleMark` | `pano.js` |
+  | The map-to-panorama reveal `intro`, the climb `flying` | `beginReveal`, `sweepReveal`, `endReveal`, `cancelMoves`, `resetPanoUi` | `pano-ui.js` |
 - **Hooks, not patches.** `landing.js` loads last and joins the game through `GameHooks` (top of `game.js`): `refreshHome`, `selectVp`, `beforeSolve`, `afterSolve`, `goHome`, `enterVp`, `treks`. Never reassign another file's function. `tests/game-hooks.test.js` fails if someone does.
 - **The frame loop.** `tick` in `game.js` runs only while a panorama is showing. It sleeps on the home map and wakes when `#play` loses its `fade` class. Terra has its own loop and also sleeps when nothing moves.
 - **Lost graphics context.** Terra, the panorama, the cabin and the fly-up each handle `webglcontextlost` and rebuild on `webglcontextrestored`. (`Exploded` handles the loss only: it asks the user to reopen it.) A new drawing surface must do the same (`tests/gl-recovery.test.js`).
