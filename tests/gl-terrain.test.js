@@ -34,7 +34,7 @@ H.run('gl-terrain: pangarchulla, dark', async (keep) => {
   await H.shot(page, 'stage1-dark');
 
   await page.setViewportSize({ width: 800, height: 900 });
-  await page.waitForTimeout(400);
+  await H.frames(page);
   await page.waitForFunction(() => window.__game.ready(), null, { timeout: 60000 });
   const size = await page.evaluate(() => window.__game.glBufferSize());
   H.check(size.w >= 800 && size.h >= 900, `drawing buffer followed the resize (${size.w}×${size.h})`);
@@ -43,7 +43,7 @@ H.run('gl-terrain: pangarchulla, dark', async (keep) => {
 
   // looking down in phone portrait: the ground under the viewer (closer than the first ring) is not painted as sky
   await page.evaluate(() => { window.__game.view.pitch = -0.45; window.__game.onViewChanged(); });
-  await page.waitForTimeout(800);
+  await H.panoDrawn(page);
   await page.addStyleTag({ content: '#labels, .corner, #vpbar, #compass, #guess, #info { display: none !important; }' });
   const dn = await H.pixels(page), bx = dn.width / 2, by = dn.height - 30, bc = dn.px(bx, by);
   const sk = await page.evaluate((y) => window.__game.skyRGB(y), by);

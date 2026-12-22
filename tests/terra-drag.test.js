@@ -22,12 +22,12 @@ H.run('terra: vertical drag is not inverted at high pitch (same direction at eve
 
   // low pitch (overview-like)
   await page.evaluate(() => window.__terra.jumpTo({ center: [86.9, 28.2], zoom: 9, pitch: 20, bearing: 0 }));
-  await page.waitForTimeout(150);
+  await H.terraDrawn(page);
   const dLow = await vdrag(page, 140);
 
   // high pitch (close-up) at the same spot
   await page.evaluate(() => window.__terra.jumpTo({ center: [86.9, 28.2], zoom: 9, pitch: 78, bearing: 0 }));
-  await page.waitForTimeout(150);
+  await H.terraDrawn(page);
   const dHigh = await vdrag(page, 140);
 
   H.check(Math.abs(dLow) > 0.01 && Math.abs(dHigh) > 0.01, `the drag moved the map at both pitches (low ${dLow.toFixed(3)}, high ${dHigh.toFixed(3)})`);

@@ -9,7 +9,7 @@ H.run('peak-tags: leader lines touch their summits', async (keep) => {
     const { page, errors } = await H.open({ browser, theme: 'light', noMap: true, viewport: { width: 1400, height: 760 } });
     await H.enter(page, vp);
     await page.evaluate(() => { setLabels('all'); window.__game.onViewChanged(); });
-    await page.waitForTimeout(1500);
+    await H.panoDrawn(page);
     const r = await page.evaluate(() => {
       const g = window.__game, D = g.GLPano.readDepth(), out = [];
       for (const p of g.CUR.peaks) {

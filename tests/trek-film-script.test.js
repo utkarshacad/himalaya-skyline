@@ -13,6 +13,7 @@ H.run('trek film: scripted beats and "Yours now" handback', async (keep) => {
     const page = await browser.newPage({ viewport: { width: 1100, height: 680 } });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && !/favicon/.test((m.location() || {}).url || '') && errors.push(m.text()));
+    await page.addInitScript(H.DRAW_SWITCH);
     await page.addInitScript(() => { try { localStorage.setItem('trek-theme', 'dawn'); localStorage.setItem('trek-look-tip', '1'); } catch (e) {} });
     await page.goto(base + `assets/treks/${trek}/flythrough.html?capture&noposter`);
     await page.waitForFunction(() => window.__fly && window.__fly.ready, null, { timeout: 90000 });
@@ -46,6 +47,7 @@ H.run('trek film: scripted beats and "Yours now" handback', async (keep) => {
       for (let y = 0; y + 12 < Math.min(img.height, yMax); y += 12) for (let x = 0; x + 12 < img.width; x += 12) { d += Math.abs(L(x, y) - L(x + 12, y)) + Math.abs(L(x, y) - L(x, y + 12)); n++; }
       const tex = d / n;
       H.check(tex > 10, `${trek}: the handed-over view is a real picture of the range (texture ${tex.toFixed(1)})`); }
+    await H.drawing(page, false);   // from here on only the camera and the words are checked
     const e0 = s.eye;
     await page.mouse.move(550, 340); await page.mouse.down(); for (let i = 1; i <= 10; i++) await page.mouse.move(550 + i * 24, 340 + i * 3); await page.mouse.up();
     await page.evaluate(() => { for (let i = 0; i < 40; i++) __fly.tick(1 / 30); });
