@@ -11,6 +11,12 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 - Owner, 22 Dec: a string of flags over the photo, only on cards whose summit badge is won; the rest stay plain. Not on map pins (200 places are planned).
 - `Flags.show(on)` is called from `trekCardMode()` for every card. One small canvas, 30 frames a second at most, only while a won card is open. Still with reduced motion, and in tests unless the address has `?flags`. Test: `tests/flags.test.js`.
+## 2026-12-22, owner's agent: the ground downloads first
+
+- `src/early.js` is the page's first script: it asks for the terrain picture before the style sheets and the other code. `_loadMosaic` takes it over with `takeEarlyGround()`; retries ask again. Test: `tests/early-ground.test.js`.
+- **The ground can now be on screen before `landing.js` has run.** Terra's `style.load` comes with the ground, but its `load` waits until every script has run, so `load` still means "the whole app is there".
+- If you rename or move the terrain picture, change `GROUND_URL` there.
+- The `?perf` report now also says when the picture finished downloading, apart from when it was on screen.
 
 ## 2026-12-22, owner's agent: the font picker (Aa button) is gone
 

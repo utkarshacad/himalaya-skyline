@@ -8,6 +8,7 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 
 | Order | File | What lives there |
 |---|---|---|
+| 0 | `src/early.js` | In the head, before the style sheets: starts the download of the home map's ground (`takeEarlyGround`), and `fetchWhole` |
 | 1 | `src/tokens.js` | `DESIGN`, built from `design/tokens.json` (`node tools/build-tokens.js`) |
 | 2 | `src/util.js` | `clamp`, `easeIO`, `glideIO` (one copy each) and `TEST_HOOKS` |
 | 3 | `src/shared.js`, `mesh.js`, `flow.js` | Maths shared with the render worker. These use `var` on purpose, because the worker `importScripts` them |
