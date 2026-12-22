@@ -36,15 +36,18 @@ const Flags = (() => {
     drawn++;
   }
   function frame(ms) {
+    if (ms - last < 32) { raf = requestAnimationFrame(frame); return; }
     if (cv.hidden || !cv.offsetWidth) { raf = 0; return; }   // the card has closed
-    raf = requestAnimationFrame(frame);
-    if (ms - last < 32) return; last = ms; draw(ms / 1000);
+    raf = requestAnimationFrame(frame); last = ms; draw(ms / 1000);
   }
   // called for every card that opens; on = its badge is won
   function show(on) {
     cancelAnimationFrame(raf); raf = 0; cv.hidden = !on; if (!on) return;
     raf = requestAnimationFrame((ms) => { raf = 0; if (STILL) draw(1.6); else frame(ms); });   // a frame later, when the card has its size
   }
-  if (STILL) addEventListener('resize', () => { if (!cv.hidden) draw(1.6); });
+  if (STILL) {
+    const again = () => { if (!cv.hidden) draw(1.6); };
+    addEventListener('resize', again); new MutationObserver(again).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+  }
   return { show, state: () => ({ on: !cv.hidden, moving: !!raf && !STILL, drawn }) };
 })();

@@ -25,9 +25,10 @@ H.run('prayer flags: on won postcards only', async (keep) => {
     const n = await p.evaluate(() => Flags.state().drawn); await p.waitForTimeout(500); H.check(await p.evaluate((n) => Flags.state().drawn === n && !Flags.state().moving, n), `${theme}: nothing is drawn once the card is closed`);
     await p.close();
   }
-  const s = await H.open({ browser, theme: 'light', query: '?engine=terra&nointro', init: WON, viewport: { width: 390, height: 844 } }); errs.push(s.errors);
+  const s = await H.open({ browser, theme: 'light', query: '?engine=terra&nointro&flags', init: WON, viewport: { width: 390, height: 844 } }); errs.push(s.errors);
+  await s.page.emulateMedia({ reducedMotion: 'reduce' }); await s.page.reload();
   await s.page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 60000, polling: 200 });
   await open(s.page, 'pangarchulla'); await s.page.waitForFunction(() => Flags.state().drawn > 0, null, { timeout: 10000 }); await s.page.waitForTimeout(400);
-  H.check((await look(s.page)).colours === 5 && await s.page.evaluate(() => Flags.state().drawn) === 1, 'without motion they hang still, drawn once');
+  H.check((await look(s.page)).colours === 5 && await s.page.evaluate(() => Flags.state().drawn) === 1, 'with reduced motion they hang still, drawn once');
   H.check(!errs.flat().length, 'no console errors ' + errs.flat().slice(0, 2).join(' | '));
 });
