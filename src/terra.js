@@ -561,7 +561,9 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     // eye sits straight above the target and is always above ground, a guaranteed escape — then stops at the surface.
     _settleCam(st){ if (!this.heights) return;
       const agl0 = this._eyeInfo(st).agl, floorP = clamp((1500 - agl0) / 1200, 0, 1) * 85;
-      if (st.pitch < floorP) st.pitch = floorP;
+      // tilting lowers the eye. One that already looks near level and stands clear is not tilted into the ground: the lift
+      // below would raise it again every frame, and a settled camera has to stay settled
+      if (st.pitch < floorP){ const p = st.pitch; st.pitch = floorP; if (agl0 >= 2 && p > floorP - 15 && this._eyeInfo(st).agl < 2) st.pitch = p; }
       for (let k = 0; k < 40; k++){ if (this._eyeInfo(st).agl >= 2) break;
         if (st.zoom > this.minZoom) st.zoom = Math.max(this.minZoom, st.zoom - 0.12);
         if (st.pitch > 0) st.pitch = Math.max(0, st.pitch - 1.5); } }
@@ -739,7 +741,10 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       // (Terra.pitchCap), on every path — springs, finger, and the coast after a pinch. Scripted flights are left alone
       if (!this.anim){ const cap = Terra.pitchCap(this.s.zoom); if (this.s.pitch > cap + 0.05){ this.s.pitch += (cap - this.s.pitch) * (1 - Math.exp(-dt / 0.18)); this.t.pitch = Math.min(this.t.pitch, Terra.pitchCap(this.t.zoom), this.s.pitch); this._needDraw = true; moving = true; } }
       this._wasMoving = moving;
-      if (this.ready && this.s.zoom > 9) this._settleCam(this.s);   // safety: the rendered eye never goes underground mid-pan/flight when low (only matters near the ground)
+      if (this.ready && this.s.zoom > 9){   // safety: the rendered eye never goes underground mid-pan/flight when low (only matters near the ground)
+        const s = this.s, t = this.t, z = s.zoom; this._settleCam(s);
+        // a slope between the eye and its target lifts it as fast as the spring pulls it down: stay here, or it never comes to rest
+        if (s.zoom !== z && !this.anim && !this.coasting && s.lon === t.lon && s.lat === t.lat && s.bearing === t.bearing){ t.zoom = s.zoom; t.pitch = s.pitch; } }
       // tile requests: while a scripted flight runs, only its landing tiles (asked for once, at the start, by _fly);
       // otherwise the 5x5 block around the camera at the current level
       if (this._streamDetail && this.ready && !this.anim && this.s.zoom >= 7.5 && now - (this._lastWant || 0) > 160){ this._lastWant = now; this.tiles.want(this._detailTiles()); }
