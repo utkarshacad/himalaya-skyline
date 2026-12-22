@@ -41,5 +41,5 @@ const LastLight = (() => {
     const a = at(t); GLPano.setDusk({ night: a.night, glow: a.glow, level: run.lo + (run.top - run.lo) * a.climb }); requestDraw();
   }
   GameHooks.goHome.push(end);
-  return { start, end, stop, frame, at, on: () => !!run, night: () => (run ? at((performance.now() - run.t0) / 1000).night : PREFS.theme === 'dark' ? 1 : 0), flipping: () => turning, test: { seek: (t) => { run.t0 = performance.now() - t * 1000; lastDraw = 0; } } };
+  return { start, end, stop, frame, at, on: () => !!run, night: () => (run ? at((performance.now() - run.t0) / 1000).night : PREFS.theme === 'dark' ? 1 : 0), flipping: () => turning, test: { seek: (t) => { if (run) run.t0 = performance.now() - t * 1000; lastDraw = 0; } } };
 })();
