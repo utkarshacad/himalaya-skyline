@@ -186,7 +186,7 @@ let CUR = null;                         // current viewpoint runtime object; set
 // a new viewpoint is on stage: its terrain, its rivers, and the camera facing the main peak from the ground
 function openViewpoint(cur, riv, cam) {
   CUR = cur;
-  rivers = { verts: riv.verts, lines: riv.lines, ang: null, nv: 0, vis: null, buckets: null, anchors: [], tagEls: [] };
+  openRivers(riv);
   PanoCam.resetEye(); PanoCam.lens(cam.hfov); PanoCam.look(cam.heading, cur.startPitch);
 }
 // Where the panorama looks from: heading, pitch and lens (radians), and the eye's height above the viewpoint (metres).
@@ -194,10 +194,6 @@ function openViewpoint(cur, riv, cam) {
 const view = { heading: 0, pitch: 0.03, hfov: 60 * Math.PI / 180 };
 let fovTarget = view.hfov;              // the lens eases toward this (zoom)
 let G = null, Gprev = null, genId = 0;  // current and fallback panorama generations
-// Rivers are switched off for now (owner, 10 December 2026: "it doesn't look good"). Tracing and drawing are kept;
-// set RIVERS_ON (tests set window.HS_RIVERS) to bring them back.
-const RIVERS_ON = window.HS_RIVERS === true;
-let rivers = { verts: null, lines: null, ang: null, nv: 0, vis: null, buckets: null, anchors: [], tagEls: [] };
 // One picture per frame, and only when something changed: anyone may ask for one, the frame loop (tick) takes the request.
 let needDraw = false;
 function requestDraw() { needDraw = true; }
@@ -567,36 +563,6 @@ function glSettle() {
   glRivers();
   if (scopeOn) updateScope(true);
   drawPano(); updateLabels(); drawCompass(); drawRose(); drawMini();   // the rest of a frame, without drawing the GL one twice
-}
-// rivers in v3: angles for the current eye; each vertex is tested against the depth grid when the view settles
-function glPrepRivers() {
-  if (!rivers.verts || !CUR) return;
-  const V = rivers.verts, nv = V.length / 4, eye = curEye();
-  rivers.nv = nv; rivers.eye = eye; rivers.ang = new Float32Array(nv * 3); rivers.vis = new Uint8Array(nv).fill(255);
-  rivers.anchors = CUR.def.rivers.map(() => null); rivers.anchorScore = CUR.def.rivers.map(() => Infinity);
-  for (let v = 0; v < nv; v++) {
-    const [az, d] = azDist(CUR.lat, CUR.lon, V[v * 4 + 1], V[v * 4]);
-    rivers.ang[v * 3] = az; rivers.ang[v * 3 + 1] = Math.atan2(V[v * 4 + 2] + 4 - d * d * CURV - eye, d); rivers.ang[v * 3 + 2] = d;
-  }
-}
-function glRivers() {
-  if (!rivers.verts) return;
-  if (!rivers.ang || Math.abs(rivers.eye - curEye()) > 1) glPrepRivers();
-  const A = rivers.ang, V = rivers.verts, maxD = PREFS.vis * 1000, g = GLPano.grid, nudge = g ? 0.6 / g.view.ppr : 0;
-  for (let v = 0; v < rivers.nv; v++) {
-    const d = A[v * 3 + 2];
-    if (d < 150 || d > maxD) { rivers.vis[v] = 0; continue; }
-    const dep = glDepthAtAng(A[v * 3], A[v * 3 + 1] - nudge);
-    if (!(dep === dep)) continue;                               // off screen: keep what we knew
-    if (dep < d * 0.93 - 150) { rivers.vis[v] = 0; continue; }
-    rivers.vis[v] = 1;
-    const acc = V[v * 4 + 3];
-    CUR.def.rivers.forEach((r, k) => {
-      const dd = Math.hypot((V[v * 4 + 1] - r[1]) * K_DEG, (V[v * 4] - r[2]) * K_DEG * Math.cos(r[1] * Math.PI / 180));
-      const score = dd - Math.log(acc) * 200;
-      if (dd < 4500 && score < rivers.anchorScore[k]) { rivers.anchorScore[k] = score; rivers.anchors[k] = { az: A[v * 3], d, h: V[v * 4 + 2] + 4 }; }
-    });
-  }
 }
 function revealPano() { const v = $('veil'); if (v.style.opacity !== '0') v.style.opacity = '0'; }
 

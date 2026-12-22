@@ -11,7 +11,6 @@ const ROOT = path.join(__dirname, '..');
 const ALLOWED = {
   'game.js selected': 6,
   'game.js Warm': 2,
-  'pano.js rivers': 13,
 };
 // not state: canvases, their drawing pens and a DOM box are output that several files draw into; GameHooks exists to be filled
 const NOT_STATE = ['pano.js fctx', 'pano.js pctx', 'pano.js labelsEl', 'pano.js compassC', 'pano.js mini', 'game.js GameHooks'];
