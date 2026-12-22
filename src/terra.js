@@ -319,15 +319,15 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     // 19 Dec (iPhone: GPU setup 1.5 s held the first picture to 3.1 s): the close-up detail program is not needed for the
     // first, whole-range frame. It compiles in the background and is taken into use once ready (never blocking a frame
     // where the driver can tell us it is still building); until then the overview draws without the detail patch.
-    _detailReady(){ if (this.pDetail) return true; const gl = this.gl, L = this._looks[this._look], x = L.detP;
-      if (this._kpc && !gl.getProgramParameter(x.p, this._kpc.COMPLETION_STATUS_KHR)){ this._needDraw = true; return false; }   // ask again next frame
+    _detailReady(quiet){ if (this.pDetail) return true; const gl = this.gl, L = this._looks[this._look], x = L.detP;
+      if (this._kpc && !gl.getProgramParameter(x.p, this._kpc.COMPLETION_STATUS_KHR)){ if (!quiet) this._needDraw = true; return false; }   // a frame that wants it asks again next frame; quiet: just a look, no redraw
       this.pDetail = L.pDetail = this._progEnd(x); this.detailBuiltAt = performance.now();
       this.uD = L.uD = this._detailUniforms(L.pDetail);
       return true; }
     _detailUniforms(p){ const u = {}; for (const n of Terra.DETAIL_UNIFORMS) u[n] = this.gl.getUniformLocation(p, n); return u; }
     // The ground has two looks, each with its own two programs: 0 = drawn (light), 1 = snow and stone (dark). A visitor only
     // waits for the one on screen; the other is started once the map has settled (_warmDetail), for a later theme switch.
-    _startLook(k){ const s = (id) => { const x = this._src(id); return k ? x.replace('\n', '\n#define ROCK\n') : x; };
+    _startLook(k){ const s = (id) => { const x = this._src(id); return k ? x.replace(/^.*\n/, (first) => first + '#define ROCK\n') : x; };
       return this._looks[k] = this._looks[k] || { groundP: this._progStart(s('glsl-terra-ground-vs'), s('glsl-terra-ground-fs')), startDetail: () => this._progStart(s('glsl-terra-detail-vs'), s('glsl-terra-detail-fs')) }; }
     _useLook(){ const k = this._light === false ? 1 : 0; if (this._look === k || this._badLook === k) return; const gl = this.gl, L = this._startLook(k), first = this._look < 0;
       // at a theme switch a look that can't be built leaves the old one on the map; at the start it means no Terra (MapLibre takes over)
@@ -789,7 +789,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     // round 5: every level's ring is allocated and drawn once here, one level every 400 ms while the map is still,
     // so the first visit to a level never pays for the allocation + WebGL's zero-fill (the 0.5-2 s zoom-pump freeze)
     _warmDetail(z){ const gl = this.gl; if (!gl || gl.isContextLost()) return;
-      if (!this._detailReady()){ setTimeout(() => this._warmDetail(z), 300); return; }
+      if (!this._detailReady(true)){ setTimeout(() => this._warmDetail(z), 300); return; }
       const lo = 8, hi = this._demMaxzoom || 12; if (z == null) z = clamp(Math.round(this.s.zoom), lo, hi);
       if (!this.ready || this.anim || performance.now() - (this._lastMove || 0) < 600){ setTimeout(() => this._warmDetail(z), 400); return; }
       const next = () => { this._warmedLv = this._warmedLv || {}; this._warmedLv[z] = true;

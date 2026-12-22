@@ -689,7 +689,7 @@ const GLPano = (() => {
   // The ground's program is built for one look: drawn, or with ROCK defined, the dark theme's snow and stone. Only the one
   // on screen has to be ready; the other is started after everything else, for a later theme switch
   function start([vsId, fsId], rock) {
-    const sh = (type, s) => { if (rock) s = s.replace('\n', '\n#define ROCK\n'); const o = gl.createShader(type); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+    const sh = (type, s) => { if (rock) s = s.replace(/^.*\n/, (first) => first + '#define ROCK\n'); const o = gl.createShader(type); gl.shaderSource(o, s); gl.compileShader(o); return o; };
     const p = gl.createProgram(), shaders = [sh(gl.VERTEX_SHADER, src(vsId)), sh(gl.FRAGMENT_SHADER, src(fsId))];
     for (const o of shaders) gl.attachShader(p, o);
     gl.bindAttribLocation(p, 0, 'aPos'); gl.bindAttribLocation(p, 1, 'aAttr'); gl.bindAttribLocation(p, 2, 'aFloor');

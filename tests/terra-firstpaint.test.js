@@ -43,6 +43,13 @@ H.run('terra: first picture is the sky (before the mosaic) and the loop sleeps w
   await page.evaluate(() => window.__terra.jumpTo({ center: [86.925, 27.98], zoom: 12, pitch: 52, bearing: 0 }));
   await page.waitForFunction(() => { const t = window.__terra; return t.pDetail && t._det && t._det.loaded >= 16 && t._detailMix > 0.85; }, null, { timeout: 60000, polling: 200 });
   H.check(true, 'close up, the detail shader is built and the detail patch draws');
+  // while the close-up shader is still being built, the wait for it must not redraw a map at rest (iPhone run, 23 Dec: 5 redraws/s)
+  const idle = await page.evaluate(() => { const t = window.__terra, keep = t.pDetail, k = t._kpc, g = t.gl.getProgramParameter; let asked = 0;
+    t.pDetail = null; t._kpc = { COMPLETION_STATUS_KHR: 1 }; t.gl.getProgramParameter = () => { asked++; return false; };
+    t._ask = false; const later = window.setTimeout; window.setTimeout = () => 0;
+    try { t._warmDetail(); return { asked, redraw: t._needDraw }; } finally { window.setTimeout = later; delete t.gl.getProgramParameter; t.pDetail = keep; t._kpc = k; } });
+  H.check(idle.asked === 1 && !idle.redraw, 'waiting for the close-up shader does not redraw the map');
+
   // a dark ground that can't be built leaves the light one on the map, and the map keeps moving
   const bad = await page.evaluate(() => { const t = window.__terra, warn = console.warn; let n = 0; console.warn = () => { n++; };
     t._looks[1] = { groundP: t._progStart('broken', 'broken'), startDetail: t._looks[0].startDetail }; t._light = false;
