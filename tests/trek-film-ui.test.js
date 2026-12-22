@@ -26,9 +26,12 @@ H.run('trek film UI: mini map and stops', async (keep) => {
   for (const trek of ['pangarchulla', 'annapurna-base-camp']) {
     const page = await browser.newPage({ viewport: { width: 1100, height: 680 } });
     const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && !/favicon/.test((m.location() || {}).url || '') && errors.push(m.text() + ' ' + ((m.location() || {}).url || '')));
+    await page.addInitScript(H.DRAW_SWITCH);
     await page.addInitScript(() => { try { localStorage.setItem('trek-theme', 'dawn'); } catch (e) {} });
     await page.goto(base + `assets/treks/${trek}/flythrough.html?capture&noposter`);
     await page.waitForFunction(() => window.__fly && window.__fly.ready, null, { timeout: 90000 });
+    await H.drawing(page, false);   // almost everything here is about the controls; the 3D picture is drawn for the two screenshots
+    const picture = async (name) => { await H.drawing(page, true); await page.evaluate(() => __fly.tick(1 / 30)); await page.screenshot({ path: path.join(H.OUT, name), timeout: 180000 }); await H.drawing(page, false); };
     const at = async (f) => page.evaluate((f) => { __fly.seek(__fly.tFilm * f, true); __fly.tick(1 / 30); const m = document.getElementById('mini');
       const done = [...m.querySelectorAll('.done')].map((e) => parseFloat(e.getAttribute('stroke-dasharray')));
       const me = m.querySelector('.me'); return { done, me: [+me.getAttribute('cx'), +me.getAttribute('cy')], op: getComputedStyle(m).opacity, ways: m.querySelectorAll('.way').length }; }, f);
@@ -47,7 +50,7 @@ H.run('trek film UI: mini map and stops', async (keep) => {
     const n = copperCount(await H.pixels(page), box);
     await page.evaluate(() => { for (const id of ['gl', 'labels']) document.getElementById(id).style.visibility = ''; });
     H.check(n > 40, `${trek}: copper line visible in the mini map (${n} px)`);
-    await page.screenshot({ path: path.join(H.OUT, `trek-mini-${trek}.png`), timeout: 180000 });
+    await picture(`trek-mini-${trek}.png`);
     // the opening and closing drives can run off the walk's box; the dot must stay on the card, never clipped away
     const inside = await page.evaluate(() => [0.5, __fly.tFilm - 0.5].every((tt) => { __fly.seek(tt, true); __fly.tick(1 / 30);
       const me = document.querySelector('#mini .me'), vb = document.getElementById('mini').viewBox.baseVal, x = +me.getAttribute('cx'), y = +me.getAttribute('cy');
@@ -82,7 +85,7 @@ H.run('trek film UI: mini map and stops', async (keep) => {
       const nums = pin.label.split(' · ').map(Number);
       H.check(!after.playing && nums.some((n) => Math.abs(stops[n - 1].t - after.t) < 0.05), `${trek}: clicking pin ${pin.label} goes to its stop`);
     }
-    await page.screenshot({ path: path.join(H.OUT, `trek-stops-${trek}.png`), timeout: 180000 });
+    await picture(`trek-stops-${trek}.png`);
     // ---- paused view (owner, 16 Dec): no story while flying; on pause the ink-line card + numbered row; looking around folds them ----
     await page.emulateMedia({ reducedMotion: 'reduce' });   // states switch at once, so computed styles are final
     const ui = () => page.evaluate(() => { const v = (id) => { const c = getComputedStyle(document.getElementById(id)); return c.visibility !== 'hidden' && +c.opacity > 0.5; };

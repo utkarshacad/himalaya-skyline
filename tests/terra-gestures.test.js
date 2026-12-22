@@ -3,9 +3,10 @@
 // the whole range, and a drag near the horizon can't fling the camera away. Synthetic pointer events on the canvas.
 const H = require('./harness');
 H.run('terra: gestures (pinch, twist, two-finger tilt, taps, back to the whole range)', async (keep) => {
-  const { page, browser, errors } = await H.open({ query: '?engine=terra&nointro', theme: 'light', viewport: { width: 393, height: 852 } });
+  const { page, browser, errors } = await H.open({ query: '?engine=terra&nointro', theme: 'light', viewport: { width: 393, height: 852 }, drawSwitch: true });
   keep(browser);
   await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
+  await H.drawing(page, false);                            // every check here reads the camera
   await page.evaluate(() => window.__terra.jumpTo({ center: [84, 28.5], zoom: 9, pitch: 50, bearing: 0 }));
   await page.waitForTimeout(800);
   const gesture = (moves) => page.evaluate((moves) => { const el = window.__terra.canvas, ev = (type, id, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, bubbles: true, isPrimary: id === 1, pointerType: 'touch' }));

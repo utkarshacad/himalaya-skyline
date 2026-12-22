@@ -11,7 +11,7 @@ const frames = async (page, n, fn) => { for (let k = 0; k < n; k++) await page.e
 const counters = (page) => page.evaluate(() => { const s = window.__game.stats(); return [s.flowTraces, s.lineUploads, s.meshBuilds].join('/'); });
 
 H.run('gl-lines: flow lines on the GPU', async (keep) => {
-  let { page, browser, errors } = await H.open({ theme: 'dark', noMap: true, lines: true });
+  let { page, browser, errors } = await H.open({ theme: 'dark', noMap: true, lines: true, drawSwitch: true });
   keep(browser);
   // progressive first visit: terrain is up while lines are still arriving
   await H.enter(page, 'pangarchulla'); await quiet(page);
@@ -72,16 +72,20 @@ H.run('gl-lines: flow lines on the GPU', async (keep) => {
 
   // panning, zoom and fly are uniforms only
   const c0 = await counters(page);
+  await H.drawing(page, false);                            // counters only: no need to wait for 120 software-drawn frames
   await frames(page, 120, () => { window.__game.view.heading += 0.006; window.__game.onViewChanged(); return new Promise(r => requestAnimationFrame(r)); });
   H.check(await counters(page) === c0, `120 pan frames: traces/uploads/mesh builds unchanged (${c0})`);
   await page.evaluate(() => { window.__game.view.heading -= 0.72; window.__game.onViewChanged(); });
   await page.evaluate(() => window.__game.setEyeOffset(3000));
   await page.waitForFunction(() => Math.abs(window.__game.eyeOff - 3000) < 1, null, { timeout: 180000 });
+  await H.drawing(page, true); await art(page, { flow: true });
   const { cap: cap2 } = await capAndFlank(page, 'Dunagiri');
   const df = await capDelta(page, cap2);
   H.check(df >= 5 && await counters(page) === c0, `at +3,000 m the cap still has lines (+${df.toFixed(0)}), nothing re-traced`);
+  await H.drawing(page, false);
   await page.evaluate(() => window.__game.setEyeOffset(0));
   await page.waitForFunction(() => window.__game.eyeOff === 0, null, { timeout: 180000 });
+  await H.drawing(page, true); await art(page, { flow: true });
 
   // two density tiers: the fine tier adds lines when zoomed in, nothing at the default zoom
   // texture (mean pixel-to-pixel contrast) on the flanks under the summit: the fine tier adds detail there, not brightness

@@ -25,7 +25,7 @@ function serve() {
 
 const LAUNCH_ARGS = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'];
 
-// open({ theme, viewport, noWebGL2, noMap, dpr, browser, context, blockTiles, init, lines, rivers, clock, visitor })  visitor: act as a real visitor (no WebDriver flag, so no test hooks)  clock: frame stepping, see pauseClock  rivers: switch the (default-off) rivers on  lines: keep flow lines drawn  init: a function run before the page's scripts
+// open({ theme, viewport, noWebGL2, noMap, dpr, browser, context, blockTiles, init, lines, rivers, clock, visitor, drawSwitch })  drawSwitch: see drawing()  visitor: act as a real visitor (no WebDriver flag, so no test hooks)  clock: frame stepping, see pauseClock  rivers: switch the (default-off) rivers on  lines: keep flow lines drawn  init: a function run before the page's scripts
 // noMap: MapLibre fails to load, so only the panorama's own tile fetches show up in `requests` → { page, browser, context, errors, requests }
 async function open(opts = {}) {
   const url = await serve();
@@ -62,6 +62,7 @@ async function open(opts = {}) {
   // motion can be checked frame by frame and two runs draw the same frame (Exploded View's test hook, 18 Dec)
   if (opts.clock) await page.clock.install();
   if (opts.visitor) await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));   // looks like a visitor: no test hooks (tests/test-hooks.test.js)
+  if (opts.drawSwitch) await page.addInitScript(DRAW_SWITCH);
   if (opts.init) await page.addInitScript(opts.init);
   // Terra is the default map since 18 Dec. Most tests were written on MapLibre (the old default) and use its API, so a
   // query that names no engine is pinned to ?engine=maplibre; Terra tests ask for engine=terra, and engine=default
@@ -73,6 +74,18 @@ async function open(opts = {}) {
   if (!opts.visitor || /[?&]test(&|$)/.test(q)) await page.waitForFunction(() => !!window.__game);
   page.__lines = !!opts.lines;
   return { page, browser, context, errors, requests };
+}
+
+// A software-drawn 3D frame takes seconds on a CI runner. Steps that only read the app's state (positions, counters, which
+// card is up) can run with drawing off: every WebGL2 draw call returns at once, all other code runs as usual. Never read
+// pixels or depth while it is off, and draw a new frame after switching it on. Needs open({ drawSwitch: true }), or
+// page.addInitScript(H.DRAW_SWITCH) before the page loads.
+const DRAW_SWITCH = () => {
+  const P = WebGL2RenderingContext.prototype; window.__draw = true;
+  for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) { const f = P[k]; P[k] = function (...a) { if (window.__draw) return f.apply(this, a); }; }
+};
+async function drawing(page, on) {
+  if (!await page.evaluate((on) => typeof window.__draw === 'boolean' && ((window.__draw = on), true), on)) throw new Error('drawing(): this page was opened without the draw switch');
 }
 
 // enter a viewpoint directly (no map fly-in) and wait until the visible view is fully drawn
@@ -151,4 +164,4 @@ async function run(name, fn) {
   await done(browser);
 }
 
-module.exports = { open, enter, homeSettled, terraIdle, shot, pixels, check, run, serve, pauseClock, stepFrames, LAUNCH_ARGS, OUT };
+module.exports = { open, enter, DRAW_SWITCH, drawing, homeSettled, terraIdle, shot, pixels, check, run, serve, pauseClock, stepFrames, LAUNCH_ARGS, OUT };
