@@ -26,9 +26,11 @@ H.run('terra: opens on the whole range and drifts slowly until the first input',
   H.check(moved.easing, 'still drifting a second in (75 s glide)');
 
   // the first input stops the drift (the real stop listener drift() put on the window)
-  await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
-  const stopped = await page.waitForFunction(() => !window.__terra.isEasing(), null, { timeout: 3000 }).then(() => true).catch(() => false);
+  // it stops at once, so it is read in the same breath: a CI runner can draw one frame longer than any wait here. Two frames later it still rests
+  const stopped = await page.evaluate(() => { window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return !window.__terra.isEasing(); });
   H.check(stopped, 'the first input stops the drift');
+  await H.frames(page);
+  H.check(!(await page.evaluate(() => window.__terra.isEasing())), 'and it stays stopped');
 
   H.check(await page.evaluate(() => !window.__terra.gl.isContextLost()), 'GL context healthy');
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 4).join(' | ') : ''));

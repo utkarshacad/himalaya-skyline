@@ -5,7 +5,7 @@ const H = require('./harness');
 H.run('terra: ink settles on the contour lines round a picked place', async (keep) => {
   const { page, browser, errors } = await H.open({ query: '?engine=terra&ink', theme: 'light' });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.ready && window.__terra._layers.some((l) => l.id === 'lp-topo'), null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp && window.__terra._layers.some((l) => l.id === 'lp-topo'), null, { timeout: 30000 });
   await H.terraIdle(page);
 
   // how dark the map is near the place and far from it, with the ink held at a given age (null = no ink)
@@ -63,7 +63,7 @@ H.run('terra: ink settles on the contour lines round a picked place', async (kee
   // off with reduced motion
   const still = await H.open({ browser, query: '?engine=terra&ink', theme: 'light' });
   await still.page.emulateMedia({ reducedMotion: 'reduce' }); await still.page.reload();
-  await still.page.waitForFunction(() => window.__terra && window.__terra.ready && GameHooks.selectVp, null, { timeout: 30000 });
+  await still.page.waitForFunction(() => window.__terra && window.__terra.sharp && GameHooks.selectVp, null, { timeout: 30000 });
   await still.page.evaluate(() => { selectVp(VIEWPOINTS.find((q) => q.id === 'abc')); });
   H.check(await still.page.evaluate(() => reduced && !window.__terra._inks.length), 'off with reduced motion');
   return browser;

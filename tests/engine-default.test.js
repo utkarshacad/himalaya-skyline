@@ -7,7 +7,7 @@ async function openMap(opts) {
   const o = await H.open({ theme: 'light', viewport: { width: 1100, height: 700 }, ...opts });
   const cdn = []; o.page.on('request', (r) => { if (CDN.test(r.url())) cdn.push(r.url()); });
   // requests made before the listener: the page's own resource list
-  await o.page.waitForFunction(() => window.map && (map.isTerra ? map.ready : map.loaded && map.loaded()), null, { timeout: 180000 });
+  await o.page.waitForFunction(() => window.map && (map.isTerra ? map.sharp : map.loaded && map.loaded()), null, { timeout: 180000 });
   const early = await o.page.evaluate((re) => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => new RegExp(re).test(n)), CDN.source);
   return { ...o, cdn: [...new Set([...early, ...cdn])] };
 }

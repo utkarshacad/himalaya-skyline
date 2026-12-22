@@ -8,7 +8,7 @@ the browser and checks it against that hash.
   pip install pillow
   python3 tools/pack-terrain.py <folder with PNGs from make-mosaic.js>     (default: assets/terrain)
 
-It packs overview-z7, overview-z7-half and surround-z4, whichever .png files the folder holds, into assets/terrain.
+It packs overview-z7, overview-z7-half, overview-z7-soft and surround-z4, whichever .png files the folder holds, into assets/terrain.
 """
 import hashlib, json, os, sys
 from PIL import Image
@@ -16,7 +16,7 @@ from PIL import Image
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'terrain')
 SRC = sys.argv[1] if len(sys.argv) > 1 else OUT
 
-for name in ('overview-z7', 'overview-z7-half', 'surround-z4'):
+for name in ('overview-z7', 'overview-z7-half', 'overview-z7-soft', 'surround-z4'):
     png, webp, meta = os.path.join(SRC, name + '.png'), os.path.join(OUT, name + '.webp'), os.path.join(OUT, name + '.json')
     if not os.path.exists(png):
         continue

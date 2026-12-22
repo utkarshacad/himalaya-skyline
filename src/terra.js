@@ -171,7 +171,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       this.bounds = opts.maxBounds || [[66, 20], [102, 41]];
       this.art = [[70, 25], [98, 38]];   // the bundled picture's extent (replaced by the mosaic's own on load); the camera never shows past it
       this.minZoom = 3.6; this.maxZoom = 20; this.exag = 1.0;   // maxZoom high so the soft floor (not a zoom cap) stops the descent at the ground
-      this.grade = 0; this.anim = null; this.coasting = false; this.ready = false; this._needDraw = true;
+      this.grade = 0; this.anim = null; this.coasting = false; this.ready = false; this.sharp = false; this._needDraw = true;
       this._inks = []; this.ev = {}; this._sources = {}; this._layers = []; this._images = {}; this._markers = [];
       this.sky = { top: [.9, .93, .96], horizon: [.96, .92, .89] };
       this.hill = { sun: norm(Terra.NIGHT_SUN), lit: hex('#ffffff'), shade: hex('#a6a9bb'), str: 0.2 };
@@ -334,7 +334,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       this.pSky = this._prog(this._src('glsl-terra-sky-vs'), this._src('glsl-terra-sky-fs'));
       this._kpc = gl.getExtension('KHR_parallel_shader_compile');
       this.pDetail = null; this._detP = this._progStart(this._src('glsl-terra-detail-vs'), this._src('glsl-terra-detail-fs'));   // see _detailReady
-      this.uG = {}; for (const n of ['uHeight', 'uHF', 'uHFOn', 'uPixN', 'uPatchR', 'uPanoLit', 'uPanoLitK', 'uSur', 'uSurR', 'uSurOn', 'uTopoR', 'uTopoAmt', 'uTopoCol', 'uInkN', 'uInk', 'uDpr', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
+      this.uG = {}; for (const n of ['uHeight', 'uSoft', 'uSoftK', 'uHF', 'uHFOn', 'uPixN', 'uPatchR', 'uPanoLit', 'uPanoLitK', 'uSur', 'uSurR', 'uSurOn', 'uTopoR', 'uTopoAmt', 'uTopoCol', 'uInkN', 'uInk', 'uDpr', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
       this.uD = {};   // filled by _detailReady
       this.uS = {}; for (const n of ['uRes', 'uTop', 'uHorizon']) this.uS[n] = gl.getUniformLocation(this.pSky, n);
       // fullscreen triangle for the sky
@@ -381,9 +381,9 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     }
     _bindContext(){
       this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ready = false; });
-      this.canvas.addEventListener('webglcontextrestored', () => { try { this._initGL(); this.surTex = null; this._surP = null; this._sur = null; this._bands = null; this._fullMos = false; this._loadMosaic(); this._emit('restored'); this._needDraw = true; this._wake(); } catch (err) { console.error('Terra restore failed', err); } });
+      this.canvas.addEventListener('webglcontextrestored', () => { try { this._initGL(); this.surTex = null; this._surP = null; this._sur = null; this._bands = null; this._fullMos = false; this._blend = null; this.hTexF = null; this.sharp = false; this._loadMosaic(); this._emit('restored'); this._needDraw = true; this._wake(); } catch (err) { console.error('Terra restore failed', err); } });
     }
-    // Overview mosaic (13 Dec diagnosis): the first picture uses a half-size copy (1.5 MB instead of 5.8 MB, nearest
+    // Overview mosaic (13 Dec diagnosis): the map opens on a quarter-size copy (22 Dec, _sharpen), then a half-size one (nearest
     // so the Terrarium bytes stay exact), fetched in parallel with its JSON and decoded in the worker, which also
     // builds the CPU height array. The full-size mosaic and the coarse surround (backdrop) follow once the map is up,
     // and the full one goes up to the GPU in bands over several frames, then swaps in. All textures are RGBA8.
@@ -416,19 +416,26 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       return { hs, w: bmp.width, h: bmp.height }; }
     // without this picture there is no ground, so a failure is tried again (1, 2, 4, 8, then every 15 s, and at once
     // when the phone is back online) until it is there. 'groundwait' tells the page to say so (src/home-map.js)
+    // The small picture (GROUND_SOFT) is shown if it is here first; 'sharp' turns true once the real one is on screen. If
+    // only the real one fails, the soft ground stays and it is asked for again without a message
     async _loadMosaic(){
       const run = this._mosRun = (this._mosRun || 0) + 1; clearTimeout(this._mosRetry);
       try {
         const early = takeEarlyGround();   // asked for before any of this code arrived (src/early.js); null on a retry
         const metaP = (early ? early.meta : fetchWhole(GROUND_URL + '.json')).then(b => b.text()).then(JSON.parse); metaP.catch(() => {});
-        const imgP = this._mosImg = this._mosImg || (early ? early.pic : fetchWhole(GROUND_URL + '.webp')).then(b => { this.groundGotAt = performance.now(); return this._mosaicPixels(GROUND_URL + '.webp', true, b); }); imgP.catch(() => { if (this._mosImg === imgP) this._mosImg = null; });   // kept over a retry unless it was the one that failed
+        const imgP = this._mosImg = this._mosImg || fetchWhole(GROUND_URL + '.webp').then(b => { this.sharpGotAt = performance.now(); if (this.groundGotAt == null) this.groundGotAt = this.sharpGotAt; return this._mosaicPixels(GROUND_URL + '.webp', true, b); }); imgP.catch(() => { if (this._mosImg === imgP) this._mosImg = null; });   // kept over a retry unless it was the one that failed
+        const softP = this.ready ? null : (early ? early.soft : fetchWhole(GROUND_SOFT)).then(b => { if (this.groundGotAt == null) this.groundGotAt = performance.now(); return this._mosaicPixels(GROUND_SOFT, true, b); }); if (softP) softP.catch(() => {});
         const meta = await metaP;
-        this.mos = meta; if (meta.lon && meta.lat){ this.art = [[meta.lon[0], meta.lat[0]], [meta.lon[1], meta.lat[1]]]; this._fitLimits(); }
+        if (!this.ready) this.mos = meta; if (meta.lon && meta.lat){ this.art = [[meta.lon[0], meta.lat[0]], [meta.lon[1], meta.lat[1]]]; this._fitLimits(); }
         const z2 = 1 << meta.z;
         this.mosU0 = meta.x0 / z2; this.mosV0 = meta.y0 / z2; this.mosUspan = (meta.x1 + 1 - meta.x0) / z2; this.mosVspan = (meta.y1 + 1 - meta.y0) / z2;
-        const img = await imgP; if (run !== this._mosRun || this.gl.isContextLost()) return;
-        this._mosImg = null; this._texFrom(img, this.heightTex, this.gl.LINEAR);
-        if (!this.heights || !this._fullMos){ const H = this._heightsFrom(img); this.heights = H.hs; this._hw = H.w; this._hh = H.h; this._vhC = null; }
+        const alone = () => run === this._mosRun && !this.gl.isContextLost();
+        if (!softP){ const img = await imgP; if (alone()) this._sharpen(img); return; }   // a retry with the soft ground already up
+        let small = null; softP.then(m => { small = m; }, () => {});
+        const img = await Promise.race([imgP, softP.catch(() => imgP)]).catch(() => softP), soft = img === small; if (!alone()) return;
+        if (soft) this.mos = { ...meta, width: img.w || img.bmp.width, height: img.h || img.bmp.height }; else this._mosImg = null;
+        this._texFrom(img, this.heightTex, this.gl.LINEAR);
+        if (!this.heights || (img.w || img.bmp.width) >= this._hw){ const H = this._heightsFrom(img); this.heights = H.hs; this._hw = H.w; this._hh = H.h; this._vhC = null; }
         this._heightFTex();
         if (img.bmp && img.bmp.close) img.bmp.close();
         this.ready = true; this.groundError = null; if (this.readyAt == null) this.readyAt = performance.now(); this._needDraw = true; this._wake();
@@ -437,19 +444,27 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
           const loaded = () => this._emit('load');
           if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loaded, { once: true }); else loaded(); }
         this._settleCam(this.t); this._needDraw = true; this._wake();   // now the camera target can sit on the ground
-        this._fullMos = false;
-        if (!this._surP) this._surP = this._loadSurround();   // straight after the first picture (was 300 ms later), retried if it fails
-        // full-size mosaic only on bigger screens, and only once the map has been still for 3 s: on the phone the
-        // half picture plus the streamed detail tiles look the same, and the 5.8 MB decode + band uploads were the
-        // likeliest cause of the 3.1 s freeze in round 4 ("Ride along the range")
-        const phone = (navigator.maxTouchPoints || 0) > 0 && Math.min(screen.width, screen.height) < 900;
-        if (!phone && !/[?&]nofullmos/.test(location.search)) this._idleUpgrade();
-      } catch (e) { if (this.ready) console.error(e); if (run !== this._mosRun || this.ready) return;
+        const sur = () => { if (!this._surP) this._surP = this._loadSurround(); }; imgP.then(sur, sur);   // straight after the sharp picture, so the two don't share the line; retried if it fails
+        if (!soft){ this._nowSharp(); return; }
+        const fine = await imgP; if (alone()) this._sharpen(fine);
+      } catch (e) { if (this.sharp) console.error(e); if (run !== this._mosRun || this.sharp) return;
         this.groundError = String(e && e.message || e); this.groundTries = (this.groundTries || 0) + 1;
-        console.warn('Terra: the terrain picture did not load, trying again:', this.groundError); this._emit('groundwait');
+        console.warn('Terra: the terrain picture did not load, trying again:', this.groundError); if (!this.ready) this._emit('groundwait');
         const again = () => { clearTimeout(this._mosRetry); removeEventListener('online', again); if (run === this._mosRun) this._loadMosaic(); };
         this._mosRetry = setTimeout(again, Math.min(15000, 500 * 2 ** this.groundTries)); addEventListener('online', again); }
     }
+    // the real picture is here while the soft one is on screen: upload it in bands (_stepBands), then blend the heights over
+    _sharpen(img){ this._mosImg = null; const H = this._heightsFrom(img);
+      if (!img.px){ const gl = this.gl, tex = gl.createTexture(); this._texFrom(img, tex, gl.LINEAR); if (img.bmp.close) img.bmp.close();   // no worker: one upload
+        this._bands = { tex, w: H.w, h: H.h, row: H.h, heights: H.hs.buffer, blend: true }; }
+      else this._bands = { tex: this._bandTex(img), px: new Uint8Array(img.px), w: img.w, h: img.h, row: 0, heights: img.heights, blend: true };
+      this._wake(); }
+    _nowSharp(){ this.sharp = true; this.groundError = null; if (this.sharpAt == null) this.sharpAt = performance.now();
+      // full-size mosaic only on bigger screens, and only once the map has been still for 3 s: on the phone the
+      // half picture plus the streamed detail tiles look the same, and the 5.8 MB decode + band uploads were the
+      // likeliest cause of the 3.1 s freeze in round 4 ("Ride along the range")
+      const phone = (navigator.maxTouchPoints || 0) > 0 && Math.min(screen.width, screen.height) < 900;
+      if (!phone && !/[?&]nofullmos/.test(location.search)) this._idleUpgrade(); }
     async _loadSurround(){ try {
         const [meta, img] = await Promise.all([fetch('assets/terrain/surround-z4.json').then(r => r.json()), this._mosaicPixels('assets/terrain/surround-z4.webp', false)]);
         if (!this.gl || this.gl.isContextLost()) return; const z2 = 1 << meta.z;
@@ -458,24 +473,29 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         this._needDraw = true; this._wake(); } catch (e) { this._surP = null; this._surTry = (this._surTry || 0) + 1; if (this._surTry < 4) setTimeout(() => { if (!this._surP) this._surP = this._loadSurround(); }, 1500 * this._surTry); } }   // round 7: retry (a slow first open left the bands empty)
     // the full-size mosaic: decoded in the worker, then uploaded into a new texture in 128-row bands (about 1.4 MB
     // each) on frames when no flight is running, and swapped in when complete — never one big upload in one frame
-    _idleUpgrade(){ if (!this.gl || this._fullMos || this._bands) return;
+    // run: a job from before a lost WebGL context must not touch the new one's pictures
+    _idleUpgrade(run = this._mosRun){ if (!this.gl || run !== this._mosRun || !this.sharp || this._fullMos || this._bands) return;
       const still = performance.now() - (this._lastMove || 0) > 3000 && !this.anim;
-      if (still) this._upgradeMosaic(); else setTimeout(() => this._idleUpgrade(), 1000); }
-    async _upgradeMosaic(){ try {
+      if (still) this._upgradeMosaic(); else setTimeout(() => this._idleUpgrade(run), 1000); }
+    async _upgradeMosaic(){ const run = this._mosRun; try {
         const img = await this._mosaicPixels('assets/terrain/overview-z7.webp', true);
-        if (!img.px || !this.gl || this.gl.isContextLost()) return;   // only the worker path upgrades (the half picture is fine on its own)
-        const gl = this.gl, tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, img.w, img.h);
+        if (!img.px || !this.gl || this.gl.isContextLost() || run !== this._mosRun || !this.sharp || this._bands) return;   // only the worker path upgrades (the half picture is fine on its own)
+        this._bands = { tex: this._bandTex(img), px: new Uint8Array(img.px), w: img.w, h: img.h, row: 0, heights: img.heights }; this._wake(); } catch (e) {} }
+    _bandTex(img){ const gl = this.gl, tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, img.w, img.h);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        this._bands = { tex, px: new Uint8Array(img.px), w: img.w, h: img.h, row: 0, heights: img.heights }; this._wake(); } catch (e) {} }
-    _stepBands(){ const b = this._bands, gl = this.gl; if (!b || this.anim) return; const ROWS = 128, t0 = performance.now();
+      return tex; }
+    _stepBands(){ const b = this._bands, gl = this.gl; if (!b || (this.anim && !(b.blend && this.anim.dur > 10000))) return;   // not during a flight; the opening's 75 s glide is slow enough, and must not stay soft
+      // the dive and the window's flight (src/descent.js) move the camera themselves, with no anim: wait for 24 frames without a move (frames, not ms: a slow frame is not a rest)
+      const fly = this._flight; if (fly || (b.blend && this.s.zoom > 7.5)){ const at = fly ? fly.u : this._lastMove; b.still = b.at === at ? (b.still || 0) + 1 : 0; b.at = at; if (b.still < 24) return; }
+      const ROWS = 128, t0 = performance.now();
       gl.bindTexture(gl.TEXTURE_2D, b.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
       while (b.row < b.h && (b.row === 0 || performance.now() - t0 < 3)){ const n = Math.min(ROWS, b.h - b.row);
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, b.row, b.w, n, gl.RGBA, gl.UNSIGNED_BYTE, b.px.subarray(b.row * b.w * 4, (b.row + n) * b.w * 4)); b.row += n; break; }
-      if (b.row >= b.h){ gl.deleteTexture(this.heightTex); this.heightTex = b.tex; this.mos = { ...this.mos, width: b.w, height: b.h };
+      if (b.row >= b.h){ if (b.blend) this._blend = { tex: this.heightTex, k: 0 }; else gl.deleteTexture(this.heightTex); this.heightTex = b.tex; this.mos = { ...this.mos, width: b.w, height: b.h };
         if (b.heights){ this.heights = new Float32Array(b.heights); this._hw = b.w; this._hh = b.h; this._vhC = null; this._heightFTex();
           this._settleCam(this.t); this._settleCam(this.s); }   // finer ground can rise above a low eye: lift it at once, not a frame later
-        this._bands = null; this._fullMos = true; this._needDraw = true; } }
+        this._bands = null; if (!b.blend) this._fullMos = true; this._needDraw = true; } }
     // ---------- geometry helpers ----------
     // round 13 (owner: "the mountain icons move too much when I zoom"): icons and peak dots stood at the true height
     // (heightAt), but the overview mesh has ~7 km cells and sits up to ~1 km lower on a summit, so a tilted icon floated
@@ -782,6 +802,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         this._mistAmt = (this._mistAmt || 0) + (mistT - (this._mistAmt || 0)) * ke;
         if (Math.abs(this._detailMix - mixT) <= 0.004 && Math.abs(this._mistAmt - mistT) <= 0.004){ this._detailMix = mixT; this._mistAmt = mistT; }
         else { moving = true; this._needDraw = true; } }
+      // soft to sharp ground over about half a second, in at least four steps also when frames are slow (never a jump)
+      if (this._blend){ const b = this._blend; b.k += Math.min(now - (b.at || now - 16), 125) / 500; b.at = now; if (b.k >= 1){ this.gl.deleteTexture(b.tex); this._blend = null; this._nowSharp(); } this._needDraw = moving = true; }
       if (this._inks.length){ this._inkNow(); this._needDraw = true; }   // the last draw is without ink
       if (this._needDraw && this.ready){ if (this._firstDrawReady === undefined) this._firstDrawReady = true; this._mat = null; this._draw(); if (!this._flight) this._drawOverlay(); this._needDraw = !!this._lblFading && !this._flight;
         if (!this._warmed){ this._warmed = true; setTimeout(() => this._warmDetail(), 50); } }
@@ -802,7 +824,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     _warmDetail(z){ const gl = this.gl; if (!gl || gl.isContextLost()) return;
       if (!this._detailReady()){ setTimeout(() => this._warmDetail(z), 300); return; }
       const lo = 8, hi = this._demMaxzoom || 12; if (z == null) z = clamp(Math.round(this.s.zoom), lo, hi);
-      if (!this.ready || this.anim || performance.now() - (this._lastMove || 0) < 600){ setTimeout(() => this._warmDetail(z), 400); return; }
+      // not while the page's scripts still arrive (the ground can be up before them) nor while the ground sharpens: these frames are the heaviest
+      if (!this.ready || document.readyState === 'loading' || this._blend || this.anim || performance.now() - (this._lastMove || 0) < 600){ setTimeout(() => this._warmDetail(z), 400); return; }
       const next = () => { this._warmedLv = this._warmedLv || {}; this._warmedLv[z] = true;
         for (let k = lo; k <= hi; k++) if (!this._warmedLv[k]){ setTimeout(() => this._warmDetail(k), 400); return; } };
       const keep = [this._det, this._mixLvl, this._detailMix];
@@ -842,6 +865,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       // ground
       gl.enable(gl.DEPTH_TEST); gl.useProgram(this.pGround); gl.bindVertexArray(this.groundVAO);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.heightTex); gl.uniform1i(this.uG.uHeight, 0);
+      { const b = this._blend, k = b ? clamp(b.k, 0, 1) : 1; gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, b ? b.tex : null); gl.uniform1i(this.uG.uSoft, 5); gl.uniform1f(this.uG.uSoftK, k * k * (3 - 2 * k)); }
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.ramp.tex); gl.uniform1i(this.uG.uRamp, 1);
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.surTex || null); gl.uniform1i(this.uG.uSur, 3);
       gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.hTexF || null); gl.uniform1i(this.uG.uHF, 4); gl.uniform1f(this.uG.uHFOn, this.hTexF ? 1 : 0); { const n = clamp(this.s.zoom - 6.3, 0, 1); gl.uniform1f(this.uG.uPixN, fly ? 1 + (n - 1) * fly.map : n); }
