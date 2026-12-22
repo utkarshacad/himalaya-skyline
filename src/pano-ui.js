@@ -827,7 +827,7 @@ if (!PREFS.lv2) setPrefs({ labels: 'all', lv2: 1 });   // one-time move off the 
 // the "Peaks named" count shows only during the quiz (owner, 19 Dec)
 function paintQuizBtn() { const b = $('quiz-btn'), on = PREFS.labels === 'quiz'; $('pl-progress').parentElement.style.display = on ? '' : 'none'; if (!b) return; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'End the quiz and show the names' : 'Start the quiz'); }
 function setLabels(v) { setPrefs(v === 'quiz' ? { labels: v } : { labels: v, lastNames: v }); requestDraw(); paintQuizBtn(); }
-// its code is not part of the page's start: fetched once the map shows (lateStart in game.js), or by the first tap
+// its code is not part of the page's start: fetched once the map shows (lateStart in home-map.js), or by the first tap
 function loadExploded() {
   return loadExploded.p || (loadExploded.p = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'src/exploded.js';
     s.onload = res; s.onerror = () => { loadExploded.p = null; s.remove(); rej(new Error('exploded.js did not load')); }; document.head.append(s); }));
