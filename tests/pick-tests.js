@@ -19,7 +19,7 @@ const QUICK = [...INSTANT, ...BROWSER];
 
 // Short tests (under ~40 s on a runner) that look at one file's own work, so a break shows before the merge, not after it
 const RELATED = {
-  'src/exploded.js': ['exploded.test.js'], 'src/terra.js': ['terra-camera.test.js', 'terra-still-redraw.test.js'], 'src/pano.js': ['gl-terrain.test.js'],
+  'design/board.js': ['board.test.js'], 'src/exploded.js': ['exploded.test.js'], 'src/terra.js': ['terra-camera.test.js', 'terra-still-redraw.test.js'], 'src/pano.js': ['gl-terrain.test.js'],
   'src/pano-ui.js': ['quiz-names.test.js'], 'src/landing.js': ['game-hooks.test.js'], 'src/mesh.js': ['mesh.test.js'], 'css/app.css': ['type.test.js'], 'index.html': ['csp-sri.test.js'],
 };
 
@@ -45,7 +45,7 @@ function pick(changed, all) {
 const TYPICAL = 25;
 const SLOW = {
   'golden.test.js': 230, 'dive-mist.test.js': 210, 'treks.test.js': 210, 'gl-lines.test.js': 200, 'terra-theme-switch.test.js': 170,
-  'perf-kit.test.js': 155, 'trek-pano.test.js': 130, 'landing.test.js': 120, 'map-keys.test.js': 90, 'a11y.test.js': 90,
+  'perf-kit.test.js': 155, 'board-parts.test.js': 150, 'trek-pano.test.js': 130, 'landing.test.js': 120, 'map-keys.test.js': 90, 'a11y.test.js': 90,
   'trek-film-ui.test.js': 90, 'flow-cache.test.js': 85, 'gl-art.test.js': 85, 'terra.test.js': 85, 'trek-film-script.test.js': 70,
   'terra-closeup-contrast.test.js': 70, 'terra-detail.test.js': 70, 'terra-journey.test.js': 70, 'pixel-exact.test.js': 60, 'dive.test.js': 60,
   'dive-hold.test.js': 60, 'gl-fly.test.js': 55, 'gl-build-fail.test.js': 55, 'sharp-still.test.js': 55, 'test-hooks.test.js': 55,

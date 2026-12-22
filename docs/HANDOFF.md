@@ -7,6 +7,12 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-22, owner's agent: the visual board, and the style sheets read the palette
+
+- **`design/board.html` is now the visual board** (it replaces the old token preview): 21 real parts of the game under its real style sheets, no game code, with controls to try colours, lettering and sizes. The owner's tweaks stay in his browser until he pastes the list in a chat and says "use this". How to apply a list, refresh the parts or add one: `design/README.md`.
+- **Do not type a palette colour into `css/`.** About 120 hand-typed copies now read the tokens: `var(--light-ink)`, `rgb(var(--light-ink-rgb) / .14)` and so on. `tests/tokens.test.js` fails on a new one. Open branches that add CSS may need this when they merge `main`. The look is unchanged.
+- After changing the HTML of a part, run `node tools/board-parts.js`; `tests/board-parts.test.js` (full suite) says when the board is behind.
+
 ## 2026-12-22, owner's agent: a still map redraws, and faster, calmer tests
 
 - **Terra:** setting `_needDraw` now also wakes the sleeping frame loop. Before, switching the theme or a layer on a map at rest kept the old picture until the next touch (`tests/terra-still-redraw.test.js`).

@@ -33,6 +33,21 @@
   --c-alert-danger: #a3473b;
   --c-alert-pass-ring: #2f3540;
   --c-copper: #b8734a; --c-copper-lift: #cf8f66; --c-copper-deep: #a5623b; --c-copper-soft: rgba(184,115,74,.16);
+  --light-paper: #f6f3ec; --light-paper-rgb: 246 243 236;
+  --light-paper-deep: #efeae0; --light-paper-deep-rgb: 239 234 224;
+  --light-paper-high: #fbf9f4; --light-paper-high-rgb: 251 249 244;
+  --light-ink: #2f3540; --light-ink-rgb: 47 53 64;
+  --light-ink2: #5f6774; --light-ink2-rgb: 95 103 116;
+  --light-ink3: #8d94a0; --light-ink3-rgb: 141 148 160;
+  --dark-paper: #121418; --dark-paper-rgb: 18 20 24;
+  --dark-paper-deep: #0b0d11; --dark-paper-deep-rgb: 11 13 17;
+  --dark-paper-high: #1f232a; --dark-paper-high-rgb: 31 35 42;
+  --dark-ink: #e8ebef; --dark-ink-rgb: 232 235 239;
+  --dark-ink2: #b9c1cc; --dark-ink2-rgb: 185 193 204;
+  --dark-ink3: #8f98a5; --dark-ink3-rgb: 143 152 165;
+  --copper: #b8734a; --copper-rgb: 184 115 74;
+  --copper-lift: #cf8f66; --copper-lift-rgb: 207 143 102;
+  --copper-deep: #a5623b; --copper-deep-rgb: 165 98 59;
   --tod-night-sky-top: #a2acc7;
   --tod-night-sky-low: #dfe0e8;
   --tod-night-sun: #e9eefa;
@@ -147,7 +162,7 @@
   --chrome-line: rgba(255, 255, 255, 0.12);
   --text: #f2f6fb;
   --muted: #9aa8bb;
-  --accent: #b8734a;     /* selected peak / CTA: copper (owner, v3) */
+  --accent: var(--copper);     /* selected peak / CTA: copper (owner, v3) */
   --river: #6ec3ff;
   --good: #7fd18b;
   --bad: #ff7a6b;
@@ -161,30 +176,30 @@
   --ruler-bg: transparent; --ruler-end: transparent;
   --mini-bg: rgba(24,25,28,.86);
   --river-tag: #9fd3ff; --river-tag-bg: rgba(16,20,26,.78);
-  --panel-bg: rgba(24,25,28,.82); --panel-fg: #eef0f3; --panel-mute: #8d939c; --panel-line: rgba(255,255,255,.1); --chip-on: rgba(255,255,255,.09); --accent-soft: rgba(184,115,74,.35);
+  --panel-bg: rgba(24,25,28,.82); --panel-fg: #eef0f3; --panel-mute: #8d939c; --panel-line: rgba(255,255,255,.1); --chip-on: rgba(255,255,255,.09); --accent-soft: rgb(var(--copper-rgb) / .35);
   --scope: #ffffff; --scope-dim: rgba(0,0,0,.16); --scope-x: #4fb3ff; --scope-txt: #ffffff;
 }
 body[data-theme=light] {
   /* one palette with the landing pages: paper, ink, mist, sage, lilac and copper (owner, Dec 2026) */
-  --accent: var(--c-copper); --accent-soft: rgba(184,115,74,.26); --good: var(--c-alert-fine); --bad: var(--c-alert-danger);
-  --text: #2f3540; --muted: #6b7380; --chrome: rgba(246,243,236,.95); --chrome-line: rgba(47,53,64,.14);
-  --pano-bg: #f6f3ec; --stem: rgba(47,53,64,.62); --lbl-fg: #2f3540; --lbl-bg: rgba(246,243,236,.9);
-  --q-line: #2f3540; --q-bg: rgba(246,243,236,.82); --q-fg: #2f3540; --river: var(--c-river); --river-shadow: 0 0 3px #f6f3ec, 0 0 6px #f6f3ec;
-  --rb-bg: rgba(246,243,236,.9); --rb-hover: rgba(236,230,218,.97); --rose-txt: #2f3540; --rose-bg: rgba(246,243,236,.88);
+  --accent: var(--c-copper); --accent-soft: rgb(var(--copper-rgb) / .26); --good: var(--c-alert-fine); --bad: var(--c-alert-danger);
+  --text: var(--light-ink); --muted: #6b7380; --chrome: rgb(var(--light-paper-rgb) / .95); --chrome-line: rgb(var(--light-ink-rgb) / .14);
+  --pano-bg: var(--light-paper); --stem: rgb(var(--light-ink-rgb) / .62); --lbl-fg: var(--light-ink); --lbl-bg: rgb(var(--light-paper-rgb) / .9);
+  --q-line: var(--light-ink); --q-bg: rgb(var(--light-paper-rgb) / .82); --q-fg: var(--light-ink); --river: var(--c-river); --river-shadow: 0 0 3px var(--light-paper), 0 0 6px var(--light-paper);
+  --rb-bg: rgb(var(--light-paper-rgb) / .9); --rb-hover: rgba(236,230,218,.97); --rose-txt: var(--light-ink); --rose-bg: rgb(var(--light-paper-rgb) / .88);
   --ruler-bg: transparent; --ruler-end: transparent;
-  --mini-bg: rgba(246,243,236,.92);
-  --river-tag: var(--c-river); --river-tag-bg: rgba(246,243,236,.9);
-  --panel-bg: rgba(246,243,236,.88); --panel-fg: #2f3540; --panel-mute: #7a818c; --panel-line: rgba(47,53,64,.12); --chip-on: rgba(184,115,74,.12);
-  --scope: #2f3540; --scope-dim: rgba(246,243,236,.16); --scope-x: #b8734a; --scope-txt: #2f3540;
+  --mini-bg: rgb(var(--light-paper-rgb) / .92);
+  --river-tag: var(--c-river); --river-tag-bg: rgb(var(--light-paper-rgb) / .9);
+  --panel-bg: rgb(var(--light-paper-rgb) / .88); --panel-fg: var(--light-ink); --panel-mute: #7a818c; --panel-line: rgb(var(--light-ink-rgb) / .12); --chip-on: rgb(var(--copper-rgb) / .12);
+  --scope: var(--light-ink); --scope-dim: rgb(var(--light-paper-rgb) / .16); --scope-x: var(--copper); --scope-txt: var(--light-ink);
 }
-body[data-theme=light] .rb, body[data-theme=light] #play .pill, body[data-theme=light] .fly { color: #2f3540; border-color: rgba(47,53,64,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 6px 18px rgba(47,53,64,.12); }
-body[data-theme=light] .rb:hover { color: #b8734a; }
-body[data-theme=light] .rb.on { color: #fbf9f4; }
+body[data-theme=light] .rb, body[data-theme=light] #play .pill, body[data-theme=light] .fly { color: var(--light-ink); border-color: rgb(var(--light-ink-rgb) / .14); box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 6px 18px rgb(var(--light-ink-rgb) / .12); }
+body[data-theme=light] .rb:hover { color: var(--copper); }
+body[data-theme=light] .rb.on { color: var(--light-paper-high); }
 body[data-theme=light] .pill small { color: #7a818c; }
 /* legibility (design review, 16 Dec): small text on paper meets 4.5:1. Copper as small text uses copper-deep; the altitude readout uses ink */
-body[data-theme=light] .fly .alt { color: #5f6774; }
+body[data-theme=light] .fly .alt { color: var(--light-ink2); }
 body[data-theme=light] .fly .alt.up, body[data-theme=light] .tag, body[data-theme=light] .pk .txt .mk { color: var(--c-copper-deep); }
-body[data-theme=light] .pill small { color: #5f6774; }
+body[data-theme=light] .pill small { color: var(--light-ink2); }
 html, body { height: 100%; margin: 0; }
 [hidden] { display: none !important; }
 body { background: var(--ink); color: var(--text); font-family: var(--f-ui); font-size-adjust: .5; font-variant-numeric: lining-nums; overflow: hidden; -webkit-font-smoothing: antialiased; }
@@ -193,8 +208,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 
 .view { position: absolute; inset: 0; transition: opacity .7s ease; }
 .view.fade { opacity: 0; pointer-events: none; }
-#map { position: absolute; inset: 0; background: #f6f3ec; }
-body[data-theme=light] #map { background: #f6f3ec; }
+#map { position: absolute; inset: 0; background: var(--light-paper); }
+body[data-theme=light] #map { background: var(--light-paper); }
 #map { transition: filter 2.4s ease; }
 #home.gone { visibility: hidden; }
 #home.gone #map { transition: none; }
@@ -358,12 +373,12 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
   width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%;
   border: 1.5px solid var(--q-line); background: var(--q-bg); color: var(--q-fg);
   display: grid; place-items: center; font: 600 15px/1 var(--f-ui);
-  box-shadow: 0 0 0 0 rgba(184,115,74,.6); animation: pulse 2.4s infinite;
+  box-shadow: 0 0 0 0 rgb(var(--copper-rgb) / .6); animation: pulse 2.4s infinite;
   transition: background .2s, color .2s, border-color .2s;
 }
 .q:hover, .q.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
 .q-stem { position: absolute; width: 1px; background: var(--stem); pointer-events: none; }
-@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(184,115,74,.55); } 70% { box-shadow: 0 0 0 12px rgba(184,115,74,0); } 100% { box-shadow: 0 0 0 0 rgba(184,115,74,0); } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgb(var(--copper-rgb) / .55); } 70% { box-shadow: 0 0 0 12px rgb(var(--copper-rgb) / 0); } 100% { box-shadow: 0 0 0 0 rgb(var(--copper-rgb) / 0); } }
 
 .river-tag { position: absolute; left: 0; top: 0; font: italic 600 12px/1 var(--f-ui); color: var(--river-tag); background: var(--river-tag-bg); padding: 3px 7px 4px; border-radius: 999px; white-space: nowrap; pointer-events: none; letter-spacing: .02em; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
 
@@ -455,7 +470,7 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 #cmp-right { right: 0; justify-items: end; padding-right: max(12px, env(safe-area-inset-right, 0px)) !important; background: linear-gradient(270deg, var(--ruler-end) 30%, transparent) !important; }
 #compass .cmp-end svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .8; transition: opacity .2s, transform .25s; }
 /* light chevrons with a soft dark halo, like the ruler's numbers (no band behind them since 19 Dec) */
-#compass .cmp-end { color: var(--c-paper-high, #fbf9f4); }
+#compass .cmp-end { color: var(--c-paper-high, var(--light-paper-high)); }
 #compass .cmp-end svg { filter: drop-shadow(0 0 2px rgba(12,13,15,.55)); }
 #compass .cmp-end:hover, #compass .cmp-end:focus-visible { color: var(--accent); }
 #compass .cmp-end:hover svg { opacity: 1; }
