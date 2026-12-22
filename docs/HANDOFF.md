@@ -16,6 +16,12 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - The phone kit's run ends with "Window to map" and "Map to window". Test: `tests/descent.test.js` (replaces `window-photo.test.js`).
 - The speed branch (PR 132) is merged in. This does not go live before the owner has tried it on the iPhone and said "merge".
 
+## 2026-12-22, owner's agent: the font picker (Aa button) is gone
+
+- Owner, 22 Dec: it was only there for him to choose. Titles are Forum for everyone; the values of the old default ("Royal") now sit in `:root` in `css/landing.css`. A choice saved earlier (`himalaya-skyline-font`) is ignored.
+- Removed: `setFont`, `#lp-fonts`, `html[data-font]`, and the six font files only the picker used (Alfa Slab One, Big Shoulders Display, Bowlby One, Cinzel Decorative, Fraunces x 2). `.lp-pop` / `togglePop` stay: the Treks list uses them.
+- Test: `tests/fonts.test.js`.
+
 ## 2026-12-22, owner's agent: a "PR notes" check on every pull request
 
 - **Every code PR now needs a line in its description:** `Reviewed: <commit> by <who>. <what they found>`, from a fresh session that did not write the code. Over 400 changed lines it also needs `Large because: <reason>`; while the last full test run on `main` is red, `Main red: <what this PR does about it>`. Docs-only PRs need nothing. Editing the description re-runs the check in seconds.
@@ -277,7 +283,6 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 - Google Fonts are gone from index.html: the same 11 families are in `assets/fonts/` (Latin only, plus Devanagari for Rozha One) with `@font-face` rules in `css/fonts.css`, built by `python3 tools/fetch-fonts.py`. Forum and Cormorant are preloaded.
 - CSP: `fonts.googleapis.com` / `fonts.gstatic.com` removed, `font-src 'self'`. Don't add a Google Fonts link back; add a family to the tool instead.
-- `fontsIn()` (map label sprites) waits for Fraunces via `document.fonts.load`, max 4 s.
 - Still on Google Fonts, separate pages: `design/board.html`, prototypes, `assets/treks/*/flythrough.html`; `design/tokens.json` keeps a `googleFonts` note.
 - Test: `tests/fonts.test.js` (fails on the old code).
 

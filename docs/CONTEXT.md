@@ -162,7 +162,7 @@ He loved Expedia's Route 66 page and asked for the same opening, pacing, loader 
 - Route points: **the 5 viewpoints first**; more later.
 - Postcards: **real photos with an ink-wash filter.**
 - Summit badges (0/5) like their key chains: yes.
-- Fonts: our pair (Big Shoulders Display + Fraunces), with **a switch** to a chunky retro face because he likes Expedia's lettering too.
+- Fonts: our pair (Big Shoulders Display + Fraunces), with **a switch** to a chunky retro face because he likes Expedia's lettering too. *(Superseded: titles are Forum since 11 Dec, and the switch was removed on 22 Dec.)*
 - Sound **on by default**, with Himalayan chimes, grand "Lord of the Rings"-mood chimes (original, not the film's music) and a soothing flute from far away.
 
 ## Outline look and camera stencil (December 2026)
