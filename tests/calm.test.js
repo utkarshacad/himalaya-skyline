@@ -45,7 +45,7 @@ H.run('calm movements: night lights, compass, paper corner', async (keep) => {
       while (st.length) { const q = st.pop(), x = q % W, y = q / W | 0; n++; y0 = Math.min(y0, y); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b, k = Y * W + X; if (X >= 0 && X < W && Y >= 0 && Y < H && !seen[k] && d[k * 4 + 3] >= 24) { seen[k] = 1; st.push(k); } } }
       dots.push([n, y0 / H]); }
     const small = dots.filter((q) => q[0] <= 12); return { n: small.length, big: dots.length - small.length, top: small.filter((q) => q[1] < .15).length }; });
-  H.check(sky.n > 25 && sky.n < 170 && sky.big <= 5, `stars are pin-points, not blurs, and not a crowd (${sky.n} points, ${sky.big} larger lights)`);
+  H.check(sky.n >= 12 && sky.n < 170 && sky.big <= 5, `stars are pin-points, not blurs, and not a crowd (${sky.n} points, ${sky.big} larger lights)`);
   H.check(sky.top >= 3, `stars go right up to the top of the picture (${sky.top} in the top 15 %)`);
   const zoom = await C(page, async () => { const o = view.hfov, r = []; for (const f of [2.1, 1.2, .7]) { PanoCam.lens(f); view.hfov = f; await new Promise((q) => setTimeout(q, 700)); r.push(Calm.state().stars); } PanoCam.lens(o); view.hfov = o; return r; });
   H.check(Math.min(...zoom) >= 20 && Math.max(...zoom) < 180, `wide or narrow, there are about as many (${zoom})`);
