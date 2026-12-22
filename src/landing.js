@@ -8,7 +8,10 @@ const qs = new URLSearchParams(location.search);
 // back from a trek film opened in the panorama, when the browser did not keep this page as it was: dive straight back in
 const BACK_VP = (() => { try { const id = sessionStorage.getItem('hs-pano-back'); sessionStorage.removeItem('hs-pano-back');
   const nav = performance.getEntriesByType('navigation')[0]; return id && nav && nav.type === 'back_forward' ? id : null; } catch (e) { return null; } })();
-const SKIP = qs.has('nointro') || !!BACK_VP || (navigator.webdriver && !qs.has('intro'));
+// the window plays on the first visit only (owner, 22 Dec); a note in the visitor's own browser remembers it. ?intro shows it again
+const SEEN_KEY = 'himalaya-skyline-window', SEEN = (() => { try { return localStorage.getItem(SEEN_KEY) === '1'; } catch (e) { return false; } })();
+const RETURNING = SEEN && !qs.has('intro') && !qs.has('nointro') && !BACK_VP;
+const SKIP = RETURNING || qs.has('nointro') || !!BACK_VP || (navigator.webdriver && !qs.has('intro'));
 const fmtM = (n) => Math.round(n).toLocaleString('en-IN');
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease3 = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -228,52 +231,23 @@ function parseTopo() {
 // Scrolling is virtual and eased (wheel, touch and keys feed a target; the view glides to it at the display's refresh rate).
 // Noise is a tileable texture built once, so the shader does a few texture reads instead of dozens of hash calls.
 // The canvas renders at up to 1.5x (phones) or 1.75x (desktops) and steps its resolution down if frames run long.
-// each window photo carries the map camera it was taken from, so the clouds part onto the same mountains, seen the same way
-// (cam: where the eye is, its height in metres, heading and tilt; 90° tilt = level)
-const WINDOW_VIEWS = [
-  // Everest and Lhotse from the air: "EVEREST DESDE EL AIRE" by Manuel Velazquez, CC BY 3.0, via Wikimedia Commons
-  // (owner's pick 18 Dec, 3840 px so the push-in stays crisp; was a 588 px upload)
-  { src: 'assets/landing/window-everest.webp', hz: .36, cl: .62,    // [mountain line, cloud line] from the top of the photo
-    credit: { title: 'Everest desde el aire', by: 'Manuel Velazquez', lic: 'CC BY 3.0', licUrl: 'https://creativecommons.org/licenses/by/3.0/', file: 'EVEREST_DESDE_EL_AIRE_-_panoramio.jpg' },
-    cam: { from: [86.92, 27.80], alt: 9400, bearing: 1, pitch: 86 } },     // from an aircraft south of Everest, looking north at Everest and Lhotse
-  // (the second view, a 592 px Kangchenjunga photo, was dropped on the owner's pick, 19 Dec: every visit opens on the sharp Everest view;
-  // a new photo needs its own entry here and its map tiles in DEM_WINDOW)
-];
-const WINDOW_VIEW = WINDOW_VIEWS[Math.floor(Math.random() * WINDOW_VIEWS.length)];
+// The view outside is our own painting of Everest (tools/window/bake.py). It stays put while the frame slides past it, so
+// once the frame is off the screen the map engine can take over with the same picture and fly on (src/descent.js).
+// Where nothing can fly (MapLibre, reduced motion, a failed download) the clouds close and part onto the map as before.
 const Cabin = (() => {
   const FS = `#version 300 es
 precision highp float;
 uniform sampler2D uImg, uNoise;
 uniform vec2 uRes, uCs;
 uniform vec4 uWin;
-uniform vec3 uView;
-uniform float uZ, uT, uLift, uCover, uOpen, uPush, uIZ, uSeed, uP, uGrain, uHasImg;
+uniform vec4 uPic;                            // the painting: its middle on the screen, and picture widths and heights per pixel
+uniform float uZ, uT, uLift, uCover, uOpen, uGlass, uSeed, uP, uGrain, uHasImg;
 out vec4 o;
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float R(vec2 p){ return texture(uNoise, p * .25).r; }        // billows, one cell per unit
 float G(vec2 p){ return texture(uNoise, p * .0625).g; }      // fine detail, one cell per unit
 float se(vec2 l, vec2 hs, float n){ vec2 a = abs(l) / hs; return pow(pow(a.x, n) + pow(a.y, n), 1. / n) - 1.; }   // aircraft-window superellipse, 0 on the edge
-vec3 view(vec2 uv, float ca){
-  vec2 s = ca > uView.x ? vec2(1., uView.x / ca) : vec2(ca / uView.x, 1.);
-  vec2 q = (uv - .5) * s / uIZ + .5;
-  float depth = smoothstep(uView.y - .08, 1., q.y);                       // the sky barely moves, the cloud sea slides most
-  q.x += (sin(uT * .09) * .022 + sin(uT * .031 + 1.3) * .014) * (.12 + depth * 1.1);
-  q.y += sin(uT * .07) * .004 * (1. - depth * .5);
-  vec2 px = 1.6 / vec2(textureSize(uImg, 0));
-  vec3 c = texture(uImg, q).rgb * .4 + (texture(uImg, q + vec2(px.x, 0)).rgb + texture(uImg, q - vec2(px.x, 0)).rgb
-         + texture(uImg, q + vec2(0, px.y)).rgb + texture(uImg, q - vec2(0, px.y)).rgb) * .15;
-  c = mix(vec3(.62, .72, .86), c, uHasImg);
-  float w = smoothstep(.55, .85, R(vec2(q.x * 2.2 + uT * .035, q.y * 7.))) * smoothstep(uView.z, uView.z + .2, q.y);   // wisps, always one way
-  c = mix(c, vec3(.93, .95, .98) * mix(1., .9, depth), w * .55);
-  float pass = smoothstep(.55, 1., sin(uT * .19 - 1.));                                                     // a near cloud now and then
-  c = mix(c, vec3(.9, .92, .95), smoothstep(.45, .8, R(vec2(uv.x * 1.3 + uT * .22, uv.y * 1.7 + 4.))) * pass * .5);
-  float l = dot(c, vec3(.299, .587, .114));                                                                   // grainify
-  c = mix(vec3(l), c, .66) * .95;
-  c = c * c * (3. - 2. * c) * .35 + c * .65;
-  c = mix(c, c * vec3(.9, .96, 1.06), 1. - l);
-  c *= .86 + .14 * smoothstep(1.1, .25, length((uv - .5) * vec2(1., .8)) * 1.5);
-  return c;
-}
+vec3 view(vec2 px){ return mix(vec3(.62, .71, .84), texture(uImg, .5 + (px - uPic.xy) * uPic.zw).rgb, uHasImg); }
 void main(){
   vec2 suv = gl_FragCoord.xy / uRes; float ar = uRes.x / uRes.y;
   vec2 cp = vec2(suv.x * ar, suv.y), drift = vec2(uT * .012, -uP * 1.7);
@@ -304,8 +278,7 @@ void main(){
   rev += vec3(.62, .72, .85) * .22 * smoothstep(.45, 0., fp);
   rev *= mix(.55, 1., smoothstep(0., .2, -fr)) * mix(.6, 1., smoothstep(0., er * 3., abs(fr)));
   vec2 pu = l / (W * vec2(.62, .71)) * .5 + .5;
-  vec3 pane = view(pu, (W.x * .62) / (W.y * .71));
-  pane = mix(pane, vec3(.94, .95, .97), uPush);
+  vec3 pane = view(px);
   float sh = .17 * (1. - uLift);                                                                    // the pulled-down shade
   vec3 shade = mix(vec3(.082, .082, .09), vec3(.125, .13, .145), pu.y / max(sh, 1e-3));
   shade = mix(shade, vec3(.2), smoothstep(sh - .012, sh - .004, pu.y) * .6);
@@ -313,13 +286,12 @@ void main(){
   pane = mix(pane, shade, step(pu.y, sh));
   pane *= 1. - .35 * smoothstep(.025, 0., pu.y - sh) * step(sh, pu.y) * step(.001, sh);              // its shadow on the glass
   float k = dot((pu - .5) * vec2(W.x * .62 / (W.y * .71), 1.), vec2(.55, .84));                    // two soft diagonal reflections on the glass
-  pane += .035 * smoothstep(.09, 0., abs(k + .12)) + .022 * smoothstep(.06, 0., abs(k - .22));
-  pane += vec3(.86, .9, .96) * .25 * smoothstep(.75, 1.08, pu.y) * smoothstep(.45, 0., abs(pu.x - .5));
-  pane *= 1. - .5 * smoothstep(.09, 0., -fp);
-  pane += (h(gq * 1.3 + fract(uSeed * 2.1) * 311.) - .5) * .12;                                     // the view's own film grain
+  pane += (.035 * smoothstep(.09, 0., abs(k + .12)) + .022 * smoothstep(.06, 0., abs(k - .22))) * uGlass;
+  pane *= 1. - .5 * smoothstep(.09, 0., -fp) * uGlass;
+  pane += (h(gq * 1.3 + fract(uSeed * 2.1) * 311.) - .5) * .05 * uGlass;                            // a little film grain on the view
   c = mix(c, sur, smoothstep(es, -es, fs));
   c = mix(c, rev, smoothstep(er, -er, fr));
-  c = mix(c, pane, smoothstep(ep, -ep, fp));
+  float inn = smoothstep(ep, -ep, fp); c = mix(c, pane, inn); g *= 1. - inn * (1. - .3 * uGlass) * (1. - ca);
   c = mix(c, cc, ca);
   c = g > 0. ? c * (1. - g) + g : c * (1. + g);
   o = vec4(c, 1);
@@ -348,7 +320,7 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
     const el = $l('lp-cabin'), cv = $l('lc-gl');
     const gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
     if (!gl) return { el, gl: null };
-    const s = { el, gl, u: null, cv, view: WINDOW_VIEW, aspect: 1, hasImg: 0, scale: 1, lost: false };
+    const s = { el, gl, u: null, cv, hasImg: 0, scale: 1, lost: false };
     // the GPU resources are made by build(), and made again after the phone takes the drawing surface away and gives it back
     function build() {
       s.hasImg = 0;
@@ -362,18 +334,12 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
       const tex = (unit, w, h, data, fmt, wrap, mip) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
         if (data instanceof Uint8Array) gl.texImage2D(gl.TEXTURE_2D, 0, fmt, w, h, 0, fmt, gl.UNSIGNED_BYTE, data); else gl.texImage2D(gl.TEXTURE_2D, 0, fmt, fmt, gl.UNSIGNED_BYTE, data);
         for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, wrap], [gl.TEXTURE_WRAP_T, wrap]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-        if (mip) gl.generateMipmap(gl.TEXTURE_2D); };   // the big window photo is shown small until the push-in: mipmaps keep it from shimmering
+        if (mip) gl.generateMipmap(gl.TEXTURE_2D); };   // mipmaps keep the ridges from shimmering as the frame sways
       const n = noise(); tex(1, n.N, n.N, n.out, gl.RGBA, gl.REPEAT);
       tex(0, 1, 1, new Uint8Array([158, 184, 220, 255]), gl.RGBA, gl.CLAMP_TO_EDGE);
       gl.uniform1i(u('uImg'), 0); gl.uniform1i(u('uNoise'), 1);
-      const view = s.view;
-      const img = new Image(); img.crossOrigin = 'anonymous'; img.src = view.src;
-      // decode off the main thread (a 10 MP photo would stall a frame mid-scroll) and fit the GPU's texture limit
-      img.decode().then(() => { const max = gl.getParameter(gl.MAX_TEXTURE_SIZE), k = Math.min(1, max / Math.max(img.width, img.height));
-        return createImageBitmap(img, k < 1 ? { resizeWidth: Math.floor(img.width * k), resizeHeight: Math.floor(img.height * k), resizeQuality: 'high' } : {}); })
-        .then((bmp) => { tex(0, 0, 0, bmp, gl.RGB, gl.CLAMP_TO_EDGE, true); if (gl.getError() !== gl.NO_ERROR) return;
-          s.aspect = bmp.width / bmp.height; s.hasImg = 1; bmp.close && bmp.close(); })
-        .catch((e) => console.warn('cabin photo', e));
+      Descent.load().then((bmp) => { tex(0, 0, 0, bmp, gl.RGBA, gl.CLAMP_TO_EDGE, true); if (gl.getError() !== gl.NO_ERROR) return;   // decoded off the page's thread
+        s.hasImg = 1; bmp.close && bmp.close(); }).catch((e) => console.warn('window view', e));
     }
     try { build(); } catch (e) { console.warn('cabin', e); return { el, gl: null }; }
     // iPhones take the context away when the app goes to the background: stop drawing, then rebuild when it comes back
@@ -391,28 +357,38 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
     if (!S) S = setup();
     const s = S, el = s.el, st = el.style, gl = s.gl;
     el.hidden = false; el.classList.remove('done'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
-    let L = layout(), tgt = 0, cur = 0, PS = 0, auto = 0, back = opts.back ? performance.now() / 1000 : 0, fin = false, told = !!opts.back, glide = false, mx = 0, my = 0, nx = 0, ny = 0, vx = 0, vy = 0;
-    const SPAN = () => innerHeight * 2.4;
+    let L = layout(), tgt = 0, cur = 0, PS = 0, auto = 0, back = opts.back ? performance.now() / 1000 : 0, fin = false, told = !!opts.back, glide = false, vel = 0, mx = 0, my = 0, nx = 0, ny = 0, vx = 0, vy = 0;
+    const SPAN = () => innerHeight * 2.4, FLY_AT = .4;   // FLY_AT: where the frame has just left the screen (upright, square and wide)
+    let fly = !RM && !!gl, flying = false, waited = 0, lost = 0, bare = false;
     if (back) { tgt = cur = SPAN(); PS = 1; }
-    // virtual scroll: wheel, touch and keys move a target; the view eases to it every frame
-    const wheel = (e) => { e.preventDefault(); if (auto || back) return; const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1; glide = false; tgt = clamp(tgt + e.deltaY * k, 0, SPAN()); };
-    let ty = null, tt = 0, tv = 0;
-    const tstart = (e) => { ty = e.touches[0].clientY; tt = performance.now(); tv = 0; };
-    const tmove = (e) => { if (ty == null || auto || back) return; e.preventDefault(); const y = e.touches[0].clientY, now = performance.now(), dy = (ty - y) * 1.5;
-      glide = false; tgt = clamp(tgt + dy, 0, SPAN()); tv = .8 * tv + .2 * dy / Math.max(1, now - tt); ty = y; tt = now; };
-    const tend = () => { if (ty != null && !auto && !back) tgt = clamp(tgt + tv * 220, 0, SPAN()); ty = null; };
+    // Virtual scroll: wheel, touch, mouse drag and keys move a target, and the view follows it closely. With the flight, one
+    // scroll drives the whole way: the frame first (0 .. EDGE), then the camera (EDGE .. EDGE + FLIGHT). Nothing plays by
+    // itself, so the visitor can stop or turn round anywhere; only a key or the map's name starts a ride, and any touch takes over
+    const EDGE = () => SPAN() * FLY_AT / .62, FLIGHT = () => innerHeight * 2, LEN = () => fly ? EDGE() + FLIGHT() : SPAN();
+    let up = false, ride = null, fling = 0, ty = null, tt = 0, tv = 0;
+    const scroll = (d) => { if (!d) return; if (ride) { ride = null; tgt = cur; } glide = false; up = d < 0; tgt = clamp(tgt + d, 0, LEN()); };
+    const rideTo = (to, ms) => { ride = { from: cur, to, ms: Math.max(700, ms * Math.abs(to - cur) / LEN()), t0: null }; up = to < cur; };
+    const wheel = (e) => { e.preventDefault(); if (auto || back) return; fling = 0; scroll(e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1)); };
+    const grab = (y) => { ty = y; tt = performance.now(); tv = fling = 0; if (ride) { ride = null; tgt = cur; } };   // a finger down holds the picture still
+    const drag = (y) => { const now = performance.now(), d = (ty - y) * 1.5; scroll(d); tv += (d / Math.max(1, now - tt) - tv) * .4; ty = y; tt = now; };
+    const drop = () => { if (ty != null && !auto && !back && performance.now() - tt < 80) { fling = clamp(tv * 1000, -innerHeight * 3, innerHeight * 3); if (fling) up = fling < 0; } ty = null; };   // let go while moving: it carries on and slows down
+    const tend = (e) => { if (e.touches.length) grab(e.touches[0].clientY); else drop(); };   // one of two fingers lifted: the other goes on
+    const tstart = (e) => { if (e.touches.length === 1) grab(e.touches[0].clientY); };
+    const tmove = (e) => { if (ty == null || auto || back) return; e.preventDefault(); drag(e.touches[0].clientY); };
+    const mdown = (e) => { if (e.button === 0 && !auto && !back && !e.target.closest('button, a')) grab(e.clientY); };
+    const mmove = (e) => { if (ty != null) { if (e.buttons & 1) drag(e.clientY); else drop(); } };
     const key = (e) => { if (auto || back || e.target.closest('input, textarea')) return;
       const k = { ArrowDown: .35, ArrowUp: -.35, PageDown: .9, PageUp: -.9, ' ': e.shiftKey ? -.9 : .9, End: 9, Escape: 9, Home: -9 }[e.key];
-      if (k == null) return; e.preventDefault(); glide = false; tgt = clamp(tgt + k * innerHeight, 0, SPAN()); };
+      if (k == null) return; e.preventDefault(); fling = 0; if (fly && Math.abs(k) > 1) rideTo(k > 0 ? LEN() : 0, 7000); else scroll(k * innerHeight); };
     const move = (e) => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; };
-    const resize = () => { L = layout(); sizeCanvas(); };
+    const resize = () => { const k = innerHeight / L.h; tgt *= k; cur *= k; vel *= k; if (ride) { ride.from *= k; ride.to *= k; } L = layout(); sizeCanvas(); };   // stay at the same place of the way
     el.addEventListener('wheel', wheel, { passive: false }); el.addEventListener('touchstart', tstart, { passive: true });
-    el.addEventListener('touchmove', tmove, { passive: false }); el.addEventListener('touchend', tend); addEventListener('keydown', key);
+    el.addEventListener('touchmove', tmove, { passive: false }); el.addEventListener('touchend', tend); el.addEventListener('touchcancel', drop); addEventListener('keydown', key);
+    el.addEventListener('mousedown', mdown); addEventListener('mousemove', mmove); addEventListener('mouseup', drop);
     addEventListener('pointermove', move, { passive: true }); addEventListener('resize', resize);
-    const off = () => { el.removeEventListener('wheel', wheel); el.removeEventListener('touchstart', tstart); el.removeEventListener('touchmove', tmove); el.removeEventListener('touchend', tend);
+    const off = () => { el.removeEventListener('wheel', wheel); el.removeEventListener('touchstart', tstart); el.removeEventListener('touchmove', tmove); el.removeEventListener('touchend', tend); el.removeEventListener('touchcancel', drop);
+      el.removeEventListener('mousedown', mdown); removeEventListener('mousemove', mmove); removeEventListener('mouseup', drop);
       removeEventListener('keydown', key); removeEventListener('pointermove', move); removeEventListener('resize', resize); };
-    const cr = WINDOW_VIEW.credit, crEl = $l('lc-credit');   // CC BY: name the photographer, link the file and licence
-    if (cr) crEl.innerHTML = `Photo: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(cr.file)}" target="_blank" rel="noopener">“${cr.title}” by ${cr.by}</a><span class="lc-cr-x">, via Wikimedia Commons</span>, <a href="${cr.licUrl}" target="_blank" rel="noopener">${cr.lic}</a><span class="lc-cr-x">; retouched</span>`;   // phones: one line (the link is the source)
     const cap = $l('lc-cap'), tick = () => { cap.innerHTML = `<b>✈ over the Himalaya · 10,600 m</b><br>${new Date().toLocaleTimeString('en-GB')} local`; };
     tick(); const clock = setInterval(tick, 1000);
     el.focus({ preventScroll: true });
@@ -423,25 +399,56 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
       if (s.cv.width !== w || s.cv.height !== h) { s.cv.width = w; s.cv.height = h; gl.viewport(0, 0, w, h); }
     }
     sizeCanvas();
-    let ema = 1 / 60, slow = 0, fast = 0, frames = 0, lastTop = '', lastTy = '';
-    const crLink = $l('lc-credit');
+    let ema = 1 / 60, slow = 0, fast = 0, frames = 0, lastTop = '', lastTy = '', closed = 0;
+    // pins, lines and buttons go while the cabin still covers the map, so none shows over the painting at the hand-over
+    const setBare = (on) => { if (on !== bare) { bare = on; $l('home').classList.toggle('flying', on); } };
+    const land = () => { if (fin) return; fin = true; clearInterval(clock); off(); el.classList.add('done'); s.cv.style.visibility = ''; setBare(false); el.hidden = true; el.classList.remove('on'); Descent.release(map); hush(); opened(); done(); };
+    // the last of a trackpad's sweep still arrives after the landing: it must not zoom the map
+    const hush = () => { const t0 = performance.now(); let last = t0; const h = (e) => { const n = performance.now(); if (n - last > 120 || n - t0 > 1200) return end(); last = n; e.preventDefault(); e.stopImmediatePropagation(); };
+      const end = () => removeEventListener('wheel', h, true); addEventListener('wheel', h, { capture: true, passive: false }); setTimeout(end, 1300); };
+    if (fly && opts.back && Descent.loaded(map)) {      // from the map: a ride back to the glass; a map that was zoomed in rises to the whole range meanwhile
+      back = 0; told = false; flying = true; setBare(true); s.cv.style.visibility = 'hidden'; const home = startCam(); if (map.getZoom() > home.zoom + .3) map.easeTo({ ...home, duration: 1900 });
+      tgt = cur = LEN(); Descent.go(map, 1); rideTo(0, 7000);
+    } else if (opts.back) { fly = false; setTimeout(opts.arrived, 1700); }   // the clouds have closed over the map by then
+    const noFlight = () => { fly = false; ride = null; vel = fling = 0; tgt = Math.min(tgt, SPAN()); cur = Math.min(cur, SPAN()); Descent.release(map); };   // the clouds take over from here
     function frame(t, dt) {
-      if (!back && !auto && !glide && tgt >= SPAN() * .99 && .62 * cur / SPAN() >= .615 && ready()) auto = t;
-      cur += (tgt - cur) * (1 - Math.exp(-dt * (glide ? 2.4 : 6.5))); if (glide && cur < 2) glide = false;
+      if (innerHeight !== L.h || innerWidth !== L.w) resize();   // a phone's bars may change the height before its event arrives: the place on the way is counted in screens
+      if (fly && map && !flying) { if (!Descent.can(map)) noFlight(); else if (!Descent.ready(map)) Descent.hold(map); }
+      // the phone took the map's surface away and never gave it back: don't leave the visitor stuck
+      if (flying && !Descent.ready(map)) { if ((lost += dt) > 8) { flying = false; tgt = cur = 0; s.cv.style.visibility = ''; noFlight(); if (opts.arrived) { opts.arrived(); opts.arrived = null; } } } else lost = 0;
+      if (!fly && !back && !auto && !glide && tgt >= SPAN() * .99 && .62 * cur / SPAN() >= .615 && ready()) auto = t;
+      if (fling) { tgt = clamp(tgt + fling * dt, 0, LEN()); fling *= Math.exp(-dt / .38); if (Math.abs(fling) < 8) fling = 0; }
+      if (fly) {
+        const shut = !flying && !(Descent.ready(map) && ready()), gate = shut ? EDGE() : LEN(), before = cur; if (!ride) tgt = Math.min(tgt, gate);   // what was scrolled at a shut gate is not saved up
+        if (shut) {   // the last download is still on its way: wait at the open view, not longer than 8 s
+          if (cur > EDGE() - 1) { waited += dt; if (waited > 8) { noFlight(); tgt = SPAN(); return true; } } else waited = 0; }
+        if (ride) { ride.t0 = ride.t0 == null ? t : ride.t0 + (shut && cur >= gate ? dt : 0); const k = clamp((t - ride.t0) * 1000 / ride.ms, 0, 1), to = ride.to; cur = Math.min(gate, ride.from + (to - ride.from) * easeIO(k)); vel = (cur - before) / dt; tgt = to; if (k >= 1) ride = null; }
+        else {
+          if (!up && ty == null && tgt > EDGE() + FLIGHT() * .88) tgt = LEN();   // as good as there
+          // a spring without any bounce, close behind a finger and a little softer behind a wheel's notches
+          const w = ty != null ? 30 : 20, aim = Math.min(tgt, gate), x = cur - aim, e = Math.exp(-w * dt), j = (vel + w * x) * dt; vel = (vel - w * j) * e; cur = clamp(aim + (x + j) * e, 0, LEN());
+          if (Math.abs(cur - aim) < .05 && Math.abs(vel) < 2) { cur = aim; vel = 0; }   // at rest: nothing is drawn again
+        }
+        const share = (cur - EDGE()) / FLIGHT();
+        if (share > 0 && gate > EDGE()) { if (!flying) { flying = true; setBare(true); s.cv.style.visibility = 'hidden'; } if (share >= .985 && !up) { land(); return false; } PS = FLY_AT; Descent.go(map, share); return true; }
+        if (flying) { flying = false; s.cv.style.visibility = ''; Descent.go(map, 0); if (opts.arrived) { opts.arrived(); opts.arrived = null; } }   // back at the glass: the frame slides in again
+      } else cur += (tgt - cur) * (1 - Math.exp(-dt * (glide ? 2.4 : 6.5)));
+      if (glide && cur < 2) glide = false;
       if (Math.abs(tgt - cur) < .05) cur = tgt;
       if (back) {   // the way back: clouds close over the map, then the window pulls back out
         const k = t - back;
         if (k < 1.5) { PS = 1 - .38 * easeIO(k / 1.5); cur = tgt = SPAN(); }
         else { back = 0; glide = true; tgt = 0; told = false; PS = .62; }
       } else if (auto) PS = .62 + .38 * easeIO(clamp((t - auto) / (RM ? .3 : 2.4), 0, 1));
-      else PS = .62 * cur / SPAN();
+      else PS = Math.min(.62 * cur / SPAN(), fly ? FLY_AT : 1);
       if (TEST_HOOKS && window.__cabinForce != null) PS = window.__cabinForce;   // tests and renders only
-      const a = sst(0, .5, PS), lift = sst(0, .14, PS), top = 1 - sst(.02, .2, PS), cover = sst(.3, .58, PS), open = sst(.62, .98, PS);
+      setBare(fly && PS > .15);
+      const a = sst(0, .5, PS), lift = sst(0, .14, PS), top = 1 - sst(.02, .2, PS), shut = fly ? 0 : sst(.3, .58, PS), cover = closed += (shut - closed) * (waited ? 1 - Math.exp(-dt * 3) : 1), open = sst(.62, .98, PS);
       const pw = L.ww * .62, ph = L.wh * .71, Z = 1 + (Math.max(L.w / pw, L.h / ph) * 1.5 - 1) * a * a, ease = a * (2 - a);
       const kk = 1 - Math.exp(-dt * 3); vx += (mx * 8 - nx) * kk; vy += (my * 6 - ny) * kk; vx *= .8; vy *= .8; nx += vx * kk * 2; ny += vy * kk * 2;
       const still = RM ? 0 : 1 - a, bx = (Math.sin(t * .37) * 1.6 + Math.sin(t * .91 + 1) * .7 + nx) * still, by = (Math.sin(t * .29 + 2) * 1.3 + Math.sin(t * 1.13) * .5 + ny) * still;
       const ts = top.toFixed(3), tys = `${(-a * 8 * L.h / 100 + by * .3).toFixed(1)}px`;
-      if (ts !== lastTop) { st.setProperty('--lc-top', ts); lastTop = ts; crLink.style.pointerEvents = top > .5 ? '' : 'none'; }   // faded credit: its links stop taking taps
+      if (ts !== lastTop) { st.setProperty('--lc-top', ts); lastTop = ts; }
       if (tys !== lastTy) { st.setProperty('--lc-ty', tys); lastTy = tys; }
       if (open > .5 && !told) { told = true; opened(); }
       el.classList.toggle('done', open > .02);
@@ -450,9 +457,12 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
         gl.uniform2f(u('uRes'), s.cv.width, s.cv.height);
         gl.uniform4f(u('uWin'), L.cx * d, L.cy * d, L.ww * d, L.wh * d);
         gl.uniform2f(u('uCs'), (L.cx + (L.w / 2 - L.cx) * ease + bx) * d, (L.cy + (L.h / 2 - L.cy) * ease + by) * d);
-        gl.uniform3f(u('uView'), s.aspect, s.view.hz, s.view.cl); gl.uniform1f(u('uHasImg'), s.hasImg);
+        // the painting's own middle: over the window at rest, over the screen (and at rest there) by the time the frame has gone
+        const b = sst(0, FLY_AT, PS), eb = b * (2 - b), f0 = Descent.focal(L.w, L.h) / (1.18 - .18 * b), ox = L.cx + (L.w / 2 - L.cx) * eb, oy = L.cy + .035 * f0 * (1 - eb) + (L.h / 2 - L.cy) * eb;
+        const f = Math.max(f0, sst(.3, .7, b) * Math.max(Math.max(ox, L.w - ox) / Descent.tan[0], Math.max(oy, L.h - oy) / Descent.tan[1]));   // never past the painting's edge
+        gl.uniform4f(u('uPic'), ox * d, oy * d, 1 / (2 * Descent.tan[0] * f * d), 1 / (2 * Descent.tan[1] * f * d)); gl.uniform1f(u('uHasImg'), s.hasImg);
         gl.uniform1f(u('uZ'), Z); gl.uniform1f(u('uT'), t); gl.uniform1f(u('uLift'), lift); gl.uniform1f(u('uCover'), cover); gl.uniform1f(u('uOpen'), open);
-        gl.uniform1f(u('uPush'), sst(.26, .52, PS) * .85); gl.uniform1f(u('uIZ'), 1.14 + a * .5); gl.uniform1f(u('uP'), PS);
+        gl.uniform1f(u('uGlass'), 1 - b); gl.uniform1f(u('uP'), PS);
         gl.uniform1f(u('uSeed'), Math.floor(t * 24) / 24 * 1.618); gl.uniform1f(u('uGrain'), .16 - .14 * open);
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
         // keep it fluid: if frames keep running long, draw fewer pixels
@@ -474,7 +484,7 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
     requestAnimationFrame(loop);
     if (TEST_HOOKS) window.__cabin = { get p() { return PS; }, get scale() { return s.scale; } };
   }
-  return { run, get open() { return !$l('lp-cabin').hidden; }, photo: () => (S && S.gl ? { hasImg: S.hasImg, aspect: S.aspect } : null) };
+  return { run, get open() { return !$l('lp-cabin').hidden; }, view: () => (S && S.gl ? { hasImg: S.hasImg } : null) };
 })();
 
 // the map waits underneath; the clouds part only once it has drawn
@@ -485,7 +495,7 @@ function startCam() { try { return rangeCam(); } catch (e) { return START_CAM; }
 function driftCam() { const c = startCam(); return { ...c, center: [c.center[0], c.center[1] + 0.25], zoom: c.zoom + 0.15 }; }
 // Under the clouds, put the map on the opening view and let every tile of it draw before they part
 let warmed = false, warming = null;
-function warmOpen() {
+function warmOpen(taken = () => false) {   // taken: the visitor has the map in hand already, leave it where it is
   if (warming) return warming;
   return (warming = (async () => {
     for (let i = 0; i < 150 && (typeof map === 'undefined' || !map); i++) await new Promise((r) => setTimeout(r, 100));   // MapLibre may still be loading
@@ -496,7 +506,7 @@ function warmOpen() {
     // listener attaches) and would only fall through its 6 s timeouts (~17-30 s of grey). Flip warmed as soon
     // as the mosaic is up; the clouds then part onto a complete overview with no wait.
     if (map.isTerra) {
-      try { map.jumpTo(startCam()); } catch (e) {}
+      if (!taken()) try { map.jumpTo(startCam()); } catch (e) {}
       for (let i = 0; i < 120 && !(map.areTilesLoaded && map.areTilesLoaded()); i++) await new Promise((r) => setTimeout(r, 40));
       warmed = true; return;
     }
@@ -504,6 +514,7 @@ function warmOpen() {
     const settle = (ms) => new Promise((res) => { let d = false; const f = () => { if (!d) { d = true; res(); } }; map.once('idle', f); setTimeout(f, ms); });
     // load the end of the drift first, then the start, so both stay in the tile cache; the far peaks sharpen in a second pass
     // once the near ground's heights are known, so each view settles until nothing new arrives
+    if (!Cabin.open && !taken()) try { map.jumpTo(startCam()); } catch (e) {}
     for (const cam of [driftCam, startCam]) {
       if (!Cabin.open) break;
       try { map.jumpTo(cam()); } catch (e) { break; }
@@ -512,30 +523,47 @@ function warmOpen() {
     warmed = true;
   })());
 }
-function mapReady(t0, delay = 0) {
-  warming = null; warmed = false; setTimeout(warmOpen, delay);   // on the way back, start once the clouds have closed over the map
+function mapReady(t0, now = true) {
+  warming = null; warmed = false; if (now) setTimeout(warmOpen, 0);   // on the way back the cabin starts it, once the map is out of sight
   return () => {
     if (performance.now() - t0 > 30000) return true;   // a cap, so a slow network never keeps the clouds closed for good
     if (typeof map !== 'undefined' && map) { try { return warmed && map.isStyleLoaded() && map.areTilesLoaded(); } catch (e) { return true; } }
     return !!document.querySelector('#map .card') || !window.maplibregl && performance.now() - t0 > 4000;
   };
 }
+// sound is on by default, but a browser only lets it start on a tap or a key, so the first one starts it
+function wakeSound(swell) {
+  const wake = () => { for (const ev of ['pointerdown', 'keydown', 'touchend']) removeEventListener(ev, wake, true); if (!Sound.wasOff()) Sound.setOn(true, { swell }); };
+  for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, wake, true);
+}
 function runCabin() {
   try { if (typeof map !== 'undefined' && map) map.jumpTo(startCam()); } catch (e) {}
-  // sound is on by default, but a browser only lets it start on a tap or a key, so the first one starts it
-  const wake = () => { for (const ev of ['pointerdown', 'keydown', 'touchend']) removeEventListener(ev, wake, true); if (!Sound.wasOff()) Sound.setOn(true, { swell: true }); };
-  for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, wake, true);
-  Cabin.run(mapReady(performance.now()), () => reveal(), () => Sound.bowl());
+  wakeSound(true);
+  Cabin.run(mapReady(performance.now()), () => { try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {} reveal(); }, () => Sound.bowl());
 }
-// the way back: the wordmark on the map. Clouds close over the map, then the window pulls back out of them.
+// a later visit opens on the map itself; the way back to the window gets ready once the map is up and nobody is touching it
+function openOnMap() {
+  try { if (typeof map !== 'undefined' && map) map.jumpTo(startCam()); } catch (e) {}
+  let taken = false; for (const ev of ['pointerdown', 'wheel', 'keydown']) addEventListener(ev, () => { taken = true; }, { capture: true, once: true, passive: true });
+  wakeSound(false); warmOpen(() => taken).then(() => { if (Cabin.open) return; if (taken) openDeepLink(); else reveal(); }); readyFlight();
+}
+function readyFlight() {
+  if (RM || (navigator.connection && navigator.connection.saveData)) return;
+  let last = performance.now(); const evs = ['pointerdown', 'pointermove', 'wheel', 'touchmove', 'keydown'], touch = () => { last = performance.now(); };
+  for (const ev of evs) addEventListener(ev, touch, { capture: true, passive: true });
+  const look = setInterval(() => { if (performance.now() - last < 3000 || document.hidden || diving || Cabin.open || $l('home').classList.contains('gone') || !map || (map.isTerra && !map.ready)) return;
+    clearInterval(look); for (const ev of evs) removeEventListener(ev, touch, true); Descent.prepare(map); }, 500);
+}
+// the way back: the wordmark on the map. The camera flies back to the window and its frame closes round the view
+// (or, where nothing can fly, clouds close over the map and the window pulls back out of them).
 function backToCabin() {
   if (Cabin.open || diving || !$l('home') || $l('home').classList.contains('gone')) return;
   if (map && map.isTerra) map.suppressDetail(false);
   closeCard(); const c = $l('lp-coach'); if (c) c.remove();
   for (const p of document.querySelectorAll('.lp-pop')) p.hidden = true;
   Sound.tick();
-  Cabin.run(mapReady(performance.now(), 1700), () => reveal(), () => {}, { back: true });
-  try { if (map) map.stop(); } catch (e) {}   // the drift ends; warmOpen puts the map back on the whole range once the clouds have closed
+  try { if (map) map.stop(); } catch (e) {}   // the drift ends; warmOpen puts the map back on the whole range once it is out of sight
+  Cabin.run(mapReady(performance.now(), false), () => reveal(), () => {}, { back: true, arrived: warmOpen });
 }
 
 // ---------- as the clouds part: a slow camera move, then two coach marks ----------
@@ -744,9 +772,28 @@ GameHooks.selectVp = function (v) {
   refreshHome();
   if (map) map.flyTo({ center: [v.lon, v.lat], zoom: 7.2, pitch: 45, bearing: 0, duration: reduced ? 0 : 2400, curve: 1.25, minZoom: 5.2, easing: glideIO, essential: true,
     offset: innerWidth > 640 ? [-Math.min(220, innerWidth * .16), 0] : [0, -Math.round(innerHeight * .22)] });
-  if (map && map.inkAt && INK_ON && mapContoursOn()) map.inkAt([v.lon, v.lat]);   // the lines round the picked place darken like wet ink, then dry (Terra only)
+  if (map && map.inkAt && INK_ON) map.inkAt([v.lon, v.lat], { ink: mapContoursOn() });   // the lines round the picked place darken like wet ink, then dry (Terra only)
   openCard(v); Sound.chime();
 };
+// The same, by itself, when the mouse passes over a peak or a finger lands on one: every peak the panoramas name, and the viewpoints.
+// It shows no name, so it gives nothing away to the quiz.
+if (INK_ON) (() => {
+  const spots = new Map(); for (const v of VIEWPOINTS) { spots.set(v.id, [v.lon, v.lat]); for (const p of v.peaks) spots.set(p[0], [p[2], p[1]]); }
+  const REACH = 24, GAP = 350, home = $l('home'); let over = null, at = -1e9, ev = null, again = 0, press = 0, from = null;   // px round a peak; ms between two starts
+  const look = () => { const e = ev; ev = null; if (!e || !map || !map.inkAt || !map.ready || map.anim || map._flight || map.getZoom() > 7.4) return;   // closer in, the detailed ground is on top
+    const b = map.canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let hit = null, near = REACH;
+    for (const [id, ll] of spots) { const p = map.project(ll), d = Math.hypot(p.x - x, p.y - y); if (d < near) { near = d; hit = id; } }
+    if (hit === over) return;
+    if (!hit) { over = null; return; }
+    const now = performance.now(); if (now - at < GAP) { clearTimeout(again); again = setTimeout(() => { if (!ev) { ev = e; look(); } }, GAP - now + at + 10); return; }   // a fast sweep starts one now and then, and the peak it ends on
+    over = hit; at = now; map.inkAt(spots.get(hit), { px: 95, ink: mapContoursOn() }); };
+  const see = (e) => { clearTimeout(again); if (!map || !map.canvas || !(e.target === map.canvas || e.target.closest && e.target.closest('.vp-marker'))) return; if (!ev) requestAnimationFrame(look); ev = e; };
+  home.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !e.buttons) see(e); }, { passive: true });
+  // a finger: a tap or a short rest on a peak, not the start of a drag or a pinch
+  home.addEventListener('pointerdown', (e) => { clearTimeout(press); clearTimeout(again); if (e.pointerType === 'mouse' || !e.isPrimary) return; from = e; press = setTimeout(() => { over = null; see(e); }, 140); }, { passive: true });
+  home.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' && from && Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) > 8) clearTimeout(press); }, { passive: true });
+  GameHooks.enterVp.push(() => { clearTimeout(press); clearTimeout(again); if (map && map.inkOff) map.inkOff(); });   // the panorama is on top now
+})();
 // ---------- treks: a Treks button, an optional trail layer, and a trek postcard that flies into the 3D film ----------
 // Owner, 13 Dec: a labelled Treks button plus trails on the map; trails sit behind a switch that is OFF by default.
 // A trek's postcard always shows its own trail (in copper) while it is open. "Fly-In" glides down to the
@@ -1018,13 +1065,13 @@ addHomeChrome();
 Treks.addButton(); Treks.ready();
 $l('home-brand').onclick = backToCabin;
 LandingTest.backToCabin = backToCabin;
-LandingTest.windowCam = () => WINDOW_VIEW.cam;
-LandingTest.windowView = () => WINDOW_VIEW;   // §13.3 opening-view tests
-LandingTest.cabinPhoto = () => Cabin.photo();
+LandingTest.cabinView = () => Cabin.view();
 LandingTest.startCam = startCam; LandingTest.drift = drift; LandingTest.reveal = reveal;
 LandingTest.shareUrl = shareUrl;
 if (TEST_HOOKS) window.__landing = LandingTest;
 GameHooks.treks.push(...TREKS);   // the exploded view finds a viewpoint's trek here
+if (RETURNING) { openOnMap(); return; }
+if (BACK_VP) readyFlight();
 if (SKIP) { if (deepVp || deepTrek) warmOpen().then(openDeepLink); return; }
 runCabin();
 })();

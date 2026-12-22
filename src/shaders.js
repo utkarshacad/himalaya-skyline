@@ -26,6 +26,7 @@ uniform vec3 uNear, uFarC, uGlow, uDeep, uMist, uHor, uSnow;
 uniform float uGlowK, uDeepK, uSun, uCurvK, uHaze, uMistK, uMistLo, uMistHi, uSnowK, uSnowLine, uContA, uContI, uContLev, uSliceA, uSliceN;
 uniform vec3 uContCol, uSliceCol;
 uniform vec3 uSunDir, uLit; uniform float uFlat, uHazeP, uAlpen;   // Dawn / Dusk look (from the trek fly-through)
+uniform vec2 uDusk; uniform vec3 uDuskC;                          // last light: metres above which the sun still lands, strength (0 = off), colour
 uniform float uBake, uShadowK, uAoK, uWarm;                       // baked light (theme field bake; 0 = off)
 layout(location = 0) out vec4 oCol;
 layout(location = 1) out vec4 oDep;
@@ -59,6 +60,11 @@ void main() {
   c = mix(c, uSnow, snow * uSnowK);
   // alpenglow: high faces turned to a low sun catch warm light; the shadow side stays cool
   c = mix(c, uLit, uAlpen * smoothstep(sl - 900.0, sl + 900.0, vH) * clamp(sh * 2.2 + 0.35, 0.0, 1.0) * (1.0 - 0.5 * fd));
+  // last light: the low western sun leaves the valleys first and the highest ground last
+  if (uDusk.y > 0.0) {
+    float west = clamp(0.75 + 1.1 * dot(n, vec3(-0.85, -0.35, 0.0)), 0.4, 1.0);
+    c = mix(c, uDuskC, uDusk.y * smoothstep(uDusk.x - 260.0, uDusk.x + 340.0, vH) * west * (0.62 + 0.38 * L) * (1.0 - 0.15 * fd));
+  }
   // mist pools above the local valley floor (not at an absolute height), and thickens with distance
   float sm1 = smoothstep(uMistLo, uMistHi, vH - vFloor);
   float pool = 1.0 - sm1;
@@ -311,6 +317,7 @@ uniform vec4 uMos;                         // mosU0, mosV0, mosUspan, mosVspan  
 uniform vec2 uOrigin;                      // target in mercator metres
 uniform mat4 uView, uProj;
 uniform float uExag;
+uniform highp int uInkN; uniform vec4 uInk[4]; uniform vec2 uSwell[4];   // wet places (see inkAt in terra.js): centre (world share); uSwell = reach (world share) and height of the bulge
 out float vH; out float vV; out vec3 vN; out float vDist; out vec2 vT;
 const float R = 6378137.0, PI = 3.141592653589793;
 const float BK = 1.0;                       // must match Terra.BACKDROP: the mesh skirt extent past the mosaic
@@ -329,7 +336,13 @@ vec3 world(vec2 t, out float hO, out float vO){
   } else h = mix(decode(t), 180.0, smoothstep(0.0, 0.03 / BK, skirt(t)));   // before the surround arrives: a flat foothill base just past the edge (round 7: the edge pixels smeared into streaks)
   float my = PI * (1.0 - 2.0 * wv), sec = cosh(my);
   hO = h; vO = wv;
-  return vec3(R * (wu * 2.0 - 1.0) * PI - uOrigin.x, R * my - uOrigin.y, h * sec * uExag);
+  vec3 w = vec3(R * (wu * 2.0 - 1.0) * PI - uOrigin.x, R * my - uOrigin.y, h * sec * uExag);
+  for (int i = 0; i < uInkN; i++) {   // the ground swells a little round a wet place; _swell in terra.js does the same sum for the pins and rivers
+    vec2 q = vec2(wu, wv) - uInk[i].xy; float d = length(q) / uSwell[i].x; if (d >= 1.0) continue;
+    float e = 1.0 - d * d, g = e * e * e * uSwell[i].y * 2.0 * PI * R;
+    w += vec3(q.x * g, -q.y * g, 0.5 * uSwell[i].x * g);
+  }
+  return w;
 }
 void main(){
   float h, wv; vec3 p = world(aTex, h, wv);
@@ -346,7 +359,7 @@ precision highp float;
 in float vH; in float vV; in vec3 vN; in float vDist; in vec2 vT;
 uniform vec4 uMos; uniform float uSurOn;      // same uniforms as the VS
 uniform vec4 uTopoR;                        // the loader-contour overlay's box (mercator u0,v0,u1,v1): the canvas draws the lines inside it
-uniform vec4 uInk;   // wet ink: centre (mosaic uv), radius (share of the world), strength 0..1
+uniform highp int uInkN; uniform vec4 uInk[4];   // wet places: centre and reach (shares of the world), strength 0..1
 uniform float uTopoAmt, uDpr; uniform vec3 uTopoCol;
 float cline(float h, float fw, float lv, float wpx){ return clamp(wpx * 0.5 + 0.5 - abs(h - lv) / fw, 0.0, 1.0); }
 uniform sampler2D uHeight; uniform sampler2D uSur; uniform vec4 uSurR;
@@ -442,7 +455,7 @@ void main(){
     float h = topoH(vT), fw = max(fwidth(h), 1e-3), a = 0.0;
     // ink settling (owner, 22 Dec): the lines round a freshly picked place run dark like wet ink, then dry (see inkAt in terra.js)
     float ink = 0.0;
-    if (uInk.w > 0.0) { vec2 q = (vT - uInk.xy) * uMos.zw; ink = uInk.w * (1.0 - smoothstep(0.35, 1.0, length(q) / uInk.z + 0.09 * sin(q.x * 5200.0 + 2.0 * sin(q.y * 3100.0)))); }
+    for (int i = 0; i < uInkN; i++) { if (uInk[i].w <= 0.0) continue; vec2 q = (uMos.xy + vT * uMos.zw - uInk[i].xy) / uInk[i].z; ink = max(ink, uInk[i].w * (1.0 - smoothstep(0.35, 1.0, length(q) + 0.09 * sin(q.x * 21.8 + 2.0 * sin(q.y * 13.0))))); }
     float wd = uDpr * (1.0 + 0.2 * ink);
     float dots = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / (3.4 * uDpr)));
     a = max(a, cline(h, fw, 1.0, 0.9 * wd) * 0.45);
@@ -583,3 +596,59 @@ uniform vec2 uRes; uniform vec3 uTop, uHorizon;
 out vec4 o;
 // #include dither-lib
 void main(){ float t = gl_FragCoord.y / uRes.y; o = vec4(dither8(mix(uHorizon, uTop, smoothstep(0.0, 1.0, t))), 1.0); }`;
+// ---- the flight between the cabin window and the map (src/descent.js) ----
+// the painted window view laid back over its own ground: a sheet of points, each at the distance the picture says
+window.GLSL['glsl-descent-sheet-vs'] = `#version 300 es
+precision highp float;
+in vec2 a;                                  // [0,1]^2 across the picture, v down
+uniform highp sampler2D uDepth;             // 2000 m / distance, 16 bits in red and green
+uniform mat3 uAxes;                         // the painted camera: right, up, forward
+uniform vec2 uTan;                          // half width and half height of the picture, as tangents
+uniform vec3 uEye;                          // painted eye relative to the camera now, engine units
+uniform float uScale;                       // engine units per metre there
+uniform mat4 uView, uProj;
+out vec2 vT; out float vL;
+void main(){
+  ivec2 n = textureSize(uDepth, 0);
+  vec2 d = texelFetch(uDepth, ivec2(a * vec2(n - 1) + .5), 0).rg * 255.;
+  float t = 2000. / max((d.r * 256. + d.g) / 65535., .005);
+  vec3 dir = normalize(uAxes * vec3((a.x * 2. - 1.) * uTan.x, (1. - a.y * 2.) * uTan.y, 1.));
+  vT = a; vL = log(t); gl_Position = uProj * uView * vec4(uEye + dir * t * uScale, 1.);
+}`;
+window.GLSL['glsl-descent-sheet-fs'] = `#version 300 es
+precision highp float;
+in vec2 vT; in float vL; uniform sampler2D uPic; uniform vec3 uK;   // opacity, how far the edges melt in, how torn
+out vec4 o;
+void main(){ vec4 c = texture(uPic, vT); float wisp = .5 * sin(vT.y * 17. + 3. * sin(vT.y * 7. + vT.x * 9.)) + textureLod(uPic, vT, 4.).b;
+  // its sides end in wisps of cloud, not in a straight cut
+  vec2 e = min(vT, 1. - vT) / max(uK.y * vec2(1. + .5 * wisp, .4), vec2(1e-4)); e = smoothstep(0., 1., e); float al = uK.x * e.x * e.y;
+  // where a ridge hides what is behind it the sheet stretches between the two: let it tear there instead
+  vec2 gx = vec2(dFdx(vT.x), dFdy(vT.x)), gy = vec2(dFdx(vT.y), dFdy(vT.y)), gd = vec2(dFdx(vL), dFdy(vL));
+  float det = gx.x * gy.y - gx.y * gy.x; vec2 g = vec2(gd.x * gy.y - gd.y * gy.x, gd.y * gx.x - gd.x * gx.y) / (abs(det) > 1e-14 ? det : 1e-14);
+  al *= 1. - uK.z * max(smoothstep(4., 14., length(g)), smoothstep(12.2, 12.6, vL));   // nor carry its sky along
+  o = vec4(c.rgb * al, al); }`;
+// the same dawn from above: one mesh with the painting's own relief (the cloud sea is part of it), crowded around Everest
+window.GLSL['glsl-descent-above-vs'] = `#version 300 es
+precision highp float;
+in vec2 a; uniform highp sampler2D uRelief; uniform vec3 uSize, uMid; uniform mat4 uView, uProj;   // half width, dense core, engine units per metre; its middle relative to the camera
+out vec2 vT; out float vDist;
+void main(){ vec2 d = texelFetch(uRelief, ivec2(a * vec2(textureSize(uRelief, 0) - 1) + .5), 0).rg * 255.;
+  vec2 q = (a * 2. - 1.) * asinh(uSize.x / uSize.y), m = uSize.y * sinh(q) * vec2(1., -1.);
+  vec4 v = uView * vec4(uMid.xy + m * uSize.z, (d.r * 256. + d.g) * 4. * uSize.z, 1.); vT = a; vDist = length(v.xyz); gl_Position = uProj * v; }`;
+window.GLSL['glsl-descent-above-fs'] = `#version 300 es
+precision highp float;
+in vec2 vT; in float vDist; uniform sampler2D uPic; uniform vec3 uHaze; uniform vec4 uK;   // opacity; haze distance; what is nearer than z..w is lost in passing cloud (this picture is too coarse there)
+out vec4 o;
+void main(){ vec2 e = abs(vT * 2. - 1.); float al = uK.x * smoothstep(1., .72, max(e.x, e.y));
+  vec3 c = mix(uHaze + vec3(-.02, .02, .05), texture(uPic, vT).rgb, smoothstep(uK.z, uK.w, vDist));
+  o = vec4(mix(c, uHaze, 1. - exp(-pow(vDist / uK.y, 1.25))) * al, al); }`;
+// the painted sky, carried on in every direction: the picture's own column of colours, looked up by height above the horizon
+window.GLSL['glsl-descent-sky-fs'] = `#version 300 es
+precision highp float;
+uniform sampler2D uPic; uniform vec2 uRes; uniform mat3 uAxes; uniform vec2 uTan; uniform vec4 uBase, uHaze;   // camera axes and tangents now; picture's half height, its tilt, lowest sky row, opacity; the haze the far ground ends in, and how much of it
+out vec4 o;
+// #include dither-lib
+void main(){ vec2 p = gl_FragCoord.xy / uRes * 2. - 1.; vec3 d = normalize(uAxes * vec3(p * uTan, 1.));
+  float el = asin(clamp(d.z, -1., 1.)), v = .5 - tan(clamp(el - uBase.y, -.1, .5)) / (2. * uBase.x);
+  vec3 c = textureLod(uPic, vec2(.5, clamp(v, .004, uBase.z)), 2.5).rgb;
+  o = vec4(dither8(mix(c, uHaze.rgb, uHaze.a * exp(-max(el, 0.) / .09))), 1.) * uBase.w; }`;

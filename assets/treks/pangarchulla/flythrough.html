@@ -443,7 +443,7 @@ var PG=prog('vs-ground','fs-ground'), PR=null, PS=prog('vs-sky','fs-sky'), PT=pr
 
 // ---------- height grids (Terrarium colours -> metres) ----------
 var grids={};
-function loadImg(src){return new Promise(function(res,rej){var i=new Image();i.onload=function(){res(i)};i.onerror=rej;i.src=src})}
+function loadImg(src){return new Promise(function(res,rej){var i=new Image();i.crossOrigin='anonymous';i.onload=function(){res(i)};i.onerror=rej;i.src=src})}
 var QP=32, patchVB=null, patchIB=null, patchN=0;
 function mesh(w,h,stride){   // instanced: a QPxQP patch (16-bit indices) placed once per block of QP*stride texels
   if(!patchVB){var uv=[],idx=[];for(var y=0;y<=QP;y++)for(var x=0;x<=QP;x++)uv.push(x/QP,y/QP);

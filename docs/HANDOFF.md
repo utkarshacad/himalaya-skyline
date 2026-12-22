@@ -7,6 +7,19 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-22, owner's agent: a small camp on the ridge
+
+- Three tents in the mountain's own greys stand on a flat part of the near ridge in the panorama, day and night, their cloth pulling in the wind (owner: "mostly high trails dont even have huts they have tents moving a little because of the wind").
+- `campSite()` in `src/calm.js` finds the spot from the ridge the worker already traced for the stars and the headlamps: level, unbroken, 250 m to 5 km away, near where the view opens. No flat ground, no camp. The crest is then read again, much finer, 5° to either side, and the tents never reach past it (very wide views on a narrow ridge show none). Colours are mixed from `GL_THEMES`, and follow the slow last light.
+- The `#calm` canvas is now also used by day, but redraws only while the camp is in view. Test: `tests/calm.test.js`.
+
+## 2026-12-22, owner's agent: last light, the slow switch to dark (`src/last-light.js`)
+
+- In the panorama, the button that switches to dark now plays a sunset of about 20 s (owner: "keep it the slow slow fade that was calming"; a 4 s version felt too quick). The glow climbs, the place's main peak keeps it last, night settles in. A second press goes straight to night.
+- `GLPano.setDusk({ night, glow, level })` blends the look on screen with the dark one and lights the ground above `level` metres (`uDusk` in the terrain shader). `setDusk(null)` is off, and then nothing changes.
+- **`PREFS.theme` stays light for the first 11 s**, then `setAppTheme('dark')` runs and the controls change over. Any other `setAppTheme`, leaving the panorama, or a lost graphics context ends it at once.
+- Off with reduced motion, without WebGL2, on the map, and in tests unless the address has `?dusk`. Test: `tests/last-light.test.js`.
+
 ## 2026-12-22, owner's agent: calm movements (`src/calm.js`)
 - Shooting stars (owner, 22 Dec: "yup looks good"): one short streak every 3 to 6 minutes in the dark panorama, the first a minute or two after arriving. Place, slant, length and brightness are random each time; never across a peak (`shoot()` in `src/calm.js`).
 
@@ -15,11 +28,24 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - **Off** with reduced motion, and in tests unless the address has `?calm`, so reference pictures do not change. Test: `tests/calm.test.js`.
 - **After the owner's first try (22 Dec):** stars are pin-points over the whole sky (the panorama is a flat strip, so a tall phone sees past "straight up"), about as many at any zoom, and come out one after another; the lamp light is half as strong; the paper corner is a third of the card wide on every screen.
 - The paper corner swaps a triangle of the card for strips in `#lp-curl` that show a copy of the rows under it (`mirror()`). A press on the paper goes to the button it shows. If you change the postcard's bottom rows, run the test.
-## 2026-12-22, owner's agent: ink settles round a picked place
+## 2026-12-22, owner's agent: prayer flags on won postcards (`src/flags.js`)
 
-- Pick a place on the light map and the contour lines round it darken outwards like wet ink, then dry in about 7 s (owner: "i love this. this is the type of things i want to add"). Dark has no contour lines, so nothing shows there.
-- `Terra.inkAt([lon, lat])`, one uniform (`uInk`) in the ground shader; with no ink the picture is the same to the pixel. It keeps the map drawing until it is dry, then the map sleeps. Called from `GameHooks.selectVp` in `src/landing.js`.
+- Owner, 22 Dec: a string of flags over the photo, only on cards whose summit badge is won; the rest stay plain. Not on map pins (200 places are planned).
+- `Flags.show(on)` is called from `trekCardMode()` for every card. One small canvas, 30 frames a second at most, only while a won card is open. Still with reduced motion, and in tests unless the address has `?flags`. Test: `tests/flags.test.js`.
+## 2026-12-22, owner's agent: ink settles, and the ground swells, round a peak
+
+- When the mouse passes over a peak (or a finger rests on one, or a place is picked) the ground there swells a little and the contour lines round it darken outwards like wet ink, then dry in about 7 s. Owner: "it should happen even if i hover over it". It shows no name, so it gives the quiz nothing. Dark has no contour lines, so there only the ground swells.
+- `Terra.inkAt([lon, lat], { px, ink })` keeps up to four wet places (`_inks`), sent as `uInkN`, `uInk`, `uSwell`; with none the picture is the same to the pixel. `_swell` in `src/terra.js` does the vertex shader's sum again for `project()`, so pins, names and rivers move with the ground: **change both together**.
+- The map draws until the last place is dry, then sleeps. Which peak the pointer is on: the block after `GameHooks.selectVp` in `src/landing.js` (at most one new start every 350 ms, none while dragging or flying, none closer than zoom 7.4: the detailed ground does not swell).
 - Off with reduced motion, on the MapLibre fallback, and in tests unless the address has `?ink`. Test: `tests/terra-ink.test.js`.
+## 2026-12-22, owner's agent: the window and the map are one flight (waits for the owner's iPhone test)
+
+- The cabin window shows our own painting of Everest instead of the photo (photo and credit are gone), and one camera flies from it to the whole range and back: `src/descent.js`, pictures from `tools/window/bake.py`. How it works: "The window and the flight" in `docs/technical-design.md`.
+- The visitor's scroll drives the flight both ways, and it stays where they stop. The name on the map leads back to the landing (a window icon beside it was tried and turned down).
+- The window plays on a visitor's first visit only; later visits open on the map. `?intro` shows it again.
+- The clouds stay as the fallback (MapLibre, reduced motion, pictures that will not download).
+- The phone kit's run ends with "Window to map" and "Map to window". Test: `tests/descent.test.js` (replaces `window-photo.test.js`).
+- The speed branch (PR 132) is merged in. This does not go live before the owner has tried it on the iPhone and said "merge".
 
 ## 2026-12-22, owner's agent: the ground downloads first
 
@@ -27,10 +53,6 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - **The ground can now be on screen before `landing.js` has run.** Terra's `style.load` comes with the ground, but its `load` waits until every script has run, so `load` still means "the whole app is there".
 - If you rename or move the terrain picture, change `GROUND_URL` there.
 - The `?perf` report now also says when the picture finished downloading, apart from when it was on screen.
-## 2026-12-22, owner's agent: prayer flags on won postcards (`src/flags.js`)
-
-- Owner, 22 Dec: a string of flags over the photo, only on cards whose summit badge is won; the rest stay plain. Not on map pins (200 places are planned).
-- `Flags.show(on)` is called from `trekCardMode()` for every card. One small canvas, 30 frames a second at most, only while a won card is open. Still with reduced motion, and in tests unless the address has `?flags`. Test: `tests/flags.test.js`.
 
 ## 2026-12-22, owner's agent: the font picker (Aa button) is gone
 
