@@ -20,7 +20,7 @@ function share(a, b) {
 async function settledShot(page) {
   await page.waitForFunction(() => { const t = window.__terra; return !t.anim && t._det && t._det.loaded >= 16 && t._detailMix > 0.99 && !t._needDraw; },
     null, { timeout: 120000, polling: 250 });
-  await page.waitForTimeout(1500);
+  await H.terraDrawn(page);
   return PNG.sync.read(await page.locator('#map canvas').first().screenshot({ timeout: 180000 }));
 }
 
@@ -40,7 +40,7 @@ H.run('terra: theme switch mid-flight leaves no stale colours', async (keep) => 
     await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 120000 });
     await page.evaluate((c) => { if (window.Glide && Glide.stop) Glide.stop(); window.__terra.flyTo({ ...c, duration: 4000 }); }, END);
     await page.waitForFunction(() => !!window.__terra.anim, null, { timeout: 10000 });
-    await page.waitForTimeout(800);
+    await H.hold(page, 800, 'some way into the flight');
     const midFlight = await page.evaluate((to) => { const flying = !!window.__terra.anim; setAppTheme(to); return flying; }, to);
     H.check(midFlight, `${from} -> ${to}: the switch happened while the camera was flying`);
     const got = await settledShot(page);

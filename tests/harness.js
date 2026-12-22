@@ -113,6 +113,32 @@ async function terraIdle(page, timeout = 30000) {
   await page.waitForFunction(() => { const t = window.__terra; return !!t && !t.anim && !t.coasting && ['lon', 'lat', 'zoom', 'pitch', 'bearing'].every((p) => Math.abs(t.s[p] - t.t[p]) < 1e-3); }, null, { timeout, polling: 50 });
 }
 
+// n animation frames of the page: "after the next redraw", however slow the machine is
+async function frames(page, n = 2) {
+  await page.evaluate(async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); }, n);
+}
+
+// the open panorama has come to rest and its latest state is drawn: the view has settled (sharp frame, depth grid read)
+// and no redraw is waiting. Call it after anything that moves the view or changes a layer
+async function panoDrawn(page, timeout = 60000) {
+  await page.waitForFunction(() => (GLPano.ok && GLPano.mesh ? GLPano.still && !needDraw : window.__game.ready() && !needDraw), null, { timeout, polling: 50 });
+  await frames(page);
+}
+
+// the same for Terra's map: the camera is at rest and the last change is drawn
+async function terraDrawn(page, timeout = 60000) {
+  await terraIdle(page, timeout);
+  await page.waitForFunction(() => window.__terra.ready && !window.__terra._needDraw, null, { timeout, polling: 50 });
+  await frames(page);
+}
+
+// a fixed wait, only for what has no signal to wait for: proving that nothing happens, or the pace of a person's input.
+// tests/no-blind-waits.test.js keeps page.waitForTimeout out of the tests
+async function hold(page, ms, why) {
+  if (!why) throw new Error('hold(): say why nothing can be waited for');
+  await page.waitForTimeout(ms);
+}
+
 // a screenshot waits for the next drawn frame; on a CI runner one software-WebGL frame of the landing can take
 // longer than Playwright's 30 s default, which failed landing.test.js on main (c5a2d34) with no real bug
 const SHOT_MS = 180000;
@@ -164,4 +190,4 @@ async function run(name, fn) {
   await done(browser);
 }
 
-module.exports = { open, enter, DRAW_SWITCH, drawing, homeSettled, terraIdle, shot, pixels, check, run, serve, pauseClock, stepFrames, LAUNCH_ARGS, OUT };
+module.exports = { open, enter, DRAW_SWITCH, drawing, homeSettled, terraIdle, frames, panoDrawn, terraDrawn, hold, shot, pixels, check, run, serve, pauseClock, stepFrames, LAUNCH_ARGS, OUT };

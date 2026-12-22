@@ -97,7 +97,7 @@ H.run('gl-lines: flow lines on the GPU', async (keep) => {
   await art(page, { fine: true }); const f1 = await lit(c1); await art(page, { fine: false }); const f0 = await lit(c1);
   H.check(Math.abs(f1 - f0) <= f0 * 0.01, `at 1× zoom the fine tier is hidden (texture ${f1.toFixed(2)} vs ${f0.toFixed(2)})`);
   await page.evaluate((hf) => { window.__game.setFov(hf / 2.2, true); window.__game.onViewChanged(); }, hf);
-  await page.waitForTimeout(500);
+  await H.panoDrawn(page);
   const { cap: cz } = await capAndFlank(page, 'Dunagiri');
   await art(page, { fine: true }); const z1 = await lit(cz); await art(page, { fine: false }); const z0 = await lit(cz);
   H.check(z1 >= z0 * 1.05, `at 2.2× zoom the fine tier adds texture to the flanks (${z1.toFixed(2)} vs ${z0.toFixed(2)})`);

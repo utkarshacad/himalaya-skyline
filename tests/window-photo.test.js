@@ -26,7 +26,7 @@ H.run('window photo: large Commons photo with its CC BY credit', async (keep) =>
   await page.waitForFunction(() => { const p = window.__landing.cabinPhoto(); return p && p.hasImg === 1; }, null, { timeout: 30000 });
   const ph = await page.evaluate(() => window.__landing.cabinPhoto());
   H.check(Math.abs(ph.aspect - 3840 / 2550) < 0.01, `photo uploaded as a texture (aspect ${ph.aspect.toFixed(3)})`);
-  await page.waitForTimeout(800);
+  await H.frames(page);
   const { PNG } = require('pngjs');
   const png = PNG.sync.read(await page.screenshot({ clip: { x: 1200 * .7 - 60, y: 800 / 2 - 60, width: 120, height: 120 } }));
   let n = 0, sum = 0, sq = 0;

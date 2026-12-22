@@ -46,7 +46,7 @@ H.run('terra: overview renders, no maplibre, camera + project work', async (keep
   const z1 = await page.evaluate(() => window.__terra.s.zoom);
   H.check(zoomed && z1 > z0 + 0.3, `wheel zoomed in (${z0.toFixed(2)} -> ${z1.toFixed(2)})`);
   const c0 = await page.evaluate(() => window.__terra.s.lon);
-  await page.mouse.move(600, 300); await page.mouse.down(); await page.mouse.move(820, 340, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(700);
+  await page.mouse.move(600, 300); await page.mouse.down(); await page.mouse.move(820, 340, { steps: 8 }); await page.mouse.up(); await H.terraIdle(page);
   const c1 = await page.evaluate(() => window.__terra.s.lon);
   H.check(Math.abs(c1 - c0) > 0.2, `drag panned the centre (lon ${c0.toFixed(2)} -> ${c1.toFixed(2)})`);
 
@@ -57,9 +57,9 @@ H.run('terra: overview renders, no maplibre, camera + project work', async (keep
   // regression: the engine inits behind the cabin and is revealed later; a size change after the loop has
   // settled must redraw (not leave a blank map with the markers frozen at the centre). No forced _draw here.
   await page.evaluate(() => { document.getElementById('map').style.display = 'none'; });
-  await page.waitForTimeout(250);
+  await H.hold(page, 250, 'the map stays hidden for a moment');
   await page.evaluate(() => { document.getElementById('map').style.display = ''; });
-  await page.waitForTimeout(800);
+  await H.terraDrawn(page);
   const pic2 = await H.pixels(page);
   const lum2 = [];
   for (let y = 60; y < 440; y += 20) for (let x = 120; x < 980; x += 40) { const [r, g, b] = pic2.px(x, y); lum2.push(0.299 * r + 0.587 * g + 0.114 * b); }
@@ -68,8 +68,8 @@ H.run('terra: overview renders, no maplibre, camera + project work', async (keep
 
   // regression: zooming all the way out (the cabin scroll used to do this, with the cursor in a corner) must keep the
   // range filling the screen, never shrink it to a small rectangle slid into a corner.
-  await page.mouse.move(4, 4); for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 800); await page.waitForTimeout(60); }
-  await page.waitForTimeout(1200);
+  await page.mouse.move(4, 4); for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 800); await H.hold(page, 60, 'the pace of a person scrolling'); }
+  await H.terraDrawn(page);
   const fit = await page.evaluate(() => { const t = window.__terra, a = t.art, tl = t.unproject(0, t._H * 0.5), br = t.unproject(t._W, t._H);
     return { tl, br, a, zoom: t.s.zoom, min: t.minZoom }; });
   H.check(fit.zoom >= fit.min - 1e-6 && fit.tl[0] >= fit.a[0][0] - 0.05 && fit.br[0] <= fit.a[1][0] + 0.05 && fit.br[1] >= fit.a[0][1] - 0.05,
@@ -80,7 +80,7 @@ H.run('terra: overview renders, no maplibre, camera + project work', async (keep
 
   // selecting a viewpoint flies without error
   await page.evaluate(() => window.__game.selectVp(window.__game.VIEWPOINTS[3]));
-  await page.waitForTimeout(2000);
+  await H.terraIdle(page);
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 4).join(' | ') : ''));
   return browser;
 });

@@ -7,7 +7,7 @@ const HIDE = '#labels, .corner, #vpbar, #compass, #guess, #info, #fx, .rtag, #sc
 // hide the overlays and wait for the arrival veil to finish fading (a fast entry can screenshot it mid-fade)
 async function quiet(page) { await page.addStyleTag({ content: HIDE }); await page.waitForFunction(() => { const v = document.getElementById('veil'); return !v || +getComputedStyle(v).opacity === 0; }, null, { timeout: 10000 }).catch(() => {}); }
 // set render layers, redraw, wait for the frame
-async function art(page, o) { await page.evaluate((o) => { window.__game.setArt(o); window.__game.onViewChanged(); }, o); await page.waitForTimeout(350); }
+async function art(page, o) { await page.evaluate((o) => { window.__game.setArt(o); window.__game.onViewChanged(); }, o); await H.panoDrawn(page); }
 // mean colour of a (2r+1)² box
 function box(img, x, y, r = 4) {
   const s = [0, 0, 0]; let n = 0;
