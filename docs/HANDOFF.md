@@ -15,9 +15,24 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - **Off** with reduced motion, and in tests unless the address has `?calm`, so reference pictures do not change. Test: `tests/calm.test.js`.
 - **After the owner's first try (22 Dec):** stars are pin-points over the whole sky (the panorama is a flat strip, so a tall phone sees past "straight up"), about as many at any zoom, and come out one after another; the lamp light is half as strong; the paper corner is a third of the card wide on every screen.
 - The paper corner swaps a triangle of the card for strips in `#lp-curl` that show a copy of the rows under it (`mirror()`). A press on the paper goes to the button it shows. If you change the postcard's bottom rows, run the test.
+## 2026-12-22, owner's agent: game.js split, sound out of landing.js
+
+- Moved as they were, nothing rewritten: the camera stencil to `src/camera-stencil.js`, the home map (markers, labels, `initMap`, the MapLibre fallback, starting the map) to `src/home-map.js`, `window.__game` to `src/test-hooks.js`, `Sound` to `src/sound.js`. `game.js` keeps the quiz, loading a viewpoint, `GameHooks` and `tick`.
+- **Bug fixed by the move:** `Sound` was hidden inside `landing.js`, so the click sound of the quiz, layers and map-reset buttons failed in silence (`tests/sound-button.test.js`).
+- `tests/cross-writes.test.js` now also fails on a name that no script declares, such as a leftover `diving` after a merge.
+
+## 2026-12-22, owner's agent: no file changes another file's state any more
+
+- `landing.js` no longer sets `selected` or `Warm.diving`: call `markSelected(v)` / `setDiving(on)` (`game.js`), and `dismissCard()` to close a postcard. Its private copy `diving` is gone, read `Warm.diving`.
+- **If your branch still uses `diving` in `landing.js`, change it to `Warm.diving` when you merge main**: git will not warn you.
+- `tests/cross-writes.test.js` now allows none.
+
 ## 2026-12-22, owner's agent: a still map redraws, and faster, calmer tests
 
 - **Terra:** setting `_needDraw` now also wakes the sleeping frame loop. Before, switching the theme or a layer on a map at rest kept the old picture until the next touch (`tests/terra-still-redraw.test.js`).
+- **Test output is one line a test**, plus the failed checks; the rest is in `tests/out/logs/`. `npm run changed` (in `tests/`) runs what your pull request would run. A PR that touches `src/terra.js`, `src/pano.js` and a few other files also runs one short test of that file (`RELATED` in `tests/pick-tests.js`).
+- **Drawing switch:** a test that only reads state can turn 3D drawing off (`H.drawing(page, false)`, `tests/harness.js`): a software-drawn frame takes seconds on GitHub. Switch it back on before reading pixels or depth.
+- **No fixed sleeps:** `page.waitForTimeout` is not allowed in tests (`tests/no-blind-waits.test.js`). Use `H.panoDrawn`, `H.terraDrawn`, `H.homeSettled`, `H.frames`, or `H.hold(page, ms, why)` when there is nothing to wait for.
 - **Terra:** the map comes to rest near the ground. Before, zoomed in close, the camera's springs and the ground pushed against each other for ever, so the frame loop never slept (battery). The pitch spring now aims at the tilt the ground asks for (`_tilt`). Same test.
 
 ## 2026-12-22, owner's agent: the window and the map are one flight (waits for the owner's iPhone test)

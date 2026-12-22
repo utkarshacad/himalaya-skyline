@@ -36,7 +36,7 @@ H.run('flow-cache: trace once, store, reuse', async (keep) => {
   // clear the log and switch in the same task, so only deliveries after the switch are counted
   await page.evaluate(async () => { const g = window.__game; g.flowLog.length = 0; if (await g.enterViewpoint(g.VIEWPOINTS.find(v => v.id === 'pangarchulla'))) g.showPlay(); });
   await page.waitForFunction(() => window.__game.ready(), null, { timeout: 90000, polling: 200 }); await waitDone(page, 60000);
-  await page.waitForTimeout(3000);                                  // let any stale kausani work finish
+  await H.hold(page, 3000, 'proves no late kausani work arrives');                                  // let any stale kausani work finish
   L = await log(page);
   H.check(L.length === 16 && L.every(e => e.key === PK), `after the switch only pangarchulla's 16 sectors arrived (${L.map(e => e.key).filter(k => k !== PK).length} stray)`);
   H.check(!(await keys(page)).includes(KK), 'no half-traced kausani record in the store');

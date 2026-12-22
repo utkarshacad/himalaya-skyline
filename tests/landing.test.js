@@ -2,7 +2,7 @@
 const H = require('./harness');
 
 H.run('landing: night cabin → clouds → map → postcard → dive', async (keep) => {
-  const { page, browser, errors } = await H.open({ theme: 'light', query: '?intro', viewport: { width: 1440, height: 900 } });
+  const { page, browser, errors } = await H.open({ theme: 'light', query: '?intro', viewport: { width: 1440, height: 900 }, drawSwitch: true });
   keep(browser);
   const shown = (s) => { const e = document.querySelector(s); if (!e || e.hidden) return false; const r = e.getBoundingClientRect(); return r.width > 0 && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.05; };
   const vis = (sel) => page.evaluate(shown, sel);
@@ -21,7 +21,7 @@ H.run('landing: night cabin → clouds → map → postcard → dive', async (ke
 
   // scroll down: the window pushes in, clouds close over it (virtual, eased scrolling)
   await page.mouse.move(720, 450);
-  for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 260); await page.waitForTimeout(200); }
+  for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 260); await H.hold(page, 200, 'the pace of a person scrolling'); }
   const pushed = await page.waitForFunction(() => window.__cabin.p > .1, null, { timeout: 60000 }).then(() => true, () => false);
   const p1 = await page.evaluate(() => window.__cabin.p);
   H.check(pushed && p1 < .6, `scrolling pushes in to the window (progress ${p1.toFixed(2)})`);
@@ -49,8 +49,10 @@ H.run('landing: night cabin → clouds → map → postcard → dive', async (ke
   await press('#home-brand');
   H.check(await waitVis('#lp-cabin'), 'the wordmark brings the cabin back');
   // the pull-back eases per frame and software GL draws the close-up window view slowly, so this can take minutes on CI
+  await H.drawing(page, false);                            // only how far it has pulled back is checked
   const tb = Date.now(), pulled = await page.waitForFunction(() => window.__cabin.p < .02, null, { timeout: 480000, polling: 500 }).then(() => true, () => false);
   H.check(pulled, `the clouds close and the window pulls back out (${((Date.now() - tb) / 1000).toFixed(0)} s, progress ${(await page.evaluate(() => window.__cabin.p)).toFixed(2)})`);
+  await H.drawing(page, true);
   await H.shot(page, 'landing-3b-back');
   await page.keyboard.press('End');
   await page.waitForFunction(() => document.getElementById('lp-cabin').hidden, null, { timeout: 60000 });
@@ -75,9 +77,11 @@ H.run('landing: night cabin → clouds → map → postcard → dive', async (ke
   H.check(!(await page.$('#lp-dive')) && !(await vis('#loader')), 'Dive in shows no loading screen');
   H.check(committed, 'the warm build is committed at the tap');
   await H.shot(page, 'landing-7-pull');
+  await H.drawing(page, false);
   // the pull into the panorama also eases per frame: minutes on a CI runner (the pull-back above took 270 s there)
   const landed = await page.waitForFunction(() => !document.getElementById('play').classList.contains('intro'), null, { timeout: 300000, polling: 500 }).then(() => true, () => false);
   H.check(landed && await page.evaluate(() => window.__game.ready()), 'the pull ends in the panorama');
+  await H.drawing(page, true); await page.evaluate(() => window.__game.onViewChanged());
   await H.shot(page, 'landing-8-panorama');
   H.check(await page.evaluate(() => !!document.querySelector('#play .c-tl .lp-sound')), 'the panorama has a sound button');
 

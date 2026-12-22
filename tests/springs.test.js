@@ -81,7 +81,7 @@ H.run('springs: panels settle without overshoot and keep their speed when revers
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
   const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: r.x, y }] });
   await touch('touchStart', r.y);
-  for (let i = 1; i <= 8; i++) { await touch('touchMove', r.y + i * 8); await page.waitForTimeout(16); }
+  for (let i = 1; i <= 8; i++) { await touch('touchMove', r.y + i * 8); await H.hold(page, 16, 'the pace of a finger'); }
   await touch('touchEnd', r.y + 64);
   await page.waitForFunction(() => !window.__game.motion().find((x) => x.id === 'info').moving, null, { timeout: 5000 });
   const offTouch = await page.evaluate(() => document.getElementById('info').classList.contains('off'));

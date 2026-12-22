@@ -35,7 +35,7 @@ H.run('gl-recovery: lost drawing surfaces come back; the panorama loop sleeps at
   const { page, browser, errors } = await H.open({ theme: 'light', query: '?engine=terra', viewport: { width: 1100, height: 700 } });
   keep(browser);
   await page.waitForFunction(() => typeof map !== 'undefined' && map && map.isTerra, null, { timeout: 90000, polling: 200 });
-  await page.waitForTimeout(1500);
+  await H.homeSettled(page);
   H.check(await page.evaluate(() => typeof window.__game.tickAsleep === 'function' && window.__game.tickAsleep()), 'on the home map the panorama frame loop sleeps');
 
   await H.enter(page, 'pangarchulla');

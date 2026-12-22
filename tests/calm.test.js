@@ -13,7 +13,7 @@ H.run('calm movements: night lights, compass, paper corner', async (keep) => {
   await C(page, () => { askBack(); goHome(); }); await H.homeSettled(page);
   await H.enter(page, 'pangarchulla');
   await page.waitForFunction(() => Calm.state().shown && Calm.state().stars > 0, null, { timeout: 60000, polling: 200 });
-  await C(page, () => failOld()); await page.waitForTimeout(400);
+  await C(page, () => failOld()); await H.hold(page, 400, 'real time has to pass');
   H.check(await C(page, () => Calm.state().shown && !!Calm.state().path), 'a late failure from the last place does not put the lights out');
   await page.waitForFunction(() => Calm.state().stars > 25, null, { timeout: 20000, polling: 200 }).catch(() => {});   // they come out one after another
   const st = await C(page, () => Calm.state());
@@ -76,7 +76,7 @@ H.run('calm movements: night lights, compass, paper corner', async (keep) => {
   // --- the postcard, light: the corner lifts and nothing stops working
   const B = await H.open({ browser, theme: 'light', query: '?engine=terra&nointro&calm&vp=pangarchulla', viewport: { width: 1280, height: 760 } });
   await B.page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 90000, polling: 300 });
-  await B.page.waitForTimeout(1500);
+  await H.hold(B.page, 1500, 'real time has to pass');
   const box = { x: 800, y: 540, width: 300, height: 220 }, before = await B.page.screenshot({ clip: box });
   H.check(await C(B.page, () => Calm.test.hold(1)), 'the corner lifts');
   const lifted = await B.page.screenshot({ clip: box });
@@ -98,11 +98,11 @@ H.run('calm movements: night lights, compass, paper corner', async (keep) => {
   await C(B.page, () => { window.pressed = 0; document.getElementById('lp-dive-btn').onclick = () => { window.pressed++; }; });
   const at = await C(B.page, () => { const c = document.getElementById('lp-card').getBoundingClientRect(), b = document.getElementById('lp-dive-btn').getBoundingClientRect(); for (let y = b.bottom - 6; y > b.top; y -= 2) for (let x = b.left + 14; x < b.right - 14; x += 3) if (document.elementFromPoint(x, y).closest('#lp-curl')) return [x, y]; return null; });
   const press = async (how) => { await C(B.page, () => { window.pressed = 0; }); await B.page.mouse.move(5, 5); await C(B.page, () => Calm.test.lift()); await B.page.waitForFunction(() => Calm.test.level() > .5, null, { timeout: 5000, polling: 'raf' }).catch(async () => { console.log('  no lift for', how.toString().slice(0, 90), await C(B.page, () => [Calm.state().lifted, Calm.test.level(), !!document.querySelector('#lp-card button:hover')].join())); });
-    await how(at[0], at[1]); await B.page.waitForTimeout(250); return C(B.page, () => window.pressed); };
+    await how(at[0], at[1]); await H.hold(B.page, 250, 'real time has to pass'); return C(B.page, () => window.pressed); };
   const cdp = await B.page.context().newCDPSession(B.page), touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x == null ? [] : [{ x, y }] });
   const tap = async (x, y) => { await touch('touchStart', x, y); await touch('touchEnd'); };
   const got = at ? { click: await press((x, y) => B.page.mouse.click(x, y)), slow: await press((x, y) => B.page.mouse.click(x, y, { delay: 600 })), right: await press((x, y) => B.page.mouse.click(x, y, { button: 'right' })),
-    tap: await press(tap), cancel: await press(async (x, y) => { await touch('touchStart', x, y); await touch('touchCancel'); }), after: await press(async (x, y) => { await touch('touchStart', x, y); await touch('touchCancel'); await B.page.waitForTimeout(400); await tap(x, y); }) } : {};
+    tap: await press(tap), cancel: await press(async (x, y) => { await touch('touchStart', x, y); await touch('touchCancel'); }), after: await press(async (x, y) => { await touch('touchStart', x, y); await touch('touchCancel'); await H.hold(B.page, 400, 'real time has to pass'); await tap(x, y); }) } : {};
   H.check(got.click === 1 && got.slow === 1 && got.tap === 1 && got.after === 1 && got.right === 0 && got.cancel === 0, `the lifted paper over Dive in presses it once, and only for a real click or tap (${JSON.stringify(got)})`);
   await B.page.waitForFunction(() => !Calm.state().lifted, null, { timeout: 6000 }).catch(() => {});
   H.check(await C(B.page, () => !Calm.state().lifted), 'and the paper lies down');
@@ -111,10 +111,10 @@ H.run('calm movements: night lights, compass, paper corner', async (keep) => {
   await B.page.waitForFunction(() => !Calm.state().lifted, null, { timeout: 30000 });
   H.check(await C(B.page, () => document.getElementById('lp-card').style.clipPath === '' && !document.getElementById('lp-curl').childElementCount), 'it settles and cleans up');
   await C(B.page, () => { Calm.test.lift(); }); await B.page.waitForFunction(() => Calm.state().lifted, null, { timeout: 5000 });
-  await C(B.page, () => setAppTheme('dark')); await B.page.waitForTimeout(300);
+  await C(B.page, () => setAppTheme('dark')); await H.hold(B.page, 300, 'real time has to pass');
   H.check(!(await C(B.page, () => Calm.state())).lifted, 'turning dark puts the light paper away at once');
   await C(B.page, () => setAppTheme('light'));
-  await C(B.page, () => { Calm.test.hold(1); document.getElementById('lp-card-close').click(); }); await B.page.waitForTimeout(100);
+  await C(B.page, () => { Calm.test.hold(1); document.getElementById('lp-card-close').click(); }); await H.hold(B.page, 100, 'real time has to pass');
   H.check(await C(B.page, () => document.getElementById('lp-curl').hidden && document.getElementById('lp-card').style.clipPath === ''), 'closing the card takes the corner with it');
   await B.page.close();
 

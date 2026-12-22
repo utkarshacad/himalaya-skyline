@@ -11,7 +11,7 @@ function box(img, cx, cy, r) { const s = [0, 0, 0]; let n = 0;
   return s.map(v => v / n); }
 // sky colour at the top centre, and how much dark ink the lower half holds (0 on a blank screen)
 async function look(page) {
-  await page.waitForTimeout(800);
+  await H.panoDrawn(page);
   const img = await H.pixels(page);
   let ink = 0, n = 0;
   for (let y = Math.round(img.height * .5); y < img.height - 40; y += 6) for (let x = 40; x < img.width - 40; x += 6) { n++; if (lum(img.px(x, y)) < 150) ink++; }

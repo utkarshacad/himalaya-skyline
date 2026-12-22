@@ -56,7 +56,7 @@ H.run('exploded: the ground around a viewpoint in height bands', async (keep) =>
   H.check(true, 'when the scrolling stops the base plate settles back');
   // keys stop at the panel: arrows don't turn the panorama behind it
   const az0 = await page.evaluate(() => window.__game.view.heading);
-  await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(400);
+  await page.keyboard.press('ArrowLeft'); await H.hold(page, 400, 'proves the view does not turn');
   H.check(await page.evaluate((a) => window.__game.view.heading === a, az0), 'arrow keys do not turn the panorama behind the panel');
   // Escape closes even after a drag left focus on the page, and focus goes back to the button
   await page.mouse.move(320, 200); await page.mouse.down(); await page.mouse.move(360, 210); await page.mouse.up();
