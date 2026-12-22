@@ -10,7 +10,7 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 |---|---|---|
 | 0 | `src/early.js` | In the head, before the style sheets: starts the download of the home map's small first ground (`takeEarlyGround`), and `fetchWhole` |
 | 1 | `src/tokens.js` | `DESIGN`, built from `design/tokens.json` (`node tools/build-tokens.js`) |
-| 2 | `src/util.js` | `clamp`, `easeIO`, `glideIO` (one copy each) and `TEST_HOOKS` |
+| 2 | `src/util.js` | `clamp`, `easeIO`, `glideIO`, `fmtM` (one copy each) and `TEST_HOOKS` |
 | 3 | `src/shared.js`, `mesh.js`, `flow.js` | Maths shared with the render worker. These use `var` on purpose, because the worker `importScripts` them |
 | 4 | `src/shaders.js` | Every GLSL program as `window.GLSL[id]` |
 | 5 | `src/terra.js` | `Terra`: the default home map (WebGL2), as one IIFE |
@@ -29,7 +29,8 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 18 | `src/descent.js` | `Descent`: the one camera between the cabin window and the home map, drawn inside Terra |
 | 19 | `src/dive.js` | `Dive`: the camera move from the map down into a viewpoint's panorama |
 | 20 | `src/cabin.js` | `Cabin`: the cabin window and its clouds, one WebGL canvas |
-| 21 | `src/landing.js` | One IIFE: the opening, postcards, treks, route strip, keys |
+| 21 | `src/treks.js` | `Treks`: the trek list, the trails on the map, the flight into a trek's film |
+| 22 | `src/landing.js` | One IIFE: the opening, postcards, route strip, keys |
 
 Loaded late: `src/exploded.js` (`Exploded`, the exploded mountain behind the panorama's layers button). `loadExploded()` in `pano-ui.js` fetches it once the map shows, or at the first tap. Other files must not assume `Exploded` exists.
 
@@ -79,6 +80,7 @@ Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `p
 | Change the window's painting | `tools/window/bake.py` (offline), then `descent.js` if its camera moves |
 | Change the cabin window or its clouds | `cabin.js` |
 | Change the dive | `dive.js` |
+| Add a trek, or change the Treks list or the trails | `treks.js` (its postcard is in `landing.js`) |
 | Add a title-screen or postcard feature | `landing.js`, reaching the game only through `GameHooks` |
 | Add or change a sound | `sound.js` |
 | Change the camera stencil | `camera-stencil.js` |

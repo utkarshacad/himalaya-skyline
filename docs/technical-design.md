@@ -32,7 +32,8 @@ No build step and no bundler: GitHub Pages serves the repo as plain files. MapLi
 | `src/descent.js` | `Descent`: the flight between the cabin window and the map |
 | `src/dive.js` | `Dive`: the dive from the map into the panorama |
 | `src/cabin.js` | `Cabin`: the cabin window and its clouds |
-| `src/landing.js` | landing IIFE: opening, postcards, treks, route strip, keys |
+| `src/treks.js` | `Treks`: the trek list, the trails on the map, the flight into a trek's film |
+| `src/landing.js` | landing IIFE: opening, postcards, route strip, keys |
 | `src/skyscape.js` | dormant dive sound, not loaded by the page |
 
 
