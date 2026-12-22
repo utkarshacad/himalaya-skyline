@@ -18,7 +18,7 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 7 | `src/pano.js` | Helpers, `Motion` (springs), terrain streaming, `PanoCam` (the camera), `GLPano` (the GPU panorama), `SAVE`, `PREFS`, `CUR` |
 | 8 | `src/rivers.js` | Rivers in the panorama (switched off for now) |
 | 9 | `src/pano-ui.js` | Labels, info bar, mini map, fly-up (`flyGL`), fly-in, `Ripple`, input |
-| 10 | `src/calm.js` | `Calm`: small ambient movements (stars, headlamps, far plane, compass needle, the postcard's paper corner) |
+| 10 | `src/calm.js` | `Calm`: small ambient movements (stars, far plane, compass needle, the postcard's paper corner) |
 | 11 | `src/sound.js` | `Sound`: every sound, made in code |
 | 12 | `src/game.js` | The quiz, loading a viewpoint, `GameHooks`, the one animation loop `tick` |
 | 13 | `src/camera-stencil.js` | `Cam`: the live phone camera behind the copper outline |

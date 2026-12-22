@@ -1,5 +1,5 @@
 // Calm: very small ambient movements (owner, 22 Dec 2026: "little subtle changes go a long way"; speed comes first).
-//   Night panorama: pin-point stars that breathe, a rope party's headlamps on the near crest, now and then a far plane or a shooting star.
+//   Night panorama: pin-point stars that breathe, now and then a far plane or a shooting star.
 //   Compass: the needle trembles and settles.   Postcard (light theme): its corner lifts a little in a draught.
 // (The postcard's lamp light in the dark theme is CSS only: #lp-card::before / ::after in css/landing.css.)
 // Rules: nothing is downloaded, the terrain is never redrawn for it, it starts after the view is up, and it runs at most
@@ -11,48 +11,30 @@ const Calm = (() => {
   const rnd = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
   const noise = (t, k) => { const i = Math.floor(t), f = t - i, u = f * f * (3 - 2 * f); return rnd(i + k * 57) * (1 - u) + rnd(i + 1 + k * 57) * u; };
 
-  // ---------- night sky and headlamps: one 2D canvas between the terrain and the names ----------
-  const cv = $('calm'), playEl = $('play'), g = cv.getContext('2d'), AZ_N = 720, NEAR_M = 6000;
+  // ---------- night sky: one 2D canvas between the terrain and the names ----------
+  const cv = $('calm'), playEl = $('play'), g = cv.getContext('2d'), AZ_N = 720;
   // a soft point of light, painted once and stamped
   const stamp = (rgb) => {
     const o = document.createElement('canvas'); o.width = o.height = 48; const q = o.getContext('2d'), r = q.createRadialGradient(24, 24, 0, 24, 24, 24);
     for (const [at, a] of [[0, 1], [.14, .75], [.4, .16], [1, 0]]) r.addColorStop(at, `rgba(${rgb},${a})`);
     q.fillStyle = r; q.fillRect(0, 0, 48, 48); return o;
   };
-  const WARM = stamp('255,190,120'), WHITE = stamp('235,240,250'), RED = stamp('255,110,90');
+  const WHITE = stamp('235,240,250'), RED = stamp('255,110,90');
   // brightest first; spread evenly over the picture (the panorama is a flat strip, so a tall phone sees far past "straight up")
   const SKY_TOP = 160 * RAD, STARS = Array.from({ length: 8000 }, (_, i) => ({ az: rnd(i + 1) * TAU, alt: rnd(i + 10000) * SKY_TOP, w: TAU / (4 + rnd(i + 20000) * 6), ph: rnd(i + 30000) * TAU, c: rnd(i + 40000) }));
   const INK = ['#eef2fa', '#ffe9cf', '#cfdcff'], DOT = [.72, .55, .45], GLOW = [1, .9, .7];                   // nearly all white, a few warm or blue; radius in css px, by brightness
-  const CLIMB_S = 170, REST_S = 80, PLANE_S = 62;
-  let cur = null, land = null, path = null, plane = null, planeAt = 0, planeXY = null, star = null, starAt = 0, t0 = 0, lastT = 0, lastView = '', upAt = 0, shown = false, drawn = 0, asked = false;
+  const PLANE_S = 62;
+  let cur = null, land = null, plane = null, planeAt = 0, planeXY = null, star = null, starAt = 0, t0 = 0, lastT = 0, lastView = '', upAt = 0, shown = false, drawn = 0, asked = false;
 
-  // ask the terrain worker for the skyline and the near crest, once per viewpoint
+  // ask the terrain worker for the skyline, once per viewpoint
   async function survey(c) {
     try {
-      const m = await ask(workers[0], { cmd: 'calm', n: AZ_N, eye: c.eye, maxD: 150000, nearD: NEAR_M });
+      const m = await ask(workers[0], { cmd: 'calm', n: AZ_N, eye: c.eye, maxD: 150000 });
       if (CUR !== c) return;
-      land = m.h; path = climbLine(land, c.eye, view.heading);
-    } catch (e) { if (CUR === c) land = path = null; }       // no survey: no lights, the panorama is untouched. A late failure from a place already left changes nothing
+      land = m.h;
+    } catch (e) { if (CUR === c) land = null; }       // no survey: no lights, the panorama is untouched. A late failure from a place already left changes nothing
   }
-  // the best stretch of near crest for a rope party: it rises steadily, has no gaps, and lies close to where the view opens
-  function climbLine(L, eye, heading) {
-    const at = (i) => { const k = ((i % AZ_N) + AZ_N) % AZ_N; return { az: k / AZ_N * TAU, alt: L[k * 3 + 1], d: L[k * 3 + 2] }; };
-    let best = null;
-    for (let i = 0; i < AZ_N; i++) for (const dir of [1, -1]) {
-      const a = at(i), P = [a]; let up = 0;
-      if (!(a.d > 500)) continue;
-      for (let j = 1; j <= 30; j++) {
-        const p = at(i + j * dir), q = P[P.length - 1], dAlt = p.alt - q.alt;
-        if (!(p.d > 500) || Math.abs(p.d / q.d - 1) > .25 || dAlt > .6 * RAD || dAlt < -.08 * RAD) break;
-        P.push(p); up += dAlt;
-      }
-      if (P.length < 12 || up < 1.2 * RAD) continue;
-      const mid = P[P.length >> 1], score = up / RAD + P.length * .12 - Math.abs(angDiff(mid.az, heading)) / RAD / 12;
-      if (!best || score > best.score) best = { score, P };
-    }
-    return best && best.P.map((p) => ({ az: p.az, d: p.d, h: eye + p.d * Math.tan(p.alt - .05 * RAD) + p.d * p.d * CURV }));
-  }
-  const skyAt = (az) => land[Math.round(wrap(az) / TAU * AZ_N) % AZ_N * 3];   // the skyline's height angle at an azimuth
+  const skyAt = (az) => land[Math.round(wrap(az) / TAU * AZ_N) % AZ_N];   // the skyline's height angle at an azimuth
   const light = (s, x, y, r, a) => { if (a > .004) { g.globalAlpha = Math.min(1, a); g.drawImage(s, x - r, y - r, r * 2, r * 2); } };
 
   function night(t, W, H, k) {
@@ -68,17 +50,6 @@ const Calm = (() => {
       const big = rank < .06 ? 0 : rank < .3 ? 1 : 2, breath = .5 + .5 * Math.sin(t * s.w + s.ph);
       g.globalAlpha = out * GLOW[big] * (.35 + .65 * breath) * (.35 + .65 * ss(.5, 8, clear / RAD));
       g.fillStyle = INK[s.c < .8 ? 0 : s.c < .9 ? 1 : 2]; g.beginPath(); g.arc(x, y, Math.max(DOT[big], .8 / k), 0, TAU); g.fill(); n++;
-    }
-    if (path) {                                                                          // three headlamps, a few steps apart
-      const c = t % (CLIMB_S + REST_S), last = path.length - 1;
-      for (let i = 0; i < 3; i++) {
-        const u = c / CLIMB_S - i * .022 - (i === 2 ? .012 : 0) + .004 * noise(t * .5, i); if (u <= 0 || u >= 1) continue;
-        const f = u * last, k = Math.min(last - 1, Math.floor(f)), A = path[k], B = path[k + 1], q = f - k;
-        const a = project(A.az, A.d, A.h), b = project(B.az, B.d, B.h), x = a.x + (b.x - a.x) * q, y = a.y + (b.y - a.y) * q;
-        if (x < -20 || x > W + 20) continue;
-        const al = ss(0, .03, u) * (1 - ss(.96, 1, u)) * (.55 + .45 * noise(t * 1.3, i + 20));
-        light(WHITE, x, y, 5, al); light(WARM, x, y, 15, al * .25); n++;
-      }
     }
     if (!plane && t > planeAt) plane = { t, az: view.heading + view.hfov * .6, w: -view.hfov * 1.2 / PLANE_S, alt: view.pitch + H / p * .24 };
     if (plane) {
@@ -122,7 +93,7 @@ const Calm = (() => {
   // called from the panorama's own frame loop (tick in game.js); t in ms
   function frame(ms) {
     if (OFF) return;
-    if (CUR !== cur) { cur = CUR; asked = false; land = path = plane = star = null; t0 = ms + 1500; planeAt = 45; starAt = 60 + Math.random() * 60; if (shown) { shown = false; cv.classList.remove('on'); } kick = 0; kickAt = 9; needle = 0; }
+    if (CUR !== cur) { cur = CUR; asked = false; land = plane = star = null; t0 = ms + 1500; planeAt = 45; starAt = 60 + Math.random() * 60; if (shown) { shown = false; cv.classList.remove('on'); } kick = 0; kickAt = 9; needle = 0; }
     const t = (ms - t0) / 1000, busy = intro || flying || Cam.on || playEl.classList.contains('intro') || (typeof Exploded !== 'undefined' && Exploded.isOpen());   // the class outlives `intro` while the mist thins
     if (t < 0) return;
     if (t > 3 && !land && cur && !asked && PREFS.theme === 'dark' && !busy) { asked = true; survey(cur); }
@@ -204,7 +175,7 @@ const Calm = (() => {
     for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { held = 0; });
     curl.addEventListener('click', (e) => { flat(); later(35); const b = document.elementFromPoint(e.clientX, e.clientY), press = b && b.closest('#lp-card button, #lp-card a'); if (press) press.click(); });
   }
-  return { frame, needle: () => needle, climbLine,
-    state: () => ({ off: OFF, shown, stars: drawn, path: path && path.length, plane: !!plane, star: star && { ...star }, lifted: !!strips }),
-    test: { level: () => level, star: () => { starAt = 0; }, plane: () => { planeAt = 0; }, planeOn: (s) => { plane.t -= s; }, planeXY: () => planeXY, lift, climb: () => path, hold: (l) => { flat(); strips = build(); if (strips) pose(l); return !!strips; } } };
+  return { frame, needle: () => needle,
+    state: () => ({ off: OFF, shown, stars: drawn, plane: !!plane, star: star && { ...star }, lifted: !!strips }),
+    test: { level: () => level, star: () => { starAt = 0; }, plane: () => { planeAt = 0; }, planeOn: (s) => { plane.t -= s; }, planeXY: () => planeXY, lift, hold: (l) => { flat(); strips = build(); if (strips) pose(l); return !!strips; } } };
 })();
