@@ -39,9 +39,9 @@ Rules for every agent that works on this repo: the owner's threads and the frien
 ## 4. Before merge
 
 - **CI is green:** both **All tests** and **PR notes**. "I ran it locally" is not enough. PR notes (`tests/pr-notes.js`) takes seconds and reads three lines in the description: `Reviewed:`, and when they apply `Large because:` and `Main red:`. Fill in the form GitHub offers (`.github/pull_request_template.md`); a PR opened through the API has to copy it.
-- **A red main comes first.** The full 3D suite runs only after a merge, so whoever merged looks at that run and fixes what it turned red before starting anything else. Until then PR notes stops every other code PR.
+- **A red main comes first.** The full 3D suite runs only after a merge, so whoever merged looks at that run and fixes what it turned red before starting anything else. Until then PR notes goes red on every other code PR that is opened, pushed or edited; once `main` is green again, edit the description to re-check.
 - **Screenshots in the PR** for any visible change, in both themes, before and after.
-- **Independent review.** The other agent or a fresh session that did not write the code reviews against the request and this file. Self-merge within minutes of opening is not a review. Write the result in the PR as `Reviewed: <commit> by <who>. <what they found>`.
+- **Independent review.** The other agent or a fresh session that did not write the code reviews against the request and this file. Self-merge within minutes of opening is not a review. Write the result in the PR as `Reviewed: <commit> by <who>. <what they found>`. If you change more than the review asked for afterwards, get it reviewed again: the check does not notice.
 - **HANDOFF entry** (5-10 lines) **in the same PR**, not in a second one: what changed, which tests ran on which commit, what the other agent must not undo.
 
 ## 5. Always
