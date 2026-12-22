@@ -8,7 +8,7 @@
      same src/*.js modules the page loads, so nothing evaluates strings as code and 'unsafe-eval' is not allowed (split
      Phase 2.9). The policy's job here is the host list. Add a host here before the app
      uses it. tests/csp-sri.test.js fails on any violation. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; font-src 'self'; img-src 'self' data: blob: https://s3.amazonaws.com https://elevation-tiles-prod.s3.amazonaws.com; connect-src 'self' data: blob: https://s3.amazonaws.com https://elevation-tiles-prod.s3.amazonaws.com; worker-src 'self' blob:; child-src 'self' blob:; media-src 'self' blob: mediastream:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; font-src 'self'; img-src 'self' data: blob: https://raw.githubusercontent.com https://s3.amazonaws.com https://elevation-tiles-prod.s3.amazonaws.com; connect-src 'self' data: blob: https://s3.amazonaws.com https://elevation-tiles-prod.s3.amazonaws.com; worker-src 'self' blob:; child-src 'self' blob:; media-src 'self' blob: mediastream:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <style>html, body { touch-action: manipulation; }</style>
 <script>
 // round 11 (owner: the peak card was cut off on the iPhone): a pinch that started on a card or button zoomed the whole
