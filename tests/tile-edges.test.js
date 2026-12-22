@@ -7,7 +7,7 @@ const LON = 79.96, LAT = 30.37, Z = 12;                    // steep ground west 
 H.run('terra: no lines along the edges of the height tiles', async (keep) => {
   const { page, browser, errors } = await H.open({ query: '?engine=terra&nointro', theme: 'light', viewport: { width: 900, height: 600 } });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 120000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 120000 });
   const edge = (Math.floor((LON + 180) / 360 * 2 ** Z)) / 2 ** Z * 360 - 180;   // the tile's west edge
   await page.evaluate(([lon, lat]) => { if (window.Glide && Glide.stop) Glide.stop(); window.__terra.jumpTo({ center: [lon, lat], zoom: 13.4, pitch: 0, bearing: 0 }); }, [edge, LAT]);
   await page.waitForFunction(() => { const t = window.__terra; return !t.anim && t._det && t._det.loaded >= 16 && t._detailMix > 0.99 && !t._needDraw; }, null, { timeout: 120000, polling: 250 });

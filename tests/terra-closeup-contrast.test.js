@@ -33,7 +33,7 @@ async function closeUp(page, zoom) {
 H.run('terra: light close-up shows clear relief (not near-white) at zoom 11 and 13', async (keep) => {
   const { page, browser, errors } = await H.open({ query: '?engine=terra', theme: 'light', drawSwitch: true });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
 
   for (const z of [11, 13]) {
     await closeUp(page, z);

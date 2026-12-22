@@ -6,7 +6,7 @@ const H = require('./harness');
 H.run('terra: detail tiles stream and decode around the camera', async (keep) => {
   const { page, browser, errors } = await H.open({ query: '?engine=terra', theme: 'light' });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
 
   // aim at Everest and a detail zoom, then request the covering tiles
   const req = await page.evaluate(() => { const t = window.__terra; t.s.lon = 86.925; t.s.lat = 27.98; t.s.zoom = 11; Object.assign(t.t, t.s);

@@ -17,6 +17,13 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - Software frame time against main (800 x 500): panorama 560 to 150 ms, dark map 111 to 201 (whole range), 195 to 235, 166 to 209 ms. The dark map costs more to draw; the owner's `?perf` run decides whether that is fine.
 - Tests: `tests/snow-stone.test.js`, `tests/tile-edges.test.js`; dark reference images re-taken. This does not go live before the owner has tried it.
 
+## 2026-12-22, owner's agent: a soft ground first, then the sharp one
+
+- The map opens on `overview-z7-soft.webp` (704x384, 214 KB) and blends to `overview-z7-half.webp` (1.1 MB) over half a second. Rebuild it with `node tools/make-mosaic.js soft`, then `tools/pack-terrain.py`.
+- **Terra now has two states:** `ready` = there is ground, maybe the soft one; `sharp` = the real one is on screen. **A test that looks at the map's picture or heights must wait for `__terra.sharp`.**
+- `src/early.js` asks only for the soft picture. The sharp one is asked for when Terra starts and the surround after that, so they don't slow the code down.
+- If only the sharp picture fails, the soft ground stays and it is asked for again without a message.
+- Also fixed: after a lost WebGL context Terra reused a texture of the old one (`hTexF`), so the slopes were shaded from nothing. Test for all of it: `tests/soft-ground.test.js`.
 ## 2026-12-22, owner's agent: two tests no longer depend on the machine's speed
 
 - Main's full run on 366c8f7 was red for two tests, not for the site. `terra-camera` lost a race against the map's own swap to the finer picture (now `&nofullmos`); `terra-closeup-contrast` painted every step of the detail fade and ran out of its 40 s (now unpainted until the picture it checks).
@@ -275,40 +282,6 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - The cabin's photo texture now has mipmaps (`tex(..., mip)`), so the big photo doesn't shimmer while it is small in the window. It is decoded off the main thread (`img.decode()` + `createImageBitmap`, shrunk if over `MAX_TEXTURE_SIZE`); on an upload error the flat placeholder stays. GPU cost about 50 MB with mipmaps (the old photo was ~1.4 MB): if phones lose contexts, try 3072 px first.
 - Credit links stop taking taps once the top text fades (`--lc-top`). Phones show a one-line credit (`.lc-cr-x` parts hidden); caption and cue moved up to fit. README "Data and credits" lists the photo. `__landing.cabinPhoto()` added for tests.
 - Test: `tests/window-photo.test.js`.
-
-## 2026-12-18, owner's agent: ripple reveal when the panorama opens (motion kit)
-
-- New `Ripple` module in `index.html` (just before `playIntroGL`). `Ripple.play(play)` runs where each of the three intros removes `#play.intro` (GL intro, 2D intro, dive landing). For two frames `#play.ripple` holds the corner buttons, compass, tags and the place pill back; then each piece rises 10 px out of a 6 px blur (Web Animations on `opacity`, `translate`, `filter`), delayed by its distance from the screen centre (glide ease). One keyframe, so dimmed pieces end on their own opacity. Hidden/.off/opacity-0 pieces are skipped (the closed mini map stays closed). Reduced motion: no ripple, the old fades.
-- Timings live in the new token `motion.ripple` (start 120, spread 900, duration 700 ms, rise 10 px, blur 6 px). Tags skip the blur (phones); tags hidden at the start join the wave from their last position. `goHome` calls `Ripple.cancel()`.
-- `__game.ripple()` returns the last wave (count, origin, items with distance and delay). Test: `cd tests && node ripple.test.js` (real dive, phone). Keep the `translate` property (not `transform`) for the rise, or it fights the tags' positioning.
-
-## 2026-12-18, owner's agent: springs for panels and cards (motion kit)
-
-- New `Motion` module in `index.html` (after the shared helpers): one critically damped spring per element (`DESIGN.motion.spring.omega` = 16, new token), no overshoot, keeps its speed when reversed. `Motion.panel(el, {x, y, s, base})` follows the `.off` class; `Motion.enter(el, {y, s})` springs a card in each time `hidden` is removed (hiding stays instant).
-- On springs: `#info` (y 48, and it can be dragged down to put it away), `#tune`, `#mini`, `#guess`, `#done`, `#vp-card`. The `.off` class / `hidden` attribute are still the state: keep toggling those, don't set these elements' inline transform/opacity or CSS transitions (the spring owns them).
-- `__game.motion()` and `__game.springStep` added. Test: `tests/springs.test.js`. Under reduced motion the spring jumps to its end. The spring sets `transition: none` inline only while it moves, and the CSS transitions for `#info`, `#tune`, `#mini` are gone (`#info` has `touch-action: none` for the drag).
-
-## 2026-12-18, owner's agent: trek film beats and "Yours now" handback
-
-- `tools/trek/flythrough.template.html` (both treks rebuilt): `BEATS` (built from the timeline: each day's start, then each hold's place and height) drive `#beat`, one tiny line at the top left while `data-film=play` only (never story text; the paused `#card` takes the same corner).
-- At `t >= tAll` with the film stopped, `handback()` is true: `#yours` ("Yours now") shows instead of the credits, and drags/wheel/pinch turn `ORB` (yaw, pitch, zoom) round `T.film.end` instead of the look offset. Play restarts from 0 and resets `ORB`. Recentre also resets it.
-- `__fly.beats`, `__fly.handback`, `__fly.orb` added to the test hook. Test: `tests/trek-film-script.test.js`.
-- trek-data / trek-abc preview checks now ignore the test server's missing favicon (was red on main too).
-
-## 2026-12-18, owner's agent: trek film paused view
-
-- PR 85 (merged) added the stops; this PR adds the paused view, all in `tools/trek/flythrough.template.html`.
-- `<html data-film="play|rest|look">` drives the UI. play: no story at all. rest (paused): `#card` (holds `#cap` + Walk on, prev/next) at the top left, `#row` of numbered stops above the bar, pin names show, `#ink` copper line from the card to the current stop's pin. look (paused and the view moved within 2 s): `#chip` "<place> BACK" instead of the card, row hidden, `#mini` dimmed.
-- `caption(day, st)` now takes the stop (heads the card with "Stop 05 · Day 4 · 3,814 m"). `#cap` is no longer position:fixed; `#card` places it. Friday thread: build on `#card`/`caption()` from here.
-- Stops now rest at the arrival moment (end of the move), so the place's pin is in view; Walk on continues into the hold's panorama.
-- Test: `tests/trek-film-ui.test.js` (reduced motion emulated so states switch at once).
-## 2026-12-18, owner's agent: trek film mini map + clickable stops
-
-- PR 80 (merged): `#mini` line map in the top-right of the trek film (`Mini` module in `tools/trek/flythrough.template.html`); walked legs turn copper, dot parks at the box edge during drives, hidden for credits; smaller, no names on phones.
-- This PR: ~10 stops (`STOPS`, built from the timeline: first arrivals, camps slept at again, the last leg). Numbered pins `.st` on the 3D trail (one per place, "03 · 06 · 09" for a repeat camp) and copper beads `#beads` on the height bar; a click pauses and glides there (`goStop`). Pangarchulla = the owner's 10 stops; ABC = 13.
-- Height bar floor now comes from the trek's lowest point (was fixed 1,800 m; ABC's ends sat below the bar).
-- `__fly.stops` and `__fly.playing` added to the test hook. Test: `tests/trek-film-ui.test.js`.
-- Next PR (same files): paused view (ink-line card, numbered row). The Friday-upgrades thread builds on `#cap`/`caption()` after that.
 
 
 ---

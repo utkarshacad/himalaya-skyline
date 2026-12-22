@@ -28,7 +28,7 @@ async function glLumaColumns(page) {
 H.run('terra: the south-edge view has no hard border (soft-edge backdrop renders)', async (keep) => {
   const { page, browser, errors } = await H.open({ query: '?engine=terra', theme: 'light' });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
 
   // the backdrop skirt is wired at build time
   H.check(await page.evaluate(() => window.__terra.constructor.BACKDROP > 0), 'the ground mesh carries a backdrop skirt (BACKDROP > 0)');

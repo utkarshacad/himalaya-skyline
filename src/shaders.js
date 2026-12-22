@@ -391,7 +391,9 @@ uniform float uExag;
 out float vH; out float vV; out vec3 vN; out float vDist; out vec2 vT;
 const float R = 6378137.0, PI = 3.141592653589793;
 const float BK = 1.0;                       // must match Terra.BACKDROP: the mesh skirt extent past the mosaic
-float decode(vec2 t){ vec3 c = texture(uHeight, clamp(t, 0.0, 1.0)).rgb * 255.0; return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0; }
+uniform sampler2D uSoft; uniform float uSoftK;   // the soft first picture, and how far the sharp one has taken over (1 = only uHeight)
+float dec1(sampler2D tx, vec2 t){ vec3 c = texture(tx, clamp(t, 0.0, 1.0)).rgb * 255.0; return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0; }
+float decode(vec2 t){ float h = dec1(uHeight, t); return uSoftK < 1.0 ? mix(dec1(uSoft, t), h, uSoftK) : h; }
 float skirt(vec2 t){ vec2 o = max(-t, t - 1.0); return clamp(max(o.x, o.y) / BK, 0.0, 1.0); }   // 0 inside the mosaic, 1 at the outer skirt
 uniform sampler2D uSur;                    // coarse surround mosaic (z4, the whole camera box): real ground in the backdrop
 uniform vec4 uSurR;                        // its mercator rect (u0,v0,uspan,vspan)
@@ -427,13 +429,14 @@ uniform vec4 uTopoR;                        // the loader-contour overlay's box 
 uniform float uTopoAmt, uDpr; uniform vec3 uTopoCol;
 float cline(float h, float fw, float lv, float wpx){ return clamp(wpx * 0.5 + 0.5 - abs(h - lv) / fw, 0.0, 1.0); }
 uniform sampler2D uHeight; uniform sampler2D uSur; uniform vec4 uSurR;
+uniform sampler2D uSoft; uniform float uSoftK;   // see the vertex shader
 float decH(sampler2D tx, vec2 t){ vec3 c = texture(tx, clamp(t, 0.0, 1.0)).rgb * 255.0; return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0; }
 // the contour height: the mosaic smoothed by a 3x3 gaussian tap 2.6 z7 pixels apart (the loader's sigma), the surround
 // past it, blended over the same thin band as the mesh (no seam); seas held at the flat water level
 float topoH(vec2 t){
   vec2 r = vec2(3.4 / 2816.0, 3.4 / 1536.0);
   float m = 0.0;
-  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++){ float wgt = (i == 0 ? 2.0 : 1.0) * (j == 0 ? 2.0 : 1.0); m += wgt * decH(uHeight, t + vec2(float(i), float(j)) * r); }
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++){ float wgt = (i == 0 ? 2.0 : 1.0) * (j == 0 ? 2.0 : 1.0); vec2 q = t + vec2(float(i), float(j)) * r; float h = decH(uHeight, q); if (uSoftK < 1.0) h = mix(decH(uSoft, q), h, uSoftK); m += wgt * h; }
   m /= 16.0;
   if (uSurOn < 0.5) return m;
   vec2 wv = uMos.xy + t * uMos.zw, e2 = min(t, 1.0 - t);
@@ -451,7 +454,7 @@ float bilH(sampler2D tx, vec2 uv){ ivec2 sz = textureSize(tx, 0); vec2 f = clamp
   ivec2 i0 = clamp(ivec2(fl), ivec2(0), sz - 1), i1 = clamp(ivec2(fl) + 1, ivec2(0), sz - 1);
   return mix(mix(decF(tx, i0), decF(tx, ivec2(i1.x, i0.y)), w.x), mix(decF(tx, ivec2(i0.x, i1.y)), decF(tx, i1), w.x), w.y); }
 uniform sampler2D uHF; uniform float uHFOn;    // the same heights decoded to half floats (filterable)
-float mosH(vec2 t){ return uHFOn > 0.5 ? texture(uHF, clamp(t, 0.0, 1.0)).r : bilH(uHeight, t); }
+float mosH(vec2 t){ float h = uHFOn > 0.5 ? texture(uHF, clamp(t, 0.0, 1.0)).r : bilH(uHeight, t); return uSoftK < 1.0 ? mix(bilH(uSoft, t), h, uSoftK) : h; }
 float groundH(vec2 t){
   vec2 wv = uMos.xy + t * uMos.zw;
   if (uSurOn > 0.5){ vec2 e2 = min(t, 1.0 - t); float m = smoothstep(0.0, 0.02, min(e2.x, e2.y));   // read only the texture(s) this pixel needs
@@ -463,7 +466,9 @@ float groundH(vec2 t){
 vec3 pixRaw(out float hm){   // the slope here, and the mean height of the four spots it is read from
   // central differences one REAL texel either side (the phone loads the half-size mosaic): a one-sided step inside a
   // texel gave a constant slope per texel, which showed as blocky squares on the phone (round 11b)
-  vec2 e = 1.0 / vec2(textureSize(uHeight, 0)); float sec = cosh(PIF * (1.0 - 2.0 * (uMos.y + vT.y * uMos.w)));
+  // while the first, soft picture sharpens, the step shrinks with it: one texel of the sharp one inside a soft texel is a flat square
+  vec2 e = 1.0 / vec2(textureSize(uHeight, 0)); if (uSoftK < 1.0) e = mix(1.0 / vec2(textureSize(uSoft, 0)), e, uSoftK);
+  float sec = cosh(PIF * (1.0 - 2.0 * (uMos.y + vT.y * uMos.w)));
   float a = groundH(vT + vec2(e.x, 0.0)), b = groundH(vT - vec2(e.x, 0.0)), c = groundH(vT + vec2(0.0, e.y)), d = groundH(vT - vec2(0.0, e.y)), hx = a - b, hy = c - d; hm = 0.25 * (a + b + c + d);
   float mx = 4.0 * PIF * RF * e.x * uMos.z, my = 4.0 * PIF * RF * e.y * uMos.w;
   return normalize(vec3(-hx * sec * uExag / mx, hy * sec * uExag / my, 1.0));

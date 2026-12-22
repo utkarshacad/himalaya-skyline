@@ -134,7 +134,7 @@ async function panoDrawn(page, timeout = 60000) {
 // and the result is drawn. _needDraw alone is not enough: it is off between two frames of an ease. The ease needs about 60
 // frames, and a CI runner may take 2 s to paint one, so the frames on the way are not painted, only the one at rest
 async function terraDrawn(page, timeout = 60000) {
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout, polling: 50 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout, polling: 50 });
   await unpainted(page, () => terraAsleep(page, timeout), true);
   await terraAsleep(page, timeout);
   await frames(page);
