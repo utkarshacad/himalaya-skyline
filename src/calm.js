@@ -138,7 +138,7 @@ const Calm = (() => {
     if (card.scrollHeight > card.clientHeight + 1) return null;
     Object.assign(curl.style, { left: card.offsetLeft + 'px', top: card.offsetTop + 'px', width: w + 'px', height: h + 'px', transform: cs.transform, transformOrigin: cs.transformOrigin });
     const sh = document.createElement('i'); sh.className = 'sh'; sh.style.cssText = `top:${h - a}px;width:${a}px;height:${a}px`; curl.append(sh);
-    const rows = [...card.querySelectorAll('.lp-card-goal, .lp-card-row, .lp-credit')].filter((r) => r.offsetHeight && r.offsetTop + r.offsetHeight > h - a)
+    const rows = [...card.querySelectorAll('.lp-card-body > *')].filter((r) => r.offsetHeight && r.offsetTop + r.offsetHeight > h - a)
       .map((r) => { const m = mirror(r); m.style.left = r.offsetLeft + 'px'; m.style.top = r.offsetTop - (h - a) + 'px';
         const y = r.offsetTop - (h - a); return { m, lo: y - r.offsetLeft - r.offsetWidth, hi: y + r.offsetHeight - r.offsetLeft }; });   // where it lies across the strips
     const R2 = Math.SQRT2, st = a / STRIPS, S = [];
