@@ -38,6 +38,11 @@ html[data-font=summit] { --lp-w-size: min(17vw, 29vh); --lp-w-m: 18vw; }
 #home .brand.lc-back { all: unset; pointer-events: auto; cursor: pointer; font: var(--lp-d-weight) 17px/1 var(--f-display); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; border-radius: 6px; }
 #home .brand.lc-back span { font: italic 400 14px/1 var(--f-serif); letter-spacing: 0; text-transform: none; margin-left: 6px; color: var(--lp-ink2); font-size-adjust: .5; }
 #home .brand.lc-back span::before { content: "· "; }
+#home .brand.lc-back { position: relative; padding-left: 38px; }
+/* the window itself, small: the way back to the cabin */
+#home .lc-win { width: 26px; height: 34px; position: absolute; left: 0; top: 50%; margin-top: -17px; fill: none; stroke: var(--lp-copper); stroke-width: 1.5; stroke-linejoin: round; transition: transform .3s ease; }
+#home .lc-win .in { stroke-width: 1; opacity: .6; }
+#home .brand.lc-back:hover .lc-win { transform: scale(1.08); }
 #home .brand.lc-back:hover { color: var(--lp-copper); }
 #home .brand.lc-back:focus-visible { outline: 2px solid var(--lp-copper); outline-offset: 4px; }
 @media (max-width: 900px) {
@@ -197,7 +202,7 @@ body #home .vp-marker .nm { color: var(--lp-ink); text-shadow: 0 0 3px #f6f3ec, 
   #home .bar .spacer { display: none; }
   #home .brand.lc-back { grid-area: brand; align-self: start; padding-top: 6px; font-size: 14px; letter-spacing: .09em; line-height: 1.15; white-space: normal; }
   #home .brand.lc-back span::before { content: none; }
-  #home .brand.lc-back span { display: block; margin-top: 7px; font-size: 13px; line-height: 1.25; opacity: .85; }
+  #home .brand.lc-back span { display: block; margin-left: 0; margin-top: 7px; font-size: 13px; line-height: 1.25; opacity: .85; }
   #home .bar .lp-icons { grid-area: icons; justify-self: end; }
   #home .maplibregl-ctrl-top-right { top: calc(102px + env(safe-area-inset-top, 0px)); }
   /* the attribution "i" sits clear above the route strip */

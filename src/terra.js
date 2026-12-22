@@ -745,7 +745,6 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       // (Terra.pitchCap), on every path — springs, finger, and the coast after a pinch. Scripted flights are left alone
       if (!this.anim){ const cap = Terra.pitchCap(this.s.zoom); if (this.s.pitch > cap + 0.05){ this.s.pitch += (cap - this.s.pitch) * (1 - Math.exp(-dt / 0.18)); this.t.pitch = Math.min(this.t.pitch, Terra.pitchCap(this.t.zoom), this.s.pitch); this._needDraw = true; moving = true; } }
       this._wasMoving = moving;
-      if (this._flight && this.ready && this._flight.step(now)){ moving = true; this._needDraw = true; }   // the flight from (or back to) the cabin window owns the camera
       if (this.ready && this.s.zoom > 9) this._settleCam(this.s);   // safety: the rendered eye never goes underground mid-pan/flight when low (only matters near the ground)
       // tile requests: while a scripted flight runs, only its landing tiles (asked for once, at the start, by _fly);
       // otherwise the 5x5 block around the camera at the current level

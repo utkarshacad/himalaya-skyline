@@ -216,8 +216,10 @@
       if (D && D.can(m) && !aborted) {
         UI.status('Getting the window ready…'); const t = now(); while (!D.ready(m) && D.can(m) && !aborted && now() - t < 20000) { D.hold(m); await sleep(100); }
         if (D.ready(m)) { home.classList.add('flying');
-          await step('Window to map', 'motion', () => new Promise((r) => D.out(m, r)));
-          await step('Map to window', 'motion', () => new Promise((r) => D.back(m, ov, r))); }
+          // the visitor's scroll drives this flight; here a clock does
+          const fly = (ms, way) => new Promise((r) => { const t0 = now(), go = () => { const k = Math.min(1, (now() - t0) / ms); D.go(m, way(k)); if (k < 1 && !aborted) requestAnimationFrame(go); else r(); }; go(); });
+          await step('Window to map', 'motion', () => fly(5200, (k) => k));
+          await step('Map to window', 'motion', () => fly(4600, (k) => 1 - k)); }
         D.release(m); home.classList.remove('flying');
       }
     } catch (e) { console.warn('[perf] run stopped:', e); }

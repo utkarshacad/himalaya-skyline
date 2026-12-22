@@ -363,27 +363,36 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
     if (!S) S = setup();
     const s = S, el = s.el, st = el.style, gl = s.gl;
     el.hidden = false; el.classList.remove('done'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
-    let L = layout(), tgt = 0, cur = 0, PS = 0, auto = 0, back = opts.back ? performance.now() / 1000 : 0, fin = false, told = !!opts.back, glide = false, mx = 0, my = 0, nx = 0, ny = 0, vx = 0, vy = 0;
-    const SPAN = () => innerHeight * 2.4;
+    let L = layout(), tgt = 0, cur = 0, PS = 0, auto = 0, back = opts.back ? performance.now() / 1000 : 0, fin = false, told = !!opts.back, glide = false, vel = 0, mx = 0, my = 0, nx = 0, ny = 0, vx = 0, vy = 0;
+    const SPAN = () => innerHeight * 2.4, FLY_AT = .4;   // FLY_AT: where the frame has just left the screen (upright, square and wide)
+    let fly = !RM && !!gl, flying = false, waited = 0, lost = 0, bare = false;
     if (back) { tgt = cur = SPAN(); PS = 1; }
-    // virtual scroll: wheel, touch and keys move a target; the view eases to it every frame
-    // (scrolling up turns the frame round from where it is, also when it was finishing the move by itself)
-    let up = false; const scroll = (d) => { if (!d) return; glide = false; up = d < 0; tgt = clamp((fly && up ? Math.min(tgt, cur) : tgt) + d, 0, SPAN()); };
-    const wheel = (e) => { e.preventDefault(); if (auto || back) return; const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1; scroll(e.deltaY * k); };
-    let ty = null, tt = 0, tv = 0;
-    const tstart = (e) => { ty = e.touches[0].clientY; tt = performance.now(); tv = 0; };
-    const tmove = (e) => { if (ty == null || auto || back) return; e.preventDefault(); const y = e.touches[0].clientY, now = performance.now(), dy = (ty - y) * 1.5;
-      scroll(dy); tv = .8 * tv + .2 * dy / Math.max(1, now - tt); ty = y; tt = now; };
-    const tend = () => { if (ty != null && !auto && !back && tv) scroll(tv * 220); ty = null; };
+    // Virtual scroll: wheel, touch, mouse drag and keys move a target, and the view follows it closely. With the flight, one
+    // scroll drives the whole way: the frame first (0 .. EDGE), then the camera (EDGE .. EDGE + FLIGHT). Nothing plays by
+    // itself, so the visitor can stop or turn round anywhere; only a key or the map's own button starts a ride, and any touch takes over
+    const EDGE = () => SPAN() * FLY_AT / .62, FLIGHT = () => innerHeight * 2, LEN = () => fly ? EDGE() + FLIGHT() : SPAN();
+    let up = false, ride = null, fling = 0, ty = null, tt = 0, tv = 0;
+    const scroll = (d) => { if (!d) return; if (ride) { ride = null; tgt = cur; } glide = false; up = d < 0; tgt = clamp(tgt + d, 0, LEN()); };
+    const rideTo = (to, ms) => { ride = { from: cur, to, ms: Math.max(700, ms * Math.abs(to - cur) / LEN()), t0: null }; up = to < cur; };
+    const wheel = (e) => { e.preventDefault(); if (auto || back) return; fling = 0; scroll(e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1)); };
+    const grab = (y) => { ty = y; tt = performance.now(); tv = fling = 0; if (ride) { ride = null; tgt = cur; } };   // a finger down holds the picture still
+    const drag = (y) => { const now = performance.now(), d = (ty - y) * 1.5; scroll(d); tv += (d / Math.max(1, now - tt) - tv) * .4; ty = y; tt = now; };
+    const drop = () => { if (ty != null && !auto && !back && performance.now() - tt < 80) fling = clamp(tv * 1000, -innerHeight * 3, innerHeight * 3); ty = null; };   // let go while moving: it carries on and slows down
+    const tstart = (e) => { if (e.touches.length === 1) grab(e.touches[0].clientY); };
+    const tmove = (e) => { if (ty == null || auto || back) return; e.preventDefault(); drag(e.touches[0].clientY); };
+    const mdown = (e) => { if (e.button === 0 && !auto && !back && !e.target.closest('button, a')) grab(e.clientY); };
+    const mmove = (e) => { if (ty != null) { if (e.buttons & 1) drag(e.clientY); else drop(); } };
     const key = (e) => { if (auto || back || e.target.closest('input, textarea')) return;
       const k = { ArrowDown: .35, ArrowUp: -.35, PageDown: .9, PageUp: -.9, ' ': e.shiftKey ? -.9 : .9, End: 9, Escape: 9, Home: -9 }[e.key];
-      if (k == null) return; e.preventDefault(); scroll(k * innerHeight); };
+      if (k == null) return; e.preventDefault(); fling = 0; if (fly && Math.abs(k) > 1) rideTo(k > 0 ? LEN() : 0, 7000); else scroll(k * innerHeight); };
     const move = (e) => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; };
-    const resize = () => { L = layout(); sizeCanvas(); };
+    const resize = () => { const k = innerHeight / L.h; tgt *= k; cur *= k; vel *= k; ride = null; L = layout(); sizeCanvas(); };   // stay at the same place of the way
     el.addEventListener('wheel', wheel, { passive: false }); el.addEventListener('touchstart', tstart, { passive: true });
-    el.addEventListener('touchmove', tmove, { passive: false }); el.addEventListener('touchend', tend); addEventListener('keydown', key);
+    el.addEventListener('touchmove', tmove, { passive: false }); el.addEventListener('touchend', drop); el.addEventListener('touchcancel', drop); addEventListener('keydown', key);
+    el.addEventListener('mousedown', mdown); addEventListener('mousemove', mmove); addEventListener('mouseup', drop);
     addEventListener('pointermove', move, { passive: true }); addEventListener('resize', resize);
-    const off = () => { el.removeEventListener('wheel', wheel); el.removeEventListener('touchstart', tstart); el.removeEventListener('touchmove', tmove); el.removeEventListener('touchend', tend);
+    const off = () => { el.removeEventListener('wheel', wheel); el.removeEventListener('touchstart', tstart); el.removeEventListener('touchmove', tmove); el.removeEventListener('touchend', drop); el.removeEventListener('touchcancel', drop);
+      el.removeEventListener('mousedown', mdown); removeEventListener('mousemove', mmove); removeEventListener('mouseup', drop);
       removeEventListener('keydown', key); removeEventListener('pointermove', move); removeEventListener('resize', resize); };
     const cap = $l('lc-cap'), tick = () => { cap.innerHTML = `<b>✈ over the Himalaya · 10,600 m</b><br>${new Date().toLocaleTimeString('en-GB')} local`; };
     tick(); const clock = setInterval(tick, 1000);
@@ -396,35 +405,36 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
     }
     sizeCanvas();
     let ema = 1 / 60, slow = 0, fast = 0, frames = 0, lastTop = '', lastTy = '', closed = 0;
-    // the flight: getting ready behind the window; FLY_AT is where the frame has just left the screen (upright, square and wide)
-    const FLY_AT = .4; let fly = !RM && !!gl, flying = false, waited = 0, vel = 0, since = 0, arrive = null, bare = false;
     // pins, lines and buttons go while the cabin still covers the map, so none shows over the painting at the hand-over
     const setBare = (on) => { if (on !== bare) { bare = on; $l('home').classList.toggle('flying', on); } };
-    const land = () => { if (fin) return; fin = true; clearInterval(clock); off(); el.classList.add('done'); s.cv.style.visibility = ''; setBare(false); el.hidden = true; el.classList.remove('on'); opened(); done(); };
-    if (fly && opts.back && Descent.ready(map)) {      // from the map: fly back to the glass first, then the frame closes round the view
-      flying = true; back = 0; setBare(true); s.cv.style.visibility = 'hidden';
-      arrive = () => { flying = false; since = vel = 0; s.cv.style.visibility = ''; PS = FLY_AT; cur = SPAN() * FLY_AT / .62; tgt = 0; glide = true; told = false; opts.arrived(); };
-      Descent.back(map, startCam(), arrive);
+    const land = () => { if (fin) return; fin = true; clearInterval(clock); off(); el.classList.add('done'); s.cv.style.visibility = ''; setBare(false); el.hidden = true; el.classList.remove('on'); Descent.release(map); hush(); opened(); done(); };
+    // the last of a trackpad's sweep still arrives after the landing: it must not zoom the map
+    const hush = () => { const t0 = performance.now(); let last = t0; const h = (e) => { const n = performance.now(); if (n - last > 120 || n - t0 > 1200) return end(); last = n; e.preventDefault(); e.stopImmediatePropagation(); };
+      const end = () => removeEventListener('wheel', h, true); addEventListener('wheel', h, { capture: true, passive: false }); setTimeout(end, 1300); };
+    if (fly && opts.back && Descent.ready(map)) {      // from the map: a ride back to the glass; a map that was zoomed in rises to the whole range meanwhile
+      back = 0; told = false; flying = true; setBare(true); s.cv.style.visibility = 'hidden'; const home = startCam(); if (map.getZoom() > home.zoom + .3) map.easeTo({ ...home, duration: 1900 });
+      tgt = cur = LEN(); Descent.go(map, 1); rideTo(0, 7000);
     } else if (opts.back) { fly = false; setTimeout(opts.arrived, 1700); }   // the clouds have closed over the map by then
     function frame(t, dt) {
-      if (flying) { if (!since) since = t;
-        if (t - since > 12) { Descent.release(map); arrive(); }   // the phone took the map's surface away and never gave it back: don't leave the visitor stuck
-        return !fin; }
-      if (fly && map) { if (!Descent.can(map)) { fly = false; Descent.release(map); } else if (!Descent.ready(map)) Descent.hold(map); }
-      if (fly) {
-        // the scroll moves the frame; past the edges of the screen, the camera takes over (or waits a moment at the view for the last download)
-        if (.62 * cur / SPAN() >= FLY_AT - .004 && tgt >= SPAN() * .8 && !glide) {
-          if (Descent.ready(map) && ready()) { flying = true; Descent.hold(map); s.cv.style.visibility = 'hidden'; since = t; arrive = land; Descent.out(map, land); return true; }
-          waited += dt; if (waited > 8) { fly = false; Descent.release(map); }
-        } else waited = 0;
-      }
+      if (fly && map && !flying) { if (!Descent.can(map)) { fly = false; Descent.release(map); } else if (!Descent.ready(map)) Descent.hold(map); }
+      // the phone took the map's surface away and never gave it back: don't leave the visitor stuck
+      if (flying && !Descent.ready(map)) { if ((lost += dt) > 8) { flying = false; fly = false; ride = null; tgt = cur = vel = fling = 0; s.cv.style.visibility = ''; Descent.release(map); } } else lost = 0;
       if (!fly && !back && !auto && !glide && tgt >= SPAN() * .99 && .62 * cur / SPAN() >= .615 && ready()) auto = t;
-      // one spring moves the frame both ways, with a top speed, so every start and stop is soft. Past a third of the way
-      // the move finishes by itself: one swipe is one movement, not a row of pushes
       if (fly) {
-        if (!glide && !back && !up && tgt > SPAN() * .36 && tgt >= cur) tgt = SPAN();
-        const w = glide ? 2.6 : 4.5; let push = (tgt - cur) * w * w - vel * 2 * w; if (push * vel >= 0) push = clamp(push, -SPAN() * .9, SPAN() * .9);   // gathers speed gently, brakes freely
-        vel += push * dt; vel = clamp(vel, -SPAN() * .5, SPAN() * .5); cur = clamp(cur + vel * dt, 0, SPAN());
+        if (fling) { tgt = clamp(tgt + fling * dt, 0, LEN()); fling *= Math.exp(-dt / .38); if (Math.abs(fling) < 8) fling = 0; }
+        if (!flying && !(Descent.ready(map) && ready())) {   // the last download is still on its way: wait at the open view, not longer than 8 s
+          if (cur > EDGE() - 1) { waited += dt; if (waited > 8) { fly = false; Descent.release(map); tgt = SPAN(); } } else waited = 0; }
+        const gate = !flying && !(Descent.ready(map) && ready()) ? EDGE() : LEN(), before = cur;
+        if (ride) { ride.t0 = ride.t0 == null ? t : ride.t0; const k = clamp((t - ride.t0) * 1000 / ride.ms, 0, 1), to = ride.to; cur = Math.min(gate, ride.from + (to - ride.from) * easeIO(k)); vel = (cur - before) / dt; tgt = to; if (k >= 1) ride = null; }
+        else {
+          if (!up && ty == null && tgt > EDGE() + FLIGHT() * .88) tgt = LEN();   // as good as there
+          // a spring without any bounce, close behind a finger and a little softer behind a wheel's notches
+          const w = ty != null ? 30 : 20, aim = Math.min(tgt, gate), x = cur - aim, e = Math.exp(-w * dt), j = (vel + w * x) * dt; vel = (vel - w * j) * e; cur = clamp(aim + (x + j) * e, 0, LEN());
+          if (Math.abs(cur - aim) < .05 && Math.abs(vel) < 2) { cur = aim; vel = 0; }   // at rest: nothing is drawn again
+        }
+        const share = (cur - EDGE()) / FLIGHT();
+        if (share > 0 && gate > EDGE()) { if (!flying) { flying = true; setBare(true); s.cv.style.visibility = 'hidden'; } if (share >= .985 && !up) { land(); return false; } PS = FLY_AT; Descent.go(map, share); return true; }
+        if (flying) { flying = false; s.cv.style.visibility = ''; Descent.go(map, 0); if (opts.arrived) { opts.arrived(); opts.arrived = null; } }   // back at the glass: the frame slides in again
       } else cur += (tgt - cur) * (1 - Math.exp(-dt * (glide ? 2.4 : 6.5)));
       if (glide && cur < 2) glide = false;
       if (Math.abs(tgt - cur) < .05) cur = tgt;
