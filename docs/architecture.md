@@ -26,7 +26,9 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 15 | `src/home-map.js` | The home map around the engine: `map`, `selected`, markers, place labels, the MapLibre fallback; starts the map |
 | 16 | `src/test-hooks.js` | `window.__game`, for tests only |
 | 17 | `src/descent.js` | `Descent`: the one camera between the cabin window and the home map, drawn inside Terra |
-| 18 | `src/landing.js` | One IIFE: the night cabin, postcards, route strip, dive, treks |
+| 18 | `src/dive.js` | `Dive`: the camera move from the map down into a viewpoint's panorama |
+| 19 | `src/cabin.js` | `Cabin`: the cabin window and its clouds, one WebGL canvas |
+| 20 | `src/landing.js` | One IIFE: the opening, postcards, treks, route strip, keys |
 
 Loaded late: `src/exploded.js` (`Exploded`, the exploded mountain behind the panorama's layers button). `loadExploded()` in `pano-ui.js` fetches it once the map shows, or at the first tap. Other files must not assume `Exploded` exists.
 
@@ -36,7 +38,7 @@ Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `p
 
 - **Home map.** `window.ENGINE_TERRA` picks the engine. Terra is the default: it draws the whole range from one bundled height picture. MapLibre loads only with `?engine=maplibre`, without WebGL2, or if Terra fails to start. Both are used through the same small set of MapLibre-style calls on the global `map`.
 - **Panorama.** Opens at a viewpoint (`enterViewpoint`, `showPlay`). Terrain tiles are fetched and sampled by workers, `mesh.js` builds a polar mesh once per viewpoint, and `GLPano` draws it. Every pan, zoom or height change is a uniform, never a re-render on the processor. Without WebGL2 the older strip renderer runs.
-- **Dive.** The hand-off between the two (`diveInto` in `landing.js`, `Terra.prepareDive`) with the mist-veil look.
+- **Dive.** The hand-off between the two (`Dive.into` in `dive.js`, `Terra.prepareDive`) with the mist-veil look.
 
 ## How files talk to each other
 
@@ -74,6 +76,8 @@ Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `p
 | Change how the panorama looks | `GLPano` in `pano.js`, shaders in `shaders.js` |
 | Change the home map | `terra.js` (and `home-map.js` for markers, labels and the fallback) |
 | Change the window's painting | `tools/window/bake.py` (offline), then `descent.js` if its camera moves |
+| Change the cabin window or its clouds | `cabin.js` |
+| Change the dive | `dive.js` |
 | Add a title-screen or postcard feature | `landing.js`, reaching the game only through `GameHooks` |
 | Add or change a sound | `sound.js` |
 | Change the camera stencil | `camera-stencil.js` |
