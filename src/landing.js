@@ -737,12 +737,14 @@ document.addEventListener('keydown', (e) => {
 
 // hooks into the game: a postcard replaces the viewpoint card, badges follow solved peaks
 GameHooks.refreshHome.push(() => { for (const v of VIEWPOINTS) if (vpMarkerEls[v.id]) vpMarkerEls[v.id].classList.toggle('earned', earned(v)); paintRoute(); });
+const INK_ON = !reduced && (!TEST_HOOKS || /[?&]ink(=|&|$)/.test(location.search));   // off with "reduce motion"; tests ask for it
 GameHooks.selectVp = function (v) {
   selected = v;
   if (innerWidth < 640) setGrid(false);
   refreshHome();
   if (map) map.flyTo({ center: [v.lon, v.lat], zoom: 7.2, pitch: 45, bearing: 0, duration: reduced ? 0 : 2400, curve: 1.25, minZoom: 5.2, easing: glideIO, essential: true,
     offset: innerWidth > 640 ? [-Math.min(220, innerWidth * .16), 0] : [0, -Math.round(innerHeight * .22)] });
+  if (map && map.inkAt && INK_ON && mapContoursOn()) map.inkAt([v.lon, v.lat]);   // the lines round the picked place darken like wet ink, then dry (Terra only)
   openCard(v); Sound.chime();
 };
 // ---------- treks: a Treks button, an optional trail layer, and a trek postcard that flies into the 3D film ----------

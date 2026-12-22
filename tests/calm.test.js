@@ -27,6 +27,16 @@ H.run('calm movements: night lights, compass, paper corner', async (keep) => {
   await C(page, () => Calm.test.plane()); await page.waitForFunction(() => Calm.state().plane, null, { timeout: 10000 });
   await C(page, () => Calm.test.planeOn(20));
   H.check(await litNear('plane'), 'the far plane crosses the sky');
+  // shooting stars: one short streak at a time, in open sky, never the same twice, then the sky is still again
+  const seen = [];
+  for (let i = 0; i < 4; i++) {
+    await C(page, () => Calm.test.star());
+    const s = await page.waitForFunction(() => Calm.state().star, null, { timeout: 20000 }).then((h) => h.jsonValue()).catch(() => null);
+    if (s) seen.push(s);
+    await page.waitForFunction(() => !Calm.state().star, null, { timeout: 20000 }).catch(() => {});
+  }
+  H.check(seen.length === 4 && new Set(seen.map((s) => s.az.toFixed(4) + s.alt.toFixed(4) + s.dAz.toFixed(4))).size === 4, `shooting stars come one at a time, each in its own place (${seen.length})`);
+  H.check(!(await C(page, () => Calm.state().star)), 'and the sky is still again after each');
   // nothing is painted on the mountains except along the climbers' crest
   const over = await C(page, async () => {
     const cv = document.getElementById('calm'), k = cv.width / innerWidth, d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;

@@ -82,20 +82,6 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
   // are slow, so the page only ever does a texSubImage2D from bytes. The same worker decodes the overview mosaics.
   // Without OffscreenCanvas in workers (Safari < 16.4) the worker sends the ImageBitmap instead; no worker at all
   // falls back to the old page-thread path.
-  // One terrain file, whole or not at all: an error page is an error, and a connection that goes silent for 10 s is
-  // given up so the caller can ask again (22 Dec, iPhone: one failed download left the map as empty sky for good).
-  // Its source is also pasted into the worker below, so it may use nothing from outside itself.
-  async function fetchWhole(url) {
-    const ac = new AbortController(); let quiet = 0;
-    const beat = () => { clearTimeout(quiet); quiet = setTimeout(() => ac.abort(), 10000); };
-    try {
-      beat(); const r = await fetch(url, { signal: ac.signal });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const parts = [], rd = r.body.getReader();
-      for (;;) { beat(); const { done, value } = await rd.read(); if (done) break; parts.push(value); }
-      return new Blob(parts, { type: /\.webp$/.test(url) ? 'image/webp' : 'application/json' });
-    } catch (e) { throw ac.signal.aborted ? new Error('no answer for 10 s') : e; } finally { clearTimeout(quiet); }
-  }
   const TERRA_WORKER_SRC = `
     ${fetchWhole}
     let urls = [], db = null, dbReady = null, puts = [], putT = 0;
@@ -125,8 +111,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         if (!out) return postMessage({ key, src: 'fail' });
         if (out.px) postMessage({ key, src, px: out.px }, [out.px]); else postMessage({ key, src, bmp: out.bmp }, [out.bmp]);
         return; }
-      if (m.mosaic) { const { id, url, heights } = m.mosaic;   // a whole overview mosaic: RGBA bytes + (optionally) the decoded height array
-        try { const out = await decode(await fetchWhole(url));
+      if (m.mosaic) { const { id, url, heights, blob } = m.mosaic;   // a whole overview mosaic: RGBA bytes + (optionally) the decoded height array
+        try { const out = await decode(blob || await fetchWhole(url));
           if (!out.px) return postMessage({ mosaic: id, bmp: out.bmp }, [out.bmp]);
           let hs = null; if (heights) { const p = new Uint8Array(out.px), n = out.w * out.h; hs = new Float32Array(n);
             for (let i = 0; i < n; i++) hs[i] = p[i * 4] * 256 + p[i * 4 + 1] + p[i * 4 + 2] / 256 - 32768; }
@@ -348,7 +334,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       this.pSky = this._prog(this._src('glsl-terra-sky-vs'), this._src('glsl-terra-sky-fs'));
       this._kpc = gl.getExtension('KHR_parallel_shader_compile');
       this.pDetail = null; this._detP = this._progStart(this._src('glsl-terra-detail-vs'), this._src('glsl-terra-detail-fs'));   // see _detailReady
-      this.uG = {}; for (const n of ['uHeight', 'uHF', 'uHFOn', 'uPixN', 'uPatchR', 'uPanoLit', 'uPanoLitK', 'uSur', 'uSurR', 'uSurOn', 'uTopoR', 'uTopoAmt', 'uTopoCol', 'uDpr', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
+      this.uG = {}; for (const n of ['uHeight', 'uHF', 'uHFOn', 'uPixN', 'uPatchR', 'uPanoLit', 'uPanoLitK', 'uSur', 'uSurR', 'uSurOn', 'uTopoR', 'uTopoAmt', 'uTopoCol', 'uInk', 'uDpr', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
       this.uD = {};   // filled by _detailReady
       this.uS = {}; for (const n of ['uRes', 'uTop', 'uHorizon']) this.uS[n] = gl.getUniformLocation(this.pSky, n);
       // fullscreen triangle for the sky
@@ -401,11 +387,11 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     // so the Terrarium bytes stay exact), fetched in parallel with its JSON and decoded in the worker, which also
     // builds the CPU height array. The full-size mosaic and the coarse surround (backdrop) follow once the map is up,
     // and the full one goes up to the GPU in bands over several frames, then swaps in. All textures are RGBA8.
-    _mosaicPixels(url, heights){ const w = getTerraWorker();
-      if (!w) return (async () => ({ bmp: await createImageBitmap(await fetchWhole(url), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) }))();
+    _mosaicPixels(url, heights, blob){ const w = getTerraWorker();
+      if (!w) return (async () => ({ bmp: await createImageBitmap(blob || await fetchWhole(url), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) }))();
       const id = (this._mid = (this._mid || 0) + 1) + ':' + url;
       return new Promise((res, rej) => { const on = (e) => { const m = e.data; if (!m || m.mosaic !== id) return; w.removeEventListener('message', on);
-        if (m.fail) rej(new Error(m.fail)); else res(m); }; w.addEventListener('message', on); w.postMessage({ mosaic: { id, url: new URL(url, location.href).href, heights } }); }); }   // a blob worker can't resolve page-relative URLs
+        if (m.fail) rej(new Error(m.fail)); else res(m); }; w.addEventListener('message', on); w.postMessage({ mosaic: { id, url: new URL(url, location.href).href, heights, blob } }); }); }   // a blob worker can't resolve page-relative URLs
     _texFrom(img, tex, filter){ const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);   // raw Terrarium bytes — never sRGB-convert height data
@@ -433,8 +419,9 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     async _loadMosaic(){
       const run = this._mosRun = (this._mosRun || 0) + 1; clearTimeout(this._mosRetry);
       try {
-        const metaP = fetchWhole('assets/terrain/overview-z7-half.json').then(b => b.text()).then(JSON.parse); metaP.catch(() => {});
-        const imgP = this._mosImg = this._mosImg || this._mosaicPixels('assets/terrain/overview-z7-half.webp', true); imgP.catch(() => { if (this._mosImg === imgP) this._mosImg = null; });   // kept over a retry unless it was the one that failed
+        const early = takeEarlyGround();   // asked for before any of this code arrived (src/early.js); null on a retry
+        const metaP = (early ? early.meta : fetchWhole(GROUND_URL + '.json')).then(b => b.text()).then(JSON.parse); metaP.catch(() => {});
+        const imgP = this._mosImg = this._mosImg || (early ? early.pic : fetchWhole(GROUND_URL + '.webp')).then(b => { this.groundGotAt = performance.now(); return this._mosaicPixels(GROUND_URL + '.webp', true, b); }); imgP.catch(() => { if (this._mosImg === imgP) this._mosImg = null; });   // kept over a retry unless it was the one that failed
         const meta = await metaP;
         this.mos = meta; if (meta.lon && meta.lat){ this.art = [[meta.lon[0], meta.lat[0]], [meta.lon[1], meta.lat[1]]]; this._fitLimits(); }
         const z2 = 1 << meta.z;
@@ -445,7 +432,10 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         this._heightFTex();
         if (img.bmp && img.bmp.close) img.bmp.close();
         this.ready = true; this.groundError = null; if (this.readyAt == null) this.readyAt = performance.now(); this._needDraw = true; this._wake();
-        this._emit('ground'); if (!this._loadSent){ this._loadSent = true; this._emit('style.load'); this._emit('load'); }   // once, also when the context was lost while waiting
+        this._emit('ground'); if (!this._loadSent){ this._loadSent = true; this._emit('style.load');   // once, also when the context was lost while waiting
+          // the ground can be up before the page's last script has run: 'load' waits for that script, so everything it adds to the map is there
+          const loaded = () => this._emit('load');
+          if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loaded, { once: true }); else loaded(); }
         this._settleCam(this.t); this._needDraw = true; this._wake();   // now the camera target can sit on the ground
         this._fullMos = false;
         if (!this._surP) this._surP = this._loadSurround();   // straight after the first picture (was 300 ms later), retried if it fails
@@ -673,6 +663,9 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     _applyTod(){ if (!this._light) return; const d = new Date(), p = this._todPalette(d.getHours() + d.getMinutes() / 60);
       this.sky.top = p.top; this.sky.horizon = p.low; this.hill.lit = p.lit; this.hill.shade = p.shade; this.hill.sun = p.sun; this._mistCol = p.mist;
       this._needDraw = true; this._wake(); }
+    // Ink settling: the contour lines round a place darken outwards, then dry. One uniform on the ground that is drawn anyway.
+    // The map redraws until it is dry (Terra.INK_S), then sleeps again. A second call starts over at the new place.
+    inkAt(ll){ this._ink = { u: mercX(ll[0]) / (2 * Math.PI * R) + 0.5, v: 0.5 - mercY(ll[1]) / (2 * Math.PI * R), t0: performance.now() }; this._needDraw = true; this._wake(); return this; }
     setGrade(k){ this.grade = k; this._needDraw = true; return this; }
     // §13 / owner rule: during Dive in, fade the streamed detail patch + its mist out so the pull is one clean swoop
     // over the finished overview — no detail "popping" from rough to sharp, no "loading" mist. GLPano brings the close detail.
@@ -762,12 +755,13 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         this._mistAmt = (this._mistAmt || 0) + (mistT - (this._mistAmt || 0)) * ke;
         if (Math.abs(this._detailMix - mixT) <= 0.004 && Math.abs(this._mistAmt - mistT) <= 0.004){ this._detailMix = mixT; this._mistAmt = mistT; }
         else { moving = true; this._needDraw = true; } }
+      if (this._ink){ if (performance.now() - this._ink.t0 > Terra.INK_S * 1000) this._ink = null; this._needDraw = true; }   // the last draw is without ink
       if (this._needDraw && this.ready){ if (this._firstDrawReady === undefined) this._firstDrawReady = true; this._mat = null; this._draw(); this._drawOverlay(); this._needDraw = !!this._lblFading;
         if (!this._warmed){ this._warmed = true; setTimeout(() => this._warmDetail(), 50); } }
       else if (this._needDraw && this.gl && this.pSky && !this.ready){ if (this._firstDrawReady === undefined) this._firstDrawReady = false; this._drawSky(); this._needDraw = false; }   // first picture: show the sky at once while the mosaic decodes, instead of a blank wait
       if (this._bands) this._stepBands();
       for (const mk of this._markers) this._place(mk);
-      if (moving || this.anim || this.coasting || this._needDraw || this._bands) this._raf = requestAnimationFrame(this._frame.bind(this));
+      if (moving || this.anim || this.coasting || this._needDraw || this._bands || this._ink) this._raf = requestAnimationFrame(this._frame.bind(this));
       else this._running = false;
     }
 
@@ -830,6 +824,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         const fade = z <= 3.5 ? 1 : z <= 6.5 ? 1 - 0.25 * (z - 3.5) / 3 : z <= 8.2 ? 0.75 * (1 - (z - 6.5) / 1.7) : 0;
         gl.uniform1f(this.uG.uTopoAmt, on ? fade : 0); gl.uniform1f(this.uG.uDpr, this._dpr || 1);
         if (on){ const c = this._ev(tl.paint['line-color'], z); gl.uniform3fv(this.uG.uTopoCol, hex(typeof c === 'string' ? c : '#544840')); gl.uniform4fv(this.uG.uTopoR, tb); } }
+      { const k = this._ink, a = k ? Terra.inkLevel((performance.now() - k.t0) / 1000) : null;
+        gl.uniform4f(this.uG.uInk, k ? (k.u - this.mosU0) / this.mosUspan : 0, k ? (k.v - this.mosV0) / this.mosVspan : 0, a ? Terra.INK_R * a.spread : 1, a ? a.wet : 0); }
       gl.uniform2f(this.uG.uStep, 1 / this._gw, 1 / this._gh);
       gl.uniform4f(this.uG.uMos, this.mosU0, this.mosV0, this.mosUspan, this.mosVspan);
       gl.uniform2f(this.uG.uOrigin, mt.origin[0], mt.origin[1]);
@@ -1086,6 +1082,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
   // gestures can tilt at most 35° when zoomed out, opening up to 89° by zoom 7.5 (scripted flights are not limited)
   Terra.pitchCap = (z) => 35 + 54 * clamp((z - 5.5) / 2, 0, 1);
   Terra.closeLook = () => { const m = /[?&]close=(ink|paper|dawn)/.exec(location.search); return m ? m[1] : Terra.CLOSE_LOOK; };
+  Terra.INK_S = 7; Terra.INK_R = 0.0042;   // seconds until dry; reach as a share of the world's width (about 145 km here)
+  Terra.inkLevel = (t) => { const ss = (a, b) => { const k = clamp((t - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }; return { spread: 0.12 + 0.88 * ss(0.1, 2.8), wet: ss(0, 0.5) * (1 - ss(3, Terra.INK_S)) }; };
   Terra.DETAIL_UNIFORMS = ['uHeight', 'uHF', 'uHFOn', 'uPanoLit', 'uPanoLitK', 'uDetail', 'uMos', 'uDetN', 'uCell', 'uPatchC', 'uPatchH', 'uStep', 'uOrigin', 'uView', 'uProj', 'uExag', 'uDetailMix', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uMistCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uMistAmt', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief'];
   Terra.NIGHT_SUN = [-0.6, 0.35, 0.72];   // the fixed hillshade sun (dark theme, and before the light theme's hour palette)
   Terra.CLOSE_LOOK = 'dawn';  // light-theme close-up look (round 12, owner's pick 13 Dec: Dawn); 'ink' (ink-wash, until round 11) and 'paper' stay for &close=
