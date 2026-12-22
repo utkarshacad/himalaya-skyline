@@ -51,8 +51,10 @@ H.run('treks: button, trails switch, trek postcard, ?trek= link, fly into the fi
     H.check(await page.evaluate(() => { const a = document.getElementById('lp-alt-btn');
       return document.getElementById('lp-dive-btn').textContent === 'Dive in' && !document.getElementById('lp-card').classList.contains('trek') && !a.hidden && a.textContent.trim() === 'Fly-In'; }),
       'the Pangarchulla viewpoint postcard has "Dive in" and "Fly-In" side by side');
-    H.check(await page.evaluate(() => { const a = document.getElementById('lp-alt-btn').getBoundingClientRect(), d = document.getElementById('lp-dive-btn').getBoundingClientRect();
-      return a.width > 0 && Math.abs(a.top - d.top) < 4; }), 'both buttons sit on the same row');
+    // layout positions, not screen ones: the postcard pops in tilted (lpPop, up to 7 degrees), which on a slow runner put the
+    // two buttons more than 4 px apart on screen while they were still on one row
+    H.check(await page.evaluate(() => { const a = document.getElementById('lp-alt-btn'), d = document.getElementById('lp-dive-btn');
+      return a.offsetWidth > 0 && a.offsetParent === d.offsetParent && Math.abs(a.offsetTop - d.offsetTop) < 4; }), 'both buttons sit on the same row');
     await H.shot(page, `treks-vp-card-${eng}`);
     await page.evaluate(() => selectVp(window.__game.VIEWPOINTS.find(v => v.id === 'kalapatthar')));
     H.check(await page.evaluate(() => document.getElementById('lp-alt-btn').hidden), 'other viewpoints show no trek button');
