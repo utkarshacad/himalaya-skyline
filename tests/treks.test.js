@@ -39,7 +39,7 @@ H.run('treks: button, trails switch, trek postcard, ?trek= link, fly into the fi
       'the same card also offers "Dive in" to the Pangarchulla panorama (owner, 19 Dec: both on one card)');
     H.check(card.line === 'visible', 'its trail shows while the postcard is open, even with trails off');
     H.check(/[?&]trek=pangarchulla/.test(card.url) && (eng !== 'terra' || /engine=terra/.test(card.url)), 'the address follows the postcard and keeps other parameters');
-    await page.waitForTimeout(3000); await H.shot(page, `treks-card-${eng}`);
+    await page.waitForFunction(() => { const i = document.getElementById('lp-img'); return i.complete && !document.getElementById('lp-card').getAnimations().some((a) => a.playState === 'running'); }, null, { timeout: 60000 }); await H.shot(page, `treks-card-${eng}`);
     await press(page, '#lp-share'); await page.waitForFunction(() => window.__shared, null, { timeout: 30000 });
     H.check(/\?trek=pangarchulla$/.test(await page.evaluate(() => window.__shared.url)), 'Share sends a ?trek=pangarchulla link');
     await press(page, '#lp-card-close');
@@ -71,7 +71,7 @@ H.run('treks: button, trails switch, trek postcard, ?trek= link, fly into the fi
     await page.waitForURL(/flythrough\.html\?from=map/, { timeout: 60000 });
     H.check(true, 'then the film page opens (?from=map)');
     H.check(/poster-dawn-wide\.webp/.test(await page.evaluate(() => sessionStorage.getItem('veil') || '')), 'on the way, the film\'s own first frame (its poster) faded up over the map');
-    await page.waitForTimeout(800);
+    await page.waitForFunction(() => { const b = document.getElementById('back'); return b && getComputedStyle(b).display !== 'none'; }, null, { timeout: 20000 }).catch(() => {});
     H.check(await page.evaluate(() => getComputedStyle(document.getElementById('back')).display !== 'none'), 'the film page shows a round "back to the map" button');
     await H.shot(page, `treks-film-${eng}`);
     await press(page, '#back');

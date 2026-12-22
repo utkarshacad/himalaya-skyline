@@ -24,7 +24,7 @@ async function terrainLuma(page) {
 async function closeUp(page, zoom) {
   await page.evaluate((z) => window.__terra.jumpTo({ center: [86.925, 27.98], zoom: z, pitch: 52, bearing: 0 }), zoom);
   await page.waitForFunction(() => { const t = window.__terra; return t._det && t._det.loaded >= 16 && t._detailMix > 0.85; }, null, { timeout: 40000 });
-  await page.waitForTimeout(350);
+  await H.terraDrawn(page);
 }
 
 H.run('terra: light close-up shows clear relief (not near-white) at zoom 11 and 13', async (keep) => {

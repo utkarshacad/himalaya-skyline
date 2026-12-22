@@ -10,9 +10,9 @@ H.run('anti-banding: dithered gradients, no shimmer', async (keep) => {
   await H.enter(page, 'pangarchulla');
   // look up into the sky so the patch is all gradient, and hide the HTML on top of the panorama
   await page.evaluate(() => { const g = window.__game; g.view.pitch = 0.25; g.onViewChanged(); });
-  await page.waitForTimeout(1500);
+  await H.panoDrawn(page);
   await page.addStyleTag({ content: 'body *:not(#gl):not(#stage):not(#play):not(#play *) { visibility: hidden !important; } #stage > *:not(#gl) { visibility: hidden !important; }' });
-  await page.waitForTimeout(300);
+  await H.frames(page);
   const patch = async () => {
     const img = await H.pixels(page), box = await page.evaluate(() => { const r = document.getElementById('gl').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
     const x0 = Math.round(box.x + box.w * 0.3), y0 = Math.round(box.y + box.h * 0.15), out = [];
@@ -36,7 +36,7 @@ H.run('anti-banding: dithered gradients, no shimmer', async (keep) => {
   H.check(dev <= 4, `the grain is too fine to see (at most ${dev.toFixed(1)} levels from the row mean)`);
   const f0 = await page.evaluate(() => window.__game.stats().glFrames);
   await page.evaluate(() => { window.__game.onViewChanged(); });   // redraw the same view
-  await page.waitForTimeout(800);
+  await H.panoDrawn(page);
   const f1 = await page.evaluate(() => window.__game.stats().glFrames);
   H.check(f1 > f0, `the view really was drawn again (${f1 - f0} frames)`);
   const b = await patch();

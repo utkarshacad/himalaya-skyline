@@ -25,8 +25,8 @@ H.run('gl-edges: ink lines on paper, none in the dark', async (keep) => {
 
   // ridge lines: pixels the outline pass changes, away from the skyline
   const ridges = async () => {
-    await page.evaluate(() => { window.__game.glSetEdges(true); window.__game.onViewChanged(); }); await page.waitForTimeout(800); const a = await H.pixels(page);
-    await page.evaluate(() => { window.__game.glSetEdges(false); window.__game.onViewChanged(); }); await page.waitForTimeout(800); const b = await H.pixels(page);
+    await page.evaluate(() => { window.__game.glSetEdges(true); window.__game.onViewChanged(); }); await H.panoDrawn(page); const a = await H.pixels(page);
+    await page.evaluate(() => { window.__game.glSetEdges(false); window.__game.onViewChanged(); }); await H.panoDrawn(page); const b = await H.pixels(page);
     const sky = await page.evaluate((w) => window.__game.glSkylineRows(Array.from({ length: w }, (_, x) => x)), a.width);
     let n = 0; for (let y = 0; y < a.height; y++) for (let x = 0; x < a.width; x++) if (!(sky[x] != null && Math.abs(y - sky[x]) <= 2) && Math.abs(lum(a.px(x, y)) - lum(b.px(x, y))) > 12) n++;
     return n;

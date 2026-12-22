@@ -20,7 +20,7 @@ H.run('terra: M2 detail patch sharpens the close-up as tiles land, off at overvi
   const ok = await page.waitForFunction(() => { const t = window.__terra; return t._det && t._det.loaded >= 4 && t._detailMix > 0.6; }, null, { timeout: 40000 }).then(() => true).catch(() => false);
   H.check(ok, 'detail tiles assembled into the atlas and eased in' + (await page.evaluate(() => { const t = window.__terra; return t._det ? ` (loaded ${t._det.loaded}/${t._det.total}, mix ${t._detailMix.toFixed(2)})` : ' (no atlas)'; })));
 
-  await page.waitForTimeout(500);
+  await H.terraDrawn(page);
   await page.evaluate(() => { const t = window.__terra; t._needDraw = true; t._mat = null; t._draw(); });
   const after = sig(await H.pixels(page), 200, 1130, 80, 560, 16);
 

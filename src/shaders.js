@@ -18,7 +18,8 @@ void main() {
   gl_Position = vec4(dx * uPpr / (uW * 0.5), (alt - uPitch) * uPpr / (uH * 0.5), clamp(d / uFar, 0.0, 1.0) * 2.0 - 1.0, 1.0);
 }`;
 window.GLSL['glsl-terrain-fs'] = `#version 300 es
-precision highp float;
+precision highp float; precision highp int;   // noise cells pass 16 bits
+
 in float vD, vH, vBehind, vFloor;
 in vec4 vAttr; in vec2 vBake, vEN;
 uniform float uPxM, uRkLine;                         // radians one pixel covers; the snow line here (m)
@@ -71,7 +72,7 @@ void main() {
     vec3 rn = normalize(vec3(n.xy, n.z) + vec3(0.0, 0.0, 1e-3));
     c = snowStone(vH, rn, vEN, vD * uPxM * 1.6, vAttr.w * 0.6 + tanh(vAttr.z) * 260.0, occ, mix(1.0, vBake.x, uShadowK), uSunDir, uRkLine);
     L = clamp(dot(c, vec3(0.333)), 0.0, 1.0);
-    float hz = 1.0 - exp(-pow(vD / uRkK.w, 1.1));         // cold air between the ranges
+    float hz = 1.0 - exp(-pow(vD / uRkK.z, 1.1));         // cold air between the ranges
     c = mix(c, uRk[7], hz * 0.85);
     c = mix(c, uMist, min(0.8, mist * uMistK));
   }
@@ -315,43 +316,49 @@ void main() {
 window.GLSL['glsl-snowstone-lib'] = `// the dark theme's ground: snow on stone, read from height, slope and a little noise (no photo, nothing to download)
 uniform float uRock;                        // 0 = the drawn look, 1 = snow and stone
 uniform vec3 uRk[8];                        // plain, forest, stone, light stone, snow, light colour, sky (shadow) colour, haze
-uniform vec4 uRkK;                          // slope gain, snow line shift (m), light strength, metres to the haze (panorama)
+uniform vec3 uRkK;                          // slope gain, light strength, metres to the haze (panorama)
+// The noise lies on fixed grids over the whole world, but world metres are too big for the shader's floats (steps of 2 m: a
+// woven pattern close to the ground). So m counts from the corner of a 198 km square, and uRkAt says which square it is.
+// Every grid size below divides 198,000, so the pattern runs on over a square's edge.
+uniform highp ivec2 uRkAt;                  // 0,0 in the panorama, whose metres count from the viewer
+ivec2 rkCell(float size){ return uRkAt * int(198000.0 / size + 0.5); }
 float rkHash(ivec2 p){ uint h = uint(p.x) * 374761393u + uint(p.y) * 668265263u; h = (h ^ (h >> 13)) * 1274126177u; return float((h ^ (h >> 16)) & 65535u) / 65535.0; }
-float rkNoise(vec2 p){ vec2 i = floor(p), f = p - i; ivec2 k = ivec2(i); f = f * f * (3.0 - 2.0 * f);
+float rkNoise(vec2 p, ivec2 at){ vec2 i = floor(p), f = p - i; ivec2 k = ivec2(i) + at; f = f * f * (3.0 - 2.0 * f);
   return mix(mix(rkHash(k), rkHash(k + ivec2(1, 0)), f.x), mix(rkHash(k + ivec2(0, 1)), rkHash(k + ivec2(1, 1)), f.x), f.y); }
-// h: metres. n: the true slope (not flattened). m: metres on the ground, any origin. occ: open sky 0..1. shadow: 0 = in cast shadow. px: metres one screen pixel covers here. open: metres this spot stands above its surroundings
+// h: metres. n: the true slope (not flattened). m: metres on the ground from the square's corner. occ: open sky 0..1. shadow: 0 = in cast shadow. px: metres one screen pixel covers here. open: metres this spot stands above its surroundings
 float rkOpen(float open){ return clamp(1.0 + clamp(open, -900.0, 300.0) / 1500.0, 0.35, 1.15); }   // no baked light on the map: valleys are simply darker
-float rkSnowLine(vec2 w){ return mix(4700.0, 5700.0, smoothstep(0.4200, 0.4110, w.y - 0.397 * (w.x - 0.7414))) - 550.0 * smoothstep(0.722, 0.708, w.x); }
+float rkSnowLine(vec2 w){ return mix(4700.0, 5700.0, 1.0 - smoothstep(0.4110, 0.4200, w.y - 0.397 * (w.x - 0.7414))) - 550.0 * (1.0 - smoothstep(0.708, 0.722, w.x)); }
+const float RIB[5] = float[5](440.0, 165.0, 60.0, 22.5, 9.0);
 vec3 snowStone(float h, vec3 n, vec2 m, float px, float open, float occ, float shadow, vec3 sun, float line0){
   // noise octaves fade out before they get smaller than two pixels, so nothing shimmers while the map moves
-  float a1 = 1.0 - smoothstep(0.25, 0.6, px / 9000.0), a2 = 1.0 - smoothstep(0.25, 0.6, px / 2200.0), a3 = 1.0 - smoothstep(0.25, 0.6, px / 600.0), a4 = 1.0 - smoothstep(0.25, 0.6, px / 170.0);
-  float n1 = a1 > 0.0 ? (rkNoise(m / 9000.0) - 0.5) * a1 : 0.0, n2 = a2 > 0.0 ? (rkNoise(m / 2200.0) - 0.5) * a2 : 0.0, n3 = a3 > 0.0 ? (rkNoise(m / 600.0) - 0.5) * a3 : 0.0, n4 = a4 > 0.0 ? (rkNoise(m / 170.0) - 0.5) * a4 : 0.0;
+  float a1 = 1.0 - smoothstep(0.25, 0.6, px / 9000.0), a2 = 1.0 - smoothstep(0.25, 0.6, px / 2200.0), a3 = 1.0 - smoothstep(0.25, 0.6, px / 600.0), a4 = 1.0 - smoothstep(0.25, 0.6, px / 180.0);
+  float n1 = a1 > 0.0 ? (rkNoise(m / 9000.0, rkCell(9000.0)) - 0.5) * a1 : 0.0, n2 = a2 > 0.0 ? (rkNoise(m / 2200.0, rkCell(2200.0)) - 0.5) * a2 : 0.0, n3 = a3 > 0.0 ? (rkNoise(m / 600.0, rkCell(600.0)) - 0.5) * a3 : 0.0, n4 = a4 > 0.0 ? (rkNoise(m / 180.0, rkCell(180.0)) - 0.5) * a4 : 0.0;
   // broken rock: small bumps the height data is too coarse to hold, only when close enough to see them
   vec2 bump = vec2(0.0);
-  if (a4 > 0.0) { vec2 q = m / 170.0; float c0 = rkNoise(q); bump += vec2(rkNoise(q + vec2(0.35, 0.0)) - c0, rkNoise(q + vec2(0.0, 0.35)) - c0) * a4 * 0.55; }
+  if (a4 > 0.0) { vec2 q = m / 180.0; ivec2 k = rkCell(180.0); float c0 = rkNoise(q, k); bump += vec2(rkNoise(q + vec2(0.35, 0.0), k) - c0, rkNoise(q + vec2(0.0, 0.35), k) - c0) * a4 * 0.55; }
   float a5 = 1.0 - smoothstep(0.25, 0.6, px / 55.0);
-  if (a5 > 0.0) { vec2 q = m / 55.0; float c0 = rkNoise(q); n4 += (c0 - 0.5) * a5 * 0.8; bump += vec2(rkNoise(q + vec2(0.35, 0.0)) - c0, rkNoise(q + vec2(0.0, 0.35)) - c0) * a5 * 0.5; }
-  float a6 = 1.0 - smoothstep(0.25, 0.6, px / 16.0);      // the ground at the viewer's feet (panorama only: the map never gets this close)
-  if (a6 > 0.0) { vec2 q = m / 16.0; float c0 = rkNoise(q), c1 = rkNoise(m / 5.0); n4 += ((c0 - 0.5) * 0.7 + (c1 - 0.5) * 0.4) * a6; bump += vec2(rkNoise(q + vec2(0.35, 0.0)) - c0, rkNoise(q + vec2(0.0, 0.35)) - c0) * a6 * 0.45; }
+  if (a5 > 0.0) { vec2 q = m / 55.0; ivec2 k = rkCell(55.0); float c0 = rkNoise(q, k); n4 += (c0 - 0.5) * a5 * 0.8; bump += vec2(rkNoise(q + vec2(0.35, 0.0), k) - c0, rkNoise(q + vec2(0.0, 0.35), k) - c0) * a5 * 0.5; }
+  float a6 = 1.0 - smoothstep(0.25, 0.6, px / 16.5);      // the ground at the viewer's feet
+  if (a6 > 0.0) { vec2 q = m / 16.5; ivec2 k = rkCell(16.5); float c0 = rkNoise(q, k), c1 = rkNoise(m / 5.0, rkCell(5.0)); n4 += ((c0 - 0.5) * 0.7 + (c1 - 0.5) * 0.4) * a6; bump += vec2(rkNoise(q + vec2(0.35, 0.0), k) - c0, rkNoise(q + vec2(0.0, 0.35), k) - c0) * a6 * 0.45; }
   float steep = length(n.xy) / max(n.z, 1e-3) * mix(1.0, 2.6, smoothstep(300.0, 1600.0, px));   // slopes read gentler when one pixel covers a kilometre
   float rough = n1 * 0.5 + n2 * 0.7 + n3 * 0.8 + n4 * 0.7;
   // the snow line climbs from the wet southern face to the dry plateau (north), and snow holds on shaded, gentle ground
-  float line = line0 + uRkK.y + n.y * -250.0;
+  float line = line0 + n.y * -250.0;
   float snow = smoothstep(-260.0, 380.0, h - line + rough * 700.0 + clamp(open, -500.0, 500.0) * 0.5);
   vec3 stone = mix(uRk[2], uRk[3], clamp(smoothstep(4300.0, 6200.0, h) * 0.6 + rough * 0.8 + 0.12, 0.0, 1.0));
   // steep faces: gullies and ribs that run down the fall line. Noise on two upright planes, squashed in height, mixed by which way the face looks
   float wall = smoothstep(0.35, 0.95, steep), rib = 0.0; vec2 ribB = vec2(0.0);
-  if (wall > 0.0 && px < 231.0) {              // past 0.55 x 420 m a pixel even the widest rib is too small to draw
-    vec2 aw = abs(n.xy) / max(abs(n.x) + abs(n.y), 1e-3); float hy = h * 0.22, hw = rkNoise(m / 700.0) * 160.0;
-    float sc = 420.0, am = 0.55;
+  if (wall > 0.0 && px < 242.0) {              // past 0.55 x 440 m a pixel even the widest rib is too small to draw
+    vec2 aw = abs(n.xy) / max(abs(n.x) + abs(n.y), 1e-3); float hy = h * 0.22, hw = rkNoise(m / 720.0, rkCell(720.0)) * 160.0;
+    float am = 0.55;
     for (int i = 0; i < 5; i++) {
-      float on = 1.0 - smoothstep(0.2, 0.55, px / sc);
+      float sc = RIB[i], on = 1.0 - smoothstep(0.2, 0.55, px / sc);
       if (on > 0.0) {
-        float e = 0.22, k1 = rkNoise(vec2((m.x + hw) / sc, hy / sc + 7.0)), k2 = rkNoise(vec2((m.y + hw) / sc, hy / sc + 31.0));
+        ivec2 kx = ivec2(rkCell(sc).x, 0), ky = ivec2(rkCell(sc).y, 0); float e = 0.22, k1 = rkNoise(vec2((m.x + hw) / sc, hy / sc + 7.0), kx), k2 = rkNoise(vec2((m.y + hw) / sc, hy / sc + 31.0), ky);
         rib += (k1 * aw.y + k2 * aw.x - 0.5) * am * on;
-        ribB += vec2((rkNoise(vec2((m.x + hw) / sc + e, hy / sc + 7.0)) - k1) * aw.y, (rkNoise(vec2((m.y + hw) / sc + e, hy / sc + 31.0)) - k2) * aw.x) * on * 0.9;
+        ribB += vec2((rkNoise(vec2((m.x + hw) / sc + e, hy / sc + 7.0), kx) - k1) * aw.y, (rkNoise(vec2((m.y + hw) / sc + e, hy / sc + 31.0), ky) - k2) * aw.x) * on * 0.9;
       }
-      sc *= 0.38; am *= 0.86;
+      am *= 0.86;
     }
     rib *= wall; ribB *= wall;
   }
@@ -364,7 +371,7 @@ vec3 snowStone(float h, vec3 n, vec2 m, float px, float open, float occ, float s
   col *= 1.0 + rough * 0.35;
   col = mix(col, uRk[4], snow);
   float d = max(dot(g, normalize(sun)), 0.0) * shadow;
-  vec3 lightC = uRk[6] * (0.55 + 0.45 * g.z) * occ + uRk[5] * uRkK.z * pow(d, 1.25) * mix(1.0, occ, 0.5);
+  vec3 lightC = uRk[6] * (0.55 + 0.45 * g.z) * occ + uRk[5] * uRkK.y * pow(d, 1.25) * mix(1.0, occ, 0.5);
   col *= lightC; return col / (1.0 + 0.22 * col * col);   // bright snow rolls off instead of burning out
 }`;
 window.GLSL['glsl-terra-ground-vs'] = `#version 300 es
@@ -408,7 +415,8 @@ void main(){
   gl_Position = uProj * vp;
 }`;
 window.GLSL['glsl-terra-ground-fs'] = `#version 300 es
-precision highp float;
+precision highp float; precision highp int;   // noise cells pass 16 bits
+
 in float vH; in float vV; in vec3 vN; in float vDist; in vec2 vT;
 uniform vec4 uMos; uniform float uSurOn;      // same uniforms as the VS
 uniform vec4 uTopoR;                        // the loader-contour overlay's box (mercator u0,v0,u1,v1): the canvas draws the lines inside it
@@ -471,18 +479,19 @@ out vec4 o;
 // round 12 (owner: near hills dark and blobby): inside the close-up detail patch the coarse overview mesh rode above the
 // fine valleys and hid them, so the near ground showed big smooth lumps. There the overview is pushed to the back of the
 // depth range: the patch always wins, and the overview still fills any sliver the patch leaves (no holes).
+uniform vec2 uRkO;                          // where the mosaic's corner lies in the noise's square (m)
 uniform vec4 uPatchR;                       // detail patch core (mercator u0,v0,u1,v1); u1 <= u0 when there is none
 void main(){
   { vec2 wq = uMos.xy + vT * uMos.zw;
     gl_FragDepth = (uPatchR.z > uPatchR.x && all(greaterThan(wq, uPatchR.xy)) && all(lessThan(wq, uPatchR.zw))) ? 0.99999 : gl_FragCoord.z; }
   vec3 col;
   if (uRock > 0.0) {
-    vec2 rw = uMos.xy + vT * uMos.zw; float px = max(length(dFdx(rw)), length(dFdy(rw))) * 40075016.0, hh = vH, open = 0.0; vec3 n = vec3(vN.xy / 0.3, vN.z);
+    vec2 rw = uMos.xy + vT * uMos.zw, m = uRkO + vT * uMos.zw * 40075016.0; float px = max(length(dFdx(m)), length(dFdy(m))), hh = vH, open = 0.0; vec3 n = vec3(vN.xy / 0.3, vN.z);
     if (gl_FragDepth < 0.99999) {                // under the close-up patch only slivers show: the mesh's own slope will do
       vec2 q = vec2(9.0 / 2816.0, 9.0 / 1536.0);   // ~8 km around: how far this spot stands above its valleys
       n = pixRaw(hh); open = hh - 0.25 * (groundH(vT + vec2(q.x, q.y)) + groundH(vT + vec2(-q.x, q.y)) + groundH(vT + vec2(q.x, -q.y)) + groundH(vT - q));
     } else px = 1e5;
-    col = snowStone(hh, n, rw * 40075016.0, px, open, rkOpen(open), 1.0, uSun, rkSnowLine(rw));
+    col = snowStone(hh, n, m, px, open, rkOpen(open), 1.0, uSun, rkSnowLine(rw));
   } else {                                                        // the drawn look
     float t = clamp((vH - uRampRange.x) / (uRampRange.y - uRampRange.x), 0.0, 1.0);
     vec3 base = texture(uRamp, vec2(t, 0.5)).rgb;
@@ -550,6 +559,8 @@ uniform float uDetN;                       // tiles across the world at the deta
 uniform ivec2 uCell[25];                   // which tile each ring cell holds right now; (-1,-1) = empty
 uniform vec2 uPatchC;                      // patch centre, web-mercator normalised (wu,wv)
 uniform vec2 uPatchH;                      // patch half-size, web-mercator normalised
+uniform vec2 uRkO; out vec2 vM;             // the patch centre in the noise's square, and this spot in it (m)
+uniform vec2 uTileC; out vec2 vTile;        // the patch centre, and this spot, in detail tiles counted from tile uTile0 (small numbers stay exact; world ones step by 2 m)
 uniform vec2 uStep;                        // normal sample step in patch space
 uniform vec2 uOrigin; uniform mat4 uView, uProj; uniform float uExag, uDetailMix;
 out float vH; out vec3 vN; out float vDist; out float vDet; out vec2 vW; out float vRim;
@@ -573,7 +584,7 @@ vec3 world(vec2 w, float rim, out float hO, out float det){
 }
 void main(){
   float rim = smoothstep(1.0, 0.72, max(abs(aPatch.x), abs(aPatch.y)));   // fade detail to overview by the patch edge
-  vec2 w = uPatchC + aPatch * uPatchH;
+  vec2 w = uPatchC + aPatch * uPatchH; vM = uRkO + aPatch * uPatchH * 40075016.0; vTile = uTileC + aPatch * uPatchH * uDetN;
   float h, det; vec3 p = world(w, rim, h, det);
   float a, b; vec3 e1 = world(w + vec2(uStep.x, 0.0), rim, a, b), n1 = world(w + vec2(0.0, uStep.y), rim, a, b);
   vec3 nrm = normalize(cross(e1 - p, p - n1)); nrm = nrm.z < 0.0 ? -nrm : nrm;
@@ -583,13 +594,14 @@ void main(){
   gl_Position = uProj * vp;
 }`;
 window.GLSL['glsl-terra-detail-fs'] = `#version 300 es
-precision highp float;
-in float vH; in vec3 vN; in float vDist; in float vDet; in vec2 vW; in float vRim;
+precision highp float; precision highp int;   // noise cells pass 16 bits
+
+in float vH; in vec3 vN; in float vDist; in float vDet; in vec2 vW, vM, vTile; in float vRim;
 uniform sampler2D uRamp; uniform vec2 uRampRange;
 // round 11 (owner: "zoomed-in mountains look like just triangles"): the slope for the shading is read per pixel from the
 // detail heights (one texel apart) instead of interpolated between mesh vertices ~200 m apart, so the light follows the
 // real ground and the mesh's flat triangles stop showing
-uniform sampler2D uHeight, uDetail; uniform vec4 uMos; uniform float uDetN, uDetailMix, uExag; uniform highp ivec2 uCell[25];
+uniform sampler2D uHeight, uDetail; uniform vec4 uMos; uniform float uDetN, uDetailMix, uExag; uniform highp ivec2 uCell[25], uTile0;
 const float R = 6378137.0, PI = 3.141592653589793;
 // decode each texel, then interpolate (the atlas is NEAREST, so at close range a plain lookup showed every height
 // texel as a flat square; the GPU's own bilinear can't be used on packed bytes), round 11b
@@ -603,8 +615,8 @@ float ovF(vec2 w){ vec2 t = (w - uMos.xy) / uMos.zw; return uHFOn > 0.5 ? textur
 float decT(ivec2 g, ivec2 own){ ivec2 t = g >> 8, c = ivec2(t.x % 5, t.y % 5);
   if (uCell[c.y * 5 + c.x] != t) { g = clamp(g, own * 256, own * 256 + 255); c = ivec2(own.x % 5, own.y % 5); }
   return decF(uDetail, c * 256 + (g & 255)); }
-float sampF(vec2 w){
-  vec2 tp = w * uDetN, ti = floor(tp); ivec2 it = ivec2(ti), cc = ivec2(it.x % 5, it.y % 5);
+float sampF(vec2 tp){                       // tp: detail tiles counted from uTile0
+  vec2 ti = floor(tp), w = vW + (tp - vTile) / uDetN; ivec2 it = uTile0 + ivec2(ti), cc = ivec2(it.x % 5, it.y % 5);
   float inside = uCell[cc.y * 5 + cc.x] == it ? 1.0 : 0.0;
   vec2 f = (tp - ti) * 256.0 - 0.5, fl = floor(f), k = f - fl; ivec2 a = ivec2(fl), b = cc * 256 + a;
   float wgt = inside * uDetailMix * vRim;
@@ -617,8 +629,8 @@ float sampF(vec2 w){
   return wgt >= 1.0 ? d : mix(ovF(w), d, wgt);
 }
 vec3 pixRaw(out float hm){   // the slope here, and the mean height of the four spots it is read from
-  float e = 1.0 / (uDetN * 256.0), sec = cosh(PI * (1.0 - 2.0 * vW.y)), m = 4.0 * PI * R * e;
-  float a = sampF(vW + vec2(e, 0.0)), b = sampF(vW - vec2(e, 0.0)), c = sampF(vW + vec2(0.0, e)), d = sampF(vW - vec2(0.0, e)), hx = a - b, hy = c - d; hm = 0.25 * (a + b + c + d);   // central differences: smooth across texels
+  float e = 1.0 / 256.0, sec = cosh(PI * (1.0 - 2.0 * vW.y)), m = 4.0 * PI * R * e / uDetN;
+  float a = sampF(vTile + vec2(e, 0.0)), b = sampF(vTile - vec2(e, 0.0)), c = sampF(vTile + vec2(0.0, e)), d = sampF(vTile - vec2(0.0, e)), hx = a - b, hy = c - d; hm = 0.25 * (a + b + c + d);   // central differences: smooth across texels
   return normalize(vec3(-hx * sec * uExag / m, hy * sec * uExag / m, 1.0));   // v grows south
 }
 vec3 pixN(vec3 n){ return normalize(vec3(n.xy * mix(0.3, 0.72, vDet), n.z + 1e-4)); }
@@ -633,10 +645,10 @@ out vec4 o;
 void main(){
   vec3 col;
   if (uRock > 0.0) {
-    float px = max(length(dFdx(vW)), length(dFdy(vW))) * 40075016.0; vec2 q = vec2(8000.0 / 40075016.0);
+    float px = max(length(dFdx(vM)), length(dFdy(vM))); vec2 q = vec2(8000.0 / 40075016.0);
     float hh; vec3 n = pixRaw(hh);
     float open = hh - 0.25 * (ovF(vW + q) + ovF(vW - q) + ovF(vW + vec2(q.x, -q.y)) + ovF(vW + vec2(-q.x, q.y)));
-    col = snowStone(hh, n, vW * 40075016.0, px, open, rkOpen(open), 1.0, uSun, rkSnowLine(vW));
+    col = snowStone(hh, n, vM, px, open, rkOpen(open), 1.0, uSun, rkSnowLine(vW));
   } else {                                                        // the drawn look
     float t = clamp((vH - uRampRange.x) / (uRampRange.y - uRampRange.x), 0.0, 1.0);
     vec3 base = texture(uRamp, vec2(t, 0.5)).rgb;

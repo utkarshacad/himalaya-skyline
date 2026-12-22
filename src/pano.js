@@ -362,8 +362,8 @@ async function relight() {
   catch (e) { if (workers[0] === crew) console.warn('shadows: ' + e.message); }   // a new viewpoint took the workers: nothing to do
   m.relighting = false;
   if (!done || GLPano.mesh !== m || workers[0] !== crew) return;
+  if (light !== meshLight()) return relight();           // switched back in the meantime: the shadows on screen may already be the right ones
   GLPano.setLight(done); requestDraw(); viewMoved();
-  relight();                                             // switched back in the meantime
 }
 const stats = { meshBuilds: 0, newGen: 0, glFrames: 0, flowTraces: 0 };
 // =====================================================================================
@@ -998,7 +998,7 @@ const GLPano = (() => {
     // camera stencil: when only the camera frame changed, the terrain, distance and crest targets still hold,
     // so a new frame costs one full-screen pass
     const key = outl && [v.heading, v.pitch, v.hfov, v.eye, v.maxD, v.W, v.H, bw, bh, theme.name, P.sweep, nIdx, P.art.edges].join();
-    if (P.cam && key && key === lastKey) { composeOutline(v, s, ppr, T, bw, bh, false); return; }
+    if (P.cam && key && key === lastKey) { P.fading = false; composeOutline(v, s, ppr, T, bw, bh, false); return; }
     lastKey = key || '';
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, bw, bh);
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(true);
@@ -1028,7 +1028,7 @@ const GLPano = (() => {
       const B = T.bake, own = !!B && P.mesh.light === (T.rock ? 'moon' : 'sun'); lit = own ? Math.min(1, (performance.now() - litAt) / LIGHT_MS) : 1;
       gl.uniform1f(u.uBake, B ? 1 : 0); gl.uniform1f(u.uShadowK, own ? B.shadow * lit : 0); gl.uniform1f(u.uAoK, B ? B.ao : 0); gl.uniform1f(u.uWarm, B ? B.warm : 0);
       const rock = T.rock && P.style !== 'outline'; gl.uniform1f(u.uRock, rock ? 1 : 0);
-      if (rock) { gl.uniform3fv(u['uRk[0]'], T.rock); gl.uniform4f(u.uRkK, T.rockGain, 0, T.rockSun, T.rockHaze); gl.uniform1f(u.uPxM, 1 / (ppr * s)); gl.uniform1f(u.uRkLine, v.snowLine); }
+      if (rock) { gl.uniform3fv(u['uRk[0]'], T.rock); gl.uniform3f(u.uRkK, T.rockGain, T.rockSun, T.rockHaze); gl.uniform1f(u.uPxM, 1 / (ppr * s)); gl.uniform1f(u.uRkLine, v.snowLine); }
       gl.uniform3fv(u.uSunDir, T.sunDir); gl.uniform3fv(u.uLit, T.lit || T.glow); gl.uniform1f(u.uFlat, T.flat || 0); gl.uniform1f(u.uHazeP, T.hazeP || 1.6); gl.uniform1f(u.uAlpen, T.alpen || 0);
       gl.uniform1f(u.uHaze, T.haze); gl.uniform1f(u.uMistK, T.mistK); gl.uniform1f(u.uMistLo, T.mistLo); gl.uniform1f(u.uMistHi, T.mistHi);
       // only the columns in view (x depends on azimuth alone), plus a margin; two ranges across the seam
