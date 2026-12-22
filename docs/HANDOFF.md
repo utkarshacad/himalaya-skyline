@@ -11,6 +11,7 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 - The cabin window shows our own painting of Everest instead of the photo (photo and credit are gone), and one camera flies from it to the whole range and back: `src/descent.js`, pictures from `tools/window/bake.py`. How it works: "The window and the flight" in `docs/technical-design.md`.
 - The visitor's scroll drives the flight both ways, and it stays where they stop. The small window beside the name on the map leads back to the landing.
+- The window plays on a visitor's first visit only; later visits open on the map. `?intro` shows it again.
 - The clouds stay as the fallback (MapLibre, reduced motion, pictures that will not download).
 - The phone kit's run ends with "Window to map" and "Map to window". Test: `tests/descent.test.js` (replaces `window-photo.test.js`).
 - The speed branch (PR 132) is merged in. This does not go live before the owner has tried it on the iPhone and said "merge".

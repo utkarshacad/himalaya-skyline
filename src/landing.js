@@ -8,7 +8,10 @@ const qs = new URLSearchParams(location.search);
 // back from a trek film opened in the panorama, when the browser did not keep this page as it was: dive straight back in
 const BACK_VP = (() => { try { const id = sessionStorage.getItem('hs-pano-back'); sessionStorage.removeItem('hs-pano-back');
   const nav = performance.getEntriesByType('navigation')[0]; return id && nav && nav.type === 'back_forward' ? id : null; } catch (e) { return null; } })();
-const SKIP = qs.has('nointro') || !!BACK_VP || (navigator.webdriver && !qs.has('intro'));
+// the window plays on the first visit only (owner, 22 Dec); a note in the visitor's own browser remembers it. ?intro shows it again
+const SEEN_KEY = 'himalaya-skyline-window', SEEN = (() => { try { return localStorage.getItem(SEEN_KEY) === '1'; } catch (e) { return false; } })();
+const RETURNING = SEEN && !qs.has('intro') && !qs.has('nointro') && !BACK_VP;
+const SKIP = RETURNING || qs.has('nointro') || !!BACK_VP || (navigator.webdriver && !qs.has('intro'));
 const fmtM = (n) => Math.round(n).toLocaleString('en-IN');
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease3 = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -412,7 +415,7 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
     // the last of a trackpad's sweep still arrives after the landing: it must not zoom the map
     const hush = () => { const t0 = performance.now(); let last = t0; const h = (e) => { const n = performance.now(); if (n - last > 120 || n - t0 > 1200) return end(); last = n; e.preventDefault(); e.stopImmediatePropagation(); };
       const end = () => removeEventListener('wheel', h, true); addEventListener('wheel', h, { capture: true, passive: false }); setTimeout(end, 1300); };
-    if (fly && opts.back && Descent.ready(map)) {      // from the map: a ride back to the glass; a map that was zoomed in rises to the whole range meanwhile
+    if (fly && opts.back && Descent.loaded(map)) {      // from the map: a ride back to the glass; a map that was zoomed in rises to the whole range meanwhile
       back = 0; told = false; flying = true; setBare(true); s.cv.style.visibility = 'hidden'; const home = startCam(); if (map.getZoom() > home.zoom + .3) map.easeTo({ ...home, duration: 1900 });
       tgt = cur = LEN(); Descent.go(map, 1); rideTo(0, 7000);
     } else if (opts.back) { fly = false; setTimeout(opts.arrived, 1700); }   // the clouds have closed over the map by then
@@ -536,12 +539,27 @@ function mapReady(t0, now = true) {
     return !!document.querySelector('#map .card') || !window.maplibregl && performance.now() - t0 > 4000;
   };
 }
+// sound is on by default, but a browser only lets it start on a tap or a key, so the first one starts it
+function wakeSound(swell) {
+  const wake = () => { for (const ev of ['pointerdown', 'keydown', 'touchend']) removeEventListener(ev, wake, true); if (!Sound.wasOff()) Sound.setOn(true, { swell }); };
+  for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, wake, true);
+}
 function runCabin() {
   try { if (typeof map !== 'undefined' && map) map.jumpTo(startCam()); } catch (e) {}
-  // sound is on by default, but a browser only lets it start on a tap or a key, so the first one starts it
-  const wake = () => { for (const ev of ['pointerdown', 'keydown', 'touchend']) removeEventListener(ev, wake, true); if (!Sound.wasOff()) Sound.setOn(true, { swell: true }); };
-  for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, wake, true);
-  Cabin.run(mapReady(performance.now()), () => reveal(), () => Sound.bowl());
+  wakeSound(true);
+  Cabin.run(mapReady(performance.now()), () => { try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {} reveal(); }, () => Sound.bowl());
+}
+// a later visit opens on the map itself; the way back to the window gets ready once the map is up and nobody is touching it
+function openOnMap() {
+  try { if (typeof map !== 'undefined' && map) map.jumpTo(startCam()); } catch (e) {}
+  wakeSound(false); warmOpen().then(reveal); readyFlight();
+}
+function readyFlight() {
+  if (RM || (navigator.connection && navigator.connection.saveData)) return;
+  let last = performance.now(); const evs = ['pointerdown', 'pointermove', 'wheel', 'touchmove', 'keydown'], touch = () => { last = performance.now(); };
+  for (const ev of evs) addEventListener(ev, touch, { capture: true, passive: true });
+  const look = setInterval(() => { if (performance.now() - last < 3000 || document.hidden || !map || (map.isTerra && !map.ready)) return;
+    clearInterval(look); for (const ev of evs) removeEventListener(ev, touch, true); Descent.prepare(map); }, 500);
 }
 // the way back: the wordmark on the map. The camera flies back to the window and its frame closes round the view
 // (or, where nothing can fly, clouds close over the map and the window pulls back out of them).
@@ -1039,6 +1057,8 @@ LandingTest.startCam = startCam; LandingTest.drift = drift; LandingTest.reveal =
 LandingTest.shareUrl = shareUrl;
 if (TEST_HOOKS) window.__landing = LandingTest;
 GameHooks.treks.push(...TREKS);   // the exploded view finds a viewpoint's trek here
+if (RETURNING) { openOnMap(); return; }
+if (BACK_VP) readyFlight();
 if (SKIP) { if (deepVp || deepTrek) warmOpen().then(openDeepLink); return; }
 runCabin();
 })();

@@ -106,6 +106,9 @@ var Descent = (() => {
     can: (map) => !!(map && map.isTerra && !(fl && fl.failed)),
     // get the flight ready behind the window and hold it at the glass (the ground's own download goes first)
     hold(map) { if (!this.can(map) || !map.ready) return; this.at(map, 0); },
+    // the pictures and programs alone, while the map stays as it is: for a visit that opens on the map
+    prepare(map) { if (this.can(map) && map.ready) flightFor(map); },
+    loaded: (map) => !!(fl && fl.t === map && fl.ready && map.ready),   // enough for the way back: it starts at the map, where the first draw goes unseen
     // ready means drawn once, unseen: the first draw is the slow one (iPhone, 22 Dec: one 65 ms frame at take-off)
     ready: (map) => !!(fl && fl.t === map && fl.ready && fl.warm && map.ready),
     release(map) { if (map && map.isTerra) map.setFlight(null); },
