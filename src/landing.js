@@ -395,21 +395,26 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
     sizeCanvas();
     let ema = 1 / 60, slow = 0, fast = 0, frames = 0, lastTop = '', lastTy = '', closed = 0;
     // the flight: getting ready behind the window; FLY_AT is where the frame has left the screen
-    const FLY_AT = .5; let fly = !RM && !!gl, flying = false, waited = 0, vel = 0;
-    const land = () => { if (fin) return; fin = true; clearInterval(clock); off(); el.classList.add('done'); s.cv.style.visibility = ''; $l('home').classList.remove('flying'); el.hidden = true; el.classList.remove('on'); opened(); done(); };
+    const FLY_AT = .5; let fly = !RM && !!gl, flying = false, waited = 0, vel = 0, since = 0, arrive = null, bare = false;
+    // pins, lines and buttons go while the cabin still covers the map, so none shows over the painting at the hand-over
+    const setBare = (on) => { if (on !== bare) { bare = on; $l('home').classList.toggle('flying', on); } };
+    const land = () => { if (fin) return; fin = true; clearInterval(clock); off(); el.classList.add('done'); s.cv.style.visibility = ''; setBare(false); el.hidden = true; el.classList.remove('on'); opened(); done(); };
     if (fly && opts.back && Descent.ready(map)) {      // from the map: fly back to the glass first, then the frame closes round the view
-      flying = true; back = 0; $l('home').classList.add('flying'); s.cv.style.visibility = 'hidden';
-      Descent.back(map, startCam(), () => { flying = false; s.cv.style.visibility = ''; PS = FLY_AT; cur = SPAN() * FLY_AT / .62; tgt = 0; glide = true; told = false; });
+      flying = true; back = 0; setBare(true); s.cv.style.visibility = 'hidden';
+      arrive = () => { flying = false; since = 0; s.cv.style.visibility = ''; PS = FLY_AT; cur = SPAN() * FLY_AT / .62; tgt = 0; glide = true; told = false; };
+      Descent.back(map, startCam(), arrive);
     } else if (opts.back) fly = false;
     function frame(t, dt) {
-      if (flying) return !fin;
+      if (flying) { if (!since) since = t;
+        if (t - since > 12) { Descent.release(map); arrive(); }   // the phone took the map's surface away and never gave it back: don't leave the visitor stuck
+        return !fin; }
       if (fly && map) { if (!Descent.can(map)) { fly = false; Descent.release(map); } else if (!Descent.ready(map)) Descent.hold(map); }
       if (fly) {
         // the scroll moves the frame; past the edges of the screen, the camera takes over (or waits a moment at the view for the last download)
         if (.62 * cur / SPAN() >= FLY_AT - .004 && tgt >= SPAN() * .8 && !glide) {
-          if (Descent.ready(map) && ready()) { flying = true; Descent.hold(map); $l('home').classList.add('flying'); s.cv.style.visibility = 'hidden'; el.classList.add('done'); Descent.out(map, land); return true; }
+          if (Descent.ready(map) && ready()) { flying = true; Descent.hold(map); s.cv.style.visibility = 'hidden'; since = t; arrive = land; Descent.out(map, land); return true; }
           if (!waited) waited = t; else if (t - waited > 8) { fly = false; Descent.release(map); }
-        }
+        } else waited = 0;
       }
       if (!fly && !back && !auto && !glide && tgt >= SPAN() * .99 && .62 * cur / SPAN() >= .615 && ready()) auto = t;
       if (fly && !glide) { vel += ((tgt - cur) * 64 - vel * 16) * dt; vel = clamp(vel, -SPAN() * .6, SPAN() * .6); cur = clamp(cur + vel * dt, 0, SPAN()); }   // a spring with a top speed: one flick still shows the frame sliding past
@@ -422,6 +427,7 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
       } else if (auto) PS = .62 + .38 * easeIO(clamp((t - auto) / (RM ? .3 : 2.4), 0, 1));
       else PS = Math.min(.62 * cur / SPAN(), fly ? FLY_AT : 1);
       if (TEST_HOOKS && window.__cabinForce != null) PS = window.__cabinForce;   // tests and renders only
+      setBare(fly && PS > .15);
       const a = sst(0, .5, PS), lift = sst(0, .14, PS), top = 1 - sst(.02, .2, PS), shut = fly ? 0 : sst(.3, .58, PS), cover = closed += (shut - closed) * (waited ? 1 - Math.exp(-dt * 3) : 1), open = sst(.62, .98, PS);
       const pw = L.ww * .62, ph = L.wh * .71, Z = 1 + (Math.max(L.w / pw, L.h / ph) * 1.5 - 1) * a * a, ease = a * (2 - a);
       const kk = 1 - Math.exp(-dt * 3); vx += (mx * 8 - nx) * kk; vy += (my * 6 - ny) * kk; vx *= .8; vy *= .8; nx += vx * kk * 2; ny += vy * kk * 2;

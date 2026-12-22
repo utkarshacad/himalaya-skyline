@@ -28,7 +28,7 @@ var Descent = (() => {
     constructor(terra) { this.t = terra; this.u = 0; this.run = null; this.ready = false; this.failed = false; this.start(); }
     // pictures and programs, one a frame: nobody is moving yet
     async start() {
-      const gl = this.t.gl, next = () => new Promise((r) => requestAnimationFrame(r)); this.ready = false;
+      const gl = this.t.gl, next = () => new Promise((r) => requestAnimationFrame(r)); this.ready = this.failed = this.warm = false;
       try {
         const [view, depth, above, relief] = await Promise.all([load(PIC), load('everest-depth'), load('everest-above'), load('everest-above-relief')]);
         if (gl.isContextLost()) return;
@@ -56,8 +56,9 @@ var Descent = (() => {
 
     // ---------- called by Terra while the flight owns the camera ----------
     step(now) { const r = this.run; if (!r) return false;
-      if (r.t0 == null) r.t0 = now - (r.out ? .1 * r.ms : 0);   // the frame is still moving when it leaves the screen: don't start from a standstill
-      const k = clamp((now - r.t0) / r.ms, 0, 1); this.u = r.out ? k : 1 - k;
+      if (r.t0 == null) r.t0 = now;
+      const k = clamp((now - r.t0) / r.ms, 0, 1); this.u = r.out ? Math.pow(k, .85) : 1 - k;   // out: gathers speed at once, so the flight carries on from the scroll without a pause
+     
       if (k < 1) return true; this.run = null; r.done(); return true; }
     // Terra's own camera for the state it is in is the map end of the path; returns the camera at u
     camera(map) {
@@ -81,7 +82,8 @@ var Descent = (() => {
       if (!this.ready) return; const gl = this.t.gl, g = this.g, n = this.now, la = Math.log(this.alt), t = this.t, bind = (unit, tex, u) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(u, unit); };
       const kMap = this.map, kSheet = this.u > .6 ? 0 : 1 - sst(Math.log(1.15e4), Math.log(3.4e4), la), melt = .3 * sst(.01, .16, this.u);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      if (kMap < 1 && !(kSheet >= 1 && melt < .002)) {
+      if (kMap < 1 && !(this.warm && kSheet >= 1 && melt < .002)) {   // drawn once under the finished painting too: phones build a program at its first draw
+        this.warm = true;
         const A = g.aboveP, S = this.scale; gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(A.p); gl.bindVertexArray(g.aboveM.vao); bind(0, g.above, A.u('uPic')); bind(5, g.relief, A.u('uRelief'));
         gl.uniformMatrix4fv(A.u('uView'), false, mt.view); gl.uniformMatrix4fv(A.u('uProj'), false, mt.proj); gl.uniform3f(A.u('uSize'), ABOVE.half, ABOVE.core, S);
         gl.uniform3f(A.u('uMid'), K.mercX(MIDDLE[0]) - mt.origin[0], K.mercY(MIDDLE[1]) - mt.origin[1], 0); gl.uniform3fv(A.u('uHaze'), HAZE); gl.uniform4f(A.u('uK'), 1 - kMap, (1.6e5 + this.alt * 2.2) * S, 7e3 * S, 3.4e4 * S);
