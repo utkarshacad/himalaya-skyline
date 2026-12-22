@@ -319,21 +319,23 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     // 19 Dec (iPhone: GPU setup 1.5 s held the first picture to 3.1 s): the close-up detail program is not needed for the
     // first, whole-range frame. It compiles in the background and is taken into use once ready (never blocking a frame
     // where the driver can tell us it is still building); until then the overview draws without the detail patch.
-    _detailReady(now){ if (this.pDetail) return true; const gl = this.gl, L = this._looks[this._look], x = L.detP;
-      if (!now && this._kpc && !gl.getProgramParameter(x.p, this._kpc.COMPLETION_STATUS_KHR)){ this._needDraw = true; return false; }   // ask again next frame
+    _detailReady(){ if (this.pDetail) return true; const gl = this.gl, L = this._looks[this._look], x = L.detP;
+      if (this._kpc && !gl.getProgramParameter(x.p, this._kpc.COMPLETION_STATUS_KHR)){ this._needDraw = true; return false; }   // ask again next frame
       this.pDetail = L.pDetail = this._progEnd(x); this.detailBuiltAt = performance.now();
-      this.uD = L.uD = {}; for (const n of Terra.DETAIL_UNIFORMS) this.uD[n] = gl.getUniformLocation(this.pDetail, n);
+      this.uD = L.uD = this._detailUniforms(L.pDetail);
       return true; }
+    _detailUniforms(p){ const u = {}; for (const n of Terra.DETAIL_UNIFORMS) u[n] = this.gl.getUniformLocation(p, n); return u; }
     // The ground has two looks, each with its own two programs: 0 = drawn (light), 1 = snow and stone (dark). A visitor only
     // waits for the one on screen; the other is started once the map has settled (_warmDetail), for a later theme switch.
     _startLook(k){ const s = (id) => { const x = this._src(id); return k ? x.replace('\n', '\n#define ROCK\n') : x; };
       return this._looks[k] = this._looks[k] || { groundP: this._progStart(s('glsl-terra-ground-vs'), s('glsl-terra-ground-fs')), startDetail: () => this._progStart(s('glsl-terra-detail-vs'), s('glsl-terra-detail-fs')) }; }
-    _useLook(){ const k = this._light === false ? 1 : 0; if (this._look === k) return; const gl = this.gl, L = this._startLook(k), first = this._look < 0;
-      if (!L.pGround){ L.pGround = this._progEnd(L.groundP);
-        L.uG = {}; for (const n of Terra.GROUND_UNIFORMS) L.uG[n] = gl.getUniformLocation(L.pGround, n); }
-      L.detP = L.detP || L.startDetail();                // see _detailReady
-      this._look = k; this.pGround = L.pGround; this.uG = L.uG; this.pDetail = L.pDetail || null; this.uD = L.uD || {};
-      if (!first && this._detailMix > 0.01) this._detailReady(true); }   // switched while close to the ground: the patch must not blink out
+    _useLook(){ const k = this._light === false ? 1 : 0; if (this._look === k || this._badLook === k) return; const gl = this.gl, L = this._startLook(k), first = this._look < 0;
+      // at a theme switch a look that can't be built leaves the old one on the map; at the start it means no Terra (MapLibre takes over)
+      try { if (!L.pGround){ const p = this._progEnd(L.groundP); L.uG = {}; for (const n of Terra.GROUND_UNIFORMS) L.uG[n] = gl.getUniformLocation(p, n); L.pGround = p; }
+        L.detP = L.detP || L.startDetail();              // see _detailReady
+        if (!first && this._detailMix > 0.01 && !L.pDetail) L.pDetail = this._progEnd(L.detP);   // switched close to the ground: the patch must not blink out
+      } catch (e) { if (first) throw e; if (!gl.isContextLost()){ this._badLook = k; console.warn('map look', e); } return; }
+      this._look = k; this.pGround = L.pGround; this.uG = L.uG; this.pDetail = L.pDetail || null; if (L.pDetail && !L.uD) L.uD = this._detailUniforms(L.pDetail); this.uD = L.uD || {}; }
     _src(id){ return window.GLSL[id].replace('// #include dither-lib', window.GLSL['glsl-dither-lib']).replace('// #include snowstone-lib', window.GLSL['glsl-snowstone-lib']); }
     _initGL(){
       const gl = this.canvas.getContext('webgl2', { antialias: !/[?&]noaa(&|$)/.test(location.search), depth: true, powerPreference: 'high-performance' });
@@ -343,7 +345,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       this.ramp.tex = null;
       this.pSky = this._prog(this._src('glsl-terra-sky-vs'), this._src('glsl-terra-sky-fs'));
       this._kpc = gl.getExtension('KHR_parallel_shader_compile');
-      this._looks = []; this._look = -1; this._useLook();
+      this._looks = []; this._look = -1; this._badLook = -1; this._useLook();
       this.uS = {}; for (const n of ['uRes', 'uTop', 'uHorizon']) this.uS[n] = gl.getUniformLocation(this.pSky, n);
       // fullscreen triangle for the sky
       this.skyVAO = gl.createVertexArray(); gl.bindVertexArray(this.skyVAO);

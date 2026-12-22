@@ -43,6 +43,11 @@ H.run('terra: first picture is the sky (before the mosaic) and the loop sleeps w
   await page.evaluate(() => window.__terra.jumpTo({ center: [86.925, 27.98], zoom: 12, pitch: 52, bearing: 0 }));
   await page.waitForFunction(() => { const t = window.__terra; return t.pDetail && t._det && t._det.loaded >= 16 && t._detailMix > 0.85; }, null, { timeout: 60000, polling: 200 });
   H.check(true, 'close up, the detail shader is built and the detail patch draws');
+  // a dark ground that can't be built leaves the light one on the map, and the map keeps moving
+  const bad = await page.evaluate(() => { const t = window.__terra, warn = console.warn; let n = 0; console.warn = () => { n++; };
+    t._looks[1] = { groundP: t._progStart('broken', 'broken'), startDetail: t._looks[0].startDetail }; t._light = false;
+    try { t._draw(); t._draw(); } finally { console.warn = warn; t._light = true; } return { n, look: t._look }; });
+  H.check(bad.look === 0 && bad.n === 1, `a look that can't be built keeps the old one (look ${bad.look}, ${bad.n} warning)`);
   H.check(await page.evaluate(() => !window.__terra.gl.isContextLost()), 'GL context healthy');
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 4).join(' | ') : ''));
   return browser;
