@@ -5,32 +5,32 @@ in vec3 aPos;             // east, north, height (m)
 in vec4 aAttr;            // int16: nx·32767, ny·32767, conv·2000, rel m  (rel = −32768 marks a hole)
 in vec2 aFloor;           // int16: valley floor m, baked light (shadow·127 high byte, openness·255 low byte)
 uniform float uHeading, uPitch, uPpr, uEye, uW, uH, uCurv, uFar;
-out float vD, vH, vBehind, vFloor;
+out float vD, vH, vBehind, vFloor, vAlt;
 out vec4 vAttr; out vec2 vBake;
 const float PI = 3.14159265358979, TAU = 6.28318530717959;
 void main() {
   float d = length(aPos.xy);
   float dx = mod(atan(aPos.x, aPos.y) - uHeading + PI, TAU) - PI;
   float alt = atan(aPos.z - d * d * uCurv - uEye, max(d, 1.0));
-  vD = d; vH = aPos.z; vAttr = vec4(aAttr.xy / 32767.0, aAttr.z / 2000.0, aAttr.w); vFloor = aFloor.x;
+  vD = d; vH = aPos.z; vAlt = alt; vAttr = vec4(aAttr.xy / 32767.0, aAttr.z / 2000.0, aAttr.w); vFloor = aFloor.x;
   { float b = aFloor.y < 0.0 ? aFloor.y + 65536.0 : aFloor.y; vBake = vec2(floor(b / 256.0) / 127.0, mod(b, 256.0) / 255.0); }
   vBehind = abs(dx) > 2.2 ? 1.0 : 0.0;          // triangles across the seam behind the viewer are dropped
   gl_Position = vec4(dx * uPpr / (uW * 0.5), (alt - uPitch) * uPpr / (uH * 0.5), clamp(d / uFar, 0.0, 1.0) * 2.0 - 1.0, 1.0);
 }`;
 window.GLSL['glsl-terrain-fs'] = `#version 300 es
 precision highp float;
-in float vD, vH, vBehind, vFloor;
+in float vD, vH, vBehind, vFloor, vAlt;
 in vec4 vAttr; in vec2 vBake;
 uniform float uMaxD, uFar;
 uniform vec3 uNear, uFarC, uGlow, uDeep, uMist, uHor, uSnow;
 uniform float uGlowK, uDeepK, uSun, uCurvK, uHaze, uMistK, uMistLo, uMistHi, uSnowK, uSnowLine, uContA, uContI, uContLev, uSliceA, uSliceN;
 uniform vec3 uContCol, uSliceCol;
 uniform vec3 uSunDir, uLit; uniform float uFlat, uHazeP, uAlpen;   // Dawn / Dusk look (from the trek fly-through)
-uniform vec2 uDusk; uniform vec3 uDuskC;                          // last light: metres above which the sun still lands, strength (0 = off), colour
 uniform float uBake, uShadowK, uAoK, uWarm;                       // baked light (theme field bake; 0 = off)
 layout(location = 0) out vec4 oCol;
 layout(location = 1) out vec4 oDep;
 // #include dither-lib
+// #include dusk-lib
 vec4 encDepth(float d) {
   float v = floor(clamp(d / uFar, 0.0, 1.0) * 16777214.0);
   return vec4(floor(v / 65536.0), mod(floor(v / 256.0), 256.0), mod(v, 256.0), 255.0) / 255.0;
@@ -60,11 +60,6 @@ void main() {
   c = mix(c, uSnow, snow * uSnowK);
   // alpenglow: high faces turned to a low sun catch warm light; the shadow side stays cool
   c = mix(c, uLit, uAlpen * smoothstep(sl - 900.0, sl + 900.0, vH) * clamp(sh * 2.2 + 0.35, 0.0, 1.0) * (1.0 - 0.5 * fd));
-  // last light: the low western sun leaves the valleys first and the highest ground last
-  if (uDusk.y > 0.0) {
-    float west = clamp(0.75 + 1.1 * dot(n, vec3(-0.85, -0.35, 0.0)), 0.4, 1.0);
-    c = mix(c, uDuskC, uDusk.y * smoothstep(uDusk.x - 260.0, uDusk.x + 340.0, vH) * west * (0.62 + 0.38 * L) * (1.0 - 0.15 * fd));
-  }
   // mist pools above the local valley floor (not at an absolute height), and thickens with distance
   float sm1 = smoothstep(uMistLo, uMistHi, vH - vFloor);
   float pool = 1.0 - sm1;
@@ -90,6 +85,7 @@ void main() {
     float line = (1.0 - smoothstep(0.0, 1.1, abs(fract(q - 0.5) - 0.5) / max(w, 1e-4))) * smoothstep(0.7, 0.2, w);
     c = mix(c, uSliceCol, clamp(line * uSliceA * (1.0 - 0.5 * fd) * (1.0 - min(0.8, mist * uMistK)), 0.0, 1.0));
   }
+  c = dusk(c, vAlt - 0.1 * (1.0 - sqrt(fd)), 0.5 + 0.5 * L);   // near ground first, the far ranges last, then the sky
   oCol = vec4(dither8(c), L);                           // alpha carries the light value for the line composite
   oDep = encDepth(vD);
 }`;
@@ -105,11 +101,12 @@ uniform vec3 uSkyTop, uSkyHor, uNear, uSunC;
 layout(location = 0) out vec4 oCol;
 layout(location = 1) out vec4 oDep;
 // #include dither-lib
+// #include dusk-lib
 void main() {
   float alt = uPitch + (vUv.y - 0.5) * uH / uPpr;
   if (alt < uGroundAlt) {                               // the ground right under the viewer, inside the first ring
     float v = floor(12.0 / uFar * 16777214.0);
-    oCol = vec4(uNear, 1.0);
+    oCol = vec4(dusk(uNear, alt - 0.1, 0.75), 1.0);   // as the terrain shader does right in front of the viewer
     oDep = vec4(floor(v / 65536.0), mod(floor(v / 256.0), 256.0), mod(v, 256.0), 255.0) / 255.0;
     return;
   }
@@ -119,6 +116,7 @@ void main() {
     float az = uHeading + (vUv.x - 0.5) * uW / uPpr, el = max(alt, 0.0);
     c = mix(c, uSunC, uSunK * exp(-el * 9.0) * (0.3 + 0.7 * pow(max(cos(az - uSunAz), 0.0), 5.0)));
   }
+  c = dusk(c, alt, 0.5 * exp(-5.0 * max(alt, 0.0)));   // in the sky it thins out as it rises
   oCol = vec4(dither8(c), 1.0);
   oDep = vec4(1.0);                                     // sky: the largest encoded distance
 }`;
@@ -216,6 +214,17 @@ void main() {
   // fly-in sweep: ranges appear nearest first out to uSweepR, the sky last (uSweepR < 0: no sweep)
   float d = dist(p), al = d > 1e8 ? uSkyAlpha : (uSweepR < 0.0 ? 1.0 : 1.0 - smoothstep(0.75 * uSweepR, uSweepR + 1.0, d));
   o = vec4(c * al, al);                                 // c is already dithered (terrain and sky write it so)
+}`;
+window.GLSL['glsl-dusk-lib'] = `// last light (src/last-light.js): a soft band of warm light rises from the bottom of the picture; behind it the colour drains
+// to grey. It goes by the angle above the horizon, not by the height of the ground, so it has no edge that follows the terrain mesh.
+uniform vec4 uDusk;                        // middle of the band and its half depth (radians), how strong the light, how strong the grey
+uniform vec3 uDuskC;
+vec3 dusk(vec3 c, float a, float k) {
+  if (uDusk.z + uDusk.w <= 0.0) return c;
+  const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
+  float e = (a - uDusk.x) / uDusk.y;
+  c = mix(c, (0.05 + 0.72 * dot(c, LUM)) * vec3(0.96, 0.99, 1.04), uDusk.w * (1.0 - smoothstep(-1.6, 1.2, e)));
+  return mix(c, uDuskC * (0.42 + 0.68 * dot(c, LUM)), uDusk.z * k * exp(-e * e));
 }`;
 window.GLSL['glsl-dither-lib'] = `// anti-banding (Swarm study): about one step of an 8-bit channel of triangular noise, fixed to the pixel so it
 // never shimmers. Soft gradients (dawn sky, haze, mist) break into grain too fine to see instead of visible bands.
