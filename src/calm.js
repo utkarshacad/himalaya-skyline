@@ -9,7 +9,6 @@ const Calm = (() => {
   const RAD = Math.PI / 180, clamp01 = (v) => Math.max(0, Math.min(1, v));
   const ss = (a, b, v) => { v = clamp01((v - a) / (b - a)); return v * v * (3 - 2 * v); };
   const rnd = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-  const noise = (t, k) => { const i = Math.floor(t), f = t - i, u = f * f * (3 - 2 * f); return rnd(i + k * 57) * (1 - u) + rnd(i + 1 + k * 57) * u; };
 
   // ---------- night sky: one 2D canvas between the terrain and the names ----------
   const cv = $('calm'), playEl = $('play'), g = cv.getContext('2d'), AZ_N = 720;
