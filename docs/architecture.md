@@ -20,7 +20,8 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 9 | `src/pano-ui.js` | Labels, info bar, mini map, fly-up (`flyGL`), fly-in, `Ripple`, input |
 | 10 | `src/game.js` | The quiz, loading a viewpoint, the home map set-up, `GameHooks`, the one animation loop `tick` |
 | 11 | `src/flags.js` | `Flags`: prayer flags across the photo of a won postcard |
-| 12 | `src/landing.js` | One IIFE: the night cabin, postcards, sound, route strip, dive, treks |
+| 12 | `src/descent.js` | `Descent`: the one camera between the cabin window and the home map, drawn inside Terra |
+| 13 | `src/landing.js` | One IIFE: the night cabin, postcards, sound, route strip, dive, treks |
 
 Loaded late: `src/exploded.js` (`Exploded`, the exploded mountain behind the panorama's layers button). `loadExploded()` in `pano-ui.js` fetches it once the map shows, or at the first tap. Other files must not assume `Exploded` exists.
 
@@ -66,5 +67,6 @@ Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `p
 | Add a viewpoint or peak | `assets/data/peaks.json`, then `tools/sync-peaks.js` |
 | Change how the panorama looks | `GLPano` in `pano.js`, shaders in `shaders.js` |
 | Change the home map | `terra.js` (and `startMapLibre` in `game.js` for the fallback) |
+| Change the window's painting | `tools/window/bake.py` (offline), then `descent.js` if its camera moves |
 | Add a title-screen, postcard or sound feature | `landing.js`, reaching the game only through `GameHooks` |
 | Add a small shared maths helper | `util.js` (page only) or `shared.js` (page and worker) |
