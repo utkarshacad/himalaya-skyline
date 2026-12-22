@@ -236,7 +236,7 @@ function setInfo({ nm, sub = '', meta = '', txt = '', acts = [] }, sticky) {
 function hideInfo() {
   clearTimeout(infoTimer); infoPeak = null; selPeak = null;
   if (scopeOn) { updateScope(true); return; }
-  info.classList.add('off'); $('vpbar').classList.remove('off'); needDraw = true;
+  info.classList.add('off'); $('vpbar').classList.remove('off'); requestDraw();
 }
 function markBtn(p, kind) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'mark' + (marksOf(p.name)[kind] ? ' on' : '');
@@ -249,7 +249,7 @@ function markBtn(p, kind) {
     persist();
     b.classList.toggle('on', !!m[kind]); b.setAttribute('aria-pressed', !!m[kind]);
     if (!reduced) { b.classList.add('pop'); setTimeout(() => b.classList.remove('pop'), 220); }
-    needDraw = true; if (miniOn) drawMini();
+    requestDraw(); if (miniOn) drawMini();
   };
   return b;
 }
@@ -258,7 +258,7 @@ function showPeakInfo(p, praise, pts) {
   infoPeak = p; selPeak = p;
   setInfo({ nm: (praise || '') + p.name, sub: `${fmt(p.h)} m`, meta: peakMeta(p) + (pts !== undefined ? ` · +${pts}` : ''), txt: p.fact,
     acts: [markBtn(p, 'fav'), markBtn(p, 'flag')] }, scopeOn);
-  needDraw = true;
+  requestDraw();
 }
 // telescope: what is under the crosshair right now
 let scopeKey = '';
@@ -296,7 +296,7 @@ function updateScope(force) {
 $('scope-btn').onclick = () => {
   scopeOn = !scopeOn; scopeKey = '';
   $('scope-btn').classList.toggle('on', scopeOn); $('scope').classList.toggle('off', !scopeOn);
-  if (scopeOn) updateScope(true); else { info.classList.add('off'); $('vpbar').classList.remove('off'); selPeak = null; needDraw = true; }
+  if (scopeOn) updateScope(true); else { info.classList.add('off'); $('vpbar').classList.remove('off'); selPeak = null; requestDraw(); }
 };
 
 // =====================================================================================
@@ -437,7 +437,7 @@ async function onFlyFrame(m) {
   f.frames[m.idx] = await createImageBitmap(new ImageData(new Uint8ClampedArray(m.img), m.w, m.H));
   (f.log || (f.log = [])).push(Math.round(performance.now() - f.tStart));
   while (f.ready < f.nF && f.frames[f.ready]) f.ready++;
-  if (!f.playing && f.ready >= Math.min(f.nF, 3)) { f.playing = true; f.last = performance.now(); needDraw = true; }
+  if (!f.playing && f.ready >= Math.min(f.nF, 3)) { f.playing = true; f.last = performance.now(); requestDraw(); }
 }
 // the film clock only runs while the next frame exists, so a slow frame pauses the climb instead of jumping it
 function stepFly(t) {
@@ -453,7 +453,7 @@ function stepFly(t) {
     for (const b of f.frames) b && b.close && b.close();
     eyeOff = f.to; flying = null; updateFlyUI();
   }
-  needDraw = true;
+  requestDraw();
   $('pl-elev').textContent = `${fmt(curEye())} m`;
 }
 function drawFly(W, H, dpr) {
@@ -604,7 +604,7 @@ function flyStep(dir) {
     altTop: view.pitch + (H / 2) / cssPpr, eye: CUR.eye + to, maxD: PREFS.vis * 1000, T: themeRGB(PREFS.theme), contours: contoursOn() });
   newGen();
   flyGL.show(); flyGL.draw(CUR.eye + from, 0);
-  closeGuess(); updateFlyUI(); needDraw = true;
+  closeGuess(); updateFlyUI(); requestDraw();
 }
 function stepWarp(t) {
   const f = flying, dt = Math.max(0, Math.min(100, t - f.last)); f.last = t;
@@ -613,9 +613,9 @@ function stepWarp(t) {
   const u = f.dur ? Math.min(1, f.clock / f.dur) : 1;
   eyeOff = f.from + (f.to - f.from) * easeIO(u);
   flyGL.draw(CUR.eye + eyeOff, f.hasB ? easeIO(Math.max(0, Math.min(1, (u - 0.3) / 0.6))) : 0);
-  if (u >= 1 && !f.endT && f.hasB && G && (visibleReady(G) || (f.wait = (f.wait || 0) + dt) > 2500)) { f.endT = t; eyeOff = f.to; needDraw = true; flyGL.hide(); }
+  if (u >= 1 && !f.endT && f.hasB && G && (visibleReady(G) || (f.wait = (f.wait || 0) + dt) > 2500)) { f.endT = t; eyeOff = f.to; requestDraw(); flyGL.hide(); }
   if (f.endT && t - f.endT > 320) { flying = null; updateFlyUI(); }
-  needDraw = true;
+  requestDraw();
   $('pl-elev').textContent = `${fmt(curEye())} m`;
 }
 
@@ -670,12 +670,12 @@ function stepIntroGL(t) {
   const u = f.dur ? Math.min(1, (t - f.t0) / f.dur) : 1, e = easeIO(f.back ? 1 - u : u);
   if (f.back) {                                          // the way back (mist): the sky goes first, then the far ranges, the nearest last
     GLPano.sweep = Math.max(0.002, Math.pow(e, 2.2)); GLPano.skyAlpha = Math.max(0, Math.min(1, (1 - u - 0.8) / 0.2)); GLPano.veil(1);
-    GLPano.moving(); needDraw = true; if (u >= 1) f.done = true; return;
+    GLPano.moving(); requestDraw(); if (u >= 1) f.done = true; return;
   }
   if (f.look === 'dissolve') { GLPano.sweep = 4; GLPano.skyAlpha = 1; GLPano.canvas.style.opacity = e; }   // &dive=dissolve: all at once
   else { GLPano.sweep = Math.max(0.002, Math.pow(e, 2.2)); GLPano.skyAlpha = Math.max(0, Math.min(1, (u - 0.8) / 0.2)); }
   if (f.look === 'mist') GLPano.veil(1);                 // the veil is fully up before the ranges sweep in through it
-  GLPano.moving(); needDraw = true;                      // the sweep is motion: budgeted frames, sharp once it settles
+  GLPano.moving(); requestDraw();                      // the sweep is motion: budgeted frames, sharp once it settles
   if (u >= 1) f.done = true;
 }
 // =====================================================================================
@@ -736,7 +736,7 @@ async function playIntroGL() {
   resizeCanvases();
   view.pitch = -0.035;
   view.hfov = fovTarget = Math.max(0.7, Math.min(1.75, mapHfov()));
-  needDraw = true;
+  requestDraw();
   await waitFor(() => GLPano.ready, 6000);
   if (!reduced) {
     home.classList.add('grade');
@@ -747,7 +747,7 @@ async function playIntroGL() {
   await waitFor(() => !intro || intro.done, 6000);
   if (!intro) return;
   home.classList.add('fade');
-  GLPano.sweep = null; intro = null; play.classList.remove('intro'); Ripple.play(play); needDraw = true; viewMoved();
+  GLPano.sweep = null; intro = null; play.classList.remove('intro'); Ripple.play(play); requestDraw(); viewMoved();
   setTimeout(() => { home.classList.remove('grade'); home.classList.add('gone'); }, 800);
   animateTo(view.heading, CUR.startPitch, 1600);
 }
@@ -767,12 +767,12 @@ async function playIntro() {
   }
   intro.frames = await buildRevealFrames(9);
   intro.stage = 'sweep'; intro.t0 = performance.now(); intro.dur = reduced ? 0 : 2000;
-  needDraw = true;
+  requestDraw();
   await waitFor(() => !intro || intro.done, 6000);
   if (!intro) return;
   home.classList.add('fade');
   for (const b of intro.frames) b.close && b.close();
-  intro = null; play.classList.remove('intro'); Ripple.play(play); needDraw = true;
+  intro = null; play.classList.remove('intro'); Ripple.play(play); requestDraw();
   setTimeout(() => { home.classList.remove('grade'); home.classList.add('gone'); }, 800);
   animateTo(view.heading, CUR.startPitch, 1600);
 }
@@ -907,7 +907,7 @@ segInit('seg-theme', PREFS.theme, (v) => setAppTheme(v));
 if (!PREFS.lv2) { PREFS.labels = 'all'; PREFS.lv2 = 1; savePrefs(); }   // one-time move off the old Quiz default
 // the "Peaks named" count shows only during the quiz (owner, 19 Dec)
 function paintQuizBtn() { const b = $('quiz-btn'), on = PREFS.labels === 'quiz'; $('pl-progress').parentElement.style.display = on ? '' : 'none'; if (!b) return; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'End the quiz and show the names' : 'Start the quiz'); }
-function setLabels(v) { if (v !== 'quiz') PREFS.lastNames = v; PREFS.labels = v; savePrefs(); needDraw = true; paintQuizBtn(); }
+function setLabels(v) { if (v !== 'quiz') PREFS.lastNames = v; PREFS.labels = v; savePrefs(); requestDraw(); paintQuizBtn(); }
 // exploded mountain: the ground around this viewpoint in height bands (src/exploded.js). In the quiz only named
 // peaks get a tag, so the view never gives a name away.
 $('ex-btn').onclick = (e) => {
@@ -923,7 +923,7 @@ $('quiz-btn').onclick = () => { setLabels(PREFS.labels === 'quiz' ? (PREFS.lastN
 paintQuizBtn();
 PREFS.ct = Object.assign({ dark: false, light: false }, PREFS.ct);
 $('tune-btn').hidden = !LAB;   // the settings button: lab mode only (see LAB in pano.js)
-segInit('seg-contours', contoursOn() ? 'on' : 'off', (v) => { PREFS.ct[PREFS.theme] = v === 'on'; savePrefs(); GLPano.art.contours = contoursOn(); applyMapContours(); needDraw = true; if (CUR && !flying) newGen(); });
+segInit('seg-contours', contoursOn() ? 'on' : 'off', (v) => { PREFS.ct[PREFS.theme] = v === 'on'; savePrefs(); GLPano.art.contours = contoursOn(); applyMapContours(); requestDraw(); if (CUR && !flying) newGen(); });
 // the moon / sun button: one switch for the map, the panorama and the chrome
 function setAppTheme(v) {
   document.documentElement.setAttribute('data-pre', v === 'dark' ? 'dark' : 'light');
@@ -931,7 +931,7 @@ function setAppTheme(v) {
   $('seg-theme')._paint && $('seg-theme')._paint(v);
   GLPano.setTheme(v); GLPano.art.contours = contoursOn(); $('seg-contours')._paint && $('seg-contours')._paint(contoursOn() ? 'on' : 'off');
   applyTheme(); applyMapContours();   // each theme keeps its own Contours choice: show or hide the map's lines to match (round 5: they stayed as the other theme left them)
-  if (CUR && !flying) newGen(); needDraw = true;
+  if (CUR && !flying) newGen(); requestDraw();
   for (const b of document.querySelectorAll('.lp-theme')) paintThemeBtn(b);
 }
 // the panorama's button steps through the fly-through's three looks: paper -> dawn -> dark -> paper (the map's button
@@ -969,7 +969,7 @@ if (GLPano.init($('gl'))) { $('play').classList.add('gl'); GLPano.setTheme(PREFS
 // context restored: rebuild the mesh from the workers (they keep the terrain), then redraw
 GLPano.onRestore = (had) => {
   if (!had || !CUR || !workers.length) return;
-  buildMesh().then((m) => { if (GLPano.ok && CUR) { GLPano.setTheme(PREFS.theme); GLPano.setMesh(m); needDraw = true; viewMoved(); } });
+  buildMesh().then((m) => { if (GLPano.ok && CUR) { GLPano.setTheme(PREFS.theme); GLPano.setMesh(m); requestDraw(); viewMoved(); } });
 };
 // the context never came back: the v2.4 strip renderer takes over for the rest of the session
 GLPano.onGiveUp = () => {
