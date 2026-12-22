@@ -423,7 +423,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       try {
         const early = takeEarlyGround();   // asked for before any of this code arrived (src/early.js); null on a retry
         const metaP = (early ? early.meta : fetchWhole(GROUND_URL + '.json')).then(b => b.text()).then(JSON.parse); metaP.catch(() => {});
-        const imgP = this._mosImg = this._mosImg || (early && early.pic || fetchWhole(GROUND_URL + '.webp')).then(b => { this.sharpGotAt = performance.now(); if (this.groundGotAt == null) this.groundGotAt = this.sharpGotAt; return this._mosaicPixels(GROUND_URL + '.webp', true, b); }); imgP.catch(() => { if (this._mosImg === imgP) this._mosImg = null; });   // kept over a retry unless it was the one that failed
+        const imgP = this._mosImg = this._mosImg || fetchWhole(GROUND_URL + '.webp').then(b => { this.sharpGotAt = performance.now(); if (this.groundGotAt == null) this.groundGotAt = this.sharpGotAt; return this._mosaicPixels(GROUND_URL + '.webp', true, b); }); imgP.catch(() => { if (this._mosImg === imgP) this._mosImg = null; });   // kept over a retry unless it was the one that failed
         const softP = this.ready ? null : (early ? early.soft : fetchWhole(GROUND_SOFT)).then(b => { if (this.groundGotAt == null) this.groundGotAt = performance.now(); return this._mosaicPixels(GROUND_SOFT, true, b); }); if (softP) softP.catch(() => {});
         const meta = await metaP;
         if (!this.ready) this.mos = meta; if (meta.lon && meta.lat){ this.art = [[meta.lon[0], meta.lat[0]], [meta.lon[1], meta.lat[1]]]; this._fitLimits(); }
