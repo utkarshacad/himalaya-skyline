@@ -561,10 +561,14 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     // eye sits straight above the target and is always above ground, a guaranteed escape — then stops at the surface.
     _settleCam(st){ if (!this.heights) return;
       const agl0 = this._eyeInfo(st).agl, floorP = clamp((1500 - agl0) / 1200, 0, 1) * 85;
-      if (st.pitch < floorP) st.pitch = floorP;
+      // tilting lowers the eye. One that already looks near level and stands clear is not tilted into the ground: the lift
+      // below would raise it again every frame, and a settled camera has to stay settled
+      if (st.pitch < floorP){ const p = st.pitch; st.pitch = floorP; if (agl0 >= 2 && p > floorP - 15 && this._eyeInfo(st).agl < 2) st.pitch = p; }
+      const tilt = Math.min(floorP, st.pitch);
       for (let k = 0; k < 40; k++){ if (this._eyeInfo(st).agl >= 2) break;
         if (st.zoom > this.minZoom) st.zoom = Math.max(this.minZoom, st.zoom - 0.12);
-        if (st.pitch > 0) st.pitch = Math.max(0, st.pitch - 1.5); } }
+        if (st.pitch > 0) st.pitch = Math.max(0, st.pitch - 1.5); }
+      if (st === this.s) this._tilt = Math.min(tilt, st.pitch); }   // the tilt the ground asks for: the pitch spring aims there, not below it, or the two would pull for ever
     // Keep the screen inside the bundled picture: the farthest zoom-out is the one where the whole range just fills the
     // screen (so its hard edge never floats in view), and the centre stops where an edge would reach the screen's border.
     _fitLimits(){ const W = this._W, H = this._H; if (!(W > 0 && H > 0)) return; const a = this.art;
@@ -711,11 +715,15 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       if (p.x < -1e4) { mk.wrap.style.visibility = 'hidden'; } else { mk.wrap.style.visibility = 'visible'; mk.wrap.style.transform = `translate(${p.x}px,${p.y}px) ${off}`; } }
 
     // ---------- loop ----------
+    // asking for a redraw also wakes the sleeping loop: a still map that only noted the wish kept showing the old picture
+    // after a theme or layer change, until the next touch (tests/terra-still-redraw.test.js)
+    get _needDraw(){ return this._ask; }
+    set _needDraw(v){ this._ask = v; if (v && this.ready) this._wake(); }
     _wake(){ if (!this._running) { this._running = true; this._last = performance.now(); this._raf = requestAnimationFrame(this._frame.bind(this)); } }
     _resize(){ const dpr = Math.min(2, window.devicePixelRatio || 1), W = this.container.clientWidth, H = this.container.clientHeight;
       this._W = W; this._H = H; this.canvas.width = Math.round(W * dpr); this.canvas.height = Math.round(H * dpr);
-      this.overlay.width = Math.round(W * dpr); this.overlay.height = Math.round(H * dpr); this._dpr = dpr; this._needDraw = true;
-      if (W > 0 && H > 0){ this._fitLimits(); this._wake(); } }   // a size change (e.g. the map revealed after the cabin) must redraw even if the loop had gone to sleep
+      this.overlay.width = Math.round(W * dpr); this.overlay.height = Math.round(H * dpr); this._dpr = dpr;
+      if (W > 0 && H > 0){ this._fitLimits(); this._needDraw = true; this._wake(); } }   // a size change (e.g. the map revealed after the cabin) must redraw even if the loop had gone to sleep
     _frame(now){ const dt = Math.min(0.05, (now - this._last) / 1000); this._last = now; let moving = false;
       if (this.anim){ const a = this.anim, u = a.dur ? clamp((now - a.t0) / a.dur, 0, 1) : 1, e = a.easing(u);
         this.s.lon = a.from.lon + (a.end.lon - a.from.lon) * e; this.s.lat = a.from.lat + (a.end.lat - a.from.lat) * e;
@@ -727,7 +735,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         else { this._panMetres(this.vel.x * dt, this.vel.y * dt); this.s.zoom = clamp(this.s.zoom + this.vel.z * dt, this.minZoom, this.maxZoom); Object.assign(this.t, this.s); moving = true; this._needDraw = true; this._emit('move'); } }
       else { // ease state toward target (zoom/pitch/bearing springs for wheel/keys)
         const k = 1 - Math.exp(-dt / 0.14);
-        for (const p of ['zoom', 'pitch', 'bearing']){ const d = this.t[p] - this.s[p]; if (Math.abs(d) > 1e-4){ this.s[p] += d * k; moving = true; this._needDraw = true; } else this.s[p] = this.t[p]; }
+        for (const p of ['zoom', 'pitch', 'bearing']){ const to = p === 'pitch' ? Math.max(this.t.pitch, this._tilt || 0) : this.t[p], d = to - this.s[p]; if (Math.abs(d) > 1e-4){ this.s[p] += d * k; moving = true; this._needDraw = true; } else this.s[p] = to; }
         for (const p of ['lon', 'lat']){ const d = this.t[p] - this.s[p]; if (Math.abs(d) > 1e-9){ this.s[p] += d * k; moving = true; this._needDraw = true; } else this.s[p] = this.t[p]; }
         if (moving) this._emit('move'); else if (this._wasMoving){ this._emit('moveend'); this._emit('idle'); } }
       // round 7 (owner: after standing at eye level and zooming out, the map stayed tipped up like a strip at the horizon
@@ -735,7 +743,11 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       // (Terra.pitchCap), on every path — springs, finger, and the coast after a pinch. Scripted flights are left alone
       if (!this.anim){ const cap = Terra.pitchCap(this.s.zoom); if (this.s.pitch > cap + 0.05){ this.s.pitch += (cap - this.s.pitch) * (1 - Math.exp(-dt / 0.18)); this.t.pitch = Math.min(this.t.pitch, Terra.pitchCap(this.t.zoom), this.s.pitch); this._needDraw = true; moving = true; } }
       this._wasMoving = moving;
-      if (this.ready && this.s.zoom > 9) this._settleCam(this.s);   // safety: the rendered eye never goes underground mid-pan/flight when low (only matters near the ground)
+      if (this.ready && this.s.zoom > 9){   // safety: the rendered eye never goes underground mid-pan/flight when low (only matters near the ground)
+        const s = this.s, t = this.t, z = s.zoom; this._settleCam(s);
+        // a slope between the eye and its target lifts it as fast as the spring pulls it down: stay here, or it never comes to rest
+        if (s.zoom !== z && !this.anim && !this.coasting && s.lon === t.lon && s.lat === t.lat && s.bearing === t.bearing) t.zoom = s.zoom; }
+      else this._tilt = 0;
       // tile requests: while a scripted flight runs, only its landing tiles (asked for once, at the start, by _fly);
       // otherwise the 5x5 block around the camera at the current level
       if (this._streamDetail && this.ready && !this.anim && this.s.zoom >= 7.5 && now - (this._lastWant || 0) > 160){ this._lastWant = now; this.tiles.want(this._detailTiles()); }
