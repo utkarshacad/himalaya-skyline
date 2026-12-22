@@ -24,11 +24,13 @@ H.run('test-hooks: visitors get no test hooks; tests and ?test still do', async 
   // the exploded view's trek lookup does not depend on a window hook any more
   H.check(await v.page.evaluate(() => GameHooks.treks.length > 0), 'the trek list reaches the exploded view through GameHooks');
   H.check(v.errors.length === 0, 'visitor: no console errors' + (v.errors.length ? ': ' + v.errors.slice(0, 3).join(' | ') : ''));
+  await v.browser.close();   // its map glides on and on: three of them drawing at once starve a CI runner
 
   // 2. ?test turns them on even without WebDriver
   const t = await visit('?test', '?engine=terra&test', true); keep(t.browser);
   const on = await present(t.page);
   H.check(['__game', '__terra', '__landing'].every((k) => on.includes(k)), '?test brings __game, __terra and __landing back: ' + on.join(', '));
+  await t.browser.close();
 
   // 3. WebDriver (every other test) gets them with no extra query
   const w = await visit('webdriver', '?engine=terra', false); keep(w.browser);

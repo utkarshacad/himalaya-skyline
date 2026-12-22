@@ -31,6 +31,8 @@ H.run('early ground: the terrain picture does not wait for the code', async (kee
   await page.goto((await H.serve()) + 'index.html?test&nointro&engine=terra', { waitUntil: 'commit' });
   await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 60000 });
   H.check(await page.evaluate(() => document.readyState === 'loading'), 'the ground is on screen before the last script has arrived');
+  await H.hold(page, 2000, 'the close-up warm-up would run within this time');
+  H.check(await page.evaluate(() => !window.__terra._warmedLv), 'the close-up is not warmed up while scripts are still arriving (its frames would hold them up)');
   send();
   await page.waitForFunction(() => window.__terra.getLayer && window.__terra.getLayer('lp-topo') && document.readyState === 'complete', null, { timeout: 60000 });   // every script has run and DOMContentLoaded has fired
   await page.waitForFunction(() => window.__terra._loadSent, null, { timeout: 20000 });

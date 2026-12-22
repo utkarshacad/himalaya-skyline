@@ -809,7 +809,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     _warmDetail(z){ const gl = this.gl; if (!gl || gl.isContextLost()) return;
       if (!this._detailReady()){ setTimeout(() => this._warmDetail(z), 300); return; }
       const lo = 8, hi = this._demMaxzoom || 12; if (z == null) z = clamp(Math.round(this.s.zoom), lo, hi);
-      if (!this.ready || this.anim || performance.now() - (this._lastMove || 0) < 600){ setTimeout(() => this._warmDetail(z), 400); return; }
+      // not while the page's scripts still arrive (the ground can be up before them) nor while the ground sharpens: these frames are the heaviest
+      if (!this.ready || document.readyState === 'loading' || this._blend || this.anim || performance.now() - (this._lastMove || 0) < 600){ setTimeout(() => this._warmDetail(z), 400); return; }
       const next = () => { this._warmedLv = this._warmedLv || {}; this._warmedLv[z] = true;
         for (let k = lo; k <= hi; k++) if (!this._warmedLv[k]){ setTimeout(() => this._warmDetail(k), 400); return; } };
       const keep = [this._det, this._mixLvl, this._detailMix];
