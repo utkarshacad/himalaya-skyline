@@ -1,18 +1,13 @@
 /* ---------- Landing: title screen, contour loader, postcards, badges, sound ----------
-   Pastel "Ink & Mist" paper with a copper accent. Display type is switchable (Aa button). */
+   Pastel "Ink & Mist" paper with a copper accent. Titles are set in Forum. */
 :root {
   --lp-paper: #f6f3ec; --lp-paper2: #efeae0; --lp-ink: #2f3540; --lp-ink2: #5f6774; --lp-ink3: #8d94a0;
   --lp-mist: #dfe7ee; --lp-sky: #e7eef5; --lp-lilac: #e2dbea; --lp-sage: #dbe6da; --lp-peach: #f4e2d4; --lp-blue: #c8d7e6;
   --lp-copper: #b8734a; --lp-copper-soft: rgba(184,115,74,.16); --lp-line: rgba(47,53,64,.14);
   --f-display: Forum, "Cinzel", Georgia, serif;   /* design tokens: Forum titles (owner, 11 Dec) */
   --f-serif: "Cormorant Garamond", Georgia, serif;   /* design tokens: the reading font (owner, 12 Dec); rules that use it set font-size-adjust .5 so its small x-height reads like the old serif */
-  --lp-d-weight: 800; --lp-d-track: .01em; --lp-d-case: uppercase;
+  --lp-d-weight: 400; --lp-d-track: .12em; --lp-d-case: uppercase;
 }
-html[data-font=royal] { --f-display: Forum, "Cinzel", Georgia, serif; --f-crown: Forum, "Cinzel", Georgia, serif; --lp-d-weight: 400; --lp-d-track: .12em; }
-html[data-font=poster] { --f-display: "Alfa Slab One", Rockwell, "Roboto Slab", Georgia, serif; --lp-d-weight: 400; --lp-d-track: .01em; --lp-w-size: min(10.6vw, 19vh); --lp-w-m: 10.8vw; --lp-n-size: clamp(24px, 3.9vw, 60px); }
-html[data-font=roadside] { --f-display: "Bowlby One", "Arial Black", sans-serif; --lp-d-weight: 400; --lp-d-track: 0; --lp-w-size: min(10.4vw, 19vh); --lp-w-m: 10.6vw; --lp-n-size: clamp(24px, 3.9vw, 60px); }
-html[data-font=classic] { --f-display: "Fraunces", Georgia, serif; --lp-d-weight: 600; --lp-d-track: -.01em; --lp-d-case: none; --lp-w-size: min(15vw, 26vh); --lp-w-m: 16vw; }
-html[data-font=summit] { --lp-w-size: min(17vw, 29vh); --lp-w-m: 18vw; }
 
 /* ---------- landing: the night cabin. One WebGL canvas draws the cabin, the window, the view and the clouds; only the type is HTML ---------- */
 #lp-cabin { position: fixed; inset: 0; z-index: 210; color: #e8e2d8; touch-action: none; overscroll-behavior: none; outline: none; }
@@ -75,13 +70,13 @@ html[data-font=summit] { --lp-w-size: min(17vw, 29vh); --lp-w-m: 18vw; }
 .lp-round svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 
-/* font picker (opens on demand) */
+/* popups that open on demand: the Treks list, the keyboard help */
 .lp-pop { position: fixed; z-index: 260; min-width: 230px; background: rgba(246,243,236,.97); color: var(--lp-ink); border: 1px solid var(--lp-line); border-radius: 16px;
   padding: 10px; box-shadow: 0 18px 50px rgba(47,53,64,.18); display: grid; gap: 4px; font-family: var(--f-serif); font-size-adjust: .5; }
 .lp-pop[hidden] { display: none; }
 .lp-pop .pop-title { margin: 4px 8px 6px; font: italic 500 15px/1 var(--f-serif); letter-spacing: .01em; color: var(--lp-ink3); font-size-adjust: .5; }
 .lp-pop button { all: unset; cursor: pointer; padding: 9px 10px; border-radius: 10px; display: grid; gap: 3px; }
-.lp-pop button:hover, .lp-pop button[aria-pressed=true] { background: var(--lp-copper-soft); }
+.lp-pop button:hover { background: var(--lp-copper-soft); }
 .lp-pop button b { font-size: 22px; line-height: 1; }
 .lp-pop button small { font: 400 12px/1.2 var(--f-serif); color: var(--lp-ink2); font-size-adjust: .5; }
 
@@ -304,7 +299,6 @@ body[data-theme=dark] #lp-card::after { background: radial-gradient(80% 54% at -
 body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
 
 @media (max-width: 640px) {
-  #home .lp-icons [aria-haspopup] { display: none; }
   #lp-card { left: 14px; right: 14px; width: auto; top: auto; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: rotate(-.8deg); }
   @keyframes lpPop { from { opacity: 0; transform: translateY(40px) rotate(-5deg) scale(.9); } }
   #lp-card .lp-card-blurb { display: none; }
