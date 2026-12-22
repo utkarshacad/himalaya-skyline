@@ -27,7 +27,7 @@ H.run('perf-kit: off by default, scripted run on Terra and MapLibre', async (kee
     console.log('   ', engine, r.verdict, r.segs.map(s => s.join('/')).join(' | '));
     H.check(r.engine.toLowerCase() === engine, `${engine}: engine detected as ${r.engine}`);
     // each step must record frames; how many depends on the machine (a CI runner drew only 3 in "Back to overview")
-    H.check(r.segs.length === 7 && r.segs.filter(s => s[0] !== 'Detail fills in').every(s => s[1] > 0), `${engine}: all 7 steps recorded frames`);
+    H.check(r.segs.length === (engine === 'terra' ? 9 : 7) && r.segs.filter(s => s[0] !== 'Detail fills in').every(s => s[1] > 0), `${engine}: every step recorded frames`);
     H.check(r.draws > 0 && r.segs.some(s => s[2] > 0), `${engine}: map draw calls counted (${r.draws})`);
     H.check(r.gpu > 1, `${engine}: GPU memory estimated (${r.gpu.toFixed(0)} MB peak)`);
     H.check(r.rows.length === 11 && r.rows.every(x => ['great', 'pass', 'fail', 'na'].includes(x[3])), `${engine}: 11 scored rows`);

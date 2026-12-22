@@ -104,13 +104,15 @@ async function enter(page, id, timeout = 90000) {
 
 // after game.goHome(): wait until the panorama's frame loop sleeps (tickAsleep), not for a fixed time. With no map, reduced
 // motion or a non-mist look the loop sleeps before the CSS fade and goHome's clean-up timer end: don't use it to check those
-async function homeSettled(page, timeout = 30000) {
+async function homeSettled(page, timeout = 180000) {   // the way back is a few seconds of heavy frames, minutes on a slow runner
   await page.waitForFunction(() => window.__game.tickAsleep(), null, { timeout, polling: 50 });
 }
 
 // Terra camera at rest (it cannot see a finger still held down): no fly animation, no coasting after a swipe, and the spring has reached its target
+// The frames on the way are not painted (see terraDrawn)
 async function terraIdle(page, timeout = 30000) {
-  await page.waitForFunction(() => { const t = window.__terra; return !!t && !t.anim && !t.coasting && ['lon', 'lat', 'zoom', 'pitch', 'bearing'].every((p) => Math.abs(t.s[p] - t.t[p]) < 1e-3); }, null, { timeout, polling: 50 });
+  await page.waitForFunction(() => !!window.__terra, null, { timeout, polling: 50 });
+  await unpainted(page, () => page.waitForFunction(() => { const t = window.__terra; return !t.anim && !t.coasting && ['lon', 'lat', 'zoom', 'pitch', 'bearing'].every((p) => Math.abs(t.s[p] - t.t[p]) < 1e-3); }, null, { timeout, polling: 50 }));
 }
 
 // n animation frames of the page: "after the next redraw", however slow the machine is
@@ -125,12 +127,20 @@ async function panoDrawn(page, timeout = 60000) {
   await frames(page);
 }
 
-// the same for Terra's map: its frame loop sleeps, so the camera, the close-up detail and the mist have all stopped easing.
-// _needDraw alone is not enough: it is off between two frames of an ease
+// the same for Terra's map: its frame loop sleeps, so the camera, the close-up detail and the mist have all stopped easing,
+// and the result is drawn. _needDraw alone is not enough: it is off between two frames of an ease. The ease needs about 60
+// frames, and a CI runner may take 2 s to paint one, so the frames on the way are not painted, only the one at rest
 async function terraDrawn(page, timeout = 60000) {
-  await terraIdle(page, timeout);
-  await page.waitForFunction(() => window.__terra.ready && !window.__terra._running, null, { timeout, polling: 50 });
+  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout, polling: 50 });
+  await unpainted(page, () => terraAsleep(page, timeout), true);
+  await terraAsleep(page, timeout);
   await frames(page);
+}
+const terraAsleep = (page, timeout) => page.waitForFunction(() => !window.__terra._running, null, { timeout, polling: 50 });
+// run a wait while Terra's loop runs as usual but paints nothing; then ask for a picture, if one was missed or `redraw`
+async function unpainted(page, wait, redraw = false) {
+  await page.evaluate(() => { const t = window.__terra; t.__missed = false; t._draw = () => { t.__missed = true; }; });
+  try { await wait(); } finally { await page.evaluate((redraw) => { const t = window.__terra; delete t._draw; if (redraw || t.__missed) t._needDraw = true; }, redraw); }
 }
 
 // a fixed wait, only for what has no signal to wait for: proving that nothing happens, or the pace of a person's input.
