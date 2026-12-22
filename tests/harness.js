@@ -25,7 +25,7 @@ function serve() {
 
 const LAUNCH_ARGS = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'];
 
-// open({ theme, viewport, noWebGL2, noMap, dpr, browser, context, blockTiles, init, lines, rivers, clock, visitor })  visitor: act as a real visitor (no WebDriver flag, so no test hooks)  clock: frame stepping, see pauseClock  rivers: switch the (default-off) rivers on  lines: keep flow lines drawn  init: a function run before the page's scripts
+// open({ theme, viewport, noWebGL2, noMap, dpr, browser, context, blockTiles, init, lines, rivers, clock, visitor })  visitor: act as a real visitor (no WebDriver flag, so no test hooks)  clock: frame stepping, see pauseClock  rivers: switch the (default-off) rivers on  lines: 'silver' brings back the dark look's flow lines (no look uses them since 22 Dec 2026); true keeps whatever lines the look has  init: a function run before the page's scripts
 // noMap: MapLibre fails to load, so only the panorama's own tile fetches show up in `requests` → { page, browser, context, errors, requests }
 async function open(opts = {}) {
   const url = await serve();
@@ -71,7 +71,8 @@ async function open(opts = {}) {
   else if (!/[?&]engine=/.test(q)) q = q ? q + '&engine=maplibre' : '?engine=maplibre';
   await page.goto(url + 'index.html' + q);   // opts.query: appended to the url, e.g. '?intro' keeps the landing intro
   if (!opts.visitor || /[?&]test(&|$)/.test(q)) await page.waitForFunction(() => !!window.__game);
-  page.__lines = !!opts.lines;
+  page.__lines = opts.lines;
+  if (opts.lines === 'silver') await page.evaluate(() => { Object.assign(GL_THEMES.dark, { flowCol: '#cfd8e2', flowGain: 1.5, flowMax: .55, flowBlur: 2, flowSoft: .35, flowGlow: .25, glowCol: '#bfd4ea', gullyK: .7 }); GLPano.setTheme(PREFS.theme); });
   return { page, browser, context, errors, requests };
 }
 

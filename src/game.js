@@ -228,8 +228,8 @@ async function buildViewpoint(def, job, loud) {
     if (!loud && map && map.isMoving) await waitFor(() => !map.isMoving() || Warm.diving || Warm.job !== job, 4000);
     warmLive(job);
     // up to the GPU now (one upload, while the map stands still), kept out of sight until Dive in commits it
-    Warm.parked = true; GLPano.setTheme(PREFS.theme); GLPano.setMesh(mesh); mesh = true;
-    if (!def.here) Flow.start({ def, tilesMissing: vp.tilesMissing }, main ? main.az : 0);
+    Warm.parked = true; GLPano.setTheme(PREFS.theme); GLPano.setMesh(mesh); mesh = true; relight();
+    if (!def.here && GLPano.hasFlow()) Flow.start({ def, tilesMissing: vp.tilesMissing }, main ? main.az : 0);
   }
   return { def, vp, rv, main, mesh };
 }
@@ -725,28 +725,32 @@ function initMap() {
 }
 
 // Place labels as map images: no glyph server needed, and no page elements to reposition every frame
-function placeLabelImage(name, kind, color) {
+// dark: brighter letters with a dark edge, since the ground can be bright snow or black plain (22 Dec)
+const placeInk = () => { const N = DESIGN.themes.dark; return PREFS.theme === 'dark' ? [N.ink2, N.labelHalo] : [DESIGN.themes.light.ink3, null]; };
+const regionInk = () => (PREFS.theme === 'dark' ? .85 : .6);   // how strong the big region names are
+function placeLabelImage(name, kind, [color, halo]) {
   const R = 2, city = kind === 'city', c = document.createElement('canvas'), g = c.getContext('2d');
   const font = city ? `italic 500 ${13.5 * R}px "Cormorant Garamond", Georgia, serif` : `600 ${12 * R}px "Cormorant Garamond", Georgia, serif`;   // the token reading font
   const text = city ? name : name.toUpperCase().split('').join(String.fromCharCode(8202, 8202));   // hair spaces for the tracked caps
   g.font = font; const w = Math.ceil(g.measureText(text).width) + (city ? 9 * R : 0) + 4 * R, h = 16 * R;
   c.width = w; c.height = h; g.font = font; g.fillStyle = color; g.textBaseline = 'middle';
   if (city) { g.globalAlpha = .75; g.beginPath(); g.arc(2 * R + 2 * R, h / 2, 2 * R, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
+  if (halo) { g.strokeStyle = halo; g.lineWidth = 3 * R; g.lineJoin = 'round'; g.strokeText(text, city ? 11 * R : 2 * R, h / 2 + R * .5); }
   g.fillText(text, city ? 11 * R : 2 * R, h / 2 + R * .5);
   return { width: w, height: h, data: new Uint8Array(g.getImageData(0, 0, w, h).data.buffer), pixelRatio: R };
 }
 function addPlaceLabels() {
   if (!map || map.getLayer('place-lbl')) return;
-  const color = PREFS.theme !== 'dark' ? '#8d94a0' : '#8f98a5';
+  const color = placeInk();
   for (const [name, , , kind] of PLACE_LABELS) { const im = placeLabelImage(name, kind, color); map.addImage('pl-' + name, { width: im.width, height: im.height, data: im.data }, { pixelRatio: im.pixelRatio }); }
   map.addSource('place-lbl', { type: 'geojson', data: { type: 'FeatureCollection', features: PLACE_LABELS.map(([name, lat, lon, kind]) => ({ type: 'Feature', properties: { img: 'pl-' + name, kind }, geometry: { type: 'Point', coordinates: [lon, lat] } })) } });
   map.addLayer({ id: 'place-lbl', type: 'symbol', source: 'place-lbl', layout: { 'icon-image': ['get', 'img'], 'icon-anchor': ['match', ['get', 'kind'], 'city', 'left', 'center'],
     'icon-offset': ['match', ['get', 'kind'], 'city', ['literal', [-4, 0]], ['literal', [0, 0]]], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'viewport' },
-    paint: { 'icon-opacity': ['match', ['get', 'kind'], 'region', .6, 1] } });
+    paint: { 'icon-opacity': ['match', ['get', 'kind'], 'region', regionInk(), 1] } });
 }
 function recolorPlaceLabels() {
   if (!map || !map.getLayer || !map.getLayer('place-lbl')) return;
-  const color = PREFS.theme !== 'dark' ? '#8d94a0' : '#8f98a5';
+  const color = placeInk();
   for (const [name, , , kind] of PLACE_LABELS) { const im = placeLabelImage(name, kind, color); try { map.updateImage('pl-' + name, { width: im.width, height: im.height, data: im.data }); } catch (e) {} }
 }
 
@@ -901,7 +905,7 @@ function applyMapTheme(gradeOnly) {
       : { top: N.skyTop, hor: N.skyHorizon, fog: N.fog };
     map.setSky({ 'sky-color': G(sky.top), 'horizon-color': G(sky.hor), 'fog-color': G(sky.fog), 'sky-horizon-blend': 0.7, 'horizon-fog-blend': FOG_HORIZON, 'fog-ground-blend': FOG_GROUND, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 10, 1, 13, 0] });
     for (const id of ['lp-topo', 'lp-topo-dots']) if (map.getLayer(id)) map.setPaintProperty(id, 'line-color', G(L ? A.contour : N.contour));
-    if (map.getLayer('place-lbl')) map.setPaintProperty('place-lbl', 'icon-opacity', ['match', ['get', 'kind'], 'region', .6 * (1 - MAP_GRADE), 1 - MAP_GRADE]);
+    if (map.getLayer('place-lbl')) map.setPaintProperty('place-lbl', 'icon-opacity', ['match', ['get', 'kind'], 'region', regionInk() * (1 - MAP_GRADE), 1 - MAP_GRADE]);
     if (map.isTerra) map.setDayNight(L);   // §13.7: Terra drives the light sky/sun by the local hour (fixed night in dark)
     if (!gradeOnly) recolorPlaceLabels();
     if (map.terrain) { map.terrain.tileManager.freeRtt(); map.triggerRepaint(); }   // redraw the drape over the 3D terrain now, not at the next move

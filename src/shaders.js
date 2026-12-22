@@ -315,7 +315,7 @@ void main() {
 window.GLSL['glsl-snowstone-lib'] = `// the dark theme's ground: snow on stone, read from height, slope and a little noise (no photo, nothing to download)
 uniform float uRock;                        // 0 = the drawn look, 1 = snow and stone
 uniform vec3 uRk[8];                        // plain, forest, stone, light stone, snow, light colour, sky (shadow) colour, haze
-uniform vec4 uRkK;                          // slope gain, snow line shift (m), light strength, metres per screen pixel at the centre
+uniform vec4 uRkK;                          // slope gain, snow line shift (m), light strength, metres to the haze (panorama)
 float rkHash(ivec2 p){ uint h = uint(p.x) * 374761393u + uint(p.y) * 668265263u; h = (h ^ (h >> 13)) * 1274126177u; return float((h ^ (h >> 16)) & 65535u) / 65535.0; }
 float rkNoise(vec2 p){ vec2 i = floor(p), f = p - i; ivec2 k = ivec2(i); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(rkHash(k), rkHash(k + ivec2(1, 0)), f.x), mix(rkHash(k + ivec2(0, 1)), rkHash(k + ivec2(1, 1)), f.x), f.y); }
@@ -498,7 +498,7 @@ void main(){
     vec2 rw = uMos.xy + vT * uMos.zw; float px = max(length(dFdx(rw)), length(dFdy(rw))) * 40075016.0;
     vec2 q = vec2(9.0 / 2816.0, 9.0 / 1536.0);   // ~8 km around: how far this spot stands above its valleys
     float avg = 0.25 * (groundH(vT + vec2(q.x, q.y)) + groundH(vT + vec2(-q.x, q.y)) + groundH(vT + vec2(q.x, -q.y)) + groundH(vT - q)), hh = groundH(vT);
-    col = mix(col, snowStone(hh, pixRaw(), rw * 40075016.0, px, hh - avg, rkOpen(hh - avg), 1.0, uSun, rkSnowLine(rw)), uRock);
+    col = snowStone(hh, pixRaw(), rw * 40075016.0, px, hh - avg, rkOpen(hh - avg), 1.0, uSun, rkSnowLine(rw));
   }
   if (uContourAmt > 0.0) {
     float g = vH / uContourInt, w = fwidth(g), f = abs(fract(g + 0.5) - 0.5);
@@ -617,7 +617,7 @@ vec3 pixRaw(){
   float hx = sampF(vW + vec2(e, 0.0)) - sampF(vW - vec2(e, 0.0)), hy = sampF(vW + vec2(0.0, e)) - sampF(vW - vec2(0.0, e));   // central differences: smooth across texels
   return normalize(vec3(-hx * sec * uExag / m, hy * sec * uExag / m, 1.0));   // v grows south
 }
-vec3 pixN(){ vec3 n = pixRaw(); return normalize(vec3(n.xy * mix(0.3, 0.72, vDet), n.z + 1e-4)); }
+vec3 pixN(vec3 n){ return normalize(vec3(n.xy * mix(0.3, 0.72, vDet), n.z + 1e-4)); }
 uniform vec3 uSun, uLit, uShade, uFog, uContourCol, uMistCol;
 uniform vec2 uFogRange;
 uniform float uShadeStr, uFogAmt, uGrade, uContourAmt, uContourInt, uMistAmt;
@@ -629,7 +629,7 @@ out vec4 o;
 void main(){
   float t = clamp((vH - uRampRange.x) / (uRampRange.y - uRampRange.x), 0.0, 1.0);
   vec3 base = texture(uRamp, vec2(t, 0.5)).rgb;
-  vec3 nP = pixN();
+  vec3 nR = pixRaw(), nP = pixN(nR);
   float lum = clamp(0.5 + 0.5 * dot(normalize(vec3(nP.xy * uRelief.x, nP.z)), normalize(uSun)), 0.0, 1.0);   // uRelief.x: steeper slopes for the light overview
   float relief = mix(1.0 - uShadeStr * 0.5 + uShadeStr * lum, 1.0 - uShadeStr * (1.0 - lum), max(uCloseness, uRelief.y));   // light overview: darken-only too, so paper stays paper and slopes read
   vec3 col = base * relief;
@@ -645,7 +645,7 @@ void main(){
   if (uRock > 0.0) {
     float px = max(length(dFdx(vW)), length(dFdy(vW))) * 40075016.0; vec2 q = vec2(8000.0 / 40075016.0);
     float avg = 0.25 * (ovF(vW + q) + ovF(vW - q) + ovF(vW + vec2(q.x, -q.y)) + ovF(vW + vec2(-q.x, q.y))), hh = sampF(vW);
-    col = mix(col, snowStone(hh, pixRaw(), vW * 40075016.0, px, hh - avg, rkOpen(hh - avg), 1.0, uSun, rkSnowLine(vW)), uRock);
+    col = snowStone(hh, nR, vW * 40075016.0, px, hh - avg, rkOpen(hh - avg), 1.0, uSun, rkSnowLine(vW));
   }
   if (uContourAmt > 0.0) { float g = vH / uContourInt, w = fwidth(g), f = abs(fract(g + 0.5) - 0.5);
     col = mix(col, uContourCol, (1.0 - smoothstep(0.0, max(w, 1e-4), f)) * uContourAmt); }

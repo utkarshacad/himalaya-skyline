@@ -280,15 +280,19 @@ function drawCompass() {
   // no band behind the ruler (owner, 19 Dec): and since 22 Dec no blur either (it cost a pass per frame). The ranges along the bottom are the darkest
   // part of both themes, so ticks and numbers are light (paper) with a soft dark halo: legible on dark ridges and pale sky alike
   const ink = PREFS.theme === 'light' ? '251,249,244' : th.ink;
-  ctx.shadowColor = 'rgba(12,13,15,.55)'; ctx.shadowBlur = 3;
+  // the dark look's ground can be bright moonlit snow (22 Dec): there each mark gets a dark edge instead of the soft halo
+  const dark = PREFS.theme === 'dark', edge = dark ? DESIGN.themes.dark.labelHalo : '';
+  ctx.shadowColor = 'rgba(12,13,15,.55)'; ctx.shadowBlur = dark ? 0 : 3; ctx.lineJoin = 'round';
   for (let dg = startDeg; dg <= right * 180 / Math.PI + minor; dg += minor) {
     const x = W / 2 + (dg * Math.PI / 180 - view.heading) * p;
     const norm = ((dg % 360) + 360) % 360, isMajor = norm % major === 0;
+    if (dark) { ctx.strokeStyle = edge; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(x, B); ctx.lineTo(x, B - (isMajor ? 13 : 7)); ctx.stroke(); ctx.lineWidth = 1.2; }
     ctx.strokeStyle = `rgba(${ink},${isMajor ? .9 : .55})`;
     ctx.beginPath(); ctx.moveTo(x, B); ctx.lineTo(x, B - (isMajor ? 12 : 6)); ctx.stroke();
     if (isMajor) {
       const card = norm % 45 === 0 ? ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][norm / 45] : null;
       ctx.fillStyle = card ? th.accent : `rgba(${ink},.95)`;
+      if (dark) { ctx.strokeStyle = edge; ctx.lineWidth = 3.2; ctx.strokeText(card || (norm + '°'), x, B - 18); ctx.lineWidth = 1.2; }
       ctx.fillText(card || (norm + '°'), x, B - 18);
     }
   }
@@ -852,7 +856,7 @@ function setAppTheme(v) {
   document.documentElement.setAttribute('data-pre', v === 'dark' ? 'dark' : 'light');
   setPrefs({ theme: v, themePicked: true });
   $('seg-theme')._paint && $('seg-theme')._paint(v);
-  GLPano.setTheme(v); GLPano.setArt({ contours: contoursOn() }); $('seg-contours')._paint && $('seg-contours')._paint(contoursOn() ? 'on' : 'off');
+  GLPano.setTheme(v); relight(); GLPano.setArt({ contours: contoursOn() }); $('seg-contours')._paint && $('seg-contours')._paint(contoursOn() ? 'on' : 'off');
   applyTheme(); applyMapContours();   // each theme keeps its own Contours choice: show or hide the map's lines to match (round 5: they stayed as the other theme left them)
   if (CUR && !flying) newGen(); requestDraw();
   for (const b of document.querySelectorAll('.lp-theme')) paintThemeBtn(b);
@@ -893,7 +897,7 @@ GLPano.whenContext({
   // rebuild the mesh from the workers (they keep the terrain), then redraw
   restored(had) {
     if (!had || !CUR || !workers.length) return;
-    buildMesh().then((m) => { if (GLPano.ok && CUR) { GLPano.setTheme(PREFS.theme); GLPano.setMesh(m); requestDraw(); viewMoved(); } });
+    buildMesh({ moonAz: had.moonAz }).then((m) => { if (GLPano.ok && CUR) { GLPano.setTheme(PREFS.theme); GLPano.setMesh(m); relight(); requestDraw(); viewMoved(); } });
   },
   // the v2.4 strip renderer takes over for the rest of the session
   lostForGood() {

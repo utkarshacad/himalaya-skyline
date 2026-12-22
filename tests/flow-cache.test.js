@@ -7,7 +7,7 @@ const log = (page) => page.evaluate(() => window.__game.flowLog.slice());
 const realErrors = (errors) => errors.filter(e => !/Failed to load resource|ERR_FAILED/.test(e));
 
 H.run('flow-cache: trace once, store, reuse', async (keep) => {
-  let { page, browser, context, errors, requests } = await H.open({ theme: 'dark', noMap: true });
+  let { page, browser, context, errors, requests } = await H.open({ theme: 'dark', noMap: true, lines: 'silver' });
   keep(browser);
   await H.enter(page, 'pangarchulla');
   await waitDone(page);
@@ -62,7 +62,7 @@ H.run('flow-cache: trace once, store, reuse', async (keep) => {
   await browser.close();
 
   // no IndexedDB at all (private mode in some browsers): lines are still traced, quietly
-  ({ page, browser, errors } = await H.open({ theme: 'dark', noMap: true, init: () => { try { Object.defineProperty(window, 'indexedDB', { get() { throw new Error('IndexedDB disabled'); } }); } catch (e) {} } }));
+  ({ page, browser, errors } = await H.open({ theme: 'dark', noMap: true, lines: 'silver', init: () => { try { Object.defineProperty(window, 'indexedDB', { get() { throw new Error('IndexedDB disabled'); } }); } catch (e) {} } }));
   keep(browser);
   await H.enter(page, 'pangarchulla'); await waitDone(page);
   H.check((await log(page)).length === 16, 'no IndexedDB: 16 sectors still arrive');
@@ -70,7 +70,7 @@ H.run('flow-cache: trace once, store, reuse', async (keep) => {
   await browser.close();
 
   // a quarter of the tiles missing: lines arrive, but are not stored for ever
-  ({ page, browser, errors } = await H.open({ theme: 'dark', noMap: true, blockTiles: lost }));
+  ({ page, browser, errors } = await H.open({ theme: 'dark', noMap: true, lines: 'silver', blockTiles: lost }));
   keep(browser);
   await page.evaluate(() => window.__game.FlowStore.clear());
   await H.enter(page, 'pangarchulla'); await waitDone(page);
