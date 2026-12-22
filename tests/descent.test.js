@@ -20,7 +20,7 @@ H.run('descent: one camera from the window to the map and back', async (keep) =>
     const { page, browser, errors } = await open(keep);
     await armed(page); H.check(await page.evaluate(() => map._flight.warm && !map._flight.run), 'every program has been drawn once before the flight may start'); await H.pauseClock(page);
     // scroll to where the frame has slid past the screen but the camera has not left (the last stretch of the scroll starts it)
-    await page.evaluate(() => { window.__cabinForce = .3; }); await H.stepFrames(page, 30); await page.evaluate(() => { window.__cabinForce = .5; }); await H.stepFrames(page, 4);
+    await page.evaluate(() => { window.__cabinForce = .3; }); await H.stepFrames(page, 30); await page.evaluate(() => { window.__cabinForce = .4; }); await H.stepFrames(page, 4);
     const cabin = await grab(page); H.check(spread(cabin) > 20, `the window shows the painting, not a blank (spread ${spread(cabin).toFixed(0)})`);
     await page.evaluate(() => { document.getElementById('lp-cabin').style.visibility = 'hidden'; document.getElementById('lc-gl').style.visibility = 'hidden'; }); await H.stepFrames(page, 1);   // at once: no pin or button may still be fading
     const held = await grab(page), d0 = diff(cabin, held);
@@ -30,9 +30,19 @@ H.run('descent: one camera from the window to the map and back', async (keep) =>
     // the flight itself
     await page.keyboard.press('End');
     const seen = []; let st;
-    for (let i = 0; i < 60; i++) { await H.stepFrames(page, 1, 192); st = await state(page); if (st.hidden) break; if (st.flying) seen.push(st); }
+    for (let i = 0; i < 70; i++) { await H.stepFrames(page, 1, 192); st = await state(page); if (st.hidden) break; if (st.flying) seen.push(st); }
     H.check(st.hidden && !st.flying && st.u === null, 'the flight ends on the map, with the window gone');
     H.check(seen.length > 8 && seen.every((s, i) => !i || s.alt >= seen[i - 1].alt - 1), `the camera only climbs (${seen.length} steps, ${Math.round(seen[0] && seen[0].alt)} m to ${Math.round((seen.at(-1) || {}).alt / 1000)} km)`);
+    // an even pace (owner, 22 Dec: "much much much more smooth"): how far the picture moves per step rises once, holds and settles, never a second surge
+    const sp = await page.evaluate(() => { const f = map._flight || (Descent.at(map, 0), map._flight), own = map._ownMatrices(), S = []; f.measure();
+      const cam = (k) => { f.u = f.at(k); return f.camera(own); };
+      for (let i = 0; i < 40; i++) { const a = cam(i / 40), ra = { ...f.now, alt: f.alt }, b = cam((i + 1) / 40); let s = 0, n = 0;
+        for (const x of [-.6, .2, .6]) for (const y of [-.7, -.3, .1, .5]) { const r = Terra.kit.norm(Terra.kit.cross(ra.fwd, [0, 0, 1])), up = Terra.kit.cross(r, ra.fwd), g = [0, 1, 2].map((j) => ra.fwd[j] + r[j] * x * ra.tan[0] + up[j] * y * ra.tan[1]); if (g[2] > -.01) continue;
+          const z = ra.alt * f.scale, X = a.origin[0] - g[0] * z / g[2] - b.origin[0], Y = a.origin[1] - g[1] * z / g[2] - b.origin[1], m = b.vp, q = m[3] * X + m[7] * Y + m[15]; if (q <= 0) continue;
+          s += Math.hypot(((m[0] * X + m[4] * Y + m[12]) / q - x) * innerWidth / innerHeight, (m[1] * X + m[5] * Y + m[13]) / q - y); n++; }
+        S.push(s / n); } Descent.release(map); return S; });
+    const mid = sp.slice(4), hi = Math.max(...mid), lo = Math.min(...mid);
+    H.check(lo > 0 && hi / lo < 1.6, `equal shares of the flight move the picture equally (fastest is ${(hi / lo).toFixed(2)} times the slowest)`);
     // the last flight frame and the map without a flight are the same frame
     const same = await page.evaluate(() => { const px = () => { map._mat = null; map._draw(); const g = map.gl, a = new Uint8Array(200 * 200 * 4); g.readPixels(100, 200, 200, 200, g.RGBA, g.UNSIGNED_BYTE, a); return a; };
       map.stop(); const a = px(); Descent.at(map, 1); const b = px(); Descent.release(map); let m = 0, v = 0; for (let i = 0; i < a.length; i++) { m += Math.abs(a[i] - b[i]) / a.length * 4 / 3; v = Math.max(v, Math.abs(a[i] - a[i % 4])); } return { m, v }; });

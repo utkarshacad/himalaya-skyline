@@ -18,9 +18,13 @@ var Descent = (() => {
   // one lost download on a phone is common: ask again (1, 2, 4 s apart) before giving the flight up
   const load = async (n, wait = 1000) => { try { const r = await fetch(DIR + n + '.webp'); if (!r.ok) throw new Error(n + ' ' + r.status); return await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }
     catch (e) { if (wait > 4000) throw e; await new Promise((r) => setTimeout(r, wait)); return load(n, wait * 2); } };
-  const OUT_MS = 5200, BACK_MS = 4600;
+  const OUT_MS = 6000, BACK_MS = 5400, AIM = 2.5e4, STEPS = 200;   // AIM: the point the camera hangs behind at first, metres in front of the window
   const sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const ease = (t) => t * t * t * (t * (6 * t - 15) + 10);
+  const tilt = (u) => u * (1 + .9 * u * (1 - u));   // rises as it backs away from the first metre, so the near ridges stay below
+  // distance covered at time k (both 0..1): speed rises smoothly over the first `up`, holds, and settles over the last `down`
+  const pace = (k, up, down) => { const R = (x) => x * x * x * (1 - x / 2), full = 1 - up / 2 - down / 2;
+    return (k < up ? up * R(k / up) : k < 1 - down ? k - up / 2 : full - down * R((1 - k) / down)) / full; };
   const axesOf = (f) => { const r = K.norm(K.cross(f, [0, 0, 1])), u = K.cross(r, f); return new Float32Array([...r, ...u, ...f]); };
   const DIR0 = [Math.sin(BEARING) * Math.cos(PITCH), Math.cos(BEARING) * Math.cos(PITCH), Math.sin(PITCH)], AXES0 = axesOf(DIR0);
 
@@ -57,30 +61,48 @@ var Descent = (() => {
     // ---------- called by Terra while the flight owns the camera ----------
     step(now) { const r = this.run; if (!r) return false;
       if (r.t0 == null) r.t0 = now;
-      const k = clamp((now - r.t0) / r.ms, 0, 1); this.u = r.out ? Math.pow(k, .85) : 1 - k;   // out: gathers speed at once, so the flight carries on from the scroll without a pause
-     
+      const k = clamp((now - r.t0) / r.ms, 0, 1); this.u = k <= 0 || k >= 1 ? (r.out ? k : 1 - k) : this.at(r.out ? pace(k, .2, .5) : 1 - pace(k, .35, .4));
       if (k < 1) return true; this.run = null; r.done(); return true; }
-    // Terra's own camera for the state it is in is the map end of the path; returns the camera at u
+    // Terra's own camera for the state it is in is the map end of the path; returns the camera at u.
+    // The camera hangs behind one point on the ground, and only four things change, each along one smooth curve: how far
+    // behind (log scale), how steeply it looks down, which way it faces, and the point itself (Everest to the map's middle)
     camera(map) {
       const v = map.view, e1 = [-(v[0] * v[12] + v[1] * v[13] + v[2] * v[14]), -(v[4] * v[12] + v[5] * v[13] + v[6] * v[14]), -(v[8] * v[12] + v[9] * v[13] + v[10] * v[14])];
-      const S = this.scale = this.t._secAt(EYE[1]), e0 = [K.mercX(EYE[0]) - map.origin[0], K.mercY(EYE[1]) - map.origin[1], EYE[2] * S];
-      const q = ease(this.u), z = Math.exp(Math.log(e0[2]) + (Math.log(e1[2]) - Math.log(e0[2])) * q), w = (z - e0[2]) / (e1[2] - e0[2] || 1);
-      const back = 2.6 * (z - e0[2]) / (1 + Math.pow(z / 2.2e5, 1.6)) * (1 - w);                       // first straight back from the window, then up
-      const eye = [e0[0] + (e1[0] - e0[0]) * w - DIR0[0] * back, e0[1] + (e1[1] - e0[1]) * w - DIR0[1] * back, z];
-      const far = 6e4 * S, look = [0, 1, 2].map((i) => { const a = e0[i] + DIR0[i] * far, b = i < 2 ? 0 : map.tgtZ; return a + (b - a) * w; });
-      const dir = K.sub(look, eye), d = Math.hypot(...dir), W = this.t._W, H = this.t._H, f0 = focal(W, H), f1 = H / 2 / Math.tan(K.FOVY / 2), f = f0 + (f1 - f0) * sst(0, .5, this.u);
-      const up = w > .999 ? [v[1], v[5], v[9]] : [0, 0, 1], view = K.M.look([0, 0, eye[2]], [dir[0], dir[1], look[2]], up);
-      const proj = K.M.persp(2 * Math.atan(H / 2 / f), W / H, Math.max(150, z * .03), Math.max(6e5 * S, d * 3 + 3e6));
-      this.alt = z / S; this.now = { view, proj, fwd: K.norm(dir), tan: [W / 2 / f, H / 2 / f], eye0: [e0[0] - eye[0], e0[1] - eye[1], e0[2]] };
-      return { view, proj, vp: K.M.mul(proj, view), origin: [map.origin[0] + eye[0], map.origin[1] + eye[1]], d: this.u >= 1 ? map.d : d, tgtZ: map.tgtZ };
+      const S = this.scale = this.t._secAt(EYE[1]), W = this.t._W, H = this.t._H, u = this.u, e0 = [K.mercX(EYE[0]) - map.origin[0], K.mercY(EYE[1]) - map.origin[1], EYE[2] * S];
+      const D0 = AIM * S, a0 = [e0[0] + DIR0[0] * D0, e0[1] + DIR0[1] * D0, e0[2] + DIR0[2] * D0], out = K.sub([0, 0, map.tgtZ], e1), D1 = Math.hypot(...out);
+      const down1 = Math.asin(-out[2] / D1), turn1 = Math.atan2(out[0], out[1]), D = D0 * Math.pow(D1 / D0, u), w = (D - D0) / (D1 - D0 || 1);
+      const down = -PITCH + (down1 + PITCH) * tilt(u), turn = BEARING + (turn1 - BEARING) * tilt(u), c = Math.cos(down), dir = [Math.sin(turn) * c, Math.cos(turn) * c, -Math.sin(down)];
+      const aim = [a0[0] * (1 - w), a0[1] * (1 - w), a0[2] + (map.tgtZ - a0[2]) * w], eye = [aim[0] - dir[0] * D, aim[1] - dir[1] * D, aim[2] - dir[2] * D], z = eye[2];
+      const f0 = focal(W, H), f1 = H / 2 / Math.tan(K.FOVY / 2), f = f0 * Math.pow(f1 / f0, ease(u));
+      const up = u >= 1 ? [v[1], v[5], v[9]] : [0, 0, 1], view = K.M.look([0, 0, z], [dir[0] * D, dir[1] * D, z + dir[2] * D], up);
+      const proj = K.M.persp(2 * Math.atan(H / 2 / f), W / H, Math.max(150, z * .03), Math.max(6e5 * S, D * 3 + 3e6));
+      this.alt = z / S; this.now = { view, proj, fwd: dir, tan: [W / 2 / f, H / 2 / f], eye0: [e0[0] - eye[0], e0[1] - eye[1], e0[2]] };
+      return { view, proj, vp: K.M.mul(proj, view), origin: [map.origin[0] + eye[0], map.origin[1] + eye[1]], d: u >= 1 ? map.d : D, tgtZ: map.tgtZ };
     }
+    // An even pace for the eye: how far the picture moves on the screen along the path, measured once (at take-off, a few
+    // milliseconds), so that the same share of that movement can be given to every moment of the flight
+    measure() {
+      const map = this.t._ownMatrices(), keep = this.u, part = new Float32Array(STEPS + 1), sum = this.way = new Float32Array(STEPS + 1), A = this.t._W / this.t._H; let before = null;
+      for (let i = 0; i <= STEPS; i++) {
+        this.u = i / STEPS; const c = this.camera(map), n = this.now, r = K.norm(K.cross(n.fwd, [0, 0, 1])), up = K.cross(r, n.fwd), m = c.vp, z = this.alt * this.scale; let far = 0, k = 0;
+        if (before) for (const [x, y, gx, gy] of before) { const X = gx - c.origin[0], Y = gy - c.origin[1], q = m[3] * X + m[7] * Y + m[15]; if (q > 0) { far += Math.hypot(((m[0] * X + m[4] * Y + m[12]) / q - x) * A, (m[1] * X + m[5] * Y + m[13]) / q - y); k++; } }
+        part[i] = far / (k || 1); before = [];
+        for (const x of [-.7, 0, .7]) for (const y of [-.8, -.4, 0, .4, .8]) { const g = [0, 1, 2].map((j) => n.fwd[j] + r[j] * x * n.tan[0] + up[j] * y * n.tan[1]); if (g[2] < -.01) before.push([x, y, c.origin[0] - g[0] * z / g[2], c.origin[1] - g[1] * z / g[2]]); }
+      }
+      // averaged over its neighbours twice: one ridge sliding past must not change the pace
+      for (let go = 0; go < 2; go++) { const p = part.slice(); for (let i = 1; i <= STEPS; i++) { let t = 0, n = 0; for (let j = Math.max(1, i - 9); j <= Math.min(STEPS, i + 9); j++) { t += p[j]; n++; } part[i] = t / n; } }
+      for (let i = 1; i <= STEPS; i++) sum[i] = sum[i - 1] + part[i];
+      this.long = clamp(Math.sqrt(sum[STEPS] / 2.7), 1, 1.3); this.u = keep;   // a wide screen shows more movement: it gets a little more time
+    }
+    // the place on the path where a share (0..1) of the movement is done
+    at(share) { const s = this.way, want = share * s[STEPS]; let a = 0, b = STEPS; while (b - a > 1) { const m = (a + b) >> 1; if (s[m] <= want) a = m; else b = m; } return (a + (want - s[a]) / (s[b] - s[a] || 1)) / STEPS; }
     // how much of the finished map look there is at this height (0 window .. 1 map)
     get map() { return Math.max(sst(Math.log(1.6e5), Math.log(1.7e6), Math.log(this.alt || 1)), sst(.6, .85, this.u)); }
     get covers() { return this.ready && this.map <= 0; }   // the pictures hide the whole map: it need not be drawn
     tint(own) { const k = this.map; return own.map((c, i) => HAZE[i] + (c - HAZE[i]) * k); }
     draw(mt) {
       if (!this.ready) return; const gl = this.t.gl, g = this.g, n = this.now, la = Math.log(this.alt), t = this.t, bind = (unit, tex, u) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(u, unit); };
-      const kMap = this.map, kSheet = this.u > .6 ? 0 : 1 - sst(Math.log(1.15e4), Math.log(3.4e4), la), melt = .3 * sst(.01, .16, this.u);
+      const kMap = this.map, kSheet = this.u > .6 ? 0 : 1 - sst(Math.log(1.15e4), Math.log(3.4e4), la), melt = .3 * sst(0, .012, this.u);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       if (kMap < 1 && !(this.warm && kSheet >= 1 && melt < .002)) {   // drawn once under the finished painting too: phones build a program at its first draw
         this.warm = true;
@@ -92,7 +114,7 @@ var Descent = (() => {
       if (kSheet > 0) {
         const P = g.sheet; gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(P.p); gl.bindVertexArray(g.sheetM.vao); bind(0, g.view, P.u('uPic')); bind(5, g.depth, P.u('uDepth'));
         gl.uniformMatrix3fv(P.u('uAxes'), false, AXES0); gl.uniform2fv(P.u('uTan'), TAN); gl.uniform3fv(P.u('uEye'), n.eye0); gl.uniform1f(P.u('uScale'), this.scale);
-        gl.uniformMatrix4fv(P.u('uView'), false, mt.view); gl.uniformMatrix4fv(P.u('uProj'), false, mt.proj); gl.uniform3f(P.u('uK'), kSheet, melt, sst(0, .12, this.u));
+        gl.uniformMatrix4fv(P.u('uView'), false, mt.view); gl.uniformMatrix4fv(P.u('uProj'), false, mt.proj); gl.uniform3f(P.u('uK'), kSheet, melt, sst(0, .006, this.u));
         gl.drawElements(gl.TRIANGLES, g.sheetM.n, gl.UNSIGNED_INT, 0);
       }
       gl.disable(gl.BLEND); gl.bindVertexArray(null);
@@ -100,7 +122,7 @@ var Descent = (() => {
     sky() { if (!this.ready || this.map >= 1) return; const gl = this.t.gl, P = this.g.sky, n = this.now;
       gl.useProgram(P.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.g.view); gl.uniform1i(P.u('uPic'), 0);
       gl.uniform2f(P.u('uRes'), this.t.canvas.width, this.t.canvas.height); gl.uniformMatrix3fv(P.u('uAxes'), false, axesOf(n.fwd)); gl.uniform2fv(P.u('uTan'), n.tan);
-      gl.uniform4f(P.u('uBase'), TAN[1], PITCH, LOWEST_SKY, 1 - this.map); gl.uniform4f(P.u('uHaze'), ...HAZE, sst(.02, .22, this.u)); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); }
+      gl.uniform4f(P.u('uBase'), TAN[1], PITCH, LOWEST_SKY, 1 - this.map); gl.uniform4f(P.u('uHaze'), ...HAZE, sst(.004, .08, this.u)); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); }
   }
 
   let fl = null;
@@ -114,9 +136,9 @@ var Descent = (() => {
     // ready means drawn once, unseen: the first draw is the slow one (iPhone, 22 Dec: one 65 ms frame at take-off)
     ready: (map) => !!(fl && fl.t === map && fl.ready && fl.warm && map.ready),
     release(map) { if (map && map.isTerra) map.setFlight(null); if (fl) fl.run = null; },
-    out(map, done) { const f = flightFor(map); map.setFlight(f); f.u = 0; f.run = { out: true, ms: OUT_MS, done: () => { map.setFlight(null); done(); } }; map._wake(); },
+    out(map, done) { const f = flightFor(map); map.setFlight(f); f.u = 0; f.measure(); f.run = { out: true, ms: OUT_MS * f.long, done: () => { map.setFlight(null); done(); } }; map._wake(); },
     // a map that was zoomed in rises to the whole range (home) while the flight gathers speed
-    back(map, home, done) { const f = flightFor(map); f.u = 1; map.setFlight(f); if (map.getZoom() > home.zoom + .3) map.easeTo({ ...home, duration: BACK_MS * .42 }); f.run = { out: false, ms: BACK_MS, done }; map._wake(); },
+    back(map, home, done) { const f = flightFor(map); f.u = 1; map.setFlight(f); if (map.getZoom() > home.zoom + .3) map.easeTo({ ...home, duration: BACK_MS * .42 }); if (!f.way) f.measure(); f.run = { out: false, ms: BACK_MS * f.long, done }; map._wake(); },
     at(map, u) { const f = flightFor(map); f.run = null; f.u = u; map.setFlight(f); },   // tests and renders: one still of the flight
   };
 })();

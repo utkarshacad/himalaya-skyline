@@ -394,14 +394,14 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
     }
     sizeCanvas();
     let ema = 1 / 60, slow = 0, fast = 0, frames = 0, lastTop = '', lastTy = '', closed = 0;
-    // the flight: getting ready behind the window; FLY_AT is where the frame has left the screen
-    const FLY_AT = .5; let fly = !RM && !!gl, flying = false, waited = 0, vel = 0, since = 0, arrive = null, bare = false;
+    // the flight: getting ready behind the window; FLY_AT is where the frame has just left the screen (upright, square and wide)
+    const FLY_AT = .4; let fly = !RM && !!gl, flying = false, waited = 0, vel = 0, since = 0, arrive = null, bare = false;
     // pins, lines and buttons go while the cabin still covers the map, so none shows over the painting at the hand-over
     const setBare = (on) => { if (on !== bare) { bare = on; $l('home').classList.toggle('flying', on); } };
     const land = () => { if (fin) return; fin = true; clearInterval(clock); off(); el.classList.add('done'); s.cv.style.visibility = ''; setBare(false); el.hidden = true; el.classList.remove('on'); opened(); done(); };
     if (fly && opts.back && Descent.ready(map)) {      // from the map: fly back to the glass first, then the frame closes round the view
       flying = true; back = 0; setBare(true); s.cv.style.visibility = 'hidden';
-      arrive = () => { flying = false; since = 0; s.cv.style.visibility = ''; PS = FLY_AT; cur = SPAN() * FLY_AT / .62; tgt = 0; glide = true; told = false; };
+      arrive = () => { flying = false; since = vel = 0; s.cv.style.visibility = ''; PS = FLY_AT; cur = SPAN() * FLY_AT / .62; tgt = 0; glide = true; told = false; };
       Descent.back(map, startCam(), arrive);
     } else if (opts.back) fly = false;
     function frame(t, dt) {
@@ -417,8 +417,14 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
         } else waited = 0;
       }
       if (!fly && !back && !auto && !glide && tgt >= SPAN() * .99 && .62 * cur / SPAN() >= .615 && ready()) auto = t;
-      if (fly && !glide) { vel += ((tgt - cur) * 64 - vel * 16) * dt; vel = clamp(vel, -SPAN() * .6, SPAN() * .6); cur = clamp(cur + vel * dt, 0, SPAN()); }   // a spring with a top speed: one flick still shows the frame sliding past
-      else cur += (tgt - cur) * (1 - Math.exp(-dt * (glide ? 2.4 : 6.5))); if (glide && cur < 2) glide = false;
+      // one spring moves the frame both ways, with a top speed, so every start and stop is soft. Past a third of the way
+      // the move finishes by itself: one swipe is one movement, not a row of pushes
+      if (fly) {
+        if (!glide && !back && tgt > SPAN() * .36 && tgt >= cur) tgt = SPAN();
+        const w = glide ? 2.6 : 4.5; let push = (tgt - cur) * w * w - vel * 2 * w; if (push * vel >= 0) push = clamp(push, -SPAN() * .9, SPAN() * .9);   // gathers speed gently, brakes freely
+        vel += push * dt; vel = clamp(vel, -SPAN() * .5, SPAN() * .5); cur = clamp(cur + vel * dt, 0, SPAN());
+      } else cur += (tgt - cur) * (1 - Math.exp(-dt * (glide ? 2.4 : 6.5)));
+      if (glide && cur < 2) glide = false;
       if (Math.abs(tgt - cur) < .05) cur = tgt;
       if (back) {   // the way back: clouds close over the map, then the window pulls back out
         const k = t - back;
@@ -442,12 +448,12 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
         gl.uniform2f(u('uRes'), s.cv.width, s.cv.height);
         gl.uniform4f(u('uWin'), L.cx * d, L.cy * d, L.ww * d, L.wh * d);
         gl.uniform2f(u('uCs'), (L.cx + (L.w / 2 - L.cx) * ease + bx) * d, (L.cy + (L.h / 2 - L.cy) * ease + by) * d);
-        // the painting's own middle: over the window at rest, over the screen by the time the frame has gone
-        const f0 = Descent.focal(L.w, L.h) / (1.3 - .3 * a), ox = L.cx + (L.w / 2 - L.cx) * ease, oy = L.cy + .035 * f0 * (1 - ease) + (L.h / 2 - L.cy) * ease;
-        const f = Math.max(f0, sst(.3, .7, a) * Math.max(Math.max(ox, L.w - ox) / Descent.tan[0], Math.max(oy, L.h - oy) / Descent.tan[1]));   // never past the painting's edge
+        // the painting's own middle: over the window at rest, over the screen (and at rest there) by the time the frame has gone
+        const b = sst(0, FLY_AT, PS), eb = b * (2 - b), f0 = Descent.focal(L.w, L.h) / (1.18 - .18 * b), ox = L.cx + (L.w / 2 - L.cx) * eb, oy = L.cy + .035 * f0 * (1 - eb) + (L.h / 2 - L.cy) * eb;
+        const f = Math.max(f0, sst(.3, .7, b) * Math.max(Math.max(ox, L.w - ox) / Descent.tan[0], Math.max(oy, L.h - oy) / Descent.tan[1]));   // never past the painting's edge
         gl.uniform4f(u('uPic'), ox * d, oy * d, 1 / (2 * Descent.tan[0] * f * d), 1 / (2 * Descent.tan[1] * f * d)); gl.uniform1f(u('uHasImg'), s.hasImg);
         gl.uniform1f(u('uZ'), Z); gl.uniform1f(u('uT'), t); gl.uniform1f(u('uLift'), lift); gl.uniform1f(u('uCover'), cover); gl.uniform1f(u('uOpen'), open);
-        gl.uniform1f(u('uGlass'), 1 - a); gl.uniform1f(u('uP'), PS);
+        gl.uniform1f(u('uGlass'), 1 - b); gl.uniform1f(u('uP'), PS);
         gl.uniform1f(u('uSeed'), Math.floor(t * 24) / 24 * 1.618); gl.uniform1f(u('uGrain'), .16 - .14 * open);
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
         // keep it fluid: if frames keep running long, draw fewer pixels
