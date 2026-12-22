@@ -551,7 +551,7 @@ function readyFlight() {
   if (RM || (navigator.connection && navigator.connection.saveData)) return;
   let last = performance.now(); const evs = ['pointerdown', 'pointermove', 'wheel', 'touchmove', 'keydown'], touch = () => { last = performance.now(); };
   for (const ev of evs) addEventListener(ev, touch, { capture: true, passive: true });
-  const look = setInterval(() => { if (performance.now() - last < 3000 || document.hidden || diving || Cabin.open || $l('home').classList.contains('gone') || !map || (map.isTerra && !map.ready)) return;
+  const look = setInterval(() => { if (performance.now() - last < 3000 || document.hidden || Warm.diving || Cabin.open || $l('home').classList.contains('gone') || !map || (map.isTerra && !map.ready)) return;
     clearInterval(look); for (const ev of evs) removeEventListener(ev, touch, true); Descent.prepare(map); }, 500);
 }
 // the way back: the wordmark on the map. The camera flies back to the window and its frame closes round the view
