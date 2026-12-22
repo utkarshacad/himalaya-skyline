@@ -47,9 +47,9 @@ H.run('speed: a light opening, late panorama code, no live blur', async (keep) =
   H.check(blur.length === 0, 'no rule blurs what is behind it' + (blur.length ? ': ' + blur.join(' | ') : ''));
 
   // ---- pictures ----
-  const first = ['assets/landing/window-everest.webp', 'assets/terrain/overview-z7-half.webp', 'assets/terrain/surround-z4.webp'];
+  const first = ['assets/landing/everest-small.webp', 'assets/terrain/overview-z7-half.webp', 'assets/terrain/surround-z4.webp'];
   const kb = first.map((f) => (fs.existsSync(at(f)) ? fs.statSync(at(f)).size / 1024 : Infinity)), sum = kb.reduce((a, b) => a + b, 0);
-  H.check(sum < 2500, `the first open's three pictures weigh ${Math.round(sum)} KB (were 3444 KB, limit 2500)`);
+  H.check(sum < 2300, `the first open's three pictures weigh ${Math.round(sum)} KB (were 3444 KB, limit 2300)`);
   for (const n of ['overview-z7-half', 'surround-z4', 'overview-z7']) {
     const got = await page.evaluate(async (n) => {
       const meta = await (await fetch(`assets/terrain/${n}.json`)).json(), res = await fetch(`assets/terrain/${n}.webp`); if (!res.ok) return { ok: false, why: 'missing' };

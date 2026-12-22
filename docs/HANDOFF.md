@@ -12,6 +12,15 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - **Terra:** setting `_needDraw` now also wakes the sleeping frame loop. Before, switching the theme or a layer on a map at rest kept the old picture until the next touch (`tests/terra-still-redraw.test.js`).
 - **Test output is one line a test**, plus the failed checks; the rest is in `tests/out/logs/`. `npm run changed` (in `tests/`) runs what your pull request would run. A PR that touches `src/terra.js`, `src/pano.js` and a few other files also runs one short test of that file (`RELATED` in `tests/pick-tests.js`).
 
+## 2026-12-22, owner's agent: the window and the map are one flight (waits for the owner's iPhone test)
+
+- The cabin window shows our own painting of Everest instead of the photo (photo and credit are gone), and one camera flies from it to the whole range and back: `src/descent.js`, pictures from `tools/window/bake.py`. How it works: "The window and the flight" in `docs/technical-design.md`.
+- The visitor's scroll drives the flight both ways, and it stays where they stop. The name on the map leads back to the landing (a window icon beside it was tried and turned down).
+- The window plays on a visitor's first visit only; later visits open on the map. `?intro` shows it again.
+- The clouds stay as the fallback (MapLibre, reduced motion, pictures that will not download).
+- The phone kit's run ends with "Window to map" and "Map to window". Test: `tests/descent.test.js` (replaces `window-photo.test.js`).
+- The speed branch (PR 132) is merged in. This does not go live before the owner has tried it on the iPhone and said "merge".
+
 ## 2026-12-22, owner's agent: the ground downloads first
 
 - `src/early.js` is the page's first script: it asks for the terrain picture before the style sheets and the other code. `_loadMosaic` takes it over with `takeEarlyGround()`; retries ask again. Test: `tests/early-ground.test.js`.
