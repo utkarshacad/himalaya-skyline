@@ -184,10 +184,10 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       this.canvas = document.createElement('canvas');
       Object.assign(this.canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block' });
       host.appendChild(this.canvas);
-      this._markerLayer = document.createElement('div');
+      this._markerLayer = document.createElement('div'); this._markerLayer.className = 'terra-pins';
       Object.assign(this._markerLayer.style, { position: 'absolute', inset: '0', pointerEvents: 'none', overflow: 'hidden' });
       host.appendChild(this._markerLayer);
-      this.overlay = document.createElement('canvas');
+      this.overlay = document.createElement('canvas'); this.overlay.className = 'terra-ink';
       Object.assign(this.overlay.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', pointerEvents: 'none' });
       host.appendChild(this.overlay);
       this.octx = this.overlay.getContext('2d');
@@ -381,7 +381,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     }
     _bindContext(){
       this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ready = false; });
-      this.canvas.addEventListener('webglcontextrestored', () => { try { this._initGL(); this.surTex = null; this._surP = null; this._sur = null; this._bands = null; this._fullMos = false; this._loadMosaic(); this._needDraw = true; this._wake(); } catch (err) { console.error('Terra restore failed', err); } });
+      this.canvas.addEventListener('webglcontextrestored', () => { try { this._initGL(); this.surTex = null; this._surP = null; this._sur = null; this._bands = null; this._fullMos = false; this._loadMosaic(); this._emit('restored'); this._needDraw = true; this._wake(); } catch (err) { console.error('Terra restore failed', err); } });
     }
     // Overview mosaic (13 Dec diagnosis): the first picture uses a half-size copy (1.5 MB instead of 5.8 MB, nearest
     // so the Terrarium bytes stay exact), fetched in parallel with its JSON and decoded in the worker, which also
@@ -523,7 +523,11 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       const ex = mercX(s.lon) - Math.sin(br) * d * Math.sin(pr), ey = mercY(s.lat) - Math.cos(br) * d * Math.sin(pr), ez = tgtZ + d * Math.cos(pr);
       const elon = lonOf(ex), elat = latOf(ey), gUnder = this.heightAt(elon, elat) * this._secAt(elat) * this.exag;
       return { d, elon, elat, agl: (ez - gUnder) / this._secAt(lat) }; }
-    _matrices(){
+    // src/descent.js hands over a flight: it steps itself each frame, bends the camera (from this state's own) and draws
+    // its pictures over the finished frame. Pins, labels and the canvas overlay wait until it lands.
+    setFlight(f){ if (this._flight === f) return; this._flight = f; this._mat = null; this._needDraw = true; this._wake(); }
+    _matrices(){ const m = this._ownMatrices(); return this._flight ? this._flight.camera(m) : m; }
+    _ownMatrices(){
       const s = this.s, lat = s.lat, origin = [mercX(s.lon), mercY(s.lat)];
       const tgtZ = this.heightAt(s.lon, s.lat) * this._secAt(lat) * this.exag;
       const d = this._camDist(s.zoom, lat), pr = s.pitch * D2R, br = s.bearing * D2R;
@@ -752,11 +756,11 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         this._mistAmt = (this._mistAmt || 0) + (mistT - (this._mistAmt || 0)) * ke;
         if (Math.abs(this._detailMix - mixT) <= 0.004 && Math.abs(this._mistAmt - mistT) <= 0.004){ this._detailMix = mixT; this._mistAmt = mistT; }
         else { moving = true; this._needDraw = true; } }
-      if (this._needDraw && this.ready){ if (this._firstDrawReady === undefined) this._firstDrawReady = true; this._mat = null; this._draw(); this._drawOverlay(); this._needDraw = !!this._lblFading;
+      if (this._needDraw && this.ready){ if (this._firstDrawReady === undefined) this._firstDrawReady = true; this._mat = null; this._draw(); if (!this._flight) this._drawOverlay(); this._needDraw = !!this._lblFading && !this._flight;
         if (!this._warmed){ this._warmed = true; setTimeout(() => this._warmDetail(), 50); } }
       else if (this._needDraw && this.gl && this.pSky && !this.ready){ if (this._firstDrawReady === undefined) this._firstDrawReady = false; this._drawSky(); this._needDraw = false; }   // first picture: show the sky at once while the mosaic decodes, instead of a blank wait
       if (this._bands) this._stepBands();
-      for (const mk of this._markers) this._place(mk);
+      if (!this._flight) for (const mk of this._markers) this._place(mk);
       if (moving || this.anim || this.coasting || this._needDraw || this._bands) this._raf = requestAnimationFrame(this._frame.bind(this));
       else this._running = false;
     }
@@ -803,36 +807,38 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       // overview gets ~1.6x the relief and half the fog; up close (closeness 1) both are back to the tuned values
       const lit = this._light !== false ? 1 - closeness : 0;
       const shadeStr = (0.22 + this.hill.str * 0.6) * (1 + 1.9 * closeness) * (1 + 0.6 * lit), shadeDeep = 0.16 + 0.34 * closeness + 0.12 * lit;
-      const fogAmt = 0.62 - 0.3 * lit;
+      const fogMap = 0.62 - 0.3 * lit, fogAmt = this._flight ? 1 + (fogMap - 1) * this._flight.map : fogMap;
       gl.viewport(0, 0, this.canvas.width, this.canvas.height);
       const bg = hex(this._bg || '#f4f1e9'); gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       // sky
       gl.disable(gl.DEPTH_TEST); gl.useProgram(this.pSky); gl.bindVertexArray(this.skyVAO);
       gl.uniform2f(this.uS.uRes, this.canvas.width, this.canvas.height); gl.uniform3fv(this.uS.uTop, this.sky.top); gl.uniform3fv(this.uS.uHorizon, this.sky.horizon);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      const fly = this._flight; if (fly) fly.sky();
+      const horizon = fly ? fly.tint(this.sky.horizon) : this.sky.horizon, top = fly ? fly.tint(this.sky.top) : this.sky.top, fog = fly ? fly.tint(this._fog || this.sky.horizon) : this._fog || this.sky.horizon;
       // ground
       gl.enable(gl.DEPTH_TEST); gl.useProgram(this.pGround); gl.bindVertexArray(this.groundVAO);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.heightTex); gl.uniform1i(this.uG.uHeight, 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.ramp.tex); gl.uniform1i(this.uG.uRamp, 1);
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.surTex || null); gl.uniform1i(this.uG.uSur, 3);
-      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.hTexF || null); gl.uniform1i(this.uG.uHF, 4); gl.uniform1f(this.uG.uHFOn, this.hTexF ? 1 : 0); gl.uniform1f(this.uG.uPixN, clamp((this.s.zoom - 6.3) / 1.0, 0, 1));
+      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.hTexF || null); gl.uniform1i(this.uG.uHF, 4); gl.uniform1f(this.uG.uHFOn, this.hTexF ? 1 : 0); { const n = clamp(this.s.zoom - 6.3, 0, 1); gl.uniform1f(this.uG.uPixN, fly ? 1 + (n - 1) * fly.map : n); }
       gl.uniform1f(this.uG.uSurOn, this.surTex && this._sur ? 1 : 0); if (this._sur) gl.uniform4f(this.uG.uSurR, this._sur[0], this._sur[1], this._sur[2], this._sur[3]);
       gl.uniform2f(this.uG.uTexel, 1 / this.mos.width, 1 / this.mos.height);
       // the loader contours continue past their box on the GPU, following the overlay layer's colour, visibility and zoom fade
       { const tl = this._layers.find(l => l.id === 'lp-topo'), tb = this._topoBox;
         const on = tl && tb && (tl.layout || {}).visibility !== 'none', z = this.s.zoom;
         const fade = z <= 3.5 ? 1 : z <= 6.5 ? 1 - 0.25 * (z - 3.5) / 3 : z <= 8.2 ? 0.75 * (1 - (z - 6.5) / 1.7) : 0;
-        gl.uniform1f(this.uG.uTopoAmt, on ? fade : 0); gl.uniform1f(this.uG.uDpr, this._dpr || 1);
+        gl.uniform1f(this.uG.uTopoAmt, on ? fade * (fly ? fly.map : 1) : 0); gl.uniform1f(this.uG.uDpr, this._dpr || 1);
         if (on){ const c = this._ev(tl.paint['line-color'], z); gl.uniform3fv(this.uG.uTopoCol, hex(typeof c === 'string' ? c : '#544840')); gl.uniform4fv(this.uG.uTopoR, tb); } }
       gl.uniform2f(this.uG.uStep, 1 / this._gw, 1 / this._gh);
       gl.uniform4f(this.uG.uMos, this.mosU0, this.mosV0, this.mosUspan, this.mosVspan);
       gl.uniform2f(this.uG.uOrigin, mt.origin[0], mt.origin[1]);
-      gl.uniform2f(this.uG.uRes, this.canvas.width, this.canvas.height); gl.uniform3fv(this.uG.uTop, this.sky.top); gl.uniform3fv(this.uG.uHorizon, this.sky.horizon);
+      gl.uniform2f(this.uG.uRes, this.canvas.width, this.canvas.height); gl.uniform3fv(this.uG.uTop, top); gl.uniform3fv(this.uG.uHorizon, horizon);
       gl.uniformMatrix4fv(this.uG.uView, false, mt.view); gl.uniformMatrix4fv(this.uG.uProj, false, mt.proj);
       gl.uniform1f(this.uG.uExag, this.exag);
       gl.uniform2fv(this.uG.uRampRange, this.ramp.range);
       gl.uniform3fv(this.uG.uSun, this.hill.sun); gl.uniform3fv(this.uG.uLit, this.hill.lit); gl.uniform3fv(this.uG.uShade, this.hill.shade);
-      gl.uniform3fv(this.uG.uFog, this._fog || this.sky.horizon); gl.uniform3fv(this.uG.uContourCol, this.contour.col);
+      gl.uniform3fv(this.uG.uFog, fog); gl.uniform3fv(this.uG.uContourCol, this.contour.col);
       gl.uniform2f(this.uG.uFogRange, mt.d * 0.55, mt.d * 2.6);
       gl.uniform1f(this.uG.uShadeStr, shadeStr); gl.uniform1f(this.uG.uFogAmt, fogAmt);
       gl.uniform1f(this.uG.uShadeDeep, shadeDeep); gl.uniform1f(this.uG.uCloseness, closeness); gl.uniform2f(this.uG.uRelief, 1 + 2.5 * lit + (this._pano.boost || 0) * closeness, lit);
@@ -845,7 +851,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         if (this._det && sh && this._detailMix > 0.01 && this._detailReady()){ const ph = 2.1 / (1 << sh.z) * Terra.PATCH_CORE, dc = this._detailC(), wu = (dc.lon + 180) / 360, wv = (1 - Math.asinh(Math.tan(dc.lat * D2R)) / Math.PI) / 2;
           gl.uniform4f(this.uG.uPatchR, wu - ph, wv - ph, wu + ph, wv + ph); }
         else gl.uniform4f(this.uG.uPatchR, 0, 0, 0, 0); }
-      gl.drawElements(gl.TRIANGLES, this.meshN, gl.UNSIGNED_INT, 0);
+      if (!fly || !fly.covers) gl.drawElements(gl.TRIANGLES, this.meshN, gl.UNSIGNED_INT, 0);
       // ---- M2 close-up: the detail patch over the overview (ease state is maintained in _frame) ----
       const shown = this._rings && this._rings[this._mixLvl];
       if (this._det && shown && this._detailMix > 0.01 && this.pDetail){
@@ -877,6 +883,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         gl.drawElements(gl.TRIANGLES, this.patchN, gl.UNSIGNED_INT, 0);
         gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthFunc(gl.LESS);
       }
+      if (fly) fly.draw(mt);
       gl.bindVertexArray(null);
     }
 
@@ -1096,5 +1103,6 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
   Terra.DETAIL_LEAN = 0.3;
   Terra.PATCH_CORE = 0.9;    // round 12: inside this fraction of the patch the overview mesh never hides the detail   // round 12: how far the detail patch leans from the look-at point toward the eye when tilted
   Terra.BACKDROP = 1.0; // §13 #5 + backdrop: the ground mesh extends this fraction of the mosaic past each side as a low misty field
+  Terra.kit = { M, sub, cross, norm, mercX, mercY, FOVY };   // the engine's maths, for src/descent.js
   window.Terra = Terra;
 })();
