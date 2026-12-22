@@ -7,6 +7,15 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-22, owner's agent: the dark look is moonlit snow and stone (waits for the owner's iPhone test)
+
+- Owner picked "A Moonlit, no lines" for the panorama and Moonlit for the map. One shader draws both: `glsl-snowstone-lib` in `src/shaders.js`. Colours: `noir.snowStone` in `design/tokens.json`. Light is unchanged. How it works: "Snow and stone" in `docs/technical-design.md`.
+- Each mesh remembers the light its shadows were baked for. After a light / dark switch `relight()` (`src/pano.js`) bakes the other one in the background and fades it in; do not bake with the current theme anywhere else.
+- **No look draws flow lines any more**, so they are no longer traced (`GLPano.hasFlow()`). The code and its tests stay until this is merged; then they can go in one PR (`src/flow.js`, `Flow`, `FlowStore`, the line shaders, `lines: 'silver'` in `tests/harness.js`).
+- Removed: Terra's dark close-up looks (`&dclose=`). Fixed in both themes: thin double lines along the edges of the close-up height tiles.
+- Software frame time against main (800 x 500): panorama 560 to 150 ms, dark map 111 to 201 (whole range), 195 to 235, 166 to 209 ms. The dark map costs more to draw; the owner's `?perf` run decides whether that is fine.
+- Tests: `tests/snow-stone.test.js`, `tests/tile-edges.test.js`; dark reference images re-taken. This does not go live before the owner has tried it.
+
 ## 2026-12-22, owner's agent: the window and the map are one flight (waits for the owner's iPhone test)
 
 - The cabin window shows our own painting of Everest instead of the photo (photo and credit are gone), and one camera flies from it to the whole range and back: `src/descent.js`, pictures from `tools/window/bake.py`. How it works: "The window and the flight" in `docs/technical-design.md`.
@@ -269,81 +278,8 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - Height bar floor now comes from the trek's lowest point (was fixed 1,800 m; ABC's ends sat below the bar).
 - `__fly.stops` and `__fly.playing` added to the test hook. Test: `tests/trek-film-ui.test.js`.
 - Next PR (same files): paused view (ink-line card, numbered row). The Friday-upgrades thread builds on `#cap`/`caption()` after that.
-## 2026-12-18, owner's agent: anti-banding dither
-
-- New `glsl-dither-lib` (src/shaders.js) with `dither8(c)`: about one 8-bit level of triangular noise fixed to the pixel (no shimmer). Pulled in with `// #include dither-lib` by GLPano's `src()` and Terra's `_src()`.
-- Used where colour is written: panorama terrain + sky (into the colour target, before it is rounded to 8 bits), edge and outline composites, Terra ground, detail and sky. New shaders with soft gradients should call it too.
-- Ints in the hash are `highp` (phones may run mediump ints at 16 bits).
-- No 16-bit targets: dithering at each 8-bit write hides the bands without doubling GPU memory (it would be about +66 MB at the new 8.3 M px still size).
-- Test: `tests/anti-banding.test.js` (fails on the old code: 100% flat sky rows); `gl-art` grain limit raised to σ < 1.2. Dither once per pixel: terrain and sky dither the colour target, so the edge composite does not; outline dithers only its own paper fill and camera picture (premultiplied, clamped to alpha).
-
-## 2026-12-18, owner's agent: panorama sharp when still, budgeted while moving
-
-- All inside `GLPano` (no globals): `P.DPR_MAX/STILL_PX/MOVE_DPR/MOVE_PX/LEVELS`. Still: up to 3x DPR and 8.3 M px. Moving: up to 2x and 4.2 M px, times `P.moveK` from `P.LEVELS` [1, .8, .64, .5].
-- `P.moveStep(st, ms)` (pure): median of 30 moving frames >18 ms steps down; three windows <=17.5 ms step up (60 Hz can recover), never above a level that failed right after a step up (`ceil`).
-- Call `GLPano.moving()` for any motion (`viewMoved`, intro sweep) and `GLPano.settle()` at rest; `glSettle()` draws the one sharp frame before `readDepthGrid` and finishes the frame itself (no second GL draw).
-- Moving and still sizes differ, so the GL targets are rebuilt on the first moving frame and at settle (a few ms on a GPU).
-- Test: `tests/sharp-still.test.js`; `gl-terrain` and `pixel-exact` (now waits for rest) updated.
-
-
-## 2026-12-18, owner's agent: self-hosted fonts
-
-- Google Fonts are gone from index.html: the same 11 families are in `assets/fonts/` (Latin only, plus Devanagari for Rozha One) with `@font-face` rules in `css/fonts.css`, built by `python3 tools/fetch-fonts.py`. Forum and Cormorant are preloaded.
-- CSP: `fonts.googleapis.com` / `fonts.gstatic.com` removed, `font-src 'self'`. Don't add a Google Fonts link back; add a family to the tool instead.
-- Still on Google Fonts, separate pages: `design/board.html`, prototypes, `assets/treks/*/flythrough.html`; `design/tokens.json` keeps a `googleFonts` note.
-- Test: `tests/fonts.test.js` (fails on the old code).
-
-## 2026-12-18, owner's agent: pixel-exact canvas sizes
-
-- `measureDevice(el, cap)` / `deviceSize(el)` (index.html, next to `cssSize`): canvas buffer sizes from the fractional CSS box, refined by ResizeObserver `device-pixel-content-box` (ignored if it disagrees by more than 1 px). Measured in `resizeCanvases()` only; per-frame code reads the cached size, no allocation. The observer refits once when the exact box arrives.
-- GLPano at full scale uses the stage's exact size and sets `s = bw / v.W`; the 4.2 M px budget is unchanged (next PR).
-- Compass strip and mini map go up to 3x (`DPR_OVERLAY`), so iPhones draw them sharp. Their draw code already scales from the canvas size.
-- Test: `tests/pixel-exact.test.js` (fails on the old code: 3x overlays and a fractional box at 1.25x).
-
-## 2026-12-18, owner's agent: "can't show this here" notice when the map can't start
-
-- Before: with no WebGL at all the home map stayed blank and MapLibre's "Failed to initialize WebGL" was an uncaught console error.
-- `startMap()` (index.html) wraps `initMap()` for both engines. If the map object never got built it shows `mapUnavailable('webgl')` (no WebGL at all, probed) or `mapUnavailable('error')`, a centred status card (`.card.map-off`, css/app.css) in `#map`; a late error after the map exists only logs, as before. The old "library didn't load" card uses the same function.
-- `window.ENGINE_TERRA` is now also false when the browser has no WebGL2, so `?engine=terra` on WebGL1 gets MapLibre (the documented fallback).
-- Viewpoints still play from the route bar (Dive in falls back to the older reveal, panorama uses the strip renderer).
-- Test: `tests/no-webgl.test.js` (fails on the old code: no notice).
-
-## 2026-12-18, owner's agent: frame-stepping test hook
-
-- `tests/harness.js`: `open({ clock: true })` installs Playwright's fake clock; `pauseClock(page)` freezes the page's time on the 16 ms frame grid, `stepFrames(page, n)` advances it n animation frames. No app code fakes time.
-- `window.__game.animateTo` is exposed for tests (the existing camera ease, unchanged).
-- New `tests/test-clock.test.js`: an animateTo ease lands exactly on its curve at each stepped frame, holds while paused, and two runs give identical values and identical pixels.
-- First of the Friday upgrade batch (owner said go, 18 Dec). Later motion work (springs, reveals, film) will use this to test frames.
-
-## 2026-12-18, owner's agent: gl-art green again after the peak fixes
-
-- The full suite on main went red after PR 72/75: only `gl-art` (Dunagiri cap, Pangarchulla valley mist, light skyline ink). Cause: the panorama opens facing the main peak and tilted up to it, so moving Dunagiri's snapped summit by a few metres turned the opening view by about 0.1°, and those checks pick fixed pixels from that view. No change to the rendering itself.
-- `tests/gl-art.test.js`: the Pangarchulla checks now face the view they were tuned on (`PANG_VIEW`, the pre-fix heading and pitch). The cap check stays on the opening view.
-- `tests/art-util.js` `capAndFlank`: measures down the drawn summit's column (top-most terrain within 8 px of the projected summit). The projected point can sit a few px off a sharp drawn tip.
-- Ran: `gl-art`, `gl-lines` pass (both fail or are unaffected on main as noted in the PR).
-
-## 2026-12-18, owner's agent: trek catalog data (213 treks by difficulty), data only
-
-- New `assets/data/treks-catalog.json`: 213 treks across India, Nepal, Pakistan, Bhutan and Tibet, sorted easiest to hardest on the research's 5 levels. Each has name, country, region, range (Pakistan's Karakoram and Hindu Kush flagged), high point, days, operator grades, notes, status (open / restricted / closed, Dec 2026) and `verified`. 103 treks have at least one unchecked figure (`verified: false`).
-- Built by `python3 tools/trek/build-catalog.py` from the master tables in `docs/research/himalayan-treks-by-difficulty.md` (the deep-research report, copied in). Edit the report table, then rebuild.
-- Nothing loads it yet; the on-screen list comes later, from the owner's design. Levels are hand-assigned and provisional: calibrate against operator grades before showing them.
-- Test: `node tests/trek-catalog.test.js`.
-
-## 2026-12-18, owner's agent: peak database is the one source for panorama peaks
-
-- `tools/sync-peaks.js` copies each panorama peak's position and height from `assets/data/peaks.json` into `VIEWPOINTS` (`src/topo-data.js`); `--check` changes nothing. 36 entries updated (most by under 100 m). Fix a peak in the database, then run the tool.
-- `tests/peaks-data.test.js` now needs an exact match (was: within 1.5 km).
-- `snapHigh` (index.html) takes an optional fine pass (15 m steps around the best 90 m sample). The coarse grid is centred on the listed point, so Everest's 30 m move put its tag 4.6 px into the mountain. Peaks use the fine point for the tag; visibility still uses the coarse point (`p.los`), because the sight-line check is tuned to it (the fine top let Kamet show from Kausani behind a nearer ridge). Visible-peak lists for all 6 viewpoints are unchanged.
-- Ran on this branch: peaks-data, peak-tags, quiz-names, smoke, copper, gl-edges, terra-opening, terra-firstpaint, tokens, pick-tests, cache, flow-cache, dive: all pass.
-
-## 2026-12-18, owner's agent: plain paper look back in the panorama (PR 73)
-
-- Owner missed the plain white paper look in Dive in (the trek fly-through still has it). Since PR 45 the light panorama always drew Dawn.
-- `index.html`: the panorama's `#theme-btn` now cycles Paper -> Dawn -> Dark like the fly-through (`cyclePanoLook`, `paintThemeBtn`); the map's theme button is still light/dark. `GLPano.setTheme` draws `GL_THEMES.light` when `panoLightLook()` is 'paper'.
-- The light look is shared with the fly-through through its localStorage key `trek-theme` ('light' = paper, else dawn). Dawn stays the default. Keep both in step.
-- Test: `tests/pano-paper.test.js`. Note: `gl-art` has 2 failures already on main (Dunagiri cap, light skyline ink line), not from this PR.
 
 
 ---
 
-Older entries (17 Dec 2026 and before): [`docs/archive/handoff-until-2026-12-17.md`](archive/handoff-until-2026-12-17.md).
+Older entries (18 Dec 2026, in part, and before): [`docs/archive/handoff-until-2026-12-17.md`](archive/handoff-until-2026-12-17.md).

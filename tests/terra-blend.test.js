@@ -1,6 +1,6 @@
 // Terra M2 blend into the panorama look by altitude (§13.4): high over the range the ground keeps the pastel
 // elevation atlas; as the eye descends toward the ground it dissolves into the panorama's distance-wash — the
-// Ink & Mist ink tones (light) / Summit Noir charcoal (dark) that GLPano uses (GL_THEMES near/far). The blend is
+// Ink & Mist ink tones that GLPano uses (GL_THEMES near/far); the dark theme has no such blend since 22 Dec. The blend is
 // a smoothstep on log-altitude (0 above ~25 km, 1 below ~3 km) and tints the ground, never blanks the relief.
 const H = require('./harness');
 
@@ -36,10 +36,9 @@ H.run('terra: ground dissolves into the panorama look as the eye nears the groun
   const bLo = await page.evaluate(() => { const t = window.__terra; t.jumpTo({ center: [86.925, 27.98], zoom: 18, pitch: 80, bearing: 0 }); t._needDraw = true; t._mat = null; t._draw(); return t._panoBlend; });
   H.check(bLo > 0.5, `blend high when the eye is near the ground (${bLo.toFixed(3)})`);
 
-  // dark theme reuses the Summit Noir charcoal range tones (near is dark)
-  await page.evaluate(() => window.__terra.setDayNight(false));
-  const darkNear = await page.evaluate(() => window.__terra._pano.near);
-  H.check(darkNear[0] + darkNear[1] + darkNear[2] < 0.4, `dark theme uses the charcoal near-tone (${darkNear.map(v => v.toFixed(2)).join(',')})`);
+  // the dark theme is snow and stone at every height: nothing to dissolve into
+  const dark = await page.evaluate(() => { const t = window.__terra; t.setDayNight(false); t._needDraw = true; t._mat = null; t._draw(); return t._panoBlend; });
+  H.check(dark === 0, `dark theme: no blend near the ground (${dark})`);
 
   H.check(await page.evaluate(() => !window.__terra.gl.isContextLost()), 'GL context healthy');
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 4).join(' | ') : ''));

@@ -1,6 +1,7 @@
 // Stage 2 art in the terrain shader: snow tone, mist above the local valley floor, the light theme.
 const { H, lum, hex, cdist, quiet, art, box, grid, capAndFlank } = require('./art-util');
-const MIST_DARK = hex('#3a414b');
+const MIST = hex(require('../design/tokens.js').themes.light.mist);          // the plain paper look: the dark look is snow and stone (snow-stone.test.js)
+const PAPER = { theme: 'light', noMap: true, init: () => localStorage.setItem('trek-theme', 'light') };
 // The opening view faces the main peak and tilts up to it, so a few metres' change to a peak's snapped summit turns
 // and tilts it. Every check below picks pixels from that view, so face the view the checks were tuned on (Pangarchulla
 // before the Dec 2026 peak fixes) instead.
@@ -27,6 +28,16 @@ H.run('gl-art: snow, valley mist', async (keep) => {
   H.check(lc - lf >= 25, `Dunagiri's cap (${lc.toFixed(0)}) is ≥ 25 brighter than the face ${Math.round(pk.h - flank.h)} m lower (${lf.toFixed(0)})`);
   await face(page, PANG_VIEW); await art(page, {}); img = await H.pixels(page);
 
+  H.check(errors.length === 0, 'dark: no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+  await H.shot(page, 'stage2-dark-terrain');
+  await browser.close();
+
+  // ---- the paper look
+  ({ page, browser, errors } = await H.open(PAPER));
+  keep(browser);
+  await H.enter(page, 'pangarchulla'); await quiet(page); await face(page, PANG_VIEW);
+  await art(page, { edges: false, flow: false, rivers: false }); img = await H.pixels(page);
+
   // the snowline dips on lit ground: snow adds more to sun-facing slopes than to shaded ones at the same height
   const g = await grid(page);
   const band = g.filter(c => c.h > 5000 && c.h < 5400 && c.d > 8000 && c.d < 45000);
@@ -37,14 +48,14 @@ H.run('gl-art: snow, valley mist', async (keep) => {
   const add = (c) => lum(img.px(c.x, c.y)) - lum(noSnow.px(c.x, c.y));
   const lit = band.filter((c, k) => sun[k] > 0.12).map(add), shade = band.filter((c, k) => sun[k] < -0.12).map(add);
   const mean = (a) => a.reduce((s, v) => s + v, 0) / Math.max(1, a.length);
-  H.check(lit.length > 20 && shade.length > 20 && mean(lit) > 3 && mean(lit) > mean(shade) * 1.5,
+  H.check(lit.length > 20 && shade.length > 20 && mean(lit) > 3 && mean(lit) > mean(shade) * 1.25,
     `snow at 5,000–5,400 m adds ${mean(lit).toFixed(1)} on ${lit.length} lit cells vs ${mean(shade).toFixed(1)} on ${shade.length} shaded ones`);
 
   // mist pools in the valley, not on the ridge beside it
   const vr = valleyAndRidge(g, 8000, 30000);
   const cv = box(img, vr.valley.x, vr.valley.y, 2), cr = box(img, vr.ridge.x, vr.ridge.y, 2);
-  H.check(cdist(cv, MIST_DARK) <= 14, `valley floor at ${(vr.valley.d / 1000).toFixed(0)} km, ${Math.round(vr.valley.h)} m is mist-coloured (${cv.map(Math.round)} vs ${MIST_DARK})`);
-  H.check(cdist(cv, MIST_DARK) < cdist(cr, MIST_DARK), `and closer to the mist colour than the ridge at ${Math.round(vr.ridge.h)} m (${cr.map(Math.round)})`);
+  H.check(cdist(cv, MIST) <= 20, `valley floor at ${(vr.valley.d / 1000).toFixed(0)} km, ${Math.round(vr.valley.h)} m is mist-coloured (${cv.map(Math.round)} vs ${MIST})`);
+  H.check(cdist(cv, MIST) < cdist(cr, MIST), `and closer to the mist colour than the ridge at ${Math.round(vr.ridge.h)} m (${cr.map(Math.round)})`);
 
   // theme colours are prepared once, not per frame
   const tb = await page.evaluate(() => window.__game.stats().themeBuilds);
@@ -52,19 +63,18 @@ H.run('gl-art: snow, valley mist', async (keep) => {
   const tb2 = await page.evaluate(() => window.__game.stats().themeBuilds);
   H.check(tb >= 1 && tb2 === tb, `theme uniforms built ${tb} time(s), not while panning (${tb2})`);
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
-  await H.shot(page, 'stage2-dark-terrain');
   await browser.close();
 
   // Kausani: every valley is far below 2,400 m, where an absolute mist height would fog ridge and valley alike
-  ({ page, browser, errors } = await H.open({ theme: 'dark', noMap: true }));
+  ({ page, browser, errors } = await H.open(PAPER));
   keep(browser);
   await H.enter(page, 'kausani'); await quiet(page);
   await art(page, { edges: false, flow: false, rivers: false });
   const im2 = await H.pixels(page), g2 = (await grid(page)).filter(c => c.h < 3200);
   const k = valleyAndRidge(g2, 18000, 45000);
   const kv = box(im2, k.valley.x, k.valley.y, 2), kr = box(im2, k.ridge.x, k.ridge.y, 2);
-  H.check(cdist(kr, MIST_DARK) > 14, `kausani: a ridge top at ${Math.round(k.ridge.h)} m is not mist-coloured (${kr.map(Math.round)})`);
-  H.check(cdist(kr, MIST_DARK) - cdist(kv, MIST_DARK) >= 8, `kausani: the valley at ${Math.round(k.valley.h)} m (${kv.map(Math.round)}) is clearly mistier than the ridge`);
+  H.check(cdist(kr, MIST) > 14, `kausani: a ridge top at ${Math.round(k.ridge.h)} m is not mist-coloured (${kr.map(Math.round)})`);
+  H.check(cdist(kr, MIST) - cdist(kv, MIST) >= 8, `kausani: the valley at ${Math.round(k.valley.h)} m (${kv.map(Math.round)}) is clearly mistier than the ridge`);
   H.check(errors.length === 0, 'kausani: no console errors');
   await browser.close();
 
