@@ -3,13 +3,13 @@
 const H = require('./harness');
 
 H.run('gl-play: kausani', async (keep) => {
-  const { page, browser, errors } = await H.open({ theme: 'dark', noMap: true });
+  const { page, browser, errors } = await H.open({ theme: 'dark', noMap: true, drawSwitch: true });
   keep(browser);
   await H.enter(page, 'kausani');
   H.check(await page.evaluate(() => window.__game.glActive()), 'GL panorama is active');
-  await page.waitForTimeout(600);                                         // let the first settle read the depth grid
+  await H.panoDrawn(page);                                         // let the first settle read the depth grid
   await page.evaluate(() => document.getElementById('quiz-btn').click());   // names show by default since 13 Dec; the corner button starts the quiz
-  await page.waitForTimeout(300);
+  await H.panoDrawn(page);
 
   // ---- quiz: open the first "?", a wrong guess shakes, the right guess scores and shows the info bar
   const q = (await page.$$('#labels .q')).filter(Boolean);
@@ -20,14 +20,14 @@ H.run('gl-play: kausani', async (keep) => {
   await page.fill('#g-input', wrong); await page.press('#g-input', 'Enter');
   H.check(await page.evaluate(() => document.getElementById('guess').classList.contains('shake')), `wrong guess "${wrong}" shakes the box`);
   await page.fill('#g-input', opened); await page.press('#g-input', 'Enter');
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => /Got it/.test(document.getElementById('info-nm').textContent), null, { timeout: 20000 }).catch(() => {});   // the check below reports a miss
   const nm = await page.textContent('#info-nm');
   H.check(nm.startsWith('Got it · ' + opened), `info bar after the right guess: "${nm}"`);
   const prog = await page.textContent('#pl-progress'), nVis = await page.evaluate(() => window.__game.CUR.peaks.filter(p => p.visible).length);
   H.check(prog === `1/${nVis}`, `progress ${prog} (want 1/${nVis}; plan expected 1/7)`);
 
   // ---- telescope
-  await page.click('#scope-btn'); await page.waitForTimeout(300);
+  await page.click('#scope-btn'); await H.panoDrawn(page);
   const sc = await page.textContent('#info-nm');
   H.check(/^Terrain|^Unnamed peak|^Open sky/.test(sc) || (await page.evaluate((t) => window.__game.CUR.peaks.some(p => t.includes(p.name)), sc)), `telescope reads "${sc}"`);
   const scDepth = await page.evaluate(() => window.__game.depthAtCentre());
@@ -36,11 +36,13 @@ H.run('gl-play: kausani', async (keep) => {
 
   // ---- 120 pan frames: no re-render on the processor
   const s0 = await page.evaluate(() => window.__game.stats());
+  await H.drawing(page, false);                            // counters only (a frame still counts when its draw calls are skipped)
   const box = await page.evaluate(() => { const r = document.getElementById('stage').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
   await page.mouse.move(box.x, box.y); await page.mouse.down();
   for (let i = 1; i <= 120; i++) { await page.mouse.move(box.x - i * 3, box.y); await page.evaluate(() => new Promise(requestAnimationFrame)); }
   await page.mouse.up();
-  await page.waitForTimeout(500);
+  await H.drawing(page, true); await page.evaluate(() => window.__game.onViewChanged());
+  await H.panoDrawn(page);
   const s1 = await page.evaluate(() => window.__game.stats());
   H.check(s1.newGen === 0 && s0.newGen === 0, `processor generations during play: ${s1.newGen}`);
   H.check(s1.glFrames - s0.glFrames >= 60, `GL frames drawn while panning: ${s1.glFrames - s0.glFrames}`);
@@ -49,7 +51,7 @@ H.run('gl-play: kausani', async (keep) => {
   const far = await page.evaluate(() => window.__game.depthPixels(90000, 110000));
   H.check(far.length > 20, `depth-grid cells (4×4 px) showing terrain at 90–110 km before: ${far.length}`);
   await page.evaluate(() => { const v = document.getElementById('vis'); v.value = 60; v.dispatchEvent(new Event('input')); });
-  await page.waitForTimeout(800);
+  await H.panoDrawn(page);
   const s2 = await page.evaluate(() => window.__game.stats());
   H.check(s2.meshBuilds === s1.meshBuilds, `mesh builds unchanged (${s2.meshBuilds})`);
   const after = await page.evaluate((pts) => window.__game.depthAt(pts), far.slice(0, 400));

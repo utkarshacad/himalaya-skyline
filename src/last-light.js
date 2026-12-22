@@ -1,7 +1,8 @@
-// Last light (owner, 22 Dec 2026: "keep it the slow slow fade that was calming"): switch the panorama from a light look to
-// dark and the sun goes down first. A warm glow comes onto the high ground, climbs it, stays longest on the place's main
-// peak, and the night palette settles in underneath. About 20 seconds; pressing the button again goes straight to night.
-//   The glow is one height and one strength in the terrain shader, and the palette is a blend of two that exist already
+// Last light (owner, 22 Dec 2026: "keep it the slow slow fade that was calming"; 23 Dec: "start at the bottom and merge and
+// dissolve slowly into a grey"): switch the panorama from a light look to dark and a soft band of warm light rises from the
+// bottom of the picture, over the mountains and out into the sky. Behind it the colour drains to grey, and the grey settles
+// into the night palette. About 20 seconds; pressing the button again goes straight to night.
+//   The band is a few numbers in the terrain and sky shaders, and the palette is a blend of two that exist already
 //   (GLPano.setDusk in pano.js), so nothing is loaded and nothing is built. It draws 20 frames a second.
 //   The buttons and names stay light until the picture is about half dark, then change over (setAppTheme) while they fade.
 // Only in the panorama, with WebGL. Off with "reduce motion", in the outline and camera views, and in tests unless the address has ?dusk.
@@ -9,18 +10,20 @@ const LastLight = (() => {
   const OFF = reduced || (TEST_HOOKS && !/[?&]dusk(=|&|$)/.test(location.search));
   const DUR = 20, FLIP = 11, playEl = $('play');
   const ss = (a, b, t) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
-  // t seconds in: how much night, how strong the glow, and how far up the lit line has climbed (all 0..1)
-  const at = (t) => ({ night: ss(3.5, 19.5, t), glow: ss(0, 3.5, t) * (1 - ss(17, DUR, t)), climb: 1 - (1 - ss(1.5, 21, t)) ** 1.35 });
+  // t seconds in: how much night, how strong the light and the grey behind it (all 0..1), and how far up the band has come
+  const at = (t) => ({ night: ss(5, 19.6, t), light: ss(0, 3, t) * (1 - ss(10.5, 18, t)), grey: ss(0.5, 6, t) * (1 - ss(12, 19.8, t)), rise: ss(-2, 19, t) });
+  // the band goes from under the bottom edge of the picture (lo) into the sky (TOP), and is on the horizon at HORIZON_T whatever
+  // the shape of the screen: a phone held upright sees much further down, so there it is deeper and starts off faster
+  const TOP = 0.38, HORIZON_T = 10;
+  const step = (t) => { const a = at(t); a.level = run.lo + (TOP - run.lo) * a.rise ** run.pow; a.band = (TOP - run.lo) * 0.165; GLPano.setDusk(a); requestDraw(); };
   let run = null, lastDraw = 0, turning = false;
 
   // true if it took over the switch to dark
   function start() {
     if (OFF || !CUR || !GLPano.ok || !GLPano.ready || GLPano.style === 'outline' || intro || flying || Cam.on || PREFS.theme === 'dark' || playEl.classList.contains('fade') || (typeof Exploded !== 'undefined' && Exploded.isOpen())) return false;
-    // paced on the place's own main peak, so it keeps the light last (anything taller keeps it as long)
-    const seen = CUR.peaks.filter((p) => p.visible), main = seen.find((p) => p.name === CUR.def.main) || seen.sort((a, b) => b.h - a.h)[0];
-    const top = main ? main.hs : CUR.eye + 1500;
-    run = { t0: performance.now(), cur: CUR, lo: Math.min(top - 1200, Math.max(top - 3800, CUR.eye + 150)), top: top - 60, flipped: false };
-    GLPano.setDusk({ night: 0, glow: 0, level: run.lo }); lastDraw = 0; playEl.classList.add('dusk'); requestDraw();
+    const lo = view.pitch - (playEl.clientHeight / 2) * view.hfov / playEl.clientWidth - 0.2;
+    run = { t0: performance.now(), cur: CUR, lo, pow: Math.log(Math.max(0.1, -lo / (TOP - lo))) / Math.log(at(HORIZON_T).rise), flipped: false };
+    step(0); lastDraw = 0; playEl.classList.add('dusk');
     return true;
   }
   function flip() { if (!run.flipped) { run.flipped = turning = true; try { setAppTheme('dark'); } finally { turning = false; } } }
@@ -38,7 +41,7 @@ const LastLight = (() => {
     if (now - lastDraw < 48) return;                         // a fade this slow looks the same at 20 a second (a drag still draws every frame)
     lastDraw = now;
     if (t >= FLIP) flip();
-    const a = at(t); GLPano.setDusk({ night: a.night, glow: a.glow, level: run.lo + (run.top - run.lo) * a.climb }); requestDraw();
+    step(t);
   }
   GameHooks.goHome.push(end);
   return { start, end, stop, frame, at, on: () => !!run, night: () => (run ? at((performance.now() - run.t0) / 1000).night : PREFS.theme === 'dark' ? 1 : 0), flipping: () => turning, test: { seek: (t) => { if (run) run.t0 = performance.now() - t * 1000; lastDraw = 0; } } };

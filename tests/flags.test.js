@@ -14,21 +14,21 @@ H.run('prayer flags: on won postcards only', async (keep) => {
     const o = await H.open({ browser, theme, query: '?engine=terra&nointro&flags', init: WON, viewport: { width: w, height: h } }); if (!browser) keep(browser = o.browser);
     const p = o.page; errs.push(o.errors);
     await p.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 60000, polling: 200 });
-    await open(p, 'pangarchulla'); await p.waitForFunction(() => Flags.state().drawn > 3, null, { timeout: 10000 }); await p.waitForTimeout(1800);
-    const a = await look(p); await H.shot(p, `flags-${theme}`); await p.waitForTimeout(500); const b = await look(p);
+    await open(p, 'pangarchulla'); await p.waitForFunction(() => Flags.state().drawn > 3, null, { timeout: 10000 }); await H.hold(p, 1800, 'real time has to pass');
+    const a = await look(p); await H.shot(p, `flags-${theme}`); await H.hold(p, 500, 'real time has to pass'); const b = await look(p);
     H.check(a.on && a.colours === 5 && a.share > .04 && a.share < .2, `${theme}: a won card has flags in all five colours (${a.colours}, ${(a.share * 100).toFixed(0)} % of the photo)`);
     H.check(a.low < .45, `${theme}: they keep to the top of the photo (down to ${(a.low * 100).toFixed(0)} %)`);
     H.check(a.sum !== b.sum, `${theme}: they move`);
     H.check(await p.evaluate(() => { const s = document.querySelector('#lp-card .lp-stamp').getBoundingClientRect(); return +getComputedStyle(document.querySelector('#lp-card .lp-stamp')).zIndex > +getComputedStyle(document.getElementById('lp-flags')).zIndex && s.width > 0; }), `${theme}: the height stamp lies over them`);
-    await open(p, 'kausani'); await p.waitForTimeout(300); H.check(!(await look(p)).on, `${theme}: a card not won stays plain`);
-    await open(p, 'pangarchulla'); await p.waitForTimeout(400); await p.evaluate(() => document.getElementById('lp-card-close').click()); await p.waitForTimeout(200);
-    const n = await p.evaluate(() => Flags.state().drawn); await p.waitForTimeout(500); H.check(await p.evaluate((n) => Flags.state().drawn === n && !Flags.state().moving, n), `${theme}: nothing is drawn once the card is closed`);
+    await open(p, 'kausani'); await H.hold(p, 300, 'real time has to pass'); H.check(!(await look(p)).on, `${theme}: a card not won stays plain`);
+    await open(p, 'pangarchulla'); await H.hold(p, 400, 'real time has to pass'); await p.evaluate(() => document.getElementById('lp-card-close').click()); await H.hold(p, 200, 'real time has to pass');
+    const n = await p.evaluate(() => Flags.state().drawn); await H.hold(p, 500, 'real time has to pass'); H.check(await p.evaluate((n) => Flags.state().drawn === n && !Flags.state().moving, n), `${theme}: nothing is drawn once the card is closed`);
     await p.close();
   }
   const s = await H.open({ browser, theme: 'light', query: '?engine=terra&nointro&flags', init: WON, viewport: { width: 390, height: 844 } }); errs.push(s.errors);
   await s.page.emulateMedia({ reducedMotion: 'reduce' }); await s.page.reload();
   await s.page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 60000, polling: 200 });
-  await open(s.page, 'pangarchulla'); await s.page.waitForFunction(() => Flags.state().drawn > 0, null, { timeout: 10000 }); await s.page.waitForTimeout(400);
+  await open(s.page, 'pangarchulla'); await s.page.waitForFunction(() => Flags.state().drawn > 0, null, { timeout: 10000 }); await H.hold(s.page, 400, 'real time has to pass');
   H.check((await look(s.page)).colours === 5 && await s.page.evaluate(() => Flags.state().drawn) === 1, 'with reduced motion they hang still, drawn once');
   H.check(!errs.flat().length, 'no console errors ' + errs.flat().slice(0, 2).join(' | '));
 });

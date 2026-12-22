@@ -223,6 +223,7 @@ const contoursOn = () => !!(PREFS.ct || {})[PREFS.theme];
 const mapContoursOn = () => PREFS.theme !== 'dark';
 function applyMapContours() { if (!map || !map.getLayer) return; const vis = mapContoursOn() ? 'visible' : 'none';
   for (const id of ['lp-topo', 'lp-topo-dots']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
+  if (vis === 'none' && map.inkOff) map.inkOff();   // no lines, nothing for the ink to darken
   if (map.triggerRepaint) map.triggerRepaint(); }
 function setPrefs(o) { Object.assign(PREFS, o); savePrefs(); }   // the one way to change a setting
 function savePrefs() { try { localStorage.setItem('himalaya-skyline-prefs', JSON.stringify(PREFS)); } catch (e) {} }
@@ -606,7 +607,7 @@ const GL_THEMES = {
           // available to any theme but off here; the owner saw them on 13 Dec and kept the flow lines
           // height contours, drawn only when the Contours setting is on (off by default in dark, owner's option 4)
           contA: .3, contCol: '#9aa1ab',
-          dusk: '#ea9e6d',   // the last sun on the peaks while day turns to night (timeOfDay.dusk.sun with a third of the brand copper)
+          dusk: '#ea9e6d',   // the band of last light while day turns to night (timeOfDay.dusk.sun with a third of the brand copper)
           paper: '#121418', paperFar: '#1f232a', inkLine: '#e6e9ee', skyLine: '#d08a5e' },
   // Ink & Mist: warm paper, ink-wash ranges that lighten with distance, paper-coloured mist in the valleys
   light: { skyTop: '#f6f3ec', skyHor: '#ece8de', near: '#4b4844', far: '#d8d3c8', glow: '#bcb7ad', deep: '#2f2d2a', mist: '#e6e2d8',
@@ -657,7 +658,7 @@ const GLPano = (() => {
   let theme = null, last = null, depthCache = null, lastKey = '';
   const U = {};
   const rgb = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
-  const src = (id) => window.GLSL[id].replace('// #include depth-lib', window.GLSL['glsl-depth-lib']).replace('// #include dither-lib', window.GLSL['glsl-dither-lib']);
+  const src = (id) => window.GLSL[id].replace('// #include depth-lib', window.GLSL['glsl-depth-lib']).replace('// #include dither-lib', window.GLSL['glsl-dither-lib']).replace('// #include dusk-lib', window.GLSL['glsl-dusk-lib']);
   // Programs are built in two steps, like Terra's: start() asks for the compile, finish() asks for the result. Asking
   // straight away makes the page wait (it cost iPhones part of the first map picture), so the panorama's programs are
   // started once the map shows (P.prepare) and finished when the driver is done, or at the first render if that is sooner.
@@ -807,10 +808,11 @@ const GLPano = (() => {
     if (name === 'light' && panoLightLook() !== 'paper') name = 'dawn';
     theme = prepare(name);
   };
-  // Last light (src/last-light.js): the picture part way from the look it had to the night look. o = { night 0..1, glow 0..1,
-  // level: metres above which the last sun still lands }, null = off. Both looks are prepared once; a step writes numbers
+  // Last light (src/last-light.js): the picture part way from the look it had to the night look. o = { night, light, grey: 0..1,
+  // level: how far up the band of light is and band: half its depth, both in radians }, null = off. Both looks are prepared once; a step writes numbers
   // into one object that is reused, so a frame allocates nothing.
   let dusk = null;
+  const setDuskU = (u, T) => { gl.uniform4f(u.uDusk, dusk ? dusk.level : 0, dusk ? dusk.band : 1, dusk ? dusk.light : 0, dusk ? dusk.grey : 0); if (dusk) gl.uniform3fv(u.uDuskC, T.dusk); };
   P.setDusk = (o) => {
     if (!o) { dusk = null; return; }
     if (!dusk) {
@@ -824,7 +826,7 @@ const GLPano = (() => {
     for (const k of nums) mix[k] = A[k] + (B[k] - A[k]) * n;
     for (const k of cols) for (let i = 0; i < 3; i++) mix[k][i] = A[k][i] + (B[k][i] - A[k][i]) * n;
     for (const k of ['shadow', 'ao', 'warm']) mix.bake[k] = (A.bake ? A.bake[k] : 0) * (1 - n) + (B.bake ? B.bake[k] : 0) * n;
-    dusk.glow = o.glow; dusk.level = o.level;
+    dusk.light = o.light; dusk.grey = o.grey; dusk.level = o.level; dusk.band = o.band;
   };
   // The drawing buffer (Swarm study, 18 Dec): sharp when still, budgeted while moving. A still view is drawn at the
   // screen's own resolution (css size × dpr, up to 3x and P.STILL_PX), so an iPhone or a retina laptop gets a
@@ -999,6 +1001,7 @@ const GLPano = (() => {
     gl.uniform3fv(us.uSkyTop, T.skyTop); gl.uniform3fv(us.uSkyHor, T.skyHor); gl.uniform3fv(us.uNear, T.near);
     gl.uniform1f(us.uHeading, v.heading); gl.uniform1f(us.uW, v.W); gl.uniform1f(us.uSunK, T.sunK || 0); gl.uniform1f(us.uSunAz, (T.sunAz != null ? T.sunAz : 315) * Math.PI / 180);
     gl.uniform3fv(us.uSunC, T.sunC || T.skyHor);
+    setDuskU(us, T);
     gl.uniform1f(us.uFar, GL_FAR); gl.uniform1f(us.uGroundAlt, v.ground == null ? -10 : Math.atan2(v.ground - v.eye, 12) + 0.004);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     // terrain
@@ -1017,7 +1020,7 @@ const GLPano = (() => {
       { const B = T.bake; gl.uniform1f(u.uBake, B ? 1 : 0); gl.uniform1f(u.uShadowK, B ? B.shadow : 0); gl.uniform1f(u.uAoK, B ? B.ao : 0); gl.uniform1f(u.uWarm, B ? B.warm : 0); }
       gl.uniform3fv(u.uSunDir, T.sunDir); gl.uniform3fv(u.uLit, T.lit || T.glow); gl.uniform1f(u.uFlat, T.flat || 0); gl.uniform1f(u.uHazeP, T.hazeP || 1.6); gl.uniform1f(u.uAlpen, T.alpen || 0);
       gl.uniform1f(u.uHaze, T.haze); gl.uniform1f(u.uMistK, T.mistK); gl.uniform1f(u.uMistLo, T.mistLo); gl.uniform1f(u.uMistHi, T.mistHi);
-      gl.uniform2f(u.uDusk, dusk ? dusk.level : 0, dusk ? dusk.glow : 0); if (dusk) gl.uniform3fv(u.uDuskC, T.dusk);
+      setDuskU(u, T);
       // only the columns in view (x depends on azimuth alone), plus a margin; two ranges across the seam
       gl.bindVertexArray(vao);
       const cols = P.mesh.cols, per = nIdx / cols, colW = TAU / cols, half = v.hfov / 2;

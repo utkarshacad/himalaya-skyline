@@ -7,16 +7,11 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
-## 2026-12-22, owner's agent: a small camp on the ridge
-
-- Three tents in the mountain's own greys stand on a flat part of the near ridge in the panorama, day and night, their cloth pulling in the wind (owner: "mostly high trails dont even have huts they have tents moving a little because of the wind").
-- `campSite()` in `src/calm.js` finds the spot from the ridge the worker already traced for the stars and the headlamps: level, unbroken, 250 m to 5 km away, near where the view opens. No flat ground, no camp. The crest is then read again, much finer, 5° to either side, and the tents never reach past it (very wide views on a narrow ridge show none). Colours are mixed from `GL_THEMES`, and follow the slow last light.
-- The `#calm` canvas is now also used by day, but redraws only while the camp is in view. Test: `tests/calm.test.js`.
-
 ## 2026-12-22, owner's agent: last light, the slow switch to dark (`src/last-light.js`)
 
-- In the panorama, the button that switches to dark now plays a sunset of about 20 s (owner: "keep it the slow slow fade that was calming"; a 4 s version felt too quick). The glow climbs, the place's main peak keeps it last, night settles in. A second press goes straight to night.
-- `GLPano.setDusk({ night, glow, level })` blends the look on screen with the dark one and lights the ground above `level` metres (`uDusk` in the terrain shader). `setDusk(null)` is off, and then nothing changes.
+- In the panorama, the button that switches to dark now plays a sunset of about 20 s (owner: "keep it the slow slow fade that was calming"; a 4 s version felt too quick). A soft band of warm light rises from the bottom of the picture, the colour behind it drains to grey, and night settles in. A second press goes straight to night.
+- **The band goes by the angle above the horizon, not by the height of the ground.** The first version lit the ground above a height; its edge followed the terrain mesh and the owner found it "very jagged and squareish". They asked for a start "at the bottom" that dissolves "slowly into a grey".
+- `GLPano.setDusk({ night, light, grey, level, band })` blends the look on screen with the dark one and places the band (`dusk()` in `glsl-dusk-lib`, shared by the terrain and sky shaders). `level` and `band` are radians, set from the shape of the screen. `setDusk(null)` is off, and then nothing changes.
 - **`PREFS.theme` stays light for the first 11 s**, then `setAppTheme('dark')` runs and the controls change over. Any other `setAppTheme`, leaving the panorama, or a lost graphics context ends it at once.
 - Off with reduced motion, without WebGL2, on the map, and in tests unless the address has `?dusk`. Test: `tests/last-light.test.js`.
 
@@ -32,15 +27,35 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 - Owner, 22 Dec: a string of flags over the photo, only on cards whose summit badge is won; the rest stay plain. Not on map pins (200 places are planned).
 - `Flags.show(on)` is called from `trekCardMode()` for every card. One small canvas, 30 frames a second at most, only while a won card is open. Still with reduced motion, and in tests unless the address has `?flags`. Test: `tests/flags.test.js`.
-## 2026-12-22, owner's agent: ink settles, and the ground swells, round a peak
+## 2026-12-22, owner's agent: ink settles round a peak
 
-- When the mouse passes over a peak (or a finger rests on one, or a place is picked) the ground there swells a little and the contour lines round it darken outwards like wet ink, then dry in about 7 s. Owner: "it should happen even if i hover over it". It shows no name, so it gives the quiz nothing. Dark has no contour lines, so there only the ground swells.
-- `Terra.inkAt([lon, lat], { px, ink })` keeps up to four wet places (`_inks`), sent as `uInkN`, `uInk`, `uSwell`; with none the picture is the same to the pixel. `_swell` in `src/terra.js` does the vertex shader's sum again for `project()`, so pins, names and rivers move with the ground: **change both together**.
-- The map draws until the last place is dry, then sleeps. Which peak the pointer is on: the block after `GameHooks.selectVp` in `src/landing.js` (at most one new start every 350 ms, none while dragging or flying, none closer than zoom 7.4: the detailed ground does not swell).
+- When the mouse passes over a peak (or a finger rests on one, or a place is picked) the contour lines round it darken outwards like wet ink, then dry in about 7 s. Owner: "it should happen even if i hover over it". It shows no name, so it gives the quiz nothing. Dark has no contour lines, so nothing shows there.
+- **No bulge:** the ground also swelled a little at first, at the owner's wish; on seeing it, "the bulge looks very bad, remove the bulge just keep the ink flow animation".
+- `Terra.inkAt([lon, lat], { px })` keeps up to four wet places (`_inks`), sent as `uInkN` and `uInk`; with none the picture is the same to the pixel. The map draws until the last one is dry, then sleeps. Which peak the pointer is on: the block after `GameHooks.selectVp` in `src/landing.js` (at most one new start every 350 ms, none while dragging or flying).
 - Off with reduced motion, on the MapLibre fallback, and in tests unless the address has `?ink`. Test: `tests/terra-ink.test.js`.
+## 2026-12-22, owner's agent: the cabin and the dive have their own files
+
+- `Cabin` (the window and clouds) moved from `landing.js` to `src/cabin.js`, the dive to `src/dive.js` (`Dive.into(v, main)`, `Dive.stats`). In `landing.js`, `diveInto(v)` closes the postcard and calls it. Nothing looks or moves differently.
+- Treks stay in `landing.js` for now, open branches change them.
+
+## 2026-12-22, owner's agent: game.js split, sound out of landing.js
+
+- Moved as they were, nothing rewritten: the camera stencil to `src/camera-stencil.js`, the home map (markers, labels, `initMap`, the MapLibre fallback, starting the map) to `src/home-map.js`, `window.__game` to `src/test-hooks.js`, `Sound` to `src/sound.js`. `game.js` keeps the quiz, loading a viewpoint, `GameHooks` and `tick`.
+- **Bug fixed by the move:** `Sound` was hidden inside `landing.js`, so the click sound of the quiz, layers and map-reset buttons failed in silence (`tests/sound-button.test.js`).
+- `tests/cross-writes.test.js` now also fails on a name that no script declares, such as a leftover `diving` after a merge.
+
+## 2026-12-22, owner's agent: no file changes another file's state any more
+
+- `landing.js` no longer sets `selected` or `Warm.diving`: call `markSelected(v)` / `setDiving(on)` (`game.js`), and `dismissCard()` to close a postcard. Its private copy `diving` is gone, read `Warm.diving`.
+- **If your branch still uses `diving` in `landing.js`, change it to `Warm.diving` when you merge main**: git will not warn you.
+- `tests/cross-writes.test.js` now allows none.
+
 ## 2026-12-22, owner's agent: a still map redraws, and faster, calmer tests
 
 - **Terra:** setting `_needDraw` now also wakes the sleeping frame loop. Before, switching the theme or a layer on a map at rest kept the old picture until the next touch (`tests/terra-still-redraw.test.js`).
+- **Test output is one line a test**, plus the failed checks; the rest is in `tests/out/logs/`. `npm run changed` (in `tests/`) runs what your pull request would run. A PR that touches `src/terra.js`, `src/pano.js` and a few other files also runs one short test of that file (`RELATED` in `tests/pick-tests.js`).
+- **Drawing switch:** a test that only reads state can turn 3D drawing off (`H.drawing(page, false)`, `tests/harness.js`): a software-drawn frame takes seconds on GitHub. Switch it back on before reading pixels or depth.
+- **No fixed sleeps:** `page.waitForTimeout` is not allowed in tests (`tests/no-blind-waits.test.js`). Use `H.panoDrawn`, `H.terraDrawn`, `H.homeSettled`, `H.frames`, or `H.hold(page, ms, why)` when there is nothing to wait for.
 - **Terra:** the map comes to rest near the ground. Before, zoomed in close, the camera's springs and the ground pushed against each other for ever, so the frame loop never slept (battery). The pitch spring now aims at the tilt the ground asks for (`_tilt`). Same test.
 
 ## 2026-12-22, owner's agent: the window and the map are one flight (waits for the owner's iPhone test)

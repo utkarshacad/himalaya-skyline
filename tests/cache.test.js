@@ -9,7 +9,7 @@ H.run('cache: kausani twice in one browser context', async (keep) => {
   const first = requests.length;
   H.check(first > 50, `first visit fetched ${first} tiles`);
   await page.evaluate(() => window.__game.goHome());
-  await page.waitForTimeout(1500);
+  await H.homeSettled(page);
   await H.enter(page, 'kausani');
   const second = requests.length - first;
   H.check(second === 0, `second visit made ${second} tile requests (want 0)`);

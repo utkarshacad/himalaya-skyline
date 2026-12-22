@@ -1,5 +1,5 @@
-// Last light (owner, 22 Dec 2026): in the panorama, the switch from light to dark plays a slow sunset. The glow climbs,
-// the main peak keeps it last, then night. It must end exactly on the dark look, and never stand in anyone's way.
+// Last light (owner, 22 Dec 2026): in the panorama, the switch from light to dark plays a slow sunset. A soft light rises
+// from the bottom and leaves grey behind, then night. It must end exactly on the dark look, and never stand in anyone's way.
 const H = require('./harness');
 
 H.run('last light: the slow switch from light to dark', async (keep) => {
@@ -17,7 +17,7 @@ H.run('last light: the slow switch from light to dark', async (keep) => {
       const px = (x, y, r) => { const n = Math.round(r * 2 * k), d = new Uint8Array(n * n * 4); gl.readPixels(Math.round((x - r) * k), Math.round(cv.height - (y + r) * k), n, n, gl.RGBA, gl.UNSIGNED_BYTE, d);
         const s = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let c = 0; c < 3; c++) s[c] += d[i + c]; return s.map((q) => q / (d.length / 4)); };
       const main = CUR.peaks.find((p) => p.name === CUR.def.main), at = project(main.az, main.d, main.hs);
-      done({ peak: px(at.x, at.y + 9, 4), low: px(at.x, at.y + 70, 8), sky: px(450, 40, 10) });
+      done({ peak: px(at.x, at.y + 9, 4), low: px(at.x, at.y + 70, 8), sky: px(450, 40, 10), foot: px(450, 520, 10) });
     }));
   }), t);
   const warm = (c) => c[0] - c[2], lum = (c) => (c[0] + c[1] + c[2]) / 3;
@@ -25,10 +25,11 @@ H.run('last light: the slow switch from light to dark', async (keep) => {
   const day = await look(null);
   await press();
   H.check((await state()).on && (await state()).theme === 'light', 'the button starts the sunset; the controls are still light');
-  const glow = await look(5), late = await look(10.5), last = await look(14), dusk = await look(18.8);
-  H.check(warm(glow.peak) > warm(day.peak) + 25, `the main peak glows (${warm(day.peak).toFixed(0)} to ${warm(glow.peak).toFixed(0)})`);
-  H.check(warm(late.peak) > warm(late.low) + 25, `the valleys lose it first (${warm(late.peak).toFixed(0)} on the peak, ${warm(late.low).toFixed(0)} below)`);
-  H.check(warm(last.peak) > 15, `the main peak still has it when the sky is dark (${warm(last.peak).toFixed(0)}, sky ${lum(last.sky).toFixed(0)})`);
+  const first = await look(4), glow = await look(8.5), late = await look(12), last = await look(14), dusk = await look(18.8);
+  const up = (a, k) => warm(a[k]) - warm(day[k]), fmt = (...v) => v.map((q) => q.toFixed(0)).join(', ');
+  H.check(up(first, 'foot') > 15 && up(first, 'foot') > up(first, 'peak') + 10, `the light starts at the bottom (${fmt(up(first, 'foot'), up(first, 'peak'))} on the peak)`);
+  H.check(up(glow, 'peak') > 25, `then it reaches the main peak (${fmt(up(glow, 'peak'))})`);
+  H.check(Math.abs(warm(last.foot)) < 12 && Math.abs(warm(last.low)) < 14 && warm(late.peak) > warm(late.foot), `behind it the ground turns grey, the lowest part first (${fmt(warm(late.foot), warm(late.peak), warm(last.foot), warm(last.low))})`);
   H.check(lum(day.sky) > lum(glow.sky) && lum(glow.sky) > lum(late.sky) && lum(late.sky) > lum(dusk.sky), `the sky goes down step by step (${[day, glow, late, last, dusk].map((q) => lum(q.sky).toFixed(0)).join(', ')})`);
   const mid = await state(); H.check(mid.theme === 'dark' && mid.body === 'dark', 'the controls have turned dark on the way');
   await page.evaluate(() => LastLight.test.seek(21));
@@ -38,7 +39,7 @@ H.run('last light: the slow switch from light to dark', async (keep) => {
   await page.evaluate(() => { GLPano.setTheme('dark'); });
   const plain = await look(null);
   H.check(['peak', 'low', 'sky'].every((k) => night[k].every((v, i) => Math.abs(v - plain[k][i]) < .01)), 'which is the same picture as dark always was');
-  H.check(['peak', 'low', 'sky'].every((k) => dusk[k].every((v, i) => Math.abs(v - night[k][i]) < 14)), 'and nothing jumps at the end');
+  H.check(['peak', 'low', 'sky', 'foot'].every((k) => dusk[k].every((v, i) => Math.abs(v - night[k][i]) < 14)), 'and nothing jumps at the end');
 
   // never in the way: a second press goes straight to night, another choice wins, leaving finishes it
   await page.evaluate(() => { setPanoLightLook('dawn'); setAppTheme('light'); }); await press();
@@ -52,6 +53,15 @@ H.run('last light: the slow switch from light to dark', async (keep) => {
   await press(); await page.evaluate(() => goHome());
   H.check(!(await state()).on && (await state()).theme === 'dark', 'going back to the map finishes it');
   H.check(errors.length === 0, 'no console errors ' + errors.slice(0, 3).join(' | '));
+
+  // a phone held upright sees much further down: the light must start at the bottom edge there too
+  const tall = await H.open({ browser, theme: 'light', noMap: true, query: '?dusk', viewport: { width: 390, height: 844 } });
+  await H.enter(tall.page, 'pangarchulla');
+  await tall.page.waitForFunction(() => GLPano.ready && !document.getElementById('play').classList.contains('intro'), null, { timeout: 60000 });
+  const rows = (t) => tall.page.evaluate((t) => { if (t != null) { document.getElementById('theme-btn').click(); LastLight.test.seek(t); LastLight.frame(performance.now()); } drawGL();
+    const gl = GLPano.gl, cv = GLPano.canvas, d = new Uint8Array(4), at = (y) => { gl.readPixels(cv.width >> 1, Math.round(cv.height * (1 - y)), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, d); return d[0] - d[2]; }; return [at(.97), at(.7)]; }, t);
+  const p0 = await rows(null), p1 = await rows(2.5);
+  H.check(p1[0] - p0[0] > 8 && p1[0] - p0[0] > p1[1] - p0[1], `on a tall phone it starts at the bottom edge too (${fmt(p1[0] - p0[0], p1[1] - p0[1])} higher up)`);
 
   const still = await H.open({ browser, theme: 'light', noMap: true, query: '?dusk' });
   await still.page.emulateMedia({ reducedMotion: 'reduce' }); await still.page.reload(); await still.page.waitForFunction(() => !!window.__game);

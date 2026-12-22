@@ -11,7 +11,7 @@ async function quizOnce(page) {
     await b.click();
     const name = await page.evaluate(() => window.__game.guessTarget && window.__game.guessTarget.name);
     await page.fill('#g-input', name); await page.press('#g-input', 'Enter');
-    await page.waitForTimeout(200);
+    await page.waitForFunction(() => /Got it/.test(document.getElementById('info-nm').textContent), null, { timeout: 20000 }).catch(() => {});   // the check below reports a miss
     return { name, info: await page.textContent('#info-nm'), prog: await page.textContent('#pl-progress') };
   }
   return null;
@@ -35,7 +35,7 @@ H.run('fallback: no WebGL2, then context loss', async (keep) => {
   keep(browser);
   await H.enter(page, 'pangarchulla');
   await page.evaluate(() => { window.__lc = document.getElementById('gl').getContext('webgl2').getExtension('WEBGL_lose_context'); window.__lc.loseContext(); });
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => !window.__game.ready(), null, { timeout: 20000 }).catch(() => {});
   H.check(!(await page.evaluate(() => window.__game.ready())), 'not ready while the context is lost');
   await page.evaluate(() => window.__lc.restoreContext());
   const t0 = Date.now();
@@ -43,7 +43,7 @@ H.run('fallback: no WebGL2, then context loss', async (keep) => {
   H.check(true, `ready again ${((Date.now() - t0) / 1000).toFixed(1)} s after the context came back`);
   H.check(await page.evaluate(() => window.__game.glActive()), 'still on the GL panorama');
   const hideUi = await page.addStyleTag({ content: '#labels, .corner, #vpbar, #compass { display: none !important; }' });
-  await page.waitForTimeout(300);
+  await H.frames(page);
   const img = await H.pixels(page), top = img.px(img.width / 2, 2);
   await hideUi.evaluate((t) => t.remove());
   H.check(Math.abs(top[0] - 11) <= 6 && Math.abs(top[1] - 13) <= 6 && Math.abs(top[2] - 17) <= 6, `sky drawn again after restore (${top})`);
@@ -56,7 +56,7 @@ H.run('fallback: no WebGL2, then context loss', async (keep) => {
   const setVis = (v) => page.evaluate((v) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => v === 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); }, v);
   await setVis('hidden');
   await page.evaluate(() => window.__lc.loseContext());
-  await page.waitForTimeout(9500);
+  await H.hold(page, 9500, 'proves the page does not give up while hidden');
   H.check(await page.evaluate(() => window.__game.glOn()), 'no give-up while the tab is hidden (9.5 s)');
   await setVis('visible');
   await page.evaluate(() => window.__lc.restoreContext());
