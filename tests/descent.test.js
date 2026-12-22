@@ -109,6 +109,11 @@ H.run('descent: one camera from the window to the map and back', async (keep) =>
     await armed(page); await page.keyboard.press('End'); await page.waitForFunction(() => document.getElementById('lp-cabin').hidden, null, { timeout: 90000 });
     H.check(!(await again()), 'the second visit opens on the map');
     H.check(!(await page.evaluate(() => document.cookie)), 'without any cookie');
+    // the ground may be up before landing.js arrives: the map must stand in its place already then
+    await page.route('**/src/landing.js', async (r) => { await new Promise((k) => setTimeout(k, 4000)); await r.continue(); }); await page.reload({ waitUntil: 'commit' });
+    const early = await (await page.waitForFunction(() => typeof map !== 'undefined' && map && map.ready && [map.getZoom(), map.getCenter().lng, !!window.__landing], null, { timeout: 60000 })).jsonValue(); await page.unroute('**/src/landing.js');
+    await page.waitForFunction(() => window.__landing, null, { timeout: 60000 }); const home = await page.evaluate(() => { const c = window.__landing.startCam(); return [c.zoom, c.center[0]]; });
+    H.check(!early[2] && Math.abs(early[0] - home[0]) < .02 && Math.abs(early[1] - home[1]) < .2, `and never jumps into place (zoom ${early[0].toFixed(2)} before the last script, ${home[0].toFixed(2)} after)`);
     const a = await grab(page); H.check(spread(a) > 8 && !(await page.evaluate(() => map._flight)), `and the map is drawn (spread ${spread(a).toFixed(0)})`);
     await page.waitForFunction(() => Descent.loaded(map), null, { timeout: 90000 });
     // its first draw, at the map end of the way, warms every program and changes nothing on the screen
