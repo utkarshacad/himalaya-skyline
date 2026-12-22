@@ -16,6 +16,11 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - Software frame time against main (800 x 500): panorama 560 to 150 ms, dark map 111 to 201 (whole range), 195 to 235, 166 to 209 ms. The dark map costs more to draw; the owner's `?perf` run decides whether that is fine.
 - Tests: `tests/snow-stone.test.js`, `tests/tile-edges.test.js`; dark reference images re-taken. This does not go live before the owner has tried it.
 
+## 2026-12-22, owner's agent: two tests no longer depend on the machine's speed
+
+- Main's full run on 366c8f7 was red for two tests, not for the site. `terra-camera` lost a race against the map's own swap to the finer picture (now `&nofullmos`); `terra-closeup-contrast` painted every step of the detail fade and ran out of its 40 s (now unpainted until the picture it checks).
+- The full run now takes 17 minutes instead of 45, 4,480 s of tests instead of 6,052.
+
 ## 2026-12-22, owner's agent: the cabin and the dive have their own files
 
 - `Cabin` (the window and clouds) moved from `landing.js` to `src/cabin.js`, the dive to `src/dive.js` (`Dive.into(v, main)`, `Dive.stats`). In `landing.js`, `diveInto(v)` closes the postcard and calls it. Nothing looks or moves differently.
