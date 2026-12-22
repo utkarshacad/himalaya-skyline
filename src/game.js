@@ -124,7 +124,7 @@ function hideLoader() { $('loader').hidden = true; }
 function fail(title, body) { $('fail').hidden = false; $('fail-title').textContent = title; $('fail-body').textContent = body; hideLoader(); }
 
 async function prepareViewpoint(def, loud = true) {
-  tileCache.clear();
+  forgetTiles();
   const vp = { def, lat: def.lat, lon: def.lon, maxD: 235000 };
   buildLUT(vp.lat);
   const levels = await buildLevels(vp, loud ? (d, n) => showLoader(`Streaming terrain ${d}/${n}`, d / Math.max(1, n)) : () => {});
@@ -219,7 +219,7 @@ async function buildViewpoint(def, job, loud) {
   const rv = RIVERS_ON ? await new Promise((res) => { w0._riv = res; w0.postMessage({ cmd: 'rivers', level: lvl, radius: 48000, threshold: 450 }); })
     : { lines: new ArrayBuffer(0), verts: new ArrayBuffer(0) };
   warmLive(job);
-  const main = vp.peaks.find(p => p.name === def.main && p.visible) || vp.peaks.find(p => p.visible) || vp.peaks[0];
+  const main = vp.peaks.find(p => p.name === def.main && p.visible) || vp.peaks.find(p => p.visible) || vp.peaks[0] || null;   // null: the camera, far from every listed peak
   let mesh = null;
   if (GLPano.ok) {
     say('Building the terrain mesh', 1);
@@ -229,7 +229,7 @@ async function buildViewpoint(def, job, loud) {
     warmLive(job);
     // up to the GPU now (one upload, while the map stands still), kept out of sight until Dive in commits it
     Warm.parked = true; GLPano.setTheme(PREFS.theme); GLPano.setMesh(mesh); mesh = true;
-    if (!def.here) Flow.start({ def, tilesMissing: vp.tilesMissing }, main.az);
+    if (!def.here) Flow.start({ def, tilesMissing: vp.tilesMissing }, main ? main.az : 0);
   }
   return { def, vp, rv, main, mesh };
 }
@@ -251,11 +251,11 @@ function commitViewpoint(S) {
   const { def, vp, rv, main } = S;
   const lineArr = new Int32Array(rv.lines), verts = new Float32Array(rv.verts), lines = [];
   for (let i = 0; i < lineArr.length; i += 2) { let a = 0; for (let j = 0; j < lineArr[i + 1]; j++) a = Math.max(a, verts[(lineArr[i] + j) * 4 + 3]); lines.push({ o: lineArr[i], n: lineArr[i + 1], acc: a }); }
-  // initial view: face the main peak
+  // initial view: face the main peak, or north when no listed peak is in reach
   const W = stage.clientWidth || innerWidth;
-  const startPitch = Math.max(0.0, Math.min(0.25, Math.atan2(main.hs - main.d * main.d * CURV - vp.eye, main.d) * 0.6));
+  const startPitch = !main ? 0.03 : Math.max(0.0, Math.min(0.25, Math.atan2(main.hs - main.d * main.d * CURV - vp.eye, main.d) * 0.6));
   resetPanoUi();
-  openViewpoint({ def, ...vp, riverT: 450, startPitch }, { verts: RIVERS_ON ? verts : null, lines }, { heading: main.az, hfov: (W < 640 ? 50 : 62) * Math.PI / 180 });
+  openViewpoint({ def, ...vp, riverT: 450, startPitch }, { verts: RIVERS_ON ? verts : null, lines }, { heading: main ? main.az : 0, hfov: (W < 640 ? 50 : 62) * Math.PI / 180 });
   addDetailedRiversToMap(def.id, rivers);
   if (GLPano.ok) GLPano.setTheme(PREFS.theme);
   Warm.parked = false;

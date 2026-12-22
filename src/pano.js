@@ -90,6 +90,7 @@ function toggleMark(name, kind) {                        // kind: 'fav' or 'flag
 //  Terrain streaming
 // =====================================================================================
 const tileCache = new Map();
+function forgetTiles() { tileCache.clear(); }
 // Raw PNG responses are kept on the device (Cache API), keyed by the first tile URL, so a revisit
 // streams nothing. Where the Cache API is missing or refuses (file://, private mode), tiles just stream.
 const TILE_STORE = 'hs-tiles-v1';
