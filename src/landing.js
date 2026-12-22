@@ -363,7 +363,7 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
     if (back) { tgt = cur = SPAN(); PS = 1; }
     // Virtual scroll: wheel, touch, mouse drag and keys move a target, and the view follows it closely. With the flight, one
     // scroll drives the whole way: the frame first (0 .. EDGE), then the camera (EDGE .. EDGE + FLIGHT). Nothing plays by
-    // itself, so the visitor can stop or turn round anywhere; only a key or the map's own button starts a ride, and any touch takes over
+    // itself, so the visitor can stop or turn round anywhere; only a key or the map's name starts a ride, and any touch takes over
     const EDGE = () => SPAN() * FLY_AT / .62, FLIGHT = () => innerHeight * 2, LEN = () => fly ? EDGE() + FLIGHT() : SPAN();
     let up = false, ride = null, fling = 0, ty = null, tt = 0, tv = 0;
     const scroll = (d) => { if (!d) return; if (ride) { ride = null; tgt = cur; } glide = false; up = d < 0; tgt = clamp(tgt + d, 0, LEN()); };
