@@ -744,7 +744,7 @@ GameHooks.selectVp = function (v) {
   refreshHome();
   if (map) map.flyTo({ center: [v.lon, v.lat], zoom: 7.2, pitch: 45, bearing: 0, duration: reduced ? 0 : 2400, curve: 1.25, minZoom: 5.2, easing: glideIO, essential: true,
     offset: innerWidth > 640 ? [-Math.min(220, innerWidth * .16), 0] : [0, -Math.round(innerHeight * .22)] });
-  if (map && map.inkAt && INK_ON) map.inkAt([v.lon, v.lat]);   // the lines round the picked place darken like wet ink, then dry (Terra only)
+  if (map && map.inkAt && INK_ON && mapContoursOn()) map.inkAt([v.lon, v.lat]);   // the lines round the picked place darken like wet ink, then dry (Terra only)
   openCard(v); Sound.chime();
 };
 // ---------- treks: a Treks button, an optional trail layer, and a trek postcard that flies into the 3D film ----------

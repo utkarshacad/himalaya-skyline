@@ -29,6 +29,9 @@ H.run('terra: ink settles on the contour lines round a picked place', async (kee
   H.check(await page.evaluate(() => !!window.__terra._ink), 'picking a place starts the ink');
   const asleep = await page.waitForFunction(() => !window.__terra._ink && !window.__terra._running, null, { timeout: 40000, polling: 200 }).then(() => true).catch(() => false);
   H.check(asleep, 'when it is dry the map stops drawing');
+  // dark has no contour lines on the map: a pick must not keep the map drawing for nothing
+  await page.evaluate(() => { setAppTheme('dark'); selectVp(VIEWPOINTS.find((q) => q.id === 'kausani')); });
+  H.check(await page.evaluate(() => !window.__terra._ink), 'dark: no lines, so no ink');
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 4).join(' | ') : ''));
 
   // off with reduced motion

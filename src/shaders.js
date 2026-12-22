@@ -451,7 +451,7 @@ void main(){
     a = max(a, max(cline(h, fw, 800.0, 0.8 * wd), max(cline(h, fw, 2400.0, 0.8 * wd), cline(h, fw, 4200.0, 0.8 * wd))) * 0.5 * dots);
     a = max(a, cline(h, fw, 200.0, 0.8 * wd) * 0.3 * dots);   // a faint dotted 200 m line, so the flat plains get a shape too
     a = min(1.0, a * (1.0 + 0.3 * ink));
-    col = mix(col, uTopoCol * (1.0 - 0.55 * ink), a * mix(uTopoAmt, max(uTopoAmt, 0.8), ink) * (1.0 - smoothstep(400.0, 1200.0, fw)));   // only where lines would fuse into a solid fill
+    col = mix(col, uTopoCol * (1.0 - 0.55 * ink), a * mix(uTopoAmt, max(uTopoAmt, 0.8 * smoothstep(0.0, 0.3, uTopoAmt)), ink) * (1.0 - smoothstep(400.0, 1200.0, fw)));   // only where lines would fuse into a solid fill
   }
   float fog = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
   col = mix(col, uFog, fog * uFogAmt);
