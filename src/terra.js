@@ -2,7 +2,7 @@
 // bundled height mosaic as a finished picture, with a spring camera. Exposes the subset of the MapLibre
 // verbs the app uses (camera, project, events, theme, overlays) so index.html changes very little.
 // The default home map since 18 Dec (owner's go). MapLibre is the fallback: ?engine=maplibre, a browser without WebGL2,
-// or Terra failing to start (src/game.js startMapLibre). The two never load together.
+// or Terra failing to start (src/home-map.js startMapLibre). The two never load together.
 window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'maplibre' && !!document.createElement('canvas').getContext('webgl2');
 (() => {
   const R = 6378137, TILE = 512, D2R = Math.PI / 180, FOVY = 36.87 * D2R;
@@ -415,7 +415,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       for (let i = 0; i < hs.length; i++) hs[i] = px[i * 4] * 256 + px[i * 4 + 1] + px[i * 4 + 2] / 256 - 32768;
       return { hs, w: bmp.width, h: bmp.height }; }
     // without this picture there is no ground, so a failure is tried again (1, 2, 4, 8, then every 15 s, and at once
-    // when the phone is back online) until it is there. 'groundwait' tells the page to say so (src/game.js)
+    // when the phone is back online) until it is there. 'groundwait' tells the page to say so (src/home-map.js)
     async _loadMosaic(){
       const run = this._mosRun = (this._mosRun || 0) + 1; clearTimeout(this._mosRetry);
       try {
