@@ -21,9 +21,13 @@ No build step and no bundler: GitHub Pages serves the repo as plain files. MapLi
 | `src/pano.js` | helpers, `Motion`, terrain streaming, strip panorama, flow lines, projection, `GLPano` |
 | `src/rivers.js` | rivers in the panorama (switched off for now) |
 | `src/pano-ui.js` | labels, info bar, mini map, fly-up, fly-in, `Ripple`, interaction |
-| `src/game.js` | guessing, loading a viewpoint, camera stencil, home map (`initMap`, `loadMapLibre`), `window.__game` |
+| `src/sound.js` | `Sound`: every sound, made in code |
+| `src/game.js` | guessing, loading a viewpoint, `GameHooks`, the frame loop `tick` |
+| `src/camera-stencil.js` | `Cam`: the live camera behind the outline |
+| `src/home-map.js` | home map (`initMap`, `loadMapLibre`, markers, labels), and its start |
+| `src/test-hooks.js` | `window.__game`, for tests only |
 | `src/descent.js` | `Descent`: the flight between the cabin window and the map |
-| `src/landing.js` | landing IIFE: cabin, postcards, sound, route strip, dive, treks |
+| `src/landing.js` | landing IIFE: cabin, postcards, route strip, dive, treks |
 | `src/skyscape.js` | dormant dive sound, not loaded by the page |
 
 

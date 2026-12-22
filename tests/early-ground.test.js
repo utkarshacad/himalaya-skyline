@@ -16,7 +16,7 @@ H.run('early ground: the terrain picture does not wait for the code', async (kee
   const [t, m] = await Promise.all([visit('?engine=terra', true), visit('?engine=maplibre', false)]);
   await t.page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
   H.check(t.seen[0] === 'picture', `the picture is asked for before the map engine's code has arrived (${t.seen.join(', ')})`);
-  await t.page.waitForTimeout(1000);
+  await H.hold(t.page, 1000, 'a second download would start within this time');
   H.check(t.seen.filter((s) => s === 'picture').length === 1, 'and it is downloaded once, not twice');
   const at = await t.page.evaluate(() => [window.__terra.groundGotAt, window.__terra.readyAt]);
   H.check(at[0] > 0 && at[0] <= at[1], `the phone test can tell the download from the rest (downloaded ${at[0] | 0} ms, on screen ${at[1] | 0} ms)`);
