@@ -59,7 +59,7 @@ H.run('terra: overview renders, no maplibre, camera + project work', async (keep
   await page.evaluate(() => { document.getElementById('map').style.display = 'none'; });
   await H.hold(page, 250, 'the map stays hidden for a moment');
   await page.evaluate(() => { document.getElementById('map').style.display = ''; });
-  await H.terraDrawn(page);
+  await H.terraAsleep(page);   // not terraDrawn: that one asks for a redraw itself
   const pic2 = await H.pixels(page);
   const lum2 = [];
   for (let y = 60; y < 440; y += 20) for (let x = 120; x < 980; x += 40) { const [r, g, b] = pic2.px(x, y); lum2.push(0.299 * r + 0.587 * g + 0.114 * b); }

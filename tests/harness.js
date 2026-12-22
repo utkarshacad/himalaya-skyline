@@ -136,7 +136,11 @@ async function terraDrawn(page, timeout = 60000) {
   await terraAsleep(page, timeout);
   await frames(page);
 }
-const terraAsleep = (page, timeout) => page.waitForFunction(() => !window.__terra._running, null, { timeout, polling: 50 });
+// only waits for the loop to sleep and never asks for a picture: for a test that checks that the map redraws by itself
+async function terraAsleep(page, timeout = 60000) {
+  await frames(page);
+  await page.waitForFunction(() => window.__terra.ready && !window.__terra._running, null, { timeout, polling: 50 });
+}
 // run a wait while Terra's loop runs as usual but paints nothing; then ask for a picture, if one was missed or `redraw`
 async function unpainted(page, wait, redraw = false) {
   await page.evaluate(() => { const t = window.__terra; t.__missed = false; t._draw = () => { t.__missed = true; }; });
@@ -201,4 +205,4 @@ async function run(name, fn) {
   await done(browser);
 }
 
-module.exports = { open, enter, DRAW_SWITCH, drawing, homeSettled, terraIdle, frames, panoDrawn, terraDrawn, hold, shot, pixels, check, run, serve, pauseClock, stepFrames, LAUNCH_ARGS, OUT };
+module.exports = { open, enter, DRAW_SWITCH, drawing, homeSettled, terraIdle, frames, panoDrawn, terraDrawn, terraAsleep, hold, shot, pixels, check, run, serve, pauseClock, stepFrames, LAUNCH_ARGS, OUT };
