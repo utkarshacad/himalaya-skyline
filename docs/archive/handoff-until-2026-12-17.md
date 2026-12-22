@@ -4,6 +4,31 @@ Moved out of `docs/HANDOFF.md` on 19 Dec 2026 to keep that file short. Newest fi
 
 ---
 
+## 2026-12-18, owner's agent: map shortcuts, open on the whole range, clickable panorama compass (PR 81)
+
+- **Map keys + Shift+drag** (`index.html`): `MapNav`, `rangeCam()`, `mapMouseTurn()` next to `smoothMap()`; the key handler (`KEYS`, `toggleKeys`) sits in the landing script by the route strip. Arrows pan, Shift+arrows turn/tilt, +/- zoom, N, U, 0 (whole range), [ ] route stops, ? key list. Shift+drag turns/tilts on MapLibre and Terra; MapLibre's boxZoom and keyboard handler are off. Inside `#lp-route` the arrows still step stops.
+- **Opening view** (owner's pick 18 Dec): `startCam()` = `rangeCam()`, the clouds part onto the whole range; `windowCam`/`DRIFT_M` are gone, `driftCam()` is a slow glide toward the peaks. MapLibre `maxBounds` is now `[[55,-4],[112,50]]` so a tall phone fits the range; Terra keeps `[[55,4],[112,47]]`.
+- **Panorama compass**: `COMPASS_H` = 46 px (was 30), bigger type; `#cmp-left` / `#cmp-right` buttons turn by half the field of view (`compassTurn`). Corner controls, `#tune`, `#info`, `#vpbar` moved up to 56 px (`css/app.css`).
+- Tests: new `map-keys`, `compass`; `terra-opening` rewritten for the new opening.
+
+## 2026-12-18, owner's agent: exploded mountain (terrain bands) in the panorama
+
+- New `src/exploded.js` (`Exploded` module, loaded after `src/shaders.js`): the real ground around a viewpoint, 11 x 11 km from z13 Terrarium tiles (through the page's `loadTile`, shared cache), cut into 12 height bands that drift apart on a critically damped spring (`Motion.step`, omega 7.7). Sun slider marches shadows over the height field; drag turns, wheel/pinch zooms; renders only while something moves. Owner's pick 18 Dec: "Terrain bands".
+- Opens from a new layers button `#ex-btn` (bottom-left of the panorama, before the sliders). Closes with its round button, Escape, or leaving the panorama (`goHome`). The overlay is on demand only, never permanent.
+- Where a trek ends at the viewpoint, its trail (red, `DESIGN.alert.danger`) and named stops from `trek.json` waypoints are drawn inside the square. The trek list is read from `window.__landing.treks` (the landing script owns `TREKS`; added to the existing object, no new global).
+- Quiz mode: only peaks the player has already named get tags. Tags that would overlap wait until there is room.
+- Themes: light = paper and ink; dark = Summit Noir (charcoal ground `groundFar`/`groundDeep`, white edges `ridgeLine`).
+- `__game.exploded()` returns state for tests. Test: `tests/exploded.test.js` (slow in software GL, about 3 minutes). Screenshots `docs/screenshots/exploded.png`, `exploded-dark.png`.
+- Next: open it from trek film stops too, depending on the owner's answer.
+
+## 2026-12-18, owner's agent: cabin window photo C (3840 px, credited)
+
+- `assets/landing/window-everest.jpg` is now "EVEREST DESDE EL AIRE" by Manuel Velazquez (CC BY 3.0, Wikimedia Commons), 3840×2550, q72 (600 KB), one dust spot in the sky patched. Owner's pick from friday-batch/08-landing-photos. `WINDOW_VIEWS[0]` got `hz .36, cl .62` and a `credit` object; the massif view (owner's own photo) has none.
+- `#lc-credit` in the cabin shows "Photo: <name>, <licence>" with links (CC BY needs it); it hides when the clouds part (`#lp-cabin.done`). Keep it if the photo stays.
+- The cabin's photo texture now has mipmaps (`tex(..., mip)`), so the big photo doesn't shimmer while it is small in the window. It is decoded off the main thread (`img.decode()` + `createImageBitmap`, shrunk if over `MAX_TEXTURE_SIZE`); on an upload error the flat placeholder stays. GPU cost about 50 MB with mipmaps (the old photo was ~1.4 MB): if phones lose contexts, try 3072 px first.
+- Credit links stop taking taps once the top text fades (`--lc-top`). Phones show a one-line credit (`.lc-cr-x` parts hidden); caption and cue moved up to fit. README "Data and credits" lists the photo. `__landing.cabinPhoto()` added for tests.
+- Test: `tests/window-photo.test.js`.
+
 ## 2026-12-18, owner's agent: ripple reveal when the panorama opens (motion kit)
 
 - New `Ripple` module in `index.html` (just before `playIntroGL`). `Ripple.play(play)` runs where each of the three intros removes `#play.intro` (GL intro, 2D intro, dive landing). For two frames `#play.ripple` holds the corner buttons, compass, tags and the place pill back; then each piece rises 10 px out of a 6 px blur (Web Animations on `opacity`, `translate`, `filter`), delayed by its distance from the screen centre (glide ease). One keyframe, so dimmed pieces end on their own opacity. Hidden/.off/opacity-0 pieces are skipped (the closed mini map stays closed). Reduced motion: no ripple, the old fades.

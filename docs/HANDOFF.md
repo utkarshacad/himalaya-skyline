@@ -11,11 +11,41 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 - Owner picked "A Moonlit, no lines" for the panorama and Moonlit for the map. One shader draws both: `glsl-snowstone-lib` in `src/shaders.js`. Colours: `noir.snowStone` in `design/tokens.json`. Light is unchanged. How it works: "Snow and stone" in `docs/technical-design.md`.
 - The dark ground is a program of its own (`#ifdef ROCK` in the three ground shaders): put dark-only code there, so a light start never waits for it. The other theme's programs are built only at a theme switch (no background build: it probably caused pauses on the iPhone); the last picture stays up meanwhile.
+- The slow sunset (`GLPano.setDusk`) lays the night ground over the day ground, as see-through as night is far: two shaders can't be blended by numbers alone.
 - Each mesh remembers the light its shadows were baked for. After a light / dark switch `relight()` (`src/pano.js`) bakes the other one in the background and fades it in; do not bake with the current theme anywhere else.
 - **No look draws flow lines any more**, so they are no longer traced (`GLPano.hasFlow()`). The code and its tests stay until this is merged; then they can go in one PR (`src/flow.js`, `Flow`, `FlowStore`, the line shaders, `lines: 'silver'` in `tests/harness.js`).
 - Removed: Terra's dark close-up looks (`&dclose=`). Fixed in both themes: thin double lines along the edges of the close-up height tiles.
 - Software frame time against main (800 x 500): panorama 560 to 150 ms, dark map 111 to 201 (whole range), 195 to 235, 166 to 209 ms. The dark map costs more to draw; the owner's `?perf` run decides whether that is fine.
 - Tests: `tests/snow-stone.test.js`, `tests/tile-edges.test.js`; dark reference images re-taken. This does not go live before the owner has tried it.
+
+## 2026-12-22, owner's agent: ink settles round a peak
+
+- When the mouse passes over a peak (or a finger rests on one, or a place is picked) the contour lines round it darken outwards like wet ink, then dry in about 7 s. Owner: "it should happen even if i hover over it". It shows no name, so it gives the quiz nothing. Dark has no contour lines, so nothing shows there.
+- **No bulge:** the ground also swelled a little at first, at the owner's wish; on seeing it, "the bulge looks very bad, remove the bulge just keep the ink flow animation".
+- `Terra.inkAt([lon, lat], { px })` keeps up to four wet places (`_inks`), sent as `uInkN` and `uInk`; with none the picture is the same to the pixel. The map draws until the last one is dry, then sleeps. Which peak the pointer is on: the block after `GameHooks.selectVp` in `src/landing.js` (at most one new start every 350 ms, none while dragging or flying).
+- Off with reduced motion, on the MapLibre fallback, and in tests unless the address has `?ink`. Test: `tests/terra-ink.test.js`.
+
+## 2026-12-22, owner's agent: prayer flags on won postcards (`src/flags.js`)
+
+- Owner, 22 Dec: a string of flags over the photo, only on cards whose summit badge is won; the rest stay plain. Not on map pins (200 places are planned).
+- `Flags.show(on)` is called from `trekCardMode()` for every card. One small canvas, 30 frames a second at most, only while a won card is open. Still with reduced motion, and in tests unless the address has `?flags`. Test: `tests/flags.test.js`.
+
+## 2026-12-22, owner's agent: last light, the slow switch to dark (`src/last-light.js`)
+
+- In the panorama, the button that switches to dark now plays a sunset of about 20 s (owner: "keep it the slow slow fade that was calming"; a 4 s version felt too quick). A soft band of warm light rises from the bottom of the picture, the colour behind it drains to grey, and night settles in. A second press goes straight to night.
+- **The band goes by the angle above the horizon, not by the height of the ground.** The first version lit the ground above a height; its edge followed the terrain mesh and the owner found it "very jagged and squareish". They asked for a start "at the bottom" that dissolves "slowly into a grey".
+- `GLPano.setDusk({ night, light, grey, level, band })` blends the look on screen with the dark one and places the band (`dusk()` in `glsl-dusk-lib`, shared by the terrain and sky shaders). `level` and `band` are radians, set from the shape of the screen. `setDusk(null)` is off, and then nothing changes.
+- **`PREFS.theme` stays light for the first 11 s**, then `setAppTheme('dark')` runs and the controls change over. Any other `setAppTheme`, leaving the panorama, or a lost graphics context ends it at once.
+- Off with reduced motion, without WebGL2, on the map, and in tests unless the address has `?dusk`. Test: `tests/last-light.test.js`.
+
+## 2026-12-22, owner's agent: calm movements (`src/calm.js`)
+- Shooting stars (owner, 22 Dec: "yup looks good"): one short streak every 3 to 6 minutes in the dark panorama, the first a minute or two after arriving. Place, slant, length and brightness are random each time; never across a peak (`shoot()` in `src/calm.js`).
+
+- **What the owner asked for:** tiny, quiet movements ("little subtle changes go a long way"), with speed first. In: stars that breathe and a rare far plane (dark panorama), a compass needle that trembles, the postcard's corner lifting in a draught (light), butter lamp light on the postcard (dark, CSS only in `css/landing.css`). Built and dropped on the owner's word (23 Dec): a rope party's headlamps on the near crest.
+- **How it stays cheap:** `Calm.frame(t)` runs inside `tick`, draws one small 2D canvas (`#calm`) 15 times a second while the view is still (30 while the plane crosses), and never asks the terrain to redraw. The worker surveys the horizon once per viewpoint (`calmSurvey` in `mesh.js`), so no light sits on a mountain.
+- **Off** with reduced motion, and in tests unless the address has `?calm`, so reference pictures do not change. Test: `tests/calm.test.js`.
+- **After the owner's first try (22 Dec):** stars are pin-points over the whole sky (the panorama is a flat strip, so a tall phone sees past "straight up"), about as many at any zoom, and come out one after another; the lamp light is half as strong; the paper corner is a third of the card wide on every screen.
+- The paper corner swaps a triangle of the card for strips in `#lp-curl` that show a copy of the rows under it (`mirror()`). A press on the paper goes to the button it shows. If you change the postcard's bottom rows, run the test.
 
 ## 2026-12-22, owner's agent: a soft ground first, then the sharp one
 
@@ -24,6 +54,7 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - `src/early.js` asks only for the soft picture. The sharp one is asked for when Terra starts and the surround after that, so they don't slow the code down.
 - If only the sharp picture fails, the soft ground stays and it is asked for again without a message.
 - Also fixed: after a lost WebGL context Terra reused a texture of the old one (`hTexF`), so the slopes were shaded from nothing. Test for all of it: `tests/soft-ground.test.js`.
+
 ## 2026-12-22, owner's agent: two tests no longer depend on the machine's speed
 
 - Main's full run on 366c8f7 was red for two tests, not for the site. `terra-camera` lost a race against the map's own swap to the finer picture (now `&nofullmos`); `terra-closeup-contrast` painted every step of the detail fade and ran out of its 40 s (now unpainted until the picture it checks).
@@ -163,6 +194,7 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - Controls: wheel / two-finger scroll = pull apart (`spread()`, keeps `#ex-ex` in step), sideways swipe = turn, Ctrl+wheel (trackpad pinch) = zoom, drag = turn and tilt, two fingers up/down on touch = pull apart, arrows turn, + and - pull apart. `state()` adds `stack` and `walls`.
 - Only the mountain lifts (owner, later 19 Dec): `island()` takes the ground joined to the summit above the level where it covers `AREA` (a fifth) of the square, cut into sheets 1..12 by share of ground (`levels()`, `&exlev=even` for equal heights); sheet 0 is a base plate one cut lower that lifts only when scrolling past fully open, against a spring (`OVER`), and settles back. Masks go in the height texture's g/b channels. The camera starts on the side away from where the mountain runs off the square (`yaw0`). Everything else is a faint flat contour map, drawn ONCE into a 1024 px texture (`M_FS`) from the square plus a 3x wider zoom-10 ring (`heights(..., HALF_KM * 3, Z - 3)`); drawing it per frame was too slow. `&exedge=square` gives the old whole-square cut.
 - Test: `tests/exploded.test.js` (flat when closed, wheel pulls apart, base plate lifts and settles, no sun slider). Screenshots `docs/screenshots/exploded*.png`.
+
 ## 2026-12-19, owner's agent: Terra passes the owner's iPhone run
 
 - After PR 101: 60 fps on every step, first picture at 2.1 s (was 3.1 s), GPU setup 15 ms (was 1.5 s), all rows PASS. Report: `docs/perf-reports/2026-12-19-terra-default-iphone.md`. With this, every M5 point is closed (`docs/terra-acceptance.md`).
@@ -171,6 +203,7 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 - iPhone report `docs/perf-reports/2026-12-19-terra-default-iphone.md`: 60 fps throughout with Low Power Mode off (on, it caps Safari at 30 fps). The first picture took 3.1 s, because GPU setup took 1.5 s on Safari.
 - `src/terra.js`: the detail program now compiles in the background (`_progStart`/`_progEnd`, `_detailReady`, `Terra.DETAIL_UNIFORMS`), and is taken into use when the camera first needs the detail patch, or by the idle pre-warm. `readyAt` and `detailBuiltAt` are for the tests and the perf kit. Test: `terra-firstpaint`.
+
 ## 2026-12-19, owner's agent: landing joins the game through GameHooks (PR 102)
 
 - `src/landing.js` no longer reassigns `refreshHome`, `selectVp`, `solve` or `goHome`. `src/game.js` declares `GameHooks` at its top (`refreshHome`, `selectVp`, `beforeSolve`/`afterSolve`, `goHome`); landing registers there. Same call order as before.
@@ -189,6 +222,7 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 - Dependabot alert 1 (critical): XSS sanitizer bypass in MapLibre's `DOM.sanitize`, fixed in 5.24.1. Bumped the CDN URLs and both SRI hashes in `loadMapLibre()` (`src/game.js`) and `tests/package.json`. MapLibre is only the fallback now, but it still loads with `?engine=maplibre` or without WebGL2.
 - `tests/csp-sri.test.js` now also checks the CDN URLs ask for the installed version and that it is 5.24.1 or later.
+
 ## 2026-12-18, owner's agent: map pins stay on their spot (Google Maps style)
 
 - Owner: the map's viewpoint buttons "move too much"; keep them fixed and fairly small, like Google Maps.
@@ -233,6 +267,7 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - `src/pano.js`: `buildMesh` always bakes with the Dawn sun (`bakeSun()`, az `sunAz`, elevation `bake.sunEl` 12°); the Dawn theme's `bake: { shadow, ao, warm, sunEl }` turns it on in the shader, other themes (dark, paper light) ignore it, so a theme switch needs no rebuild. `stats.meshMs` added.
 - `src/shaders.js`: shadow pulls lit faces to the shade value and cools them, low openness darkens gullies and valleys (both fade with distance), warm `uLit` on sunlit rock below the snowline (snow keeps its alpenglow so the skyline stays an ink line; `gl-art` checks that).
 - Test: `tests/baked-light.test.js`. Screenshots `docs/screenshots/baked-light.png` (before: `baked-light-before.png`).
+
 ## 2026-12-18, owner's agent: split 2.8, landing moved to src/landing.js
 
 - Move only: the `#landing-js` IIFE is now `src/landing.js`, loaded by a plain `<script src>` at the end of `<body>` (same place). Byte-identical. `index.html` is now ~650 lines: head, CSP, markup and the list of scripts.
@@ -244,6 +279,7 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - **Load order rule:** they share one global scope, so code that runs while a file loads may use only earlier files. Function bodies (handlers, later calls) may use anything. Checked with a small acorn script (no load-time forward references); keep it that way when you add top-level calls.
 - `tests/csp-sri.test.js` reads the MapLibre hashes from `src/game.js`.
 - `tools/share/data.js` still reads `VIEWPOINTS` and the topo JSON out of `index.html`; it has been broken since split 2.4 (PR 66). Fix it when the share images are next rebuilt.
+
 ## 2026-12-18, owner's agent: fly control no longer under the bottom-left buttons (main was red)
 
 - Main's full suite went red after PR 81: `gl-fly` (the drag did nothing). Cause: the bottom-left column grew (exploded-view button, PR 92) and moved up 16 px for the taller compass (PR 81), so at 1330x640 the sliders button covered the fly handle; on a landscape phone the whole fly control sat on the column.
@@ -257,32 +293,6 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - Flat `src/terra.js` (not `src/terra/engine.js`) so `copper.test.js`'s one-level `src/` scan covers it.
 - Pixel check before/after (Terra overview + z11, MapLibre, both themes): identical except 0.02-0.03% at z11 (tile arrival timing).
 - Next: game sections out (3 PRs), landing out, dead code, drop `'unsafe-eval'`, docs.
-
-## 2026-12-18, owner's agent: map shortcuts, open on the whole range, clickable panorama compass (PR 81)
-
-- **Map keys + Shift+drag** (`index.html`): `MapNav`, `rangeCam()`, `mapMouseTurn()` next to `smoothMap()`; the key handler (`KEYS`, `toggleKeys`) sits in the landing script by the route strip. Arrows pan, Shift+arrows turn/tilt, +/- zoom, N, U, 0 (whole range), [ ] route stops, ? key list. Shift+drag turns/tilts on MapLibre and Terra; MapLibre's boxZoom and keyboard handler are off. Inside `#lp-route` the arrows still step stops.
-- **Opening view** (owner's pick 18 Dec): `startCam()` = `rangeCam()`, the clouds part onto the whole range; `windowCam`/`DRIFT_M` are gone, `driftCam()` is a slow glide toward the peaks. MapLibre `maxBounds` is now `[[55,-4],[112,50]]` so a tall phone fits the range; Terra keeps `[[55,4],[112,47]]`.
-- **Panorama compass**: `COMPASS_H` = 46 px (was 30), bigger type; `#cmp-left` / `#cmp-right` buttons turn by half the field of view (`compassTurn`). Corner controls, `#tune`, `#info`, `#vpbar` moved up to 56 px (`css/app.css`).
-- Tests: new `map-keys`, `compass`; `terra-opening` rewritten for the new opening.
-
-## 2026-12-18, owner's agent: exploded mountain (terrain bands) in the panorama
-
-- New `src/exploded.js` (`Exploded` module, loaded after `src/shaders.js`): the real ground around a viewpoint, 11 x 11 km from z13 Terrarium tiles (through the page's `loadTile`, shared cache), cut into 12 height bands that drift apart on a critically damped spring (`Motion.step`, omega 7.7). Sun slider marches shadows over the height field; drag turns, wheel/pinch zooms; renders only while something moves. Owner's pick 18 Dec: "Terrain bands".
-- Opens from a new layers button `#ex-btn` (bottom-left of the panorama, before the sliders). Closes with its round button, Escape, or leaving the panorama (`goHome`). The overlay is on demand only, never permanent.
-- Where a trek ends at the viewpoint, its trail (red, `DESIGN.alert.danger`) and named stops from `trek.json` waypoints are drawn inside the square. The trek list is read from `window.__landing.treks` (the landing script owns `TREKS`; added to the existing object, no new global).
-- Quiz mode: only peaks the player has already named get tags. Tags that would overlap wait until there is room.
-- Themes: light = paper and ink; dark = Summit Noir (charcoal ground `groundFar`/`groundDeep`, white edges `ridgeLine`).
-- `__game.exploded()` returns state for tests. Test: `tests/exploded.test.js` (slow in software GL, about 3 minutes). Screenshots `docs/screenshots/exploded.png`, `exploded-dark.png`.
-- Next: open it from trek film stops too, depending on the owner's answer.
-
-## 2026-12-18, owner's agent: cabin window photo C (3840 px, credited)
-
-- `assets/landing/window-everest.jpg` is now "EVEREST DESDE EL AIRE" by Manuel Velazquez (CC BY 3.0, Wikimedia Commons), 3840×2550, q72 (600 KB), one dust spot in the sky patched. Owner's pick from friday-batch/08-landing-photos. `WINDOW_VIEWS[0]` got `hz .36, cl .62` and a `credit` object; the massif view (owner's own photo) has none.
-- `#lc-credit` in the cabin shows "Photo: <name>, <licence>" with links (CC BY needs it); it hides when the clouds part (`#lp-cabin.done`). Keep it if the photo stays.
-- The cabin's photo texture now has mipmaps (`tex(..., mip)`), so the big photo doesn't shimmer while it is small in the window. It is decoded off the main thread (`img.decode()` + `createImageBitmap`, shrunk if over `MAX_TEXTURE_SIZE`); on an upload error the flat placeholder stays. GPU cost about 50 MB with mipmaps (the old photo was ~1.4 MB): if phones lose contexts, try 3072 px first.
-- Credit links stop taking taps once the top text fades (`--lc-top`). Phones show a one-line credit (`.lc-cr-x` parts hidden); caption and cue moved up to fit. README "Data and credits" lists the photo. `__landing.cabinPhoto()` added for tests.
-- Test: `tests/window-photo.test.js`.
-
 
 ---
 

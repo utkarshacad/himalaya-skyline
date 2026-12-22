@@ -20,7 +20,10 @@ No build step and no bundler: GitHub Pages serves the repo as plain files. MapLi
 | `src/topo-data.js` | `VIEWPOINTS`, sections, rivers, tile URLs, contour data `TOPO` |
 | `src/pano.js` | helpers, `Motion`, terrain streaming, strip panorama, flow lines, projection, `GLPano` |
 | `src/rivers.js` | rivers in the panorama (switched off for now) |
+| `src/calm.js` | small ambient movements over the panorama and the postcard's lifting corner |
+| `src/last-light.js` | the slow sunset when the panorama switches from light to dark (`GLPano.setDusk`) |
 | `src/pano-ui.js` | labels, info bar, mini map, fly-up, fly-in, `Ripple`, interaction |
+| `src/flags.js` | prayer flags across the photo of a postcard whose badge is won |
 | `src/sound.js` | `Sound`: every sound, made in code |
 | `src/game.js` | guessing, loading a viewpoint, `GameHooks`, the frame loop `tick` |
 | `src/camera-stencil.js` | `Cam`: the live camera behind the outline |
@@ -239,6 +242,7 @@ An original, dependency-free WebGL2 terrain engine for the home map, in `src/ter
 - **Snow and stone** (dark, owner's pick 22 Dec 2026, "A Moonlit, no lines"). `glsl-snowstone-lib` colours the ground of the map *and* the panorama from height, slope and noise; nothing is downloaded.
   - *Ground:* plain, forest, stone, pale stone by height; snow above a line that climbs from the wet southern face to the dry plateau (`rkSnowLine`, the same rule as `snowLineAt` in `src/pano.js`), less on steep faces. Steep rock gets ribs down the fall line (noise on two upright planes).
   - *Two programs:* the ground shaders are built with `ROCK` defined (dark) or without (light), and a start waits only for the look on screen (`_useLook` in `src/terra.js`, `startGround` in `src/pano.js`). The other look is built at a theme switch: the last picture stays on screen until the browser says it is ready (`_lookReady`, the top of `P.render`), so the switch does not freeze the page. It used to be built in the background a few seconds after the start, which is the likely cause of two pauses (136 and 151 ms) in an iPhone run on 22 Dec. In one program, the first version doubled the light start in software.
+  - *Slow sunset (`P.setDusk`):* the day ground is drawn first, then the night ground over it with `blendColor` alpha = how far night has come, at equal depth (`invariant gl_Position`). The sun's shadows fade out before the controls change over, and the moon's fade in once baked.
   - *No shimmer:* each layer of noise fades out before it is smaller than two pixels (`px` = metres one pixel covers).
   - *Map:* the slope is read per pixel at every zoom. Until then the zoomed-out dark map was shaded from mesh corners about 7 km apart, which looked blurred. Slopes are drawn steeper from afar (`Terra.MOON.gain`). Under the close-up patch the overview takes the cheap path.
   - *Panorama:* the moon stands 125 degrees left of the main peak (`MOON_LEFT`), and the workers bake its shadows into the mesh. The mesh keeps `light` ('moon' or 'sun') and `moonAz`. After a theme switch `relight()` bakes the other light in the background; until it is there the ranges have no cast shadows, then they fade in (`LIGHT_MS`).
