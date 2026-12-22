@@ -7,6 +7,13 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-22, owner's agent: each piece of panorama state has one owner (PRs 122-130)
+
+- **Read freely, change through the owner.** The table is in `docs/architecture.md` ("How files talk to each other"). Instead of `needDraw = true` call `requestDraw()`; instead of setting `view`, `fovTarget` or `eyeOff` use `PanoCam`; settings go through `setPrefs()`, the panorama's look through `GLPano.setArt()` and friends, the reveal through `beginReveal()` / `sweepReveal()` / `endReveal()`.
+- **`tests/cross-writes.test.js`** (no browser, quick set) fails when a file changes another file's state: 176 places before, 8 now. The 8 are `selected` and `Warm`, set by `landing.js`; they wait for the owner's storyboard pick ("Unify the whole site's look"). Never raise a number in it.
+- River code (still switched off) lives in `src/rivers.js`. The camera view now also opens where no listed peak is in reach (`tests/no-peaks.test.js`).
+- Red full suite explained: `treks.test.js` measured two buttons while the postcard was still tilting in (fixed, PR 122).
+
 ## 2026-12-22, owner's agent: maths tests, fewer fixed waits, share tool (PRs 118-120)
 
 - **`tests/maths.test.js`** runs `util.js` and `shared.js` in a Node `vm`, no browser (quick set). **`tests/share-data.test.js`**: `tools/share/data.js` reads `src/topo-data.js` and `src/landing.js` again (it was broken since PR 66).
