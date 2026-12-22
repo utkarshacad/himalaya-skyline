@@ -7,14 +7,15 @@ const enter = (page, id) => page.evaluate(async (id) => { const g = window.__gam
 const btnShown = (page) => page.evaluate(() => { const b = document.getElementById('trek-btn'); return !b.hidden && b.getBoundingClientRect().width > 0; });
 
 H.run('trek-pano: Fly-In from the panorama and come back to it', async (keep) => {
-  const { page, browser, errors } = await H.open({ theme: 'light', viewport: { width: 1280, height: 800 }, query: '?nointro' });
+  const { page, browser, errors } = await H.open({ theme: 'light', viewport: { width: 1280, height: 800 }, query: '?nointro', drawSwitch: true });
   keep(browser);
   await page.waitForFunction(() => window.map && window.__game, null, { timeout: 180000, polling: 500 });
+  await H.drawing(page, false);   // the first viewpoint is only asked whether it has the button
   await enter(page, 'kalapatthar');
   await page.waitForFunction(() => window.__game.CUR && window.__game.CUR.def.id === 'kalapatthar', null, { timeout: 180000, polling: 500 });
   H.check(!(await btnShown(page)), 'a viewpoint without a trek has no trek button');
   await page.evaluate(() => window.__game.goHome());
-  await H.homeSettled(page);
+  await H.homeSettled(page); await H.drawing(page, true);
   await enter(page, 'pangarchulla');
   await page.waitForFunction(() => window.__game.CUR && window.__game.CUR.def.id === 'pangarchulla', null, { timeout: 180000, polling: 500 });
   await H.panoDrawn(page);
