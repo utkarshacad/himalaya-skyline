@@ -12,10 +12,11 @@ const ALLOWED = {};
 // not state: canvases, their drawing pens and a DOM box are output that several files draw into; GameHooks exists to be filled
 const NOT_STATE = ['pano.js fctx', 'pano.js pctx', 'pano.js labelsEl', 'pano.js compassC', 'pano.js mini', 'game.js GameHooks'];
 
-// what the browser itself provides. mesh.js also runs in the worker, where `levels` and `vp` are the worker's own
+// what the browser itself provides
 const BROWSER = new Set(('DeviceOrientationEvent HTMLInputElement Image ImageData MutationObserver ResizeObserver WebGL2RenderingContext Worker addEventListener ' +
   'caches cancelAnimationFrame createImageBitmap devicePixelRatio document getComputedStyle history indexedDB innerHeight innerWidth localStorage location ' +
-  'maplibregl matchMedia module prompt removeEventListener requestAnimationFrame screen self sessionStorage window levels vp').split(' '));
+  'maplibregl matchMedia module prompt removeEventListener requestAnimationFrame screen self sessionStorage window').split(' '));
+const WORKER = { 'mesh.js': ['levels', 'vp'] };   // the worker's own names, in a file that also runs there
 
 const CHANGERS = new Set(['push', 'pop', 'shift', 'unshift', 'splice', 'sort', 'reverse', 'fill', 'clear', 'delete', 'set', 'add']);
 
@@ -52,7 +53,7 @@ function crossWrites(files) {
       for (const k in n) if (k !== 'loc' && k !== 'range') walk(n[k]);
     })(ast);
     for (const r of through) { const id = r.identifier, o = own.get(id.name);
-      if (!o && !(id.name in globalThis) && !BROWSER.has(id.name) && !offered.has(id.name)) unknown.add(name + ' ' + id.name);
+      if (!o && !(id.name in globalThis) && !BROWSER.has(id.name) && !offered.has(id.name) && !(WORKER[name] || []).includes(id.name)) unknown.add(name + ' ' + id.name);
       if (!o || o === name || !(r.isWrite() || roots.has(id))) continue;
       (out[o + ' ' + id.name] = out[o + ' ' + id.name] || []).push(name + ':' + id.loc.start.line); }
   }
