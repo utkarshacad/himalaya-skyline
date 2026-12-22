@@ -7,6 +7,12 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-22, owner's agent: maths tests, fewer fixed waits, share tool (PRs 118-120)
+
+- **`tests/maths.test.js`** runs `util.js` and `shared.js` in a Node `vm`, no browser (quick set). **`tests/share-data.test.js`**: `tools/share/data.js` reads `src/topo-data.js` and `src/landing.js` again (it was broken since PR 66).
+- **Waiting in tests:** use `H.homeSettled(page)` after `goHome()` and `H.terraIdle(page)` after a Terra move instead of `waitForTimeout`. About 95 fixed sleeps remain; replace them when you touch a test, with a real signal.
+- Stale branch `claude/split-terra` cannot be deleted from here (remote deletes are refused); it is harmless.
+
 ## 2026-12-22, owner's agent: accessibility check (PR 116)
 
 - **`tests/a11y.test.js` runs axe-core** (WCAG 2.2 AA + best practice) on the home map, panorama and exploded view, phone and desktop. It runs in the full suite after merge, not the quick PR lane. Keep it at zero violations: give new buttons a name, keep a visible label inside the accessible name, and use `<p class="pop-title">` (not a heading) for popup titles.
