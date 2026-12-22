@@ -683,7 +683,7 @@ async function diveInto(v) {
     // the panorama, set up for its sweep (transparent until then); the path's end becomes the exact eye-level camera
     intro = { stage: 'wait', gl: true, look: DIVE.LOOK }; GLPano.sweep = 0; GLPano.skyAlpha = 0;
     play.classList.add('intro'); play.classList.remove('fade'); resizeCanvases();
-    view.pitch = pitch0; view.hfov = fovTarget = hfov; requestDraw();
+    PanoCam.look(view.heading, pitch0); PanoCam.lens(hfov); requestDraw();
     endReal = camOf(eyeCamera(view.heading, view.pitch)); tReal = performance.now();
     if (map.prepareDive) Promise.race([Promise.resolve(map.prepareDive(endReal)).catch(() => {}), sleep(15000)]).then(() => { engineReady = true; });
     ready = true; diveStats.last.built = performance.now() - tTap;
