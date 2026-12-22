@@ -18,7 +18,7 @@ const clean = (errors, what) => H.check(errors.length === 0, what + ': no consol
 H.run('descent: one camera from the window to the map and back', async (keep) => {
   if (!only || only === 'out') {
     const { page, browser, errors } = await open(keep);
-    await armed(page); await H.pauseClock(page);
+    await armed(page); H.check(await page.evaluate(() => map._flight.warm && !map._flight.run), 'every program has been drawn once before the flight may start'); await H.pauseClock(page);
     // scroll to where the frame has slid past the screen but the camera has not left (the last stretch of the scroll starts it)
     await page.evaluate(() => { window.__cabinForce = .3; }); await H.stepFrames(page, 30); await page.evaluate(() => { window.__cabinForce = .5; }); await H.stepFrames(page, 4);
     const cabin = await grab(page); H.check(spread(cabin) > 20, `the window shows the painting, not a blank (spread ${spread(cabin).toFixed(0)})`);
