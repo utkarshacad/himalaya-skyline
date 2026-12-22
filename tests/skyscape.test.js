@@ -50,13 +50,13 @@ H.run('skyscape: altitude-aware sound', async (keep) => {
 
   // the page follows the dot
   for (const [name, uu] of [['orbit', 1], ['cruise', .78], ['ground', 0.02]]) {
-    await page.evaluate((v) => window.__demo.setU(v), uu); await page.waitForTimeout(700);
+    await page.evaluate((v) => window.__demo.setU(v), uu); await H.hold(page, 700, 'a stand-alone demo page with no ready signal');
     await H.shot(page, 'skyscape-' + name);
   }
   H.check(await page.evaluate(() => window.__demo.alt < 3600), 'dragging to the bottom lands in the valley');
-  await page.evaluate(() => window.__demo.place('kala')); await page.waitForTimeout(300);
+  await page.evaluate(() => window.__demo.place('kala')); await page.waitForFunction(() => window.__demo.alt >= 5640, null, { timeout: 20000 }).catch(() => {});
   H.check(await page.evaluate(() => window.__demo.alt >= 5640), 'choosing Kala Patthar moves the ground up');
-  await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => window.__demo.setU(.6)); await page.waitForTimeout(500);
+  await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => window.__demo.setU(.6)); await H.frames(page, 10);
   await H.shot(page, 'skyscape-phone');
   H.check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 });
