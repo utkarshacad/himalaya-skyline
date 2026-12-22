@@ -1,0 +1,59 @@
+// The dark look (owner, 22 Dec 2026: "A Moonlit, no lines"): moonlit snow on stone, on the map and in the panorama.
+// 1. The zoomed-out dark map is sharp: it used to be shaded from mesh corners ~7 km apart and looked blurred.
+// 2. The dark panorama shows bright snow, dark stone and a night sky, and traces no flow lines (no look draws them).
+// 3. Cast shadows belong to one light: after a light / dark switch the panorama must end up as if it had opened that way.
+const H = require('./harness');
+const VIEW = { width: 900, height: 520 }, CLIP = { x: 120, y: 60, width: 660, height: 380 };
+const { PNG } = require('pngjs');
+const lum = (p) => { const o = new Float32Array(p.width * p.height); for (let i = 0; i < o.length; i++) o[i] = .299 * p.data[i * 4] + .587 * p.data[i * 4 + 1] + .114 * p.data[i * 4 + 2]; return o; };
+const grab = async (page, sel) => PNG.sync.read(await page.locator(sel).first().screenshot({ timeout: 180000 }));
+const share = (a, f) => a.reduce((n, v) => n + (f(v) ? 1 : 0), 0) / a.length;
+const settled = async (page) => { await page.waitForFunction(() => window.__game.glStill() && !GLPano.fading && GLPano.mesh.light === (PREFS.theme === 'dark' ? 'moon' : 'sun'), null, { timeout: 90000, polling: 200 });
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 30000, polling: 100 }); await page.waitForTimeout(400); };
+const shoot = async (page) => PNG.sync.read(await page.screenshot({ clip: CLIP, timeout: 180000 }));
+const differ = (a, b) => { let n = 0; for (let i = 0; i < a.data.length; i += 4) if (Math.max(Math.abs(a.data[i] - b.data[i]), Math.abs(a.data[i + 1] - b.data[i + 1]), Math.abs(a.data[i + 2] - b.data[i + 2])) > 12) n++; return n / (a.data.length / 4); };
+
+async function map() {
+  const { page, browser, errors } = await H.open({ theme: 'dark', viewport: VIEW, query: '?engine=terra&nointro' });
+  await page.waitForFunction(() => window.__terra && window.__terra.ready && window.__terra._fullMos, null, { timeout: 120000 });
+  await page.evaluate(() => { if (window.Glide && Glide.stop) Glide.stop(); window.__terra.jumpTo({ center: [84, 29], zoom: 5.6, pitch: 20, bearing: 0 }); });
+  await page.waitForFunction(() => !window.__terra.anim && !window.__terra._needDraw, null, { timeout: 60000, polling: 200 });
+  const p = await grab(page, '#map canvas'), L = lum(p), w = p.width;
+  let fine = 0, n = 0; for (let y = 120; y < 400; y++) for (let x = 200; x < 700; x++) { const i = y * w + x; fine += Math.abs(L[i] * 2 - L[i - 1] - L[i + 1]); n++; }
+  H.check(fine / n > 8, `the zoomed-out dark range is sharp (pixel-to-pixel detail ${(fine / n).toFixed(1)}, want > 8)`);
+  H.check(share(L, (v) => v > 130) > .02 && share(L, (v) => v < 45) > .2, `bright snow on dark ground (${(100 * share(L, (v) => v > 130)).toFixed(1)}% bright, ${(100 * share(L, (v) => v < 45)).toFixed(0)}% dark)`);
+  H.check(errors.length === 0, 'map: no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+  await browser.close();
+}
+
+async function pano(theme, other) {
+  const { page, browser, errors } = await H.open({ theme, noMap: true, viewport: VIEW, lines: true });
+  await H.enter(page, 'kalapatthar'); await settled(page);
+  const own = await shoot(page), st = await page.evaluate(() => window.__game.stats());
+  if (theme === 'dark') {
+    const L = lum(own), W = own.width, sky = L.slice(0, W * 40).sort(), top = sky[sky.length >> 1];   // the middle value: buttons and names stand in it
+    H.check(top < 60, `a night sky (brightness ${top.toFixed(0)})`);
+    H.check(share(L, (v) => v > 140) > .08 && share(L.slice(W * 160), (v) => v < 80) > .1, `snow and stone (${(100 * share(L, (v) => v > 140)).toFixed(0)}% snow, ${(100 * share(L.slice(W * 160), (v) => v < 80)).toFixed(0)}% dark stone and shadow)`);
+    H.check(st.flowTraces === 0, `no flow lines are traced (${st.flowTraces})`);
+  }
+  const builds = st.meshBuilds;
+  await page.evaluate((v) => setAppTheme(v), other); await settled(page);
+  const turned = await shoot(page), b2 = (await page.evaluate(() => window.__game.stats())).meshBuilds;
+  H.check(b2 === builds + 1, `${theme} to ${other}: the shadows are baked once more (${b2 - builds})`);
+  // a second switch while the first one's shadows are still being made ends up right too
+  await page.evaluate(([a, b]) => { setAppTheme(a); setAppTheme(b); setAppTheme(a); }, [theme, other]); await settled(page);
+  const back = differ(own, await shoot(page));
+  H.check(back < .01, `and back to ${theme}: the opening picture again (${(100 * back).toFixed(2)}% of pixels differ)`);
+  H.check(errors.length === 0, `panorama: no console errors` + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+  await browser.close();
+  return { own, turned };
+}
+
+H.run('dark look: moonlit snow and stone', async () => {
+  await map();
+  const dark = await pano('dark', 'light'), light = await pano('light', 'dark');
+  const a = differ(dark.turned, light.own), b = differ(light.turned, dark.own);
+  H.check(a < .01, `switched to light = opened in light (${(100 * a).toFixed(2)}% of pixels differ)`);
+  H.check(b < .01, `switched to dark = opened in dark (${(100 * b).toFixed(2)}% of pixels differ)`);
+  H.check(differ(dark.own, light.own) > .5, 'the two looks are different pictures');
+});
