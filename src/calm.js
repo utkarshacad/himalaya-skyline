@@ -1,9 +1,9 @@
 // Calm: very small ambient movements (owner, 22 Dec 2026: "little subtle changes go a long way"; speed comes first).
-//   Night panorama: pin-point stars that breathe, a rope party's headlamps on the near crest, now and then a far plane.
+//   Night panorama: pin-point stars that breathe, a rope party's headlamps on the near crest, now and then a far plane or a shooting star.
 //   Compass: the needle trembles and settles.   Postcard (light theme): its corner lifts a little in a draught.
 // (The postcard's lamp light in the dark theme is CSS only: #lp-card::before / ::after in css/landing.css.)
 // Rules: nothing is downloaded, the terrain is never redrawn for it, it starts after the view is up, and it runs at most
-// 15 times a second while the view is still (30 while the plane crosses). Off with "reduce motion"; off in tests unless the address has ?calm.
+// 15 times a second while the view is still (30 while the plane crosses, every frame for the second a shooting star lasts). Off with "reduce motion"; off in tests unless the address has ?calm.
 const Calm = (() => {
   const OFF = reduced || (TEST_HOOKS && !/[?&]calm(=|&|$)/.test(location.search));
   const RAD = Math.PI / 180, clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -22,9 +22,9 @@ const Calm = (() => {
   const WARM = stamp('255,190,120'), WHITE = stamp('235,240,250'), RED = stamp('255,110,90');
   // brightest first; spread evenly over the picture (the panorama is a flat strip, so a tall phone sees far past "straight up")
   const SKY_TOP = 160 * RAD, STARS = Array.from({ length: 8000 }, (_, i) => ({ az: rnd(i + 1) * TAU, alt: rnd(i + 10000) * SKY_TOP, w: TAU / (4 + rnd(i + 20000) * 6), ph: rnd(i + 30000) * TAU, c: rnd(i + 40000) }));
-  const INK = ['#eef2fa', '#ffe9cf', '#cfdcff'], DOT = [.72, .55, .45];                   // nearly all white, a few warm or blue; radius in css px, by brightness
+  const INK = ['#eef2fa', '#ffe9cf', '#cfdcff'], DOT = [.72, .55, .45], GLOW = [1, .9, .7];                   // nearly all white, a few warm or blue; radius in css px, by brightness
   const CLIMB_S = 170, REST_S = 80, PLANE_S = 62;
-  let cur = null, land = null, path = null, plane = null, planeAt = 0, planeXY = null, t0 = 0, lastT = 0, lastView = '', upAt = 0, shown = false, drawn = 0, asked = false;
+  let cur = null, land = null, path = null, plane = null, planeAt = 0, planeXY = null, star = null, starAt = 0, t0 = 0, lastT = 0, lastView = '', upAt = 0, shown = false, drawn = 0, asked = false;
 
   // ask the terrain worker for the skyline and the near crest, once per viewpoint
   async function survey(c) {
@@ -66,7 +66,7 @@ const Calm = (() => {
       const clear = s.alt - skyAt(s.az); if (clear < .5 * RAD) continue;                 // behind a mountain
       const rank = i / count, out = ss(rank * 9, rank * 9 + 3, up) * Math.min(1, (1 - rank) * 12); if (out <= 0) continue;   // they come out one after another, the brightest first
       const big = rank < .06 ? 0 : rank < .3 ? 1 : 2, breath = .5 + .5 * Math.sin(t * s.w + s.ph);
-      g.globalAlpha = out * [1, .9, .7][big] * (.35 + .65 * breath) * (.35 + .65 * ss(.5, 8, clear / RAD));
+      g.globalAlpha = out * GLOW[big] * (.35 + .65 * breath) * (.35 + .65 * ss(.5, 8, clear / RAD));
       g.fillStyle = INK[s.c < .8 ? 0 : s.c < .9 ? 1 : 2]; g.beginPath(); g.arc(x, y, Math.max(DOT[big], .8 / k), 0, TAU); g.fill(); n++;
     }
     if (path) {                                                                          // three headlamps, a few steps apart
@@ -86,7 +86,28 @@ const Calm = (() => {
       if (e > PLANE_S) { plane = null; planeAt = t + 240 + Math.random() * 120; }
       else if (plane.alt - skyAt(az) > .5 * RAD) { light(WHITE, x, y, 3, .6); if (b < .12) light(RED, x, y, 6, 1); if (b > .8 && b < .88) light(WHITE, x + 1, y, 6, 1); }
     }
+    if (!star && t > starAt) { star = shoot(t, H / p); starAt = t + (star ? 180 + Math.random() * 180 : 5); }   // every 3 to 6 minutes
+    if (star) {
+      const e = t - star.t, a = ss(0, .12, e) * (1 - ss(.6, 1.1, e)) * star.glow, head = ss(0, .62, e), tail = ss(.16, 1, e);
+      if (e > 1.1) star = null;
+      else if (a > .004 && head > tail) {
+        const at = (f) => [X(star.az + star.dAz * f), Y(star.alt - star.drop * f)], [x0, y0] = at(tail), [x1, y1] = at(head), q = g.createLinearGradient(x0, y0, x1, y1);
+        q.addColorStop(0, 'rgba(244,246,252,0)'); q.addColorStop(1, 'rgba(244,246,252,1)');
+        g.globalAlpha = a; g.strokeStyle = q; g.lineWidth = 1.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); n++;
+      }
+    }
     g.globalAlpha = 1; drawn = n;
+  }
+
+  // a shooting star somewhere in the open sky on screen: its place, slant, length and brightness are different every time
+  function shoot(t, span) {
+    const top = Math.min(view.pitch + span / 2, SKY_TOP), size = Math.min(view.hfov, span);
+    for (let i = 0; i < 12; i++) {
+      const len = size * (.16 + .16 * Math.random()), slant = (18 + 27 * Math.random()) * RAD, dAz = len * Math.cos(slant) * (Math.random() < .5 ? -1 : 1), drop = len * Math.sin(slant);
+      const az = view.heading + (Math.random() - .5) * view.hfov * .6, alt = top - (.06 + .5 * Math.random()) * span;
+      if (alt - drop > Math.max(skyAt(az), skyAt(az + dAz)) + 2 * RAD) return { t, az, alt, dAz, drop, glow: .55 + .35 * Math.random() };
+    }
+    return null;                                           // looking at rock: try again soon
   }
 
   // ---------- compass ----------
@@ -101,7 +122,7 @@ const Calm = (() => {
   // called from the panorama's own frame loop (tick in game.js); t in ms
   function frame(ms) {
     if (OFF) return;
-    if (CUR !== cur) { cur = CUR; asked = false; land = path = plane = null; t0 = ms + 1500; planeAt = 45; kick = 0; kickAt = 9; needle = 0; }
+    if (CUR !== cur) { cur = CUR; asked = false; land = path = plane = star = null; t0 = ms + 1500; planeAt = 45; starAt = 60 + Math.random() * 60; if (shown) { shown = false; cv.classList.remove('on'); } kick = 0; kickAt = 9; needle = 0; }
     const t = (ms - t0) / 1000, busy = intro || flying || Cam.on || playEl.classList.contains('intro') || (typeof Exploded !== 'undefined' && Exploded.isOpen());   // the class outlives `intro` while the mist thins
     if (t < 0) return;
     if (t > 3 && !land && cur && !asked && PREFS.theme === 'dark' && !busy) { asked = true; survey(cur); }
@@ -110,7 +131,7 @@ const Calm = (() => {
     if (on !== shown) { shown = on; upAt = t; cv.classList.toggle('on', on); lastView = ''; }
     if (!on) return;
     const { W, H } = cssSize(), v = `${view.heading},${view.pitch},${view.hfov},${curEye()},${W},${H}`;
-    if (v === lastView && ms - lastT < (plane ? 32 : 66)) return;
+    if (v === lastView && ms - lastT < (star ? 0 : plane ? 32 : 66)) return;
     lastView = v; lastT = ms;
     const k = Math.min(3, devicePixelRatio || 1), w = Math.round(W * k), h = Math.round(H * k);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
@@ -122,7 +143,7 @@ const Calm = (() => {
   // sheet would put them. Only transforms and opacity change while it moves. Reach for the corner and the paper lies down;
   // a press on it goes to the button underneath, so nothing ever stops working.
   const card = $('lp-card'), curl = $('lp-curl'), STRIPS = 20;
-  const LOOK = ['display', 'box-sizing', 'width', 'height', 'padding', 'gap', 'align-items', 'justify-content', 'place-items', 'flex', 'margin', 'font-family', 'font-size', 'font-style', 'font-weight', 'line-height', 'letter-spacing',
+  const LOOK = ['display', 'box-sizing', 'width', 'height', 'padding', 'gap', 'align-items', 'justify-content', 'place-items', 'flex', 'margin', 'transform', 'transform-origin', 'text-transform', 'font-family', 'font-size', 'font-style', 'font-weight', 'line-height', 'letter-spacing',
     'font-size-adjust', 'text-align', 'text-decoration', 'white-space', 'color', 'background-color', 'border', 'border-radius', 'box-shadow', 'outline', 'outline-offset', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin'];
   let timer = 0, raf = 0, strips = null, settle = 0, held = 0, level = 0, freed = 0;
   const flat = () => { clearTimeout(timer); cancelAnimationFrame(raf); raf = settle = level = 0; card.style.clipPath = ''; curl.hidden = true; curl.textContent = ''; strips = null; };
@@ -178,11 +199,12 @@ const Calm = (() => {
     // the browser decides what counts as a click (not a scroll, not a right click); the strips stay until the finger is up
     curl.addEventListener('pointerover', () => { settle = 1; });
     card.addEventListener('pointerover', (e) => { if (strips && e.target.closest('button, a')) settle = 1; });   // a button must not be half hovered, half copy
+    card.addEventListener('focusin', () => { if (strips) settle = 1; });     // the focus ring must not be hidden under the paper
     curl.addEventListener('pointerdown', () => { held = settle = 1; });
     for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { held = 0; });
     curl.addEventListener('click', (e) => { flat(); later(35); const b = document.elementFromPoint(e.clientX, e.clientY), press = b && b.closest('#lp-card button, #lp-card a'); if (press) press.click(); });
   }
   return { frame, needle: () => needle, climbLine,
-    state: () => ({ off: OFF, shown, stars: drawn, path: path && path.length, plane: !!plane, lifted: !!strips }),
-    test: { level: () => level, plane: () => { planeAt = 0; }, planeOn: (s) => { plane.t -= s; }, planeXY: () => planeXY, lift, climb: () => path, hold: (l) => { flat(); strips = build(); if (strips) pose(l); return !!strips; } } };
+    state: () => ({ off: OFF, shown, stars: drawn, path: path && path.length, plane: !!plane, star: star && { ...star }, lifted: !!strips }),
+    test: { level: () => level, star: () => { starAt = 0; },  plane: () => { planeAt = 0; }, planeOn: (s) => { plane.t -= s; }, planeXY: () => planeXY, lift, climb: () => path, hold: (l) => { flat(); strips = build(); if (strips) pose(l); return !!strips; } } };
 })();
