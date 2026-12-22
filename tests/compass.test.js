@@ -10,7 +10,7 @@ H.run('compass: a taller degree strip whose ends turn the view', async (keep) =>
     const { page, browser, errors } = await H.open({ theme, noMap: true, viewport: { width: 1330, height: 760 } });
     keep(browser);
     await H.enter(page, 'pangarchulla');
-    await page.waitForTimeout(600);
+    await H.panoDrawn(page);
     const box = await page.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect();
       const c = r('compass-c'), L = r('cmp-left'), R = r('cmp-right'), br = document.querySelector('.c-br').getBoundingClientRect();
       return { h: c.height, bottom: c.bottom, L: [L.left, L.width, L.height], R: [R.right, R.width], brBottom: br.bottom, top: c.top, H: innerHeight, W: innerWidth }; });
@@ -32,7 +32,7 @@ H.run('compass: a taller degree strip whose ends turn the view', async (keep) =>
     await page.click('#cmp-left'); await landed(h0);
     const h2 = await page.evaluate(() => window.__game.view.heading);
     H.check(Math.abs(dd(h2, h0)) < 1, `${theme}: the left end turns back (${dd(h2, h0).toFixed(1)}° from the start)`);
-    await page.mouse.move(box.W - 30, box.bottom - 20); await page.waitForTimeout(400);
+    await page.mouse.move(box.W - 30, box.bottom - 20); await H.frames(page);
     await H.shot(page, `compass-${theme}`);
     H.check(errors.length === 0, `${theme}: no console errors` + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
     await browser.close();

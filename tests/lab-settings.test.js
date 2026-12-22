@@ -9,18 +9,18 @@ const state = (page) => page.evaluate(() => { const b = document.getElementById(
 H.run('lab-settings: the Visibility / Contours button only with ?lab', async (keep) => {
   const A = await H.open({ theme: 'light', query: '?nointro', viewport: { width: 1100, height: 600 }, init: SAVED });
   keep(A.browser);
-  await H.enter(A.page, 'pangarchulla'); await A.page.waitForTimeout(1500);
+  await H.enter(A.page, 'pangarchulla'); await H.panoDrawn(A.page);
   const a = await state(A.page);
   H.check(!a.shown, 'the normal site has no settings button in the panorama');
   H.check(a.vis === 150 && !a.contours && a.gl === false, `and uses 150 km with contours off, ignoring the saved lab values (${JSON.stringify(a)})`);
   await H.shot(A.page, 'lab-settings-off');
 
   const B = await H.open({ browser: A.browser, theme: 'light', query: '?nointro&lab', viewport: { width: 1100, height: 600 }, init: SAVED });
-  await H.enter(B.page, 'pangarchulla'); await B.page.waitForTimeout(1500);
+  await H.enter(B.page, 'pangarchulla'); await H.panoDrawn(B.page);
   const b = await state(B.page);
   H.check(b.shown, '?lab shows the settings button');
   H.check(b.vis === 60 && b.contours, `and keeps the values saved in lab mode (${JSON.stringify(b)})`);
-  await B.page.evaluate(() => document.getElementById('tune-btn').click()); await B.page.waitForTimeout(600);
+  await B.page.evaluate(() => document.getElementById('tune-btn').click()); await B.page.waitForFunction(() => !document.getElementById('tune').classList.contains('off') && document.getElementById('tune').getAnimations().length === 0, null, { timeout: 20000 }).catch(() => {});
   H.check(await B.page.evaluate(() => !document.getElementById('tune').classList.contains('off')), 'the button opens Visibility and Contours');
   await H.shot(B.page, 'lab-settings-on');
 

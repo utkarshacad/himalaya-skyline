@@ -1,6 +1,8 @@
 # Pull requests stay fast: a "Pick tests" job reads the changed files (tests/pick-tests.js) and runs only quick,
 # relevant tests on one runner (docs only: nothing; trek data: the trek tests; app code: a ~1 minute quick set).
 # The whole 3D suite (6 shards, ~20 minutes) runs only after a merge, on every push to main, and on manual runs.
+# A change to dozens of tests runs the whole suite on the pull request too: it is quicker on six runners than those tests on one.
+# The log shows one line a test and only the failed checks; each test's full output is in the uploaded files, out/logs/.
 # "All tests" is the one check to wait for on a pull request.
 name: Tests
 

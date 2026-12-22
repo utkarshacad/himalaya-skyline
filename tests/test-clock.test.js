@@ -15,7 +15,7 @@ async function run(keep) {
   const seen = [];
   for (let f = 1; f <= 30; f++) { await H.stepFrames(page, 1); seen.push(await page.evaluate(() => window.__game.view.pitch)); }
   // held: no time passes, so nothing moves
-  await page.waitForTimeout(300);
+  await H.hold(page, 300, 'proves the paused clock does not move');
   const held = await page.evaluate(() => window.__game.view.pitch);
   const img = await page.screenshot({ timeout: 180000 });
   // not blank: the frame holds a real spread of tones (two blank screens would also hash the same)

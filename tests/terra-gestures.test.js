@@ -3,11 +3,12 @@
 // the whole range, and a drag near the horizon can't fling the camera away. Synthetic pointer events on the canvas.
 const H = require('./harness');
 H.run('terra: gestures (pinch, twist, two-finger tilt, taps, back to the whole range)', async (keep) => {
-  const { page, browser, errors } = await H.open({ query: '?engine=terra&nointro', theme: 'light', viewport: { width: 393, height: 852 } });
+  const { page, browser, errors } = await H.open({ query: '?engine=terra&nointro', theme: 'light', viewport: { width: 393, height: 852 }, drawSwitch: true });
   keep(browser);
   await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
+  await H.drawing(page, false);                            // every check here reads the camera
   await page.evaluate(() => window.__terra.jumpTo({ center: [84, 28.5], zoom: 9, pitch: 50, bearing: 0 }));
-  await page.waitForTimeout(800);
+  await H.terraDrawn(page);
   const gesture = (moves) => page.evaluate((moves) => { const el = window.__terra.canvas, ev = (type, id, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, bubbles: true, isPrimary: id === 1, pointerType: 'touch' }));
     const [s1, s2] = moves[0]; ev('pointerdown', 1, ...s1); ev('pointerdown', 2, ...s2);
     for (const [p1, p2] of moves.slice(1)){ ev('pointermove', 1, ...p1); ev('pointermove', 2, ...p2); }
@@ -31,9 +32,9 @@ H.run('terra: gestures (pinch, twist, two-finger tilt, taps, back to the whole r
   await H.terraIdle(page);
   const b2 = await st();
   H.check(b2.p < b1.p - 15 && Math.abs(b2.z - b1.z) < 0.08, `uneven two-finger slide up still tilts (${b1.p.toFixed(1)}° -> ${b2.p.toFixed(1)}°, zoom ${b1.z.toFixed(2)} -> ${b2.z.toFixed(2)})`);
-  await page.evaluate(() => window.__terra.jumpTo({ pitch: 77 })); await page.waitForTimeout(300);
+  await page.evaluate(() => window.__terra.jumpTo({ pitch: 77 })); await H.terraDrawn(page);
   // a finger landing on a peak tag or viewpoint mark still counts as one of the two fingers (round 11)
-  await page.evaluate(() => window.__terra.jumpTo({ center: [79.59, 30.30], zoom: 9, pitch: 60, bearing: 0 })); await page.waitForTimeout(1200);
+  await page.evaluate(() => window.__terra.jumpTo({ center: [79.59, 30.30], zoom: 9, pitch: 60, bearing: 0 })); await H.terraDrawn(page);
   const m0 = await st();
   const ok = await page.evaluate(() => { const el = window.__terra.canvas, mk = [...document.querySelectorAll('#map .vp-marker, #map [class*=marker]')].find(m => { const r = m.getBoundingClientRect(); return r.width > 0 && r.top > 150 && r.bottom < 700 && r.left > 40 && r.right < 350; });
     if (!mk) return false; const r = mk.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2, x1 = x0 < 196 ? x0 + 100 : x0 - 100;
@@ -44,7 +45,7 @@ H.run('terra: gestures (pinch, twist, two-finger tilt, taps, back to the whole r
   await H.terraIdle(page);
   const m1 = await st();
   H.check(ok && m1.p < m0.p - 15 && Math.abs(m1.z - m0.z) < 0.08, `two-finger tilt works with one finger on a map mark (${m0.p.toFixed(1)}° -> ${m1.p.toFixed(1)}°${ok ? '' : ', no mark on screen'})`);
-  await page.evaluate(() => window.__terra.jumpTo({ center: [84, 28.5], zoom: 9, pitch: 77, bearing: 0 })); await page.waitForTimeout(300);
+  await page.evaluate(() => window.__terra.jumpTo({ center: [84, 28.5], zoom: 9, pitch: 77, bearing: 0 })); await H.terraDrawn(page);
   const up = []; for (let k = 0; k <= 14; k++) up.push([[150, 500 - k * 10], [250, 500 - k * 10]]);
   await gesture(up); await settle();
   const c = await st();
@@ -80,7 +81,7 @@ H.run('terra: gestures (pinch, twist, two-finger tilt, taps, back to the whole r
   const h = await st();
   H.check(Math.abs(h.z - 4.7) < 0.3 && Math.abs(h.p - 20) < 1 && Math.abs(((h.b + 540) % 360) - 180) < 0.5, `the round button flies back to the opening view of the range (zoom ${h.z.toFixed(2)}, pitch ${h.p.toFixed(1)}°)`);
   // fully flat (pitch 0) still draws the map: the camera's up vector used to be parallel to the view there
-  await page.evaluate(() => window.__terra.jumpTo({ center: [83.2, 30.4], zoom: 5, pitch: 0, bearing: 0 })); await page.waitForTimeout(1500);
+  await page.evaluate(() => window.__terra.jumpTo({ center: [83.2, 30.4], zoom: 5, pitch: 0, bearing: 0 })); await H.terraDrawn(page);
   const ys = await page.evaluate(() => [window.__terra.project([83.2, 28.5]).y, window.__terra.project([83.2, 32]).y]);
   H.check(ys[0] - ys[1] > 100, `flat map is drawn properly: 3.5° of latitude spans ${Math.round(ys[0] - ys[1])} px (was squashed to a line)`);
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

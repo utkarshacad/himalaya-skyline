@@ -121,7 +121,7 @@ H.run('descent: one camera from the window to the map and back', async (keep) =>
       Descent.at(map, 1); const cold = !map._flight.warm, a = px(), warm = map._flight.warm, b = px(); Descent.release(map); let m = 0; for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i] - b[i])); return { cold, warm, m }; });
     H.check(first.cold && first.warm && first.m === 0, `the flight's first draw goes unseen (${JSON.stringify(first)})`);
     await page.evaluate(() => document.getElementById('home-brand').click()); await page.waitForFunction(() => map._flight && map._flight.u > 0 && map._flight.u < .9, null, { timeout: 60000 });
-    await page.waitForFunction(() => window.__cabin.p < .01 && !document.getElementById('lp-cabin').hidden, null, { timeout: 90000 }); await page.waitForTimeout(500);
+    await page.waitForFunction(() => window.__cabin.p < .01 && !document.getElementById('lp-cabin').hidden, null, { timeout: 90000 }); await H.frames(page, 3);
     const b = await grab(page); H.check(spread(b) > 12, `the wordmark flies back to the window (spread ${spread(b).toFixed(0)})`);
     clean(o.errors, 'again'); await o.browser.close();
   }

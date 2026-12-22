@@ -28,9 +28,10 @@ async function watchDive(page) {
 }
 
 H.run('dive: tapped before the build is in → calm hold, then the swoop; home and dive again (Terra, phone)', async (keep) => {
-  const { page, browser, errors } = await H.open({ theme: 'light', query: '?nointro&engine=terra', viewport: PHONE });
+  const { page, browser, errors } = await H.open({ theme: 'light', query: '?nointro&engine=terra', viewport: PHONE, drawSwitch: true });
   keep(browser);
   await page.waitForFunction(() => window.map && map.areTilesLoaded(), null, { timeout: 240000 });
+  await H.drawing(page, false);                            // phases and state only; dive.test.js does the same dive with the picture drawn
   await openCard(page, 'pangarchulla');
   const r = await watchDive(page);
   H.check(!r.loader && !r.overlay, 'no loading screen on an early tap');
@@ -40,7 +41,7 @@ H.run('dive: tapped before the build is in → calm hold, then the swoop; home a
   H.check(r.ready && !r.intro && r.stats.ok, `ends in the panorama (${(r.stats.total / 1000).toFixed(1)} s, built ${(r.stats.built / 1000).toFixed(1)} s after the tap)`);
   // back to the map, then another postcard: its own warm build, a second clean dive
   await page.evaluate(() => window.__game.goHome());
-  await page.waitForTimeout(3000);
+  await H.homeSettled(page);
   await openCard(page, 'kausani');
   await page.waitForFunction(() => { const w = window.__game.warmState(); return w && w.id === 'kausani' && w.ready; }, null, { timeout: 240000, polling: 200 });
   const r2 = await watchDive(page);
@@ -49,6 +50,7 @@ H.run('dive: tapped before the build is in → calm hold, then the swoop; home a
   H.check(r2.stats.warmAtTap && !r2.loader && r2.stats.holdReason !== 'build', `after going home, the next postcard is warm and its dive never waits for the build (warmAtTap ${r2.stats.warmAtTap}, hold ${r2.stats.held ? 'for ' + r2.stats.holdReason : 'none'}, loader ${!!r2.loader})`);
   console.log(`  info second dive: ${r2.phases.map(p => p.join('@')).join(' ')}`);
   H.check(r2.ready && (await page.evaluate(() => window.__game.CUR.def.id)) === 'kausani', 'the second dive lands in Kausani\'s panorama');
+  await H.drawing(page, true); await page.evaluate(() => window.__game.onViewChanged());
   await H.shot(page, 'dive-2-kausani');
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   return browser;

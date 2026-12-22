@@ -25,7 +25,7 @@ H.run('gl-edges: pangarchulla, dark', async (keep) => {
 
   // ridge lines: pixels that brighten when the outline pass is on, away from the skyline
   await page.evaluate(() => { window.__game.glSetEdges(false); window.__game.onViewChanged(); });
-  await page.waitForTimeout(800);
+  await H.panoDrawn(page);
   const off = await H.pixels(page);
   const sky = await page.evaluate((w) => window.__game.glSkylineRows(Array.from({ length: w }, (_, x) => x)), on.width);
   let ridge = 0;
