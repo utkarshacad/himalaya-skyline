@@ -606,6 +606,7 @@ const GL_THEMES = {
           // available to any theme but off here; the owner saw them on 13 Dec and kept the flow lines
           // height contours, drawn only when the Contours setting is on (off by default in dark, owner's option 4)
           contA: .3, contCol: '#9aa1ab',
+          dusk: '#ea9e6d',   // the last sun on the peaks while day turns to night (timeOfDay.dusk.sun with a third of the brand copper)
           paper: '#121418', paperFar: '#1f232a', inkLine: '#e6e9ee', skyLine: '#d08a5e' },
   // Ink & Mist: warm paper, ink-wash ranges that lighten with distance, paper-coloured mist in the valleys
   light: { skyTop: '#f6f3ec', skyHor: '#ece8de', near: '#4b4844', far: '#d8d3c8', glow: '#bcb7ad', deep: '#2f2d2a', mist: '#e6e2d8',
@@ -792,15 +793,38 @@ const GLPano = (() => {
   };
   P.clearMesh = () => { P.ready = false; P.mesh = null; if (vao && gl) gl.deleteVertexArray(vao); for (const b of P._bufs || []) gl.deleteBuffer(b); P._bufs = []; vao = null; nIdx = 0; };
   // every colour of a theme as a Float32Array, prepared once (nothing is converted per frame)
+  const prepare = (name) => {
+    const t = glTheme(name), o = { name: GL_THEMES[name] ? name : 'dark' };
+    for (const k in t) o[k] = typeof t[k] === 'string' ? new Float32Array(rgb(t[k])) : t[k];
+    const az = (t.sunAz != null ? t.sunAz : 315) * Math.PI / 180, el = (t.sunEl != null ? t.sunEl : 40) * Math.PI / 180;
+    o.sunDir = new Float32Array([Math.sin(az) * Math.cos(el), Math.cos(az) * Math.cos(el), Math.sin(el)]);
+    stats.themeBuilds = (stats.themeBuilds || 0) + 1;
+    return o;
+  };
   P.setTheme = (name) => {
     // owner, 13 Dec: the light panorama is drawn in the Dawn look (the fly-through's palette); the chrome stays Ink & Mist
     // owner, 18 Dec: the plain paper look is back as a choice (the fly-through's Light), picked with the panorama's theme button
     if (name === 'light' && panoLightLook() !== 'paper') name = 'dawn';
-    const t = glTheme(name); theme = { name: GL_THEMES[name] ? name : 'dark' };
-    for (const k in t) theme[k] = typeof t[k] === 'string' ? new Float32Array(rgb(t[k])) : t[k];
-    const az = (t.sunAz != null ? t.sunAz : 315) * Math.PI / 180, el = (t.sunEl != null ? t.sunEl : 40) * Math.PI / 180;
-    theme.sunDir = new Float32Array([Math.sin(az) * Math.cos(el), Math.cos(az) * Math.cos(el), Math.sin(el)]);
-    stats.themeBuilds = (stats.themeBuilds || 0) + 1;
+    theme = prepare(name);
+  };
+  // Last light (src/last-light.js): the picture part way from the look it had to the night look. o = { night 0..1, glow 0..1,
+  // level: metres above which the last sun still lands }, null = off. Both looks are prepared once; a step writes numbers
+  // into one object that is reused, so a frame allocates nothing.
+  let dusk = null;
+  P.setDusk = (o) => {
+    if (!o) { dusk = null; return; }
+    if (!dusk) {
+      // a colour or strength only one look has: the colour is shared, the strength starts from (or fades to) nothing
+      const A = { ...theme }, B = prepare('dark'), ALIKE = { lit: 'glow', sunC: 'skyHor' }, KEEP = { hazeP: 1.6, maxC: 1 }, mix = { ...A, ...B }, nums = [], cols = [];
+      for (const [X, Y] of [[A, B], [B, A]]) for (const k in X) if (Y[k] == null) Y[k] = X[k] instanceof Float32Array ? (ALIKE[k] ? Y[ALIKE[k]] : X[k]) : typeof X[k] === 'number' ? (/^sun(Az|El)$/.test(k) ? X[k] : KEEP[k] || 0) : typeof X[k] === 'object' ? { shadow: 0, ao: 0, warm: 0 } : X[k];
+      for (const k in A) if (A[k] instanceof Float32Array) { mix[k] = new Float32Array(3); cols.push(k); } else if (typeof A[k] === 'number') nums.push(k);
+      mix.bake = { shadow: 0, ao: 0, warm: 0 }; mix.name = 'dusk'; dusk = { A, B, mix, nums, cols };
+    }
+    const { A, B, mix, nums, cols } = dusk, n = o.night;
+    for (const k of nums) mix[k] = A[k] + (B[k] - A[k]) * n;
+    for (const k of cols) for (let i = 0; i < 3; i++) mix[k][i] = A[k][i] + (B[k][i] - A[k][i]) * n;
+    for (const k of ['shadow', 'ao', 'warm']) mix.bake[k] = (A.bake ? A.bake[k] : 0) * (1 - n) + (B.bake ? B.bake[k] : 0) * n;
+    dusk.glow = o.glow; dusk.level = o.level;
   };
   // The drawing buffer (Swarm study, 18 Dec): sharp when still, budgeted while moving. A still view is drawn at the
   // screen's own resolution (css size × dpr, up to 3x and P.STILL_PX), so an iPhone or a retina laptop gets a
@@ -960,7 +984,7 @@ const GLPano = (() => {
       P.ok = false; P.onGiveUp && P.onGiveUp(); return;
     }
     if (!theme) P.setTheme('dark');
-    const ppr = v.W / v.hfov, T = theme, outl = P.style === 'outline';
+    const ppr = v.W / v.hfov, T = dusk ? dusk.mix : theme, outl = P.style === 'outline';
     // camera stencil: when only the camera frame changed, the terrain, distance and crest targets still hold,
     // so a new frame costs one full-screen pass
     const key = outl && [v.heading, v.pitch, v.hfov, v.eye, v.maxD, v.W, v.H, bw, bh, theme.name, P.sweep, nIdx, P.art.edges].join();
@@ -993,6 +1017,7 @@ const GLPano = (() => {
       { const B = T.bake; gl.uniform1f(u.uBake, B ? 1 : 0); gl.uniform1f(u.uShadowK, B ? B.shadow : 0); gl.uniform1f(u.uAoK, B ? B.ao : 0); gl.uniform1f(u.uWarm, B ? B.warm : 0); }
       gl.uniform3fv(u.uSunDir, T.sunDir); gl.uniform3fv(u.uLit, T.lit || T.glow); gl.uniform1f(u.uFlat, T.flat || 0); gl.uniform1f(u.uHazeP, T.hazeP || 1.6); gl.uniform1f(u.uAlpen, T.alpen || 0);
       gl.uniform1f(u.uHaze, T.haze); gl.uniform1f(u.uMistK, T.mistK); gl.uniform1f(u.uMistLo, T.mistLo); gl.uniform1f(u.uMistHi, T.mistHi);
+      gl.uniform2f(u.uDusk, dusk ? dusk.level : 0, dusk ? dusk.glow : 0); if (dusk) gl.uniform3fv(u.uDuskC, T.dusk);
       // only the columns in view (x depends on azimuth alone), plus a margin; two ranges across the seam
       gl.bindVertexArray(vao);
       const cols = P.mesh.cols, per = nIdx / cols, colW = TAU / cols, half = v.hfov / 2;

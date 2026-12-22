@@ -26,6 +26,7 @@ uniform vec3 uNear, uFarC, uGlow, uDeep, uMist, uHor, uSnow;
 uniform float uGlowK, uDeepK, uSun, uCurvK, uHaze, uMistK, uMistLo, uMistHi, uSnowK, uSnowLine, uContA, uContI, uContLev, uSliceA, uSliceN;
 uniform vec3 uContCol, uSliceCol;
 uniform vec3 uSunDir, uLit; uniform float uFlat, uHazeP, uAlpen;   // Dawn / Dusk look (from the trek fly-through)
+uniform vec2 uDusk; uniform vec3 uDuskC;                          // last light: metres above which the sun still lands, strength (0 = off), colour
 uniform float uBake, uShadowK, uAoK, uWarm;                       // baked light (theme field bake; 0 = off)
 layout(location = 0) out vec4 oCol;
 layout(location = 1) out vec4 oDep;
@@ -59,6 +60,11 @@ void main() {
   c = mix(c, uSnow, snow * uSnowK);
   // alpenglow: high faces turned to a low sun catch warm light; the shadow side stays cool
   c = mix(c, uLit, uAlpen * smoothstep(sl - 900.0, sl + 900.0, vH) * clamp(sh * 2.2 + 0.35, 0.0, 1.0) * (1.0 - 0.5 * fd));
+  // last light: the low western sun leaves the valleys first and the highest ground last
+  if (uDusk.y > 0.0) {
+    float west = clamp(0.75 + 1.1 * dot(n, vec3(-0.85, -0.35, 0.0)), 0.4, 1.0);
+    c = mix(c, uDuskC, uDusk.y * smoothstep(uDusk.x - 260.0, uDusk.x + 340.0, vH) * west * (0.62 + 0.38 * L) * (1.0 - 0.15 * fd));
+  }
   // mist pools above the local valley floor (not at an absolute height), and thickens with distance
   float sm1 = smoothstep(uMistLo, uMistHi, vH - vFloor);
   float pool = 1.0 - sm1;
