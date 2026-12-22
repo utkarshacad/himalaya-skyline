@@ -79,8 +79,14 @@ H.run('calm movements: night lights, compass, paper corner', async (keep) => {
   // the lifted corner covers part of Dive in: a press there still works, and nothing in the copy can be focused
   await C(B.page, () => { window.pressed = 0; document.getElementById('lp-dive-btn').onclick = () => { window.pressed++; }; });
   const at = await C(B.page, () => { const c = document.getElementById('lp-card').getBoundingClientRect(), b = document.getElementById('lp-dive-btn').getBoundingClientRect(); for (let y = b.bottom - 6; y > b.top; y -= 2) for (let x = b.left + 14; x < b.right - 14; x += 3) if (document.elementFromPoint(x, y).closest('#lp-curl')) return [x, y]; return null; });
-  if (at) await B.page.mouse.click(at[0], at[1]);
-  H.check(at && await C(B.page, () => window.pressed) === 1, `a press on the lifted paper over Dive in presses Dive in once (${at ? 'covered at ' + at.map(Math.round) : 'not covered'})`);
+  const press = async (how) => { await C(B.page, () => { window.pressed = 0; }); await B.page.mouse.move(5, 5); await C(B.page, () => Calm.test.lift()); await B.page.waitForFunction(() => Calm.test.level() > .5, null, { timeout: 5000, polling: 'raf' }).catch(async () => { console.log('  no lift for', how.toString().slice(0, 90), await C(B.page, () => [Calm.state().lifted, Calm.test.level(), !!document.querySelector('#lp-card button:hover')].join())); });
+    await how(at[0], at[1]); await B.page.waitForTimeout(250); return C(B.page, () => window.pressed); };
+  const cdp = await B.page.context().newCDPSession(B.page), touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x == null ? [] : [{ x, y }] });
+  const tap = async (x, y) => { await touch('touchStart', x, y); await touch('touchEnd'); };
+  const got = at ? { click: await press((x, y) => B.page.mouse.click(x, y)), slow: await press((x, y) => B.page.mouse.click(x, y, { delay: 600 })), right: await press((x, y) => B.page.mouse.click(x, y, { button: 'right' })),
+    tap: await press(tap), cancel: await press(async (x, y) => { await touch('touchStart', x, y); await touch('touchCancel'); }), after: await press(async (x, y) => { await touch('touchStart', x, y); await touch('touchCancel'); await B.page.waitForTimeout(400); await tap(x, y); }) } : {};
+  H.check(got.click === 1 && got.slow === 1 && got.tap === 1 && got.after === 1 && got.right === 0 && got.cancel === 0, `the lifted paper over Dive in presses it once, and only for a real click or tap (${JSON.stringify(got)})`);
+  await B.page.waitForFunction(() => !Calm.state().lifted, null, { timeout: 6000 }).catch(() => {});
   H.check(await C(B.page, () => !Calm.state().lifted), 'and the paper lies down');
   H.check(await C(B.page, () => { Calm.test.hold(1); const r = document.querySelectorAll('#lp-curl [id]').length + [...document.querySelectorAll('#lp-curl button, #lp-curl a')].filter((e) => e.tabIndex !== -1).length; Calm.test.hold(0); return r; }) === 0, 'the copy on the paper has no ids and no tab stops');
   await C(B.page, () => Calm.test.lift());

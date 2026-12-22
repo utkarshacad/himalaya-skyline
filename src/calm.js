@@ -124,7 +124,7 @@ const Calm = (() => {
   const card = $('lp-card'), curl = $('lp-curl'), STRIPS = 20;
   const LOOK = ['display', 'box-sizing', 'width', 'height', 'padding', 'gap', 'align-items', 'justify-content', 'place-items', 'flex', 'margin', 'font-family', 'font-size', 'font-style', 'font-weight', 'line-height', 'letter-spacing',
     'font-size-adjust', 'text-align', 'text-decoration', 'white-space', 'color', 'background-color', 'border', 'border-radius', 'box-shadow', 'outline', 'outline-offset', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin'];
-  let timer = 0, raf = 0, strips = null, settle = 0, level = 0;
+  let timer = 0, raf = 0, strips = null, settle = 0, held = 0, level = 0, freed = 0;
   const flat = () => { clearTimeout(timer); cancelAnimationFrame(raf); raf = settle = level = 0; card.style.clipPath = ''; curl.hidden = true; curl.textContent = ''; strips = null; };
   const later = (s) => { clearTimeout(timer); timer = setTimeout(lift, s * 1000); };
   // a picture of one of the card's rows: same look, no ids, nothing to focus
@@ -163,25 +163,26 @@ const Calm = (() => {
   }
   const liftAt = (t) => ss(0, 1.1, t) * (1 - ss(1.6, 3.6, t)) * (.86 + .14 * Math.sin(t * 7)) + .2 * ss(3.3, 3.8, t) * (1 - ss(3.8, 4.9, t));
   function lift() {
-    if (card.hidden || document.hidden || PREFS.theme === 'dark' || card.getAnimations().some((a) => a.playState === 'running')) { if (!card.hidden) later(6); return; }
-    strips = build(); if (!strips) return;
+    if (card.hidden || document.hidden || PREFS.theme === 'dark' || card.querySelector('button:hover') || card.getAnimations().some((a) => a.playState === 'running')) { if (!card.hidden) later(6); return; }
+    flat(); strips = build(); if (!strips) { later(35); return; }
     const s = performance.now(); let hushed = null;
-    const step = (ms) => { const t = Math.max(0, ms - s) / 1000; if (t > 4.95) { flat(); later(35 + Math.random() * 25); return; } if (PREFS.theme === 'dark') { flat(); later(6); return; }
-      if (settle && !hushed) hushed = { ms, l: level }; const k = hushed && 1 - (ms - hushed.ms) / 160; if (hushed && k <= 0) { flat(); later(35); return; }
-      pose(hushed ? hushed.l * k : liftAt(t)); raf = requestAnimationFrame(step); };
+    const step = (ms) => { const t = Math.max(0, ms - s) / 1000; if (t > 4.95 && !held && !hushed) { flat(); later(35 + Math.random() * 25); return; } if (PREFS.theme === 'dark') { flat(); later(6); return; }
+      if (settle && !hushed) hushed = { ms, l: level }; const k = hushed && 1 - (ms - hushed.ms) / 160; if (hushed && k <= 0 && !held && ms - freed > 60) { flat(); later(35); return; }
+      if (held) freed = ms; pose(hushed ? hushed.l * Math.max(0, k) : liftAt(t)); raf = requestAnimationFrame(step); };
     pose(0); raf = requestAnimationFrame(step);
   }
   if (!OFF) {
     // a card opening, closing or changing puts the paper flat and starts the wait again
     new MutationObserver(() => { flat(); if (!card.hidden) later(5); }).observe(card, { attributes: true, attributeFilter: ['hidden', 'class'] });
     addEventListener('resize', () => { if (!card.hidden) { flat(); later(6); } });
+    // the browser decides what counts as a click (not a scroll, not a right click); the strips stay until the finger is up
     curl.addEventListener('pointerover', () => { settle = 1; });
-    curl.addEventListener('pointerdown', (e) => {
-      flat(); later(35); const b = document.elementFromPoint(e.clientX, e.clientY), press = b && b.closest('#lp-card button, #lp-card a'); if (!press) return;
-      addEventListener('pointerup', (u) => { if (Math.hypot(u.clientX - e.clientX, u.clientY - e.clientY) < 12) press.click(); }, { once: true });
-    });
+    card.addEventListener('pointerover', (e) => { if (strips && e.target.closest('button, a')) settle = 1; });   // a button must not be half hovered, half copy
+    curl.addEventListener('pointerdown', () => { held = settle = 1; });
+    for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { held = 0; });
+    curl.addEventListener('click', (e) => { flat(); later(35); const b = document.elementFromPoint(e.clientX, e.clientY), press = b && b.closest('#lp-card button, #lp-card a'); if (press) press.click(); });
   }
   return { frame, needle: () => needle, climbLine,
     state: () => ({ off: OFF, shown, stars: drawn, path: path && path.length, plane: !!plane, lifted: !!strips }),
-    test: { plane: () => { planeAt = 0; }, planeOn: (s) => { plane.t -= s; }, planeXY: () => planeXY, lift, climb: () => path, hold: (l) => { flat(); strips = build(); if (strips) pose(l); return !!strips; } } };
+    test: { level: () => level, plane: () => { planeAt = 0; }, planeOn: (s) => { plane.t -= s; }, planeXY: () => planeXY, lift, climb: () => path, hold: (l) => { flat(); strips = build(); if (strips) pose(l); return !!strips; } } };
 })();
