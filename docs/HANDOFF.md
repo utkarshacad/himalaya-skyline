@@ -7,6 +7,12 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-22, owner's agent: a small camp on the ridge
+
+- Three tents in the mountain's own greys stand on a flat part of the near ridge in the panorama, day and night, their cloth pulling in the wind (owner: "mostly high trails dont even have huts they have tents moving a little because of the wind").
+- `campSite()` in `src/calm.js` finds the spot from the ridge the worker already traced for the stars and the headlamps: level, unbroken, 250 m to 5 km away, near where the view opens. No flat ground, no camp. Colours are mixed from `GL_THEMES`, and follow the slow last light.
+- The `#calm` canvas is now also used by day, but redraws only while the camp is in view. Test: `tests/calm.test.js`.
+
 ## 2026-12-22, owner's agent: last light, the slow switch to dark (`src/last-light.js`)
 
 - In the panorama, the button that switches to dark now plays a sunset of about 20 s (owner: "keep it the slow slow fade that was calming"; a 4 s version felt too quick). The glow climbs, the place's main peak keeps it last, night settles in. A second press goes straight to night.
