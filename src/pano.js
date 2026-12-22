@@ -868,7 +868,7 @@ const GLPano = (() => {
     for (const k of nums) mix[k] = A[k] + (B[k] - A[k]) * n;
     for (const k of cols) for (let i = 0; i < 3; i++) mix[k][i] = A[k][i] + (B[k][i] - A[k][i]) * n;
     // the sun's shadows are gone before the controls change over, when the workers bake the moon's in their place
-    const day = Math.max(0, 1 - n / 0.35); for (const k of ['shadow', 'ao', 'warm']) mix.bake[k] = A.bake ? A.bake[k] * (k === 'shadow' ? day : 1 - n) : 0;
+    const day = Math.max(0, 1 - n / 0.35); for (const k of ['shadow', 'ao', 'warm']) mix.bake[k] = A.bake ? A.bake[k] * (k === 'ao' ? 1 - n : day) : 0;
     aimMoon(B); dusk.night = n;
     dusk.light = o.light; dusk.grey = o.grey; dusk.level = o.level; dusk.band = o.band;
   };
@@ -1021,7 +1021,7 @@ const GLPano = (() => {
   P.render = (v) => {
     if (!P.ok || !gl || gl.isContextLost() || !build()) return;
     // just after a theme switch: the view's last picture stays up until the driver has built the other ground, so nothing freezes
-    if (kpc && last && last.mesh === P.mesh && !gl.getProgramParameter(startGround(rockLook()).p, kpc.COMPLETION_STATUS_KHR)) { P.fading = true; return; }
+    if (kpc && last && !dusk && last.mesh === P.mesh && !gl.getProgramParameter(startGround(rockLook()).p, kpc.COMPLETION_STATUS_KHR)) { P.fading = true; return; }
     let s = P.bufferScale(v.W, v.H, v.dpr), bw = Math.max(1, Math.round(v.W * s)), bh = Math.max(1, Math.round(v.H * s));
     const ex = deviceSize(stage);                          // full scale: match the screen exactly (measured on resize)
     if (ex && s >= Math.min(P.DPR_MAX, v.dpr || 1) && ex.cssW === v.W && ex.cssH === v.H) { bw = ex.w; bh = ex.h; s = bw / v.W; }
@@ -1087,9 +1087,10 @@ const GLPano = (() => {
       try { progT = finish(startGround(rock)); ground(progT, T, rock);
         if (dusk && !rock && dusk.night > 0 && (!kpc || gl.getProgramParameter(startGround(1).p, kpc.COMPLETION_STATUS_KHR))) {
           // the last light: the night ground over it, in the picture only (distances are the same); both have the same shape
-          const night = finish(startGround(1));
+          const night = finish(startGround(1)), now = performance.now(); dusk.at = dusk.at || now;
+          const a = dusk.night * Math.min(1, (now - dusk.at + 16) / 1500);   // a phone that was slow to build it: it still fades in
           gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]); gl.depthFunc(gl.LEQUAL); gl.depthMask(false);
-          gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, dusk.night); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
+          gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, a); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
           ground(night, dusk.B, 1);
           gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LESS); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
         } }
