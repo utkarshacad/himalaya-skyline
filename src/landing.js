@@ -783,7 +783,9 @@ if (INK_ON) (() => {
   const look = () => { const e = ev; ev = null; if (!e || !map || !map.inkAt || !map.ready || map.anim || map._flight || map.getZoom() > 7.4) return;   // closer in, the detailed ground is on top
     const b = map.canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let hit = null, near = REACH;
     for (const [id, ll] of spots) { const p = map.project(ll), d = Math.hypot(p.x - x, p.y - y); if (d < near) { near = d; hit = id; } }
+    // peaks a few pixels apart count as one: nothing new until the pointer has left the last one
     if (hit === over) return;
+    if (hit && over) { const p = map.project(spots.get(over)); if (Math.hypot(p.x - x, p.y - y) < REACH) return; }
     if (!hit) { over = null; return; }
     const now = performance.now(); if (now - at < GAP) { clearTimeout(again); again = setTimeout(() => { if (!ev) { ev = e; look(); } }, GAP - now + at + 10); return; }   // a fast sweep starts one now and then, and the peak it ends on
     over = hit; at = now; map.inkAt(spots.get(hit), { px: 95, ink: mapContoursOn() }); };
