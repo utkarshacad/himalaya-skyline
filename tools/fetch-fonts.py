@@ -7,9 +7,8 @@ serves as one variable file. Run it again only to add or change a family: edit F
 """
 import hashlib, os, re, urllib.request, collections
 
-FAMILIES = ('Alfa+Slab+One&family=Forum&family=Pinyon+Script&family=JetBrains+Mono:wght@400;500&family=Cinzel:wght@500;700'
-            '&family=Cinzel+Decorative:wght@700&family=Rozha+One&family=Big+Shoulders+Display:wght@500;800&family=Bowlby+One'
-            '&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600'
+FAMILIES = ('Forum&family=Pinyon+Script&family=JetBrains+Mono:wght@400;500&family=Cinzel:wght@500;700'
+            '&family=Rozha+One'
             '&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600')
 KEEP = {'latin', 'devanagari'}
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36'
@@ -39,7 +38,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     lines = ['/* Self-hosted fonts (18 Dec 2026, Exploded View study): the same families Google Fonts served, trimmed to the',
              ' * scripts the app writes in (Latin, plus Devanagari for Rozha One), no third-party request. Browsers fetch a file',
-             ' * only when text on screen uses it, so the alternate lettering styles cost nothing until picked.',
+             ' * only when text on screen uses it.',
              ' * Built by tools/fetch-fonts.py. Licences: SIL Open Font License 1.1 (all families); see assets/fonts/LICENSE.md. */']
     for (fam, style, sub, _), g in groups.items():
         lo, hi = min(g['w']), max(g['w'])
