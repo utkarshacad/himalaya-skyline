@@ -33,7 +33,7 @@ H.run('terra: ink settles on the contour lines round a picked place', async (kee
   const at = await page.evaluate(() => { const m = window.__terra; m.stop(); const v = VIEWPOINTS.find((q) => q.id === 'gulmarg'), k = VIEWPOINTS.find((q) => q.id === 'abc').peaks.find((q) => q[0] === 'Dhaulagiri') || VIEWPOINTS.find((q) => q.id === 'abc').peaks[0];
     m.jumpTo({ center: [84.5, 28.5], zoom: 5.4, pitch: 30, bearing: 0 }); const c = document.getElementById('lp-card'); if (c) c.style.visibility = 'hidden'; m._mat = null; return m.project([k[2], k[1]]); });
   const box = await page.evaluate(() => { const b = window.__terra.canvas.getBoundingClientRect(); return [b.left, b.top]; }), px = box[0] + at.x, py = box[1] + at.y;
-  const inks = () => page.evaluate(() => window.__terra._inks.length), soon = () => page.waitForFunction(() => window.__terra._inks.length > 0, null, { timeout: 5000, polling: 50 }).then(() => true, () => false);
+  const inks = () => page.evaluate(() => window.__terra._inks.length), soon = () => page.waitForFunction(() => window.__terra._inks.length > 0, null, { timeout: 30000, polling: 50 }).then(() => true, () => false);
   await page.mouse.move(px, py + 230); await H.hold(page, 500, 'real time has to pass');
   H.check(await inks() === 0, 'nothing starts away from the peaks');
   await page.mouse.move(px, py + 2, { steps: 4 });
@@ -51,11 +51,11 @@ H.run('terra: ink settles on the contour lines round a picked place', async (kee
   const many = await page.evaluate(() => { const m = window.__terra; for (let i = 0; i < 9; i++) m.inkAt([80 + i, 30]); const n = m._inks.length; m._draw(); const e = m.gl.getError(); m._inks = []; return [n, e]; });
   H.check(many[0] === 4 && many[1] === 0, 'at most four wet places at once');
   // a finger: resting on a peak starts it, dragging from there does not
-  const touch = (type, x, y) => page.evaluate(([type, x, y]) => { const c = window.__terra.canvas; c.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true, clientX: x, clientY: y })); }, [type, x, y]);
-  await page.evaluate(() => { window.__terra.jumpTo({ center: [84.5, 28.5], zoom: 5.4, pitch: 30, bearing: 0 }); }); await H.hold(page, 400, 'real time has to pass');
-  await touch('pointerdown', px, py); await touch('pointermove', px + 30, py); await H.hold(page, 400, 'real time has to pass'); const pan = await inks(); await touch('pointerup', px + 30, py);
-  await page.evaluate(() => { window.__terra.jumpTo({ center: [84.5, 28.5], zoom: 5.4, pitch: 30, bearing: 0 }); }); await H.hold(page, 400, 'real time has to pass');
-  await touch('pointerdown', px, py); const rest = await soon(); await touch('pointerup', px, py);
+  // each gesture is sent in one go: on a slow machine two calls can be further apart than the 140 ms that make a rest
+  const touch = (list) => page.evaluate((list) => { const c = window.__terra.canvas; for (const [type, x, y] of list) c.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true, clientX: x, clientY: y })); }, list);
+  const home = async () => { await page.evaluate(() => { window.__terra.jumpTo({ center: [84.5, 28.5], zoom: 5.4, pitch: 30, bearing: 0 }); }); await H.terraDrawn(page); await page.evaluate(() => { window.__terra._inks = []; }); };
+  await home(); await touch([['pointerdown', px, py], ['pointermove', px + 30, py]]); await H.hold(page, 400, 'proving that nothing starts'); const pan = await inks(); await touch([['pointerup', px + 30, py]]);
+  await home(); await touch([['pointerdown', px, py]]); const rest = await soon(); await touch([['pointerup', px, py]]);
   H.check(pan === 0 && rest, 'a finger resting on a peak starts it, a drag does not');
   // dark has no contour lines on the map: a pick only lifts the ground a little
   await page.evaluate(() => { setAppTheme('dark'); selectVp(VIEWPOINTS.find((q) => q.id === 'kausani')); });
