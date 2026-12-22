@@ -311,6 +311,7 @@ uniform vec4 uMos;                         // mosU0, mosV0, mosUspan, mosVspan  
 uniform vec2 uOrigin;                      // target in mercator metres
 uniform mat4 uView, uProj;
 uniform float uExag;
+uniform highp int uInkN; uniform vec4 uInk[4]; uniform vec2 uSwell[4];   // wet places (see inkAt in terra.js): centre (world share); uSwell = reach (world share) and height of the bulge
 out float vH; out float vV; out vec3 vN; out float vDist; out vec2 vT;
 const float R = 6378137.0, PI = 3.141592653589793;
 const float BK = 1.0;                       // must match Terra.BACKDROP: the mesh skirt extent past the mosaic
@@ -329,7 +330,13 @@ vec3 world(vec2 t, out float hO, out float vO){
   } else h = mix(decode(t), 180.0, smoothstep(0.0, 0.03 / BK, skirt(t)));   // before the surround arrives: a flat foothill base just past the edge (round 7: the edge pixels smeared into streaks)
   float my = PI * (1.0 - 2.0 * wv), sec = cosh(my);
   hO = h; vO = wv;
-  return vec3(R * (wu * 2.0 - 1.0) * PI - uOrigin.x, R * my - uOrigin.y, h * sec * uExag);
+  vec3 w = vec3(R * (wu * 2.0 - 1.0) * PI - uOrigin.x, R * my - uOrigin.y, h * sec * uExag);
+  for (int i = 0; i < uInkN; i++) {   // the ground swells a little round a wet place; _swell in terra.js does the same sum for the pins and rivers
+    vec2 q = vec2(wu, wv) - uInk[i].xy; float d = length(q) / uSwell[i].x; if (d >= 1.0) continue;
+    float e = 1.0 - d * d, g = e * e * e * uSwell[i].y * 2.0 * PI * R;
+    w += vec3(q.x * g, -q.y * g, 0.5 * uSwell[i].x * g);
+  }
+  return w;
 }
 void main(){
   float h, wv; vec3 p = world(aTex, h, wv);
@@ -346,7 +353,7 @@ precision highp float;
 in float vH; in float vV; in vec3 vN; in float vDist; in vec2 vT;
 uniform vec4 uMos; uniform float uSurOn;      // same uniforms as the VS
 uniform vec4 uTopoR;                        // the loader-contour overlay's box (mercator u0,v0,u1,v1): the canvas draws the lines inside it
-uniform vec4 uInk;   // wet ink: centre (mosaic uv), radius (share of the world), strength 0..1
+uniform highp int uInkN; uniform vec4 uInk[4];   // wet places: centre and reach (shares of the world), strength 0..1
 uniform float uTopoAmt, uDpr; uniform vec3 uTopoCol;
 float cline(float h, float fw, float lv, float wpx){ return clamp(wpx * 0.5 + 0.5 - abs(h - lv) / fw, 0.0, 1.0); }
 uniform sampler2D uHeight; uniform sampler2D uSur; uniform vec4 uSurR;
@@ -442,7 +449,7 @@ void main(){
     float h = topoH(vT), fw = max(fwidth(h), 1e-3), a = 0.0;
     // ink settling (owner, 22 Dec): the lines round a freshly picked place run dark like wet ink, then dry (see inkAt in terra.js)
     float ink = 0.0;
-    if (uInk.w > 0.0) { vec2 q = (vT - uInk.xy) * uMos.zw; ink = uInk.w * (1.0 - smoothstep(0.35, 1.0, length(q) / uInk.z + 0.09 * sin(q.x * 5200.0 + 2.0 * sin(q.y * 3100.0)))); }
+    for (int i = 0; i < uInkN; i++) { if (uInk[i].w <= 0.0) continue; vec2 q = (uMos.xy + vT * uMos.zw - uInk[i].xy) / uInk[i].z; ink = max(ink, uInk[i].w * (1.0 - smoothstep(0.35, 1.0, length(q) + 0.09 * sin(q.x * 21.8 + 2.0 * sin(q.y * 13.0))))); }
     float wd = uDpr * (1.0 + 0.2 * ink);
     float dots = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / (3.4 * uDpr)));
     a = max(a, cline(h, fw, 1.0, 0.9 * wd) * 0.45);

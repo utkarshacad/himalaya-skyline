@@ -7,10 +7,11 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
-## 2026-12-22, owner's agent: ink settles round a picked place
+## 2026-12-22, owner's agent: ink settles, and the ground swells, round a peak
 
-- Pick a place on the light map and the contour lines round it darken outwards like wet ink, then dry in about 7 s (owner: "i love this. this is the type of things i want to add"). Dark has no contour lines, so nothing shows there.
-- `Terra.inkAt([lon, lat])`, one uniform (`uInk`) in the ground shader; with no ink the picture is the same to the pixel. It keeps the map drawing until it is dry, then the map sleeps. Called from `GameHooks.selectVp` in `src/landing.js`.
+- When the mouse passes over a peak (or a finger lands on one, or a place is picked) the ground there swells a little and the contour lines round it darken outwards like wet ink, then dry in about 7 s. Owner: "it should happen even if i hover over it". It shows no name, so it gives the quiz nothing. Dark has no contour lines, so there only the ground swells.
+- `Terra.inkAt([lon, lat], { px, ink })` keeps up to four wet places (`_inks`), sent as `uInkN`, `uInk`, `uSwell`; with none the picture is the same to the pixel. `_swell` in `src/terra.js` does the vertex shader's sum again for `project()`, so pins, names and rivers move with the ground: **change both together**.
+- The map draws until the last place is dry, then sleeps. Which peak the pointer is on: the block after `GameHooks.selectVp` in `src/landing.js` (at most one new start every 350 ms, none while dragging or flying, none closer than zoom 8.2).
 - Off with reduced motion, on the MapLibre fallback, and in tests unless the address has `?ink`. Test: `tests/terra-ink.test.js`.
 
 ## 2026-12-22, owner's agent: the ground downloads first

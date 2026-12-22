@@ -744,9 +744,25 @@ GameHooks.selectVp = function (v) {
   refreshHome();
   if (map) map.flyTo({ center: [v.lon, v.lat], zoom: 7.2, pitch: 45, bearing: 0, duration: reduced ? 0 : 2400, curve: 1.25, minZoom: 5.2, easing: glideIO, essential: true,
     offset: innerWidth > 640 ? [-Math.min(220, innerWidth * .16), 0] : [0, -Math.round(innerHeight * .22)] });
-  if (map && map.inkAt && INK_ON && mapContoursOn()) map.inkAt([v.lon, v.lat]);   // the lines round the picked place darken like wet ink, then dry (Terra only)
+  if (map && map.inkAt && INK_ON) map.inkAt([v.lon, v.lat], { ink: mapContoursOn() });   // the lines round the picked place darken like wet ink, then dry (Terra only)
   openCard(v); Sound.chime();
 };
+// The same, by itself, when the mouse passes over a peak or a finger lands on one: every peak the panoramas name, and the viewpoints.
+// It shows no name, so it gives nothing away to the quiz.
+if (INK_ON) (() => {
+  const spots = new Map(); for (const v of VIEWPOINTS) { spots.set(v.id, [v.lon, v.lat]); for (const p of v.peaks) spots.set(p[0], [p[2], p[1]]); }
+  const REACH = 24, GAP = 350, home = $l('home'); let over = null, at = -1e9, ev = null;   // px round a peak; ms between two starts
+  const look = () => { const e = ev; ev = null; if (!e || !map || !map.inkAt || !map.ready || map.anim || map.getZoom() > 8.2) return;   // closer in, the detailed ground is on top
+    const b = map.canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let hit = null, near = REACH;
+    for (const [id, ll] of spots) { const p = map.project(ll), d = Math.hypot(p.x - x, p.y - y); if (d < near) { near = d; hit = id; } }
+    if (hit === over) return;
+    if (!hit) { over = null; return; }
+    const now = performance.now(); if (now - at < GAP) return;   // a fast sweep starts one now and then, not all of them
+    over = hit; at = now; map.inkAt(spots.get(hit), { px: 95, ink: mapContoursOn() }); };
+  const see = (e) => { if (!map || !map.canvas || !(e.target === map.canvas || e.target.closest && e.target.closest('.vp-marker'))) return; if (!ev) requestAnimationFrame(look); ev = e; };
+  home.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !e.buttons) see(e); }, { passive: true });
+  home.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') { over = null; see(e); } }, { passive: true });
+})();
 // ---------- treks: a Treks button, an optional trail layer, and a trek postcard that flies into the 3D film ----------
 // Owner, 13 Dec: a labelled Treks button plus trails on the map; trails sit behind a switch that is OFF by default.
 // A trek's postcard always shows its own trail (in copper) while it is open. "Fly-In" glides down to the
