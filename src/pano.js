@@ -185,7 +185,11 @@ let G = null, Gprev = null, genId = 0;  // current and fallback panorama generat
 const RIVERS_ON = window.HS_RIVERS === true;
 let rivers = { verts: null, lines: null, ang: null, nv: 0, vis: null, buckets: null, anchors: [], tagEls: [] };
 let intro = null;
-let needDraw = false, settleT = null, miniOn = false, scopeOn = false, tuneOn = false;
+// One picture per frame, and only when something changed: anyone may ask for one, the frame loop (tick) takes the request.
+let needDraw = false;
+function requestDraw() { needDraw = true; }
+function takeDraw() { const n = needDraw; needDraw = false; return n; }
+let settleT = null, miniOn = false, scopeOn = false, tuneOn = false;
 
 let PREFS = { theme: 'light', style: 'shaded', vis: 150, labels: 'all', ct: { dark: false, light: false } };
 try { Object.assign(PREFS, JSON.parse(localStorage.getItem('himalaya-skyline-prefs') || '{}')); } catch (e) {}
@@ -219,7 +223,7 @@ let eyeTarget = 0;                                        // v3: the eye eases t
 const EYE_MAX = 5000;
 function setEyeOffset(m) {
   eyeTarget = Math.max(0, Math.min(EYE_MAX, m));
-  needDraw = true;
+  requestDraw();
 }
 const curEye = () => CUR.eye + eyeOff;
 
@@ -387,7 +391,7 @@ let flowKeep = null;                                     // tests only: keep the
 Flow.onSector = (s, buf, fromCache, key) => {
   flowLog.push({ sector: s, verts: buf.byteLength / FLOW_BYTES, fromCache, key });
   if (flowKeep) flowKeep[s] = buf;
-  if (GLPano.ok) { GLPano.setFlowSector(s, buf, true); needDraw = true; }
+  if (GLPano.ok) { GLPano.setFlowSector(s, buf, true); requestDraw(); }
 };
 
 async function startWorkers(levels, vpMsg) {
@@ -411,7 +415,7 @@ let devRefit = 0;
 const devObs = typeof ResizeObserver === 'function' ? new ResizeObserver((es) => {
   for (const e of es) { const b = e.devicePixelContentBoxSize && e.devicePixelContentBoxSize[0]; if (b) devBox.set(e.target, [b.inlineSize, b.blockSize]); }
   // the exact box arrives after layout: refit the canvases once it does (one frame later, batched)
-  if (!devRefit) devRefit = requestAnimationFrame(() => { devRefit = 0; if (CUR) { resizeCanvases(); needDraw = true; } });
+  if (!devRefit) devRefit = requestAnimationFrame(() => { devRefit = 0; if (CUR) { resizeCanvases(); requestDraw(); } });
 }) : null;
 function measureDevice(el, cap, cssW, cssH) {
   const r = el.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, d = Math.min(cap, dpr);
@@ -459,7 +463,7 @@ async function onStrip(m) {
   stripRivers(g, m.idx);
   if (g.done === g.n && Gprev) { dropGen(Gprev); Gprev = null; }
   if (g.done === 1 || visibleReady(g)) revealPano();
-  needDraw = true;
+  requestDraw();
 }
 function visibleReady(g) {
   const { W } = cssSize(), half = (W / 2) / (W / view.hfov);
@@ -475,7 +479,7 @@ function onSettle() {
   const top = view.pitch + (H / 2) / cssPpr, bot = view.pitch - (H / 2) / cssPpr, gBot = G.altTop - G.Hs / G.ppr;
   if (z > 1.3 || z < 0.62 || top > G.altTop || bot < gBot) newGen();
 }
-function viewMoved() { needDraw = true; GLPano.moving(); clearTimeout(settleT); settleT = setTimeout(onSettle, 240); }
+function viewMoved() { requestDraw(); GLPano.moving(); clearTimeout(settleT); settleT = setTimeout(onSettle, 240); }
 
 // ---------- drawing ----------
 function drawGen(g, W, H, cssPpr, dpr, ctx = pctx) {
@@ -507,7 +511,7 @@ function drawGL() {
   V.W = stage.clientWidth; V.H = stage.clientHeight; V.dpr = window.devicePixelRatio || 1;
   if (!GLPano.still) GLPano.frameTime(performance.now());   // moving: time the frames and adapt the budget
   GLPano.render(V);
-  if (GLPano.fading) needDraw = true;
+  if (GLPano.fading) requestDraw();
   stats.glFrames++;
   if (GLPano.ready) revealPano();
 }
@@ -521,7 +525,7 @@ function glDepthAtAng(az, alt) {
 }
 function glSettle() {
   GLPano.settle();
-  if (!CUR || !GLPano.mesh || !GLPano.ready) { needDraw = true; return; }
+  if (!CUR || !GLPano.mesh || !GLPano.ready) { requestDraw(); return; }
   drawGL();                                              // the one sharp frame, drawn before the grid is read from it
   GLPano.readDepthGrid(4);
   glRivers();

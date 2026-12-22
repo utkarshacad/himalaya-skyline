@@ -16,7 +16,6 @@ const ALLOWED = {
   'pano-ui.js vel': 1,
   'pano-ui.js coasting': 1,
   'pano.js GLPano': 33,
-  'pano.js needDraw': 28,
   'pano.js view': 24,
   'pano.js intro': 19,
   'pano.js rivers': 14,

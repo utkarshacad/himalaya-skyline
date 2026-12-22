@@ -26,10 +26,10 @@ function openGuess(p) {
   guessTarget = p; tries = 0; hintUsed = false;
   gIn.value = ''; gMsg.textContent = ''; gMsg.className = 'msg'; renderAc();
   $('g-title').textContent = 'Which peak is this?';
-  gEl.hidden = false; positionGuess(); needDraw = true;
+  gEl.hidden = false; positionGuess(); requestDraw();
   setTimeout(() => gIn.focus({ preventScroll: true }), 30);
 }
-function closeGuess() { guessTarget = null; gEl.hidden = true; needDraw = true; }
+function closeGuess() { guessTarget = null; gEl.hidden = true; requestDraw(); }
 function positionGuess() {
   if (!guessTarget) return;
   const { W, H } = cssSize();
@@ -93,7 +93,7 @@ function solve(p, pts) {
   if (!s[p.name]) { s[p.name] = pts; SAVE.score += pts; persist(); }
   closeGuess();
   showPeakInfo(p, pts === 3 ? 'First try · ' : pts === 2 ? 'Got it · ' : pts === 1 ? 'There it is · ' : '', pts);
-  updateProgress(); needDraw = true;
+  updateProgress(); requestDraw();
   const left = CUR.peaks.filter(q => q.visible && !s[q.name]);
   if (!left.length) setTimeout(showDone, 1400);
   for (const f of GameHooks.afterSolve) f(p, pts);
@@ -551,10 +551,9 @@ function tick(t) {
       updateFlyUIGL(); viewMoved();
     }
     if (intro && intro.gl) stepIntroGL(t);
-    if (intro && intro.stage === 'sweep') needDraw = true;
+    if (intro && intro.stage === 'sweep') requestDraw();
     if (Cam.on) Cam.frame();
-    if (needDraw) {
-      needDraw = false;
+    if (takeDraw()) {
       drawPano(); drawGL(); updateLabels(); drawCompass(); drawRose(); drawMini();
       if (scopeOn) updateScope(); if (guessTarget) positionGuess();
     }
@@ -991,7 +990,7 @@ const GameTest = { VIEWPOINTS, exploded: () => Exploded.state(), motion: () => M
   ready: () => !!(CUR && (GLPano.ok ? GLPano.ready : (G && visibleReady(G)))),
   glActive: () => GLPano.ok && !!GLPano.mesh,
   glSetEdges: (on) => { GLPano.art.edges = !!on; },
-  setArt: (o) => { Object.assign(GLPano.art, o); needDraw = true; },
+  setArt: (o) => { Object.assign(GLPano.art, o); requestDraw(); },
   project,
   // terrain cells of the depth grid: css x, y, distance, height and azimuth
   gridInfo: () => { const g = GLPano.readDepthGrid(4), v = g.view, out = [];
@@ -1041,7 +1040,7 @@ const GameTest = { VIEWPOINTS, exploded: () => Exploded.state(), motion: () => M
     for (let r = 0; r < reps; r++) for (let j = 0; j < n; j++) { const i = r * n + j, a = az + (j - (n - 1) / 2) * 0.0015;
       F[i * 4] = d * Math.sin(a); F[i * 4 + 1] = d * Math.cos(a); F[i * 4 + 2] = h;
       B[i * 16 + 12] = j === n - 1 ? 255 : Math.round(j / (n - 1) * 254); B[i * 16 + 13] = 255; B[i * 16 + 14] = 255; B[i * 16 + 15] = j === n - 1 ? 2 : 0; }
-    GLPano.setFlowSector(k, buf, false); needDraw = true;
+    GLPano.setFlowSector(k, buf, false); requestDraw();
     return project(az, d, h);
   },
   // the most concave terrain on screen between 3 and 40 km (gully bottoms): css positions
