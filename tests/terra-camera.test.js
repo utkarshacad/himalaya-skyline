@@ -41,7 +41,7 @@ H.run('terra: free camera to ground — soft floor + auto-tilt, never undergroun
   // the finer full-size mosaic swaps in once the map is still (_idleUpgrade). It raises the ground under some low
   // eyes (here by ~3 m): the camera must lift at the swap itself, or a read before the next frame sees it underground.
   // A fresh page, with the idle swap held off so this test (not the clock) decides when it happens.
-  const b2 = await H.open({ query: '?engine=terra&nofullmos', theme: 'light' }); keep(b2.browser);   // nofullmos: a slow runner could swap before the next line
+  const b2 = await H.open({ query: '?engine=terra', theme: 'light' }); keep(b2.browser);
   await b2.page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
   const swapAgl = await b2.page.evaluate(async () => {
     const t = window.__terra; t._idleUpgrade = () => {}; if (t._fullMos || t._bands) return 'already swapped';
