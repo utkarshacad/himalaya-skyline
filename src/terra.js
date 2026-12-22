@@ -246,11 +246,14 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     // round 12 (owner: near hills dark and blobby): when tilted, the eye sits 2-3 detail tiles behind the point it looks
     // at, so the near ground (the bottom of the screen) fell outside the detail patch and showed the coarse overview.
     // The patch and its tiles now lean from the look-at point toward the eye, so the ground nearest the viewer is sharp.
-    _detailC(s){ s = s || this.s; const lean = Terra.DETAIL_LEAN * clamp((s.pitch - 30) / 40, 0, 1);
+    // Near level it leans as far as it takes to hold the eye (z: the patch's level): _draw puts it in front of the coarser patches there.
+    _detailC(s, z){ s = s || this.s; let lean = Terra.DETAIL_LEAN * clamp((s.pitch - 30) / 40, 0, 1);
       if (!(lean > 0)) return { lon: s.lon, lat: s.lat };
       const e = this._eyeInfo({ lon: s.lon, lat: s.lat, zoom: s.zoom, pitch: s.pitch, bearing: s.bearing || 0 });
+      const hold = 1 - Terra.EXTRA_AHEAD * 2 * Math.PI * R / (1 << (z || this._mixLvl || this._detailZoom())) / (e.d * Math.sin(s.pitch * D2R));
+      lean += Math.max(0, hold - lean) * clamp((s.pitch - 50) / 12, 0, 1);
       return { lon: s.lon + (e.elon - s.lon) * lean, lat: s.lat + (e.elat - s.lat) * lean }; }
-    _detailTiles(s, z){ return this._blockTiles(this._detailC(s || this.s), z || this._detailZoom()); }
+    _detailTiles(s, z){ z = z || this._detailZoom(); return this._blockTiles(this._detailC(s, z), z); }
     _blockTiles(s, z){ const n = 1 << z;
       const cx = (s.lon + 180) / 360 * n, cy = (1 - Math.asinh(Math.tan(s.lat * D2R)) / Math.PI) / 2 * n;
       const list = [], rad = 2;   // a 5x5 block around the centre (refined once the LOD renderer drives the set)
@@ -275,14 +278,14 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       const r = { z, tex, cells: new Array(N * N).fill(null), cellXY: new Int32Array(N * N * 2).fill(-1) };
       return (this._rings[z] = r); }
     _updateDetailAtlas(){ if (!this._streamDetail || !this.ready || !this.gl) return;
-      const z = this._detailZoom(); const c = this._detailC(); this._det = this._fillRing(z, this._blockTiles(c, z), c); }
+      const z = this._detailZoom(); const c = this._detailC(null, z); this._det = this._fillRing(z, this._blockTiles(c, z), c); }
     // The main patch's level follows the zoom, so its triangles fit the ground at the distance of the point looked at. In a
     // low, tilted view that is not enough (owner, 23 Dec 2026: "jagged and triangly"): the ground below the eye is up to ten
     // times nearer and was drawn 2-4 levels too coarse, and past the patch's edge, a few kilometres on, the mountains were the
     // overview's, one height every 2.4 km. So more patches lie along the view, from just behind the eye: up to two finer ones
     // for the near ground (as fine as the nearest visible ground asks for) and, once the horizon is in view, z10 and z8 behind.
     _extraLevels(){ const s = this.s, lvl = this._mixLvl, out = [], on = this._extra;
-      if (!this._streamDetail || !this.ready || s.zoom < 7.5 || this.anim || this._diveMode || this._flight || lvl == null) return out;
+      if (!this._streamDetail || !this.ready || s.zoom < 7.5 || this.anim || this._diveMode || this._onePatch || this._flight || lvl == null) return out;
       const e = this._eyeInfo(s), down = Math.min(Math.PI / 2, (90 - s.pitch) * D2R + FOVY / 2);
       const want = s.zoom + Math.log2(e.d * Math.sin(down) / (Math.max(e.agl, 30) * this._secAt(s.lat)));
       for (let z = this._demMaxzoom || 12; z > lvl && out.length < 2; z--) if (want >= z - (on[z] ? 0.4 : 0)) out.push(z);   // 0.4 and 3 degrees: a level at its limit doesn't come and go
@@ -314,7 +317,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     // height (edge 0). A finer one keeps its own heights and fades as a picture over the coarser one (edge 1); in between while that one arrives.
     _patches(){ const out = [], sh = this._rings && this._rings[this._mixLvl]; if (!this._det || !sh || !this._detailReady()) return out;
       const all = Object.keys(this._extra).map(Number).filter(z => this._extra[z].mix > 0.01).map(z => ({ z, ring: this._rings[z], c: this._extra[z].c, m: this._extra[z].mix, full: this._extra[z].full }));
-      if (this._detailMix > 0.01) all.push({ z: sh.z, ring: sh, c: this._detailC(), m: this._detailMix, full: this._det.z === sh.z && !!this._det.solid });
+      if (this._detailMix > 0.01) all.push({ z: sh.z, ring: sh, c: this._detailC(null, sh.z), m: this._detailMix, full: this._det.z === sh.z && !!this._det.solid });
       all.sort((a, b) => a.z - b.z);
       for (const p of all){ const below = out[out.length - 1], e = p.edge = p.z > this._mixLvl ? 1 : below ? below.m : 0;
         p.mix = p.m + (1 - p.m) * e; p.a = 1 + (p.m - 1) * e;
@@ -562,13 +565,15 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       const a = vh(i, j), b = vh(i + 1, j), c = vh(i, j + 1), d = vh(i + 1, j + 1);   // the mesh's two triangles per cell: (a,c,b) and (b,c,d)
       return x + y <= 1 ? a + x * (b - a) + y * (c - a) : d + (1 - x) * (c - d) + (1 - y) * (b - d); }
     // the height of the ground as drawn this frame: detail patch (core: always on top; rim: the higher surface wins) or mesh
-    drawnHeightAt(lon, lat){ const ov = this._meshH(lon, lat), P = this._patches(); if (!P.length) return ov;
+    // the patches of the frame on screen (its camera is _mat), so a frame's many labels don't each build the list
+    _shown(){ if (!this._mat) return this._patches(); if (!this._shownP || this._shownP.mat !== this._mat) this._shownP = { mat: this._mat, list: this._patches() }; return this._shownP.list; }
+    drawnHeightAt(lon, lat){ const ov = this._meshH(lon, lat), P = this._shown(); if (!P.length) return ov;
       const wu = (lon + 180) / 360, wv = (1 - Math.asinh(Math.tan(lat * D2R)) / Math.PI) / 2;
       for (let i = P.length - 1; i >= 0; i--){ const p = P[i], am = Math.max(Math.abs(wu - p.u), Math.abs(wv - p.v)) / p.h; if (am >= 1) continue;
         const rim = (t => t * t * (3 - 2 * t))(clamp((1 - am) / 0.28, 0, 1)), h = this._tileH(p.ring, lon, lat);
-        if (i && (h == null || p.a * (1 + (rim - 1) * p.edge) < 0.5)) continue;   // more of the coarser one shows
+        if (p.edge > 0 && (h == null || p.a * (1 + (rim - 1) * p.edge) < 0.5)) continue;   // more of the coarser one shows
         const base = this.heightAt(lon, lat), pH = h == null ? base : base + (h - base) * p.mix * (rim + (1 - rim) * p.edge);
-        return i || am < Terra.PATCH_CORE ? pH : Math.max(pH, ov); }
+        return p.edge > 0 || am < Terra.PATCH_CORE ? pH : Math.max(pH, ov); }
       return ov; }
     // the height in a ring's own tile there, or null when that tile is not up
     _tileH(ring, lon, lat){ const n = 1 << ring.z, tx = (lon + 180) / 360 * n, ty = (1 - Math.asinh(Math.tan(lat * D2R)) / Math.PI) / 2 * n, x = Math.floor(tx), y = Math.floor(ty), ci = (y % 5) * 5 + (x % 5);
@@ -777,7 +782,10 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
               r.cells[ci] = key; r.cellXY[ci * 2] = q.x; r.cellXY[ci * 2 + 1] = q.y; } catch (e) {} }
           if (!left || performance.now() - t0 > 6000) return resolve(); requestAnimationFrame(step); };
         requestAnimationFrame(step); }); }
-    suppressDetail(on){ this._diveMode = !!on; this._needDraw = true; this._wake(); return this; }
+    // Dive in moves the camera itself, a jump a frame: nothing extra is loaded or drawn for the
+    // ground it only passes over. Back on the map suppressDetail(false) ends it
+    onePatch(on){ this._onePatch = !!on; this._needDraw = true; this._wake(); return this; }
+    suppressDetail(on){ this._diveMode = !!on; if (!on) this._onePatch = false; this._needDraw = true; this._wake(); return this; }
     setTerrain(){ return this; } setFog(){ return this; }
     addSource(id, def){ this._sources[id] = { data: def.data, type: def.type }; this._needDraw = true;
       if (id === 'lp-topo' && def.data && def.data.features){ let a = 1, b = 1, c = 0, d = 0;   // the overlay contours' box, in web-mercator 0..1
@@ -948,9 +956,9 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       const cz = this.s.zoom, cAmt = this.contour.amt * clamp((8.2 - cz) / 1.7, 0, 1);
       gl.uniform1f(this.uG.uContourAmt, cAmt); gl.uniform1f(this.uG.uContourInt, this.contour.int);
       gl.uniform1f(this.uG.uPano, this._panoBlend); gl.uniform3fv(this.uG.uPanoNear, this._pano.near); gl.uniform3fv(this.uG.uPanoFar, this._pano.far); gl.uniform3fv(this.uG.uPanoLit, this._pano.lit || this._pano.near); gl.uniform1f(this.uG.uPanoLitK, this._pano.litK || 0);
-      // Each finer patch has a slice of the depth range in front of the coarser ground: a line of sight always leaves the near
-      // ground before it reaches the rest. Coarser ground is left out where a finer patch is solid (its lumps would stand above it).
-      const patches = this._patches(), last = patches.length - 1, SLICE = 0.15;
+      // Each finer patch has a slice of the depth range in front of the coarser ground: the eye is over every
+      // finer patch (_extraC, _detailC), so a line of sight leaves the near ground before it reaches the rest. Coarser ground is left out where a finer patch is solid (its lumps would stand above it).
+      const patches = this._shown(), last = patches.length - 1, SLICE = 0.15;
       const box = (u, p, k) => { const h = p ? p.h * k : 0; gl.uniform4f(u, p ? p.u - h : 0, p ? p.v - h : 0, p ? p.u + h : 0, p ? p.v + h : 0); };
       const solid = (u, p) => box(u, p && p.solid ? p : null, Terra.PATCH_SOLID);
       box(this.uG.uPatchR, patches[0], Terra.PATCH_CORE); solid(this.uG.uFineR, patches[1]);
@@ -977,7 +985,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         gl.uniform1f(this.uD.uShadeDeep, shadeDeep); gl.uniform1f(this.uD.uCloseness, closeness); gl.uniform2f(this.uD.uRelief, 1 + 2.5 * lit + (this._pano.boost || 0) * closeness, lit);
         gl.uniform1f(this.uD.uContourAmt, cAmt); gl.uniform1f(this.uD.uContourInt, this.contour.int); gl.uniform1f(this.uD.uMistAmt, this._mistAmt);
         gl.uniform1f(this.uD.uPano, this._panoBlend); gl.uniform3fv(this.uD.uPanoNear, this._pano.near); gl.uniform3fv(this.uD.uPanoFar, this._pano.far); gl.uniform3fv(this.uD.uPanoLit, this._pano.lit || this._pano.near); gl.uniform1f(this.uD.uPanoLitK, this._pano.litK || 0);
-        gl.activeTexture(gl.TEXTURE2); if (last > 0){ gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); }
+        gl.activeTexture(gl.TEXTURE2); if (patches[last].edge > 0){ gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); }
         patches.forEach((p, i) => { const n = 1 << p.z; if (i) gl.depthRange((last - i) * SLICE, (last - i + 1) * SLICE);
           gl.bindTexture(gl.TEXTURE_2D, p.ring.tex); gl.uniform1f(this.uD.uDetN, n); gl.uniform2iv(this.uD.uCell, p.ring.cellXY);
           gl.uniform2f(this.uD.uPatchC, p.u, p.v); gl.uniform2f(this.uD.uPatchH, p.h, p.h); gl.uniform2f(this.uD.uStep, 2 * p.h / this._dg, 2 * p.h / this._dg);

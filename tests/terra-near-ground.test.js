@@ -27,6 +27,11 @@ H.run('terra: near and far mountains keep their shape in a low, tilted view', as
   const near = await off([3, 5, 7, 9, 12]);
   H.check(near < 10, `near ground is the real one (${near} m off in the middle of 15 spots 3-12 km ahead, limit 10)`);
 
+  await go([79.97, 30.2], 12.6, 87);
+  const far = await off([30, 40, 50, 60]);
+  H.check(far < 120, `far mountains are the real ones (${far} m off in the middle of 12 spots 30-60 km ahead, limit 120)`);
+
+  await go([79.97, 30.81], 10, 88);
   // the picture: no gap under the horizon, also while one patch is not complete. The sky is painted magenta to find any
   const gaps = () => page.evaluate(() => { const t = window.__terra, gl = t.gl, W = gl.drawingBufferWidth, h = Math.round(gl.drawingBufferHeight * .42);
     delete t._draw; const keep = [t.sky, t._fog]; t._fog = t._fog || t.sky.horizon; t.sky = { top: [1, 0, 1], horizon: [1, 0, 1] }; t._mat = null; t._draw();
@@ -40,10 +45,26 @@ H.run('terra: near and far mountains keep their shape in a low, tilted view', as
     if (t._extra[z]) t._extra[z].full = false; return k; }).then(async (k) => ({ k, ...(await gaps()) }));
   H.check(g2.k > 0 && g2.sky === 0, `also with ${g2.k} tiles of the finest patch gone (${g2.sky} sky pixels)`);
 
-  await go([79.97, 30.2], 12.6, 87);
-  const far = await off([30, 40, 50, 60]);
-  H.check(far < 120, `far mountains are the real ones (${far} m off in the middle of 12 spots 30-60 km ahead, limit 120)`);
+  // while the main level changes on a slow connection only a finer patch may be up, half faded in: it lies over the overview.
+  // Unblended, its fade went into the canvas itself and the page showed through the map
+  const thin = await page.evaluate(() => { const t = window.__terra, gl = t.gl, W = gl.drawingBufferWidth, h = Math.round(gl.drawingBufferHeight * .4), keep = [t._extra, t._detailMix], z = Math.max(...Object.keys(t._extra));
+    t._extra = { [z]: { ...t._extra[z], mix: 0.3 } }; t._detailMix = 0; const list = t._patches().map((p) => p.a.toFixed(1)).join(); t._mat = null; t._draw();
+    const b = new Uint8Array(W * h * 4); gl.readPixels(0, 0, W, h, gl.RGBA, gl.UNSIGNED_BYTE, b); [t._extra, t._detailMix] = keep; t._mat = null;
+    let min = 255; for (let i = 3; i < b.length; i += 4) min = Math.min(min, b[i]); return { list, min }; });
+  H.check(thin.list === '0.3' && thin.min === 255, `a finer patch alone, half faded in, leaves the canvas solid (opacity ${thin.list}, lowest alpha ${thin.min})`);
 
+  // Dive in: one patch, nothing extra is asked for
+  const dive = await page.evaluate(async () => { const t = window.__terra; t.onePatch(true); const a = t._extraLevels().length; t.suppressDetail(false); return [a, t._extraLevels().length]; });
+  H.check(dive[0] === 0 && dive[1] > 0, `extra patches are off in a dive and back on the map (${dive.join(', ')})`);
+
+  // a finer patch is drawn in front, so the eye has to be over it, also in a tall window where the eye stands far back
+  const out = await page.evaluate(() => { const t = window.__terra, H0 = t._H, s0 = { ...t.s }, R = 6378137, W = 2 * Math.PI * R; let worst = 0; t._H = 1100; t._extra = { 10: { mix: 1, full: true, c: null } };
+    for (const zoom of [11.5, 12, 12.4]) for (const bearing of [0, 45, 180]) { Object.assign(t.s, { zoom, pitch: 86, bearing }); t._mixLvl = 12; t._extra[10].c = t._extraC(10); const e = t._eyeInfo(t.s);
+      for (const p of t._patches()) if (p.edge > 0) worst = Math.max(worst, Math.abs((e.elon + 180) / 360 - p.u) / p.h, Math.abs((1 - Math.asinh(Math.tan(e.elat * Math.PI / 180)) / Math.PI) / 2 - p.v) / p.h); }
+    t._H = H0; Object.assign(t.s, s0); return worst; });
+  H.check(out > 0 && out < 0.72, `the eye is over every finer patch (at most ${out.toFixed(2)} of the way to its edge)`);
+
+  await go([79.97, 30.2], 12.6, 87);
   // sliding: a patch moves in whole cells of its mesh, so a ridge is read at the same spots and doesn't crawl
   const slip = await page.evaluate(() => { const t = window.__terra; let worst = 0;
     for (let i = 0; i < 5; i++) { t.s.lat = t.t.lat += .00137; for (const p of t._patches()) { const c = p.u / (2 * p.h / t._dg), d = p.v / (2 * p.h / t._dg); worst = Math.max(worst, Math.abs(c - Math.round(c)), Math.abs(d - Math.round(d))); } }
