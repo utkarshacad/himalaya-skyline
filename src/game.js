@@ -223,7 +223,7 @@ async function buildViewpoint(def, job, loud) {
   let mesh = null;
   if (GLPano.ok) {
     say('Building the terrain mesh', 1);
-    mesh = await buildMesh();
+    mesh = await buildMesh({ main: main ? main.az : 0 });
     warmLive(job);
     if (!loud && map && map.isMoving) await waitFor(() => !map.isMoving() || Warm.diving || Warm.job !== job, 4000);
     warmLive(job);

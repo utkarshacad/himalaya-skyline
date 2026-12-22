@@ -6,13 +6,13 @@ in vec4 aAttr;            // int16: nx·32767, ny·32767, conv·2000, rel m  (re
 in vec2 aFloor;           // int16: valley floor m, baked light (shadow·127 high byte, openness·255 low byte)
 uniform float uHeading, uPitch, uPpr, uEye, uW, uH, uCurv, uFar;
 out float vD, vH, vBehind, vFloor;
-out vec4 vAttr; out vec2 vBake;
+out vec4 vAttr; out vec2 vBake, vEN;
 const float PI = 3.14159265358979, TAU = 6.28318530717959;
 void main() {
   float d = length(aPos.xy);
   float dx = mod(atan(aPos.x, aPos.y) - uHeading + PI, TAU) - PI;
   float alt = atan(aPos.z - d * d * uCurv - uEye, max(d, 1.0));
-  vD = d; vH = aPos.z; vAttr = vec4(aAttr.xy / 32767.0, aAttr.z / 2000.0, aAttr.w); vFloor = aFloor.x;
+  vEN = aPos.xy; vD = d; vH = aPos.z; vAttr = vec4(aAttr.xy / 32767.0, aAttr.z / 2000.0, aAttr.w); vFloor = aFloor.x;
   { float b = aFloor.y < 0.0 ? aFloor.y + 65536.0 : aFloor.y; vBake = vec2(floor(b / 256.0) / 127.0, mod(b, 256.0) / 255.0); }
   vBehind = abs(dx) > 2.2 ? 1.0 : 0.0;          // triangles across the seam behind the viewer are dropped
   gl_Position = vec4(dx * uPpr / (uW * 0.5), (alt - uPitch) * uPpr / (uH * 0.5), clamp(d / uFar, 0.0, 1.0) * 2.0 - 1.0, 1.0);
@@ -20,7 +20,8 @@ void main() {
 window.GLSL['glsl-terrain-fs'] = `#version 300 es
 precision highp float;
 in float vD, vH, vBehind, vFloor;
-in vec4 vAttr; in vec2 vBake;
+in vec4 vAttr; in vec2 vBake, vEN;
+uniform float uPxM, uRkLine;                         // radians one pixel covers; the snow line here (m)
 uniform float uMaxD, uFar;
 uniform vec3 uNear, uFarC, uGlow, uDeep, uMist, uHor, uSnow;
 uniform float uGlowK, uDeepK, uSun, uCurvK, uHaze, uMistK, uMistLo, uMistHi, uSnowK, uSnowLine, uContA, uContI, uContLev, uSliceA, uSliceN;
@@ -30,6 +31,7 @@ uniform float uBake, uShadowK, uAoK, uWarm;                       // baked light
 layout(location = 0) out vec4 oCol;
 layout(location = 1) out vec4 oDep;
 // #include dither-lib
+// #include snowstone-lib
 vec4 encDepth(float d) {
   float v = floor(clamp(d / uFar, 0.0, 1.0) * 16777214.0);
   return vec4(floor(v / 65536.0), mod(floor(v / 256.0), 256.0), mod(v, 256.0), 255.0) / 255.0;
@@ -64,6 +66,15 @@ void main() {
   float pool = 1.0 - sm1;
   float mist = pool * sqrt(pool) * smoothstep(0.015, 0.12, fd) * 0.9 + smoothstep(0.35, 1.0, fd) * 0.35;
   c = mix(c, uMist, min(0.9, mist * uMistK));
+  if (uRock > 0.0) {                                    // snow and stone (dark): the same ground as the map's
+    float occ = mix(0.28, 1.1, smoothstep(0.35, 0.97, vBake.y));
+    vec3 rn = normalize(vec3(n.xy, n.z) + vec3(0.0, 0.0, 1e-3));
+    c = snowStone(vH, rn, vEN, vD * uPxM * 1.6, vAttr.w * 0.6 + tanh(vAttr.z) * 260.0, occ, mix(1.0, vBake.x, uShadowK), uSunDir, uRkLine);
+    L = clamp(dot(c, vec3(0.333)), 0.0, 1.0);
+    float hz = 1.0 - exp(-pow(vD / uRkK.w, 1.1));         // cold air between the ranges
+    c = mix(c, uRk[7], hz * 0.85);
+    c = mix(c, uMist, min(0.8, mist * uMistK));
+  }
   // contours: height lines whose interval doubles with distance (50 m near → 800 m far), cross-faded between
   // intervals so they never pop, anti-aliased with the screen-space height gradient; every 5th line stronger
   if (uContA > 0.0) {
@@ -308,9 +319,10 @@ uniform vec4 uRkK;                          // slope gain, snow line shift (m), 
 float rkHash(ivec2 p){ uint h = uint(p.x) * 374761393u + uint(p.y) * 668265263u; h = (h ^ (h >> 13)) * 1274126177u; return float((h ^ (h >> 16)) & 65535u) / 65535.0; }
 float rkNoise(vec2 p){ vec2 i = floor(p), f = p - i; ivec2 k = ivec2(i); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(rkHash(k), rkHash(k + ivec2(1, 0)), f.x), mix(rkHash(k + ivec2(0, 1)), rkHash(k + ivec2(1, 1)), f.x), f.y); }
-// h: metres. n: the true slope (not flattened). w: mercator 0..1. px: metres one screen pixel covers here. open: metres this spot stands above its surroundings
-vec3 snowStone(float h, vec3 n, vec2 w, float px, float open, vec3 sun){
-  vec2 m = w * 40075016.0;
+// h: metres. n: the true slope (not flattened). m: metres on the ground, any origin. occ: open sky 0..1. shadow: 0 = in cast shadow. px: metres one screen pixel covers here. open: metres this spot stands above its surroundings
+float rkOpen(float open){ return clamp(1.0 + clamp(open, -900.0, 300.0) / 1500.0, 0.35, 1.15); }   // no baked light on the map: valleys are simply darker
+float rkSnowLine(vec2 w){ return mix(4700.0, 5700.0, smoothstep(0.4200, 0.4110, w.y - 0.397 * (w.x - 0.7414))) - 550.0 * smoothstep(0.722, 0.708, w.x); }
+vec3 snowStone(float h, vec3 n, vec2 m, float px, float open, float occ, float shadow, vec3 sun, float line0){
   // noise octaves fade out before they get smaller than two pixels, so nothing shimmers while the map moves
   float a1 = 1.0 - smoothstep(0.25, 0.6, px / 9000.0), a2 = 1.0 - smoothstep(0.25, 0.6, px / 2200.0), a3 = 1.0 - smoothstep(0.25, 0.6, px / 600.0), a4 = 1.0 - smoothstep(0.25, 0.6, px / 170.0);
   float n1 = (rkNoise(m / 9000.0) - 0.5) * a1, n2 = a2 > 0.0 ? (rkNoise(m / 2200.0) - 0.5) * a2 : 0.0, n3 = a3 > 0.0 ? (rkNoise(m / 600.0) - 0.5) * a3 : 0.0, n4 = a4 > 0.0 ? (rkNoise(m / 170.0) - 0.5) * a4 : 0.0;
@@ -319,20 +331,39 @@ vec3 snowStone(float h, vec3 n, vec2 w, float px, float open, vec3 sun){
   if (a4 > 0.0) { vec2 q = m / 170.0; float c0 = rkNoise(q); bump += vec2(rkNoise(q + vec2(0.35, 0.0)) - c0, rkNoise(q + vec2(0.0, 0.35)) - c0) * a4 * 0.55; }
   float a5 = 1.0 - smoothstep(0.25, 0.6, px / 55.0);
   if (a5 > 0.0) { vec2 q = m / 55.0; float c0 = rkNoise(q); n4 += (c0 - 0.5) * a5 * 0.8; bump += vec2(rkNoise(q + vec2(0.35, 0.0)) - c0, rkNoise(q + vec2(0.0, 0.35)) - c0) * a5 * 0.5; }
+  float a6 = 1.0 - smoothstep(0.25, 0.6, px / 16.0);      // the ground at the viewer's feet (panorama only: the map never gets this close)
+  if (a6 > 0.0) { vec2 q = m / 16.0; float c0 = rkNoise(q), c1 = rkNoise(m / 5.0); n4 += ((c0 - 0.5) * 0.7 + (c1 - 0.5) * 0.4) * a6; bump += vec2(rkNoise(q + vec2(0.35, 0.0)) - c0, rkNoise(q + vec2(0.0, 0.35)) - c0) * a6 * 0.45; }
   float steep = length(n.xy) / max(n.z, 1e-3) * mix(1.0, 2.6, smoothstep(300.0, 1600.0, px));   // slopes read gentler when one pixel covers a kilometre
   float rough = n1 * 0.5 + n2 * 0.7 + n3 * 0.8 + n4 * 0.7;
   // the snow line climbs from the wet southern face to the dry plateau (north), and snow holds on shaded, gentle ground
-  float line = mix(4700.0, 5700.0, smoothstep(0.4200, 0.4110, w.y - 0.397 * (w.x - 0.7414))) - 550.0 * smoothstep(0.722, 0.708, w.x) + uRkK.y + n.y * -250.0;
+  float line = line0 + uRkK.y + n.y * -250.0;
   float snow = smoothstep(-260.0, 380.0, h - line + rough * 700.0 + clamp(open, -500.0, 500.0) * 0.5);
-  snow *= 1.0 - smoothstep(0.7, 1.25, steep + rough * 1.1) * 0.92;
-  vec3 g = normalize(vec3(n.xy * uRkK.x + bump * (1.0 - 0.75 * snow) * vec2(1.0, -1.0), n.z));
   vec3 stone = mix(uRk[2], uRk[3], clamp(smoothstep(4300.0, 6200.0, h) * 0.6 + rough * 0.8 + 0.12, 0.0, 1.0));
+  // steep faces: gullies and ribs that run down the fall line. Noise on two upright planes, squashed in height, mixed by which way the face looks
+  float wall = smoothstep(0.35, 0.95, steep), rib = 0.0; vec2 ribB = vec2(0.0);
+  if (wall > 0.0) {
+    vec2 aw = abs(n.xy) / max(abs(n.x) + abs(n.y), 1e-3); float hy = h * 0.22, hw = rkNoise(m / 700.0) * 160.0;
+    float sc = 420.0, am = 0.55;
+    for (int i = 0; i < 5; i++) {
+      float on = 1.0 - smoothstep(0.2, 0.55, px / sc);
+      if (on > 0.0) {
+        float e = 0.22, k1 = rkNoise(vec2((m.x + hw) / sc, hy / sc + 7.0)), k2 = rkNoise(vec2((m.y + hw) / sc, hy / sc + 31.0));
+        rib += (k1 * aw.y + k2 * aw.x - 0.5) * am * on;
+        ribB += vec2((rkNoise(vec2((m.x + hw) / sc + e, hy / sc + 7.0)) - k1) * aw.y, (rkNoise(vec2((m.y + hw) / sc + e, hy / sc + 31.0)) - k2) * aw.x) * on * 0.9;
+      }
+      sc *= 0.38; am *= 0.86;
+    }
+    rib *= wall; ribB *= wall;
+  }
+  stone *= 1.0 + rib * 1.5;
+  bump -= ribB;
+  snow *= 1.0 - smoothstep(0.84, 1.12, steep + rough * 0.6 + rib * 1.5) * 0.96;
+  vec3 g = normalize(vec3(n.xy * uRkK.x + bump * (1.0 - 0.6 * snow), n.z));
   vec3 low = mix(uRk[0], uRk[1], smoothstep(250.0, 1300.0, h));
   vec3 col = mix(low, stone, smoothstep(1700.0, 3700.0, h + rough * 900.0 + steep * 500.0));
   col *= 1.0 + rough * 0.35;
   col = mix(col, uRk[4], snow);
-  float d = max(dot(g, normalize(sun)), 0.0), flat0 = max(normalize(sun).z, 0.0);
-  float occ = clamp(1.0 + clamp(open, -900.0, 300.0) / 1500.0, 0.35, 1.15);
+  float d = max(dot(g, normalize(sun)), 0.0) * shadow;
   vec3 lightC = uRk[6] * (0.55 + 0.45 * g.z) * occ + uRk[5] * uRkK.z * pow(d, 1.25) * mix(1.0, occ, 0.5);
   col *= lightC; return col / (1.0 + 0.22 * col * col);   // bright snow rolls off instead of burning out
 }`;
@@ -467,7 +498,7 @@ void main(){
     vec2 rw = uMos.xy + vT * uMos.zw; float px = max(length(dFdx(rw)), length(dFdy(rw))) * 40075016.0;
     vec2 q = vec2(9.0 / 2816.0, 9.0 / 1536.0);   // ~8 km around: how far this spot stands above its valleys
     float avg = 0.25 * (groundH(vT + vec2(q.x, q.y)) + groundH(vT + vec2(-q.x, q.y)) + groundH(vT + vec2(q.x, -q.y)) + groundH(vT - q)), hh = groundH(vT);
-    col = mix(col, snowStone(hh, pixRaw(), rw, px, hh - avg, uSun), uRock);
+    col = mix(col, snowStone(hh, pixRaw(), rw * 40075016.0, px, hh - avg, rkOpen(hh - avg), 1.0, uSun, rkSnowLine(rw)), uRock);
   }
   if (uContourAmt > 0.0) {
     float g = vH / uContourInt, w = fwidth(g), f = abs(fract(g + 0.5) - 0.5);
@@ -614,7 +645,7 @@ void main(){
   if (uRock > 0.0) {
     float px = max(length(dFdx(vW)), length(dFdy(vW))) * 40075016.0; vec2 q = vec2(8000.0 / 40075016.0);
     float avg = 0.25 * (ovF(vW + q) + ovF(vW - q) + ovF(vW + vec2(q.x, -q.y)) + ovF(vW + vec2(-q.x, q.y))), hh = sampF(vW);
-    col = mix(col, snowStone(hh, pixRaw(), vW, px, hh - avg, uSun), uRock);
+    col = mix(col, snowStone(hh, pixRaw(), vW * 40075016.0, px, hh - avg, rkOpen(hh - avg), 1.0, uSun, rkSnowLine(vW)), uRock);
   }
   if (uContourAmt > 0.0) { float g = vH / uContourInt, w = fwidth(g), f = abs(fract(g + 0.5) - 0.5);
     col = mix(col, uContourCol, (1.0 - smoothstep(0.0, max(w, 1e-4), f)) * uContourAmt); }

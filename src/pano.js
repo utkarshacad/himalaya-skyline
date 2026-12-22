@@ -327,8 +327,10 @@ function meshIndex(cols, rows) {
 }
 // Baked light is always worked out with the Dawn sun (the light panorama); themes without a bake field ignore it,
 // so switching themes needs no rebuild. [azimuth, elevation] in radians.
-const bakeSun = () => { const t = GL_THEMES.dawn; return [t.sunAz * Math.PI / 180, (t.bake && t.bake.sunEl != null ? t.bake.sunEl : t.sunEl) * Math.PI / 180]; };
+let moonAz = 300;   // dark: the moon stands over the viewer's shoulder, 125° left of the main peak, so its light rakes across the faces they look at
+const bakeSun = () => { const t = PREFS.theme === 'dark' && glTheme('dark').rock ? glTheme('dark') : GL_THEMES.dawn; return [(t.rock ? moonAz : t.sunAz) * Math.PI / 180, (t.bake && t.bake.sunEl != null ? t.bake.sunEl : t.sunEl) * Math.PI / 180]; };
 async function buildMesh(opts = {}) {
+  if (opts.main != null) moonAz = opts.main * 180 / Math.PI - 125;
   const t0 = performance.now();
   const cols = opts.cols || MESH_COLS, rows = opts.rows || MESH_ROWS, n = workers.length, nb = n * 4;
   // many small bands, each copied into the final arrays and dropped as it arrives, so little is held twice
@@ -635,7 +637,13 @@ function todNow() { const d = new Date(); return typeof DESIGN === 'undefined' ?
 // so the paper look picked in a trek film is the look the next Dive in lands in, and the other way round.
 function panoLightLook() { let t = null; try { t = localStorage.getItem('trek-theme'); } catch (e) {} return t === 'light' ? 'paper' : 'dawn'; }
 function setPanoLightLook(v) { try { localStorage.setItem('trek-theme', v === 'paper' ? 'light' : 'dawn'); } catch (e) {} }
+const ROCK_PANO = (() => { const base = { glowK: .18, skyTop: '#090b10', skyHor: '#262d38', mist: '#39424f', mistK: .3, flowGain: 0, line: '#dfe6ef', sunAz: 300, sunEl: 26, bake: { shadow: .85, ao: 0, warm: 0, sunEl: 20 },
+    rock: { c: ['#201f22', '#202421', '#34373d', '#62676f', '#dfe6f0', '#e6edfa', '#5a6474', '#333c49'], sun: 1.0, gain: 1.35, line: 0, haze: 90000 } };
+  return { a: { ...base, skyA: .1, ridgeA: .04 },
+    b: { ...base, skyA: .62, ridgeA: .5 },
+    c: { ...base, skyA: .1, ridgeA: .04, skyTop: '#06070a', skyHor: '#1b2029', mist: '#262d37', rock: { ...base.rock, c: ['#1a1a1d', '#1a1d1b', '#383b41', '#666b73', '#dfe6f0', '#dfe9fb', '#38404d', '#222933'], sun: 1.12, haze: 110000 } } }; })();
 function glTheme(name) {
+  { const m = /[?&]prock=(\w)/.exec(location.search); if (m && name === 'dark') return { ...GL_THEMES.dark, ...ROCK_PANO[m[1]] }; }
   const t = GL_THEMES[name] || GL_THEMES.dark, tod = name === 'light' ? todNow() : null;
   const r = tod && DESIGN.timeOfDay.reach;
   if (!tod || !r.panorama) return t;   // owner, 12 Dec: the panorama keeps its plain paper sky
@@ -656,7 +664,7 @@ const GLPano = (() => {
   let theme = null, last = null, depthCache = null, lastKey = '';
   const U = {};
   const rgb = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
-  const src = (id) => window.GLSL[id].replace('// #include depth-lib', window.GLSL['glsl-depth-lib']).replace('// #include dither-lib', window.GLSL['glsl-dither-lib']);
+  const src = (id) => window.GLSL[id].replace('// #include depth-lib', window.GLSL['glsl-depth-lib']).replace('// #include dither-lib', window.GLSL['glsl-dither-lib']).replace('// #include snowstone-lib', window.GLSL['glsl-snowstone-lib']);
   // Programs are built in two steps, like Terra's: start() asks for the compile, finish() asks for the result. Asking
   // straight away makes the page wait (it cost iPhones part of the first map picture), so the panorama's programs are
   // started once the map shows (P.prepare) and finished when the driver is done, or at the first render if that is sooner.
@@ -991,7 +999,11 @@ const GLPano = (() => {
       gl.uniform1f(u.uContI, T.contI || 50); gl.uniform1f(u.uContLev, T.contLev != null ? T.contLev : 4);
       gl.uniform1f(u.uSliceA, P.style !== 'outline' ? (T.sliceA || 0) : 0); gl.uniform1f(u.uSliceN, T.sliceN || 20); gl.uniform3fv(u.uSliceCol, T.sliceCol || T.line);
       { const B = T.bake; gl.uniform1f(u.uBake, B ? 1 : 0); gl.uniform1f(u.uShadowK, B ? B.shadow : 0); gl.uniform1f(u.uAoK, B ? B.ao : 0); gl.uniform1f(u.uWarm, B ? B.warm : 0); }
-      gl.uniform3fv(u.uSunDir, T.sunDir); gl.uniform3fv(u.uLit, T.lit || T.glow); gl.uniform1f(u.uFlat, T.flat || 0); gl.uniform1f(u.uHazeP, T.hazeP || 1.6); gl.uniform1f(u.uAlpen, T.alpen || 0);
+      { const K = T.rock; gl.uniform1f(u.uRock, K && P.style !== 'outline' ? 1 : 0);
+        if (K) { const wy = (1 - Math.asinh(Math.tan(CUR.def.lat * Math.PI / 180)) / Math.PI) / 2, wx = (CUR.def.lon + 180) / 360, ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+          gl.uniform3fv(u['uRk[0]'], new Float32Array([].concat(...K.c.map(rgb)))); gl.uniform4f(u.uRkK, K.gain, K.line, K.sun, K.haze);
+          gl.uniform1f(u.uPxM, 1 / (ppr * s)); gl.uniform1f(u.uRkLine, 4700 + 1000 * ss(.42, .411, wy - .397 * (wx - .7414)) - 550 * ss(.722, .708, wx)); } }
+      gl.uniform3fv(u.uSunDir, T.rock ? [Math.sin(moonAz * Math.PI / 180) * Math.cos(T.sunEl * Math.PI / 180), Math.cos(moonAz * Math.PI / 180) * Math.cos(T.sunEl * Math.PI / 180), Math.sin(T.sunEl * Math.PI / 180)] : T.sunDir); gl.uniform3fv(u.uLit, T.lit || T.glow); gl.uniform1f(u.uFlat, T.flat || 0); gl.uniform1f(u.uHazeP, T.hazeP || 1.6); gl.uniform1f(u.uAlpen, T.alpen || 0);
       gl.uniform1f(u.uHaze, T.haze); gl.uniform1f(u.uMistK, T.mistK); gl.uniform1f(u.uMistLo, T.mistLo); gl.uniform1f(u.uMistHi, T.mistHi);
       // only the columns in view (x depends on azimuth alone), plus a margin; two ranges across the seam
       gl.bindVertexArray(vao);
