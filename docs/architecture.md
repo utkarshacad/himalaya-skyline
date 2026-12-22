@@ -34,7 +34,7 @@ Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `p
 
 ## How files talk to each other
 
-- **Every piece of state has one owner: the file that declares it.** Other files may read it, but change it only by calling the owner. `tests/cross-writes.test.js` counts the changes that break this (it cannot see one made through another name), and the count may only go down (what is left is `selected` and `Warm`, set by `landing.js`). Do not add new globals; put new state inside the module that owns it.
+- **Every piece of state has one owner: the file that declares it.** Other files may read it, but change it only by calling the owner. `tests/cross-writes.test.js` counts the changes that break this (it cannot see one made through another name), and the count is zero: keep it there. Do not add new globals; put new state inside the module that owns it.
 
   | To change | Call | In |
   |---|---|---|
@@ -42,6 +42,7 @@ Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `p
   | The open viewpoint `CUR` | `openViewpoint` | `pano.js` |
   | The next picture | `requestDraw`, or `viewMoved` after a camera move | `pano.js` |
   | The panorama's look | `GLPano.setStyle`, `.setArt`, `.setCam`, `.reveal`, `.showAll`, `.fade` | `pano.js` |
+  | The chosen viewpoint `selected`; whether a dive is running (`Warm.diving`) | `markSelected`; `setDiving` | `game.js` |
   | Settings `PREFS`, answers and marks `SAVE` | `setPrefs`, `saveSolved`, `toggleMark` | `pano.js` |
   | The map-to-panorama reveal `intro`, the climb `flying` | `beginReveal`, `sweepReveal`, `endReveal`, `cancelMoves`, `resetPanoUi` | `pano-ui.js` |
 - **Hooks, not patches.** `landing.js` loads last and joins the game through `GameHooks` (top of `game.js`): `refreshHome`, `selectVp`, `beforeSolve`, `afterSolve`, `goHome`, `enterVp`, `treks`. Never reassign another file's function. `tests/game-hooks.test.js` fails if someone does.

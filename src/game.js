@@ -181,6 +181,7 @@ function snapHigh(levels, lat, lon, radius, hMax = Infinity, refine = false) {
 // sight lines, rivers, the polar mesh (uploaded to the GPU once the map is still) and the flow lines. Dive in then only
 // commits the finished build, so it never waits behind a loading screen. One warm build is kept at a time.
 const Warm = { job: null, parked: false, seq: 0, diving: false };
+function setDiving(on) { Warm.diving = on; }              // the dive (landing.js) says when it starts and ends
 function warmViewpoint(def, opts = {}) {
   const j = Warm.job;
   if (j && j.def === def && !j.failed) return j.p;
@@ -594,10 +595,11 @@ function refreshHome() {
   for (const v of VIEWPOINTS) if (vpMarkerEls[v.id]) { vpMarkerEls[v.id].classList.toggle('done', vpComplete(v)); vpMarkerEls[v.id].classList.toggle('sel', selected === v); }
   for (const f of GameHooks.refreshHome) f();
 }
+function markSelected(v) { selected = v; refreshHome(); }   // v: a viewpoint, or null for none
 // the viewpoint's card is the landing page's postcard (GameHooks.selectVp, src/landing.js); without it, just mark it selected
 function selectVp(v) {
   if (GameHooks.selectVp) return GameHooks.selectVp(v);
-  selected = v; refreshHome();
+  markSelected(v);
 }
 
 function addDetailedRiversToMap(id, rv) {
