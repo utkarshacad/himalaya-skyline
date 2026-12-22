@@ -32,7 +32,9 @@ uniform float uBake, uShadowK, uAoK, uWarm;                       // baked light
 layout(location = 0) out vec4 oCol;
 layout(location = 1) out vec4 oDep;
 // #include dither-lib
+#ifdef ROCK
 // #include snowstone-lib
+#endif
 vec4 encDepth(float d) {
   float v = floor(clamp(d / uFar, 0.0, 1.0) * 16777214.0);
   return vec4(floor(v / 65536.0), mod(floor(v / 256.0), 256.0), mod(v, 256.0), 255.0) / 255.0;
@@ -41,6 +43,19 @@ void main() {
   if (vBehind > 0.0 || vAttr.w < -32000.0 || vD > uMaxD) discard;
   float fd = clamp(vD / uMaxD, 0.0, 1.0);
   vec3 n = normalize(vec3(vAttr.x, vAttr.y, sqrt(max(0.0, 1.0 - vAttr.x * vAttr.x - vAttr.y * vAttr.y))));
+  // mist pools above the local valley floor (not at an absolute height), and thickens with distance
+  float sm1 = smoothstep(uMistLo, uMistHi, vH - vFloor);
+  float pool = 1.0 - sm1;
+  float mist = pool * sqrt(pool) * smoothstep(0.015, 0.12, fd) * 0.9 + smoothstep(0.35, 1.0, fd) * 0.35;
+#ifdef ROCK                                              // snow and stone (dark): the same ground as the map's
+  float occ = mix(0.28, 1.1, smoothstep(0.35, 0.97, vBake.y));
+  vec3 rn = normalize(vec3(n.xy, n.z) + vec3(0.0, 0.0, 1e-3));
+  vec3 c = snowStone(vH, rn, vEN, vD * uPxM * 1.6, vAttr.w * 0.6 + tanh(vAttr.z) * 260.0, occ, mix(1.0, vBake.x, uShadowK), uSunDir, uRkLine);
+  float L = clamp(dot(c, vec3(0.333)), 0.0, 1.0);
+  float hz = 1.0 - exp(-pow(vD / uRkK.z, 1.1));         // cold air between the ranges
+  c = mix(c, uRk[7], hz * 0.85);
+  c = mix(c, uMist, min(0.8, mist * uMistK));
+#else
   vec3 SUN = uSunDir;                                   // Ink & Mist / Summit Noir: north-west, 40° up
   float sh = dot(n, SUN) - SUN.z;
   // baked light: in cast shadow a lit face drops to the shade value; low openness darkens gullies and valley floors
@@ -62,20 +77,8 @@ void main() {
   c = mix(c, uSnow, snow * uSnowK);
   // alpenglow: high faces turned to a low sun catch warm light; the shadow side stays cool
   c = mix(c, uLit, uAlpen * smoothstep(sl - 900.0, sl + 900.0, vH) * clamp(sh * 2.2 + 0.35, 0.0, 1.0) * (1.0 - 0.5 * fd));
-  // mist pools above the local valley floor (not at an absolute height), and thickens with distance
-  float sm1 = smoothstep(uMistLo, uMistHi, vH - vFloor);
-  float pool = 1.0 - sm1;
-  float mist = pool * sqrt(pool) * smoothstep(0.015, 0.12, fd) * 0.9 + smoothstep(0.35, 1.0, fd) * 0.35;
   c = mix(c, uMist, min(0.9, mist * uMistK));
-  if (uRock > 0.0) {                                    // snow and stone (dark): the same ground as the map's
-    float occ = mix(0.28, 1.1, smoothstep(0.35, 0.97, vBake.y));
-    vec3 rn = normalize(vec3(n.xy, n.z) + vec3(0.0, 0.0, 1e-3));
-    c = snowStone(vH, rn, vEN, vD * uPxM * 1.6, vAttr.w * 0.6 + tanh(vAttr.z) * 260.0, occ, mix(1.0, vBake.x, uShadowK), uSunDir, uRkLine);
-    L = clamp(dot(c, vec3(0.333)), 0.0, 1.0);
-    float hz = 1.0 - exp(-pow(vD / uRkK.z, 1.1));         // cold air between the ranges
-    c = mix(c, uRk[7], hz * 0.85);
-    c = mix(c, uMist, min(0.8, mist * uMistK));
-  }
+#endif
   // contours: height lines whose interval doubles with distance (50 m near → 800 m far), cross-faded between
   // intervals so they never pop, anti-aliased with the screen-space height gradient; every 5th line stronger
   if (uContA > 0.0) {
@@ -313,8 +316,9 @@ void main() {
   vec3 pc = c * al;
   o = vec4(cam || d <= 1e8 ? min(dither8(pc), vec3(al)) : pc, al);
 }`;
-window.GLSL['glsl-snowstone-lib'] = `// the dark theme's ground: snow on stone, read from height, slope and a little noise (no photo, nothing to download)
-uniform float uRock;                        // 0 = the drawn look, 1 = snow and stone
+// The dark theme's ground is its own program: the three ground shaders are built twice, with ROCK defined (snow and stone)
+// or without (the drawn look), and only the one on screen has to be ready. One program for both made every start wait for both
+window.GLSL['glsl-snowstone-lib'] = `// snow on stone, read from height, slope and a little noise (no photo, nothing to download)
 uniform vec3 uRk[8];                        // plain, forest, stone, light stone, snow, light colour, sky (shadow) colour, haze
 uniform vec3 uRkK;                          // slope gain, light strength, metres to the haze (panorama)
 // The noise lies on fixed grids over the whole world, but world metres are too big for the shader's floats (steps of 2 m: a
@@ -475,7 +479,9 @@ uniform float uPano, uPanoLitK; uniform vec3 uPanoNear, uPanoFar, uPanoLit;     
 uniform float uShadeDeep, uCloseness; uniform vec2 uRelief;                          // §13 shadow depth + how "close-up" we are (0 overview .. 1 on the ground)
 out vec4 o;
 // #include dither-lib
+#ifdef ROCK
 // #include snowstone-lib
+#endif
 // round 12 (owner: near hills dark and blobby): inside the close-up detail patch the coarse overview mesh rode above the
 // fine valleys and hid them, so the near ground showed big smooth lumps. There the overview is pushed to the back of the
 // depth range: the patch always wins, and the overview still fills any sliver the patch leaves (no holes).
@@ -485,14 +491,17 @@ void main(){
   { vec2 wq = uMos.xy + vT * uMos.zw;
     gl_FragDepth = (uPatchR.z > uPatchR.x && all(greaterThan(wq, uPatchR.xy)) && all(lessThan(wq, uPatchR.zw))) ? 0.99999 : gl_FragCoord.z; }
   vec3 col;
-  if (uRock > 0.0) {
+#ifdef ROCK
+  {
     vec2 rw = uMos.xy + vT * uMos.zw, m = uRkO + vT * uMos.zw * 40075016.0; float px = max(length(dFdx(m)), length(dFdy(m))), hh = vH, open = 0.0; vec3 n = vec3(vN.xy / 0.3, vN.z);
     if (gl_FragDepth < 0.99999) {                // under the close-up patch only slivers show: the mesh's own slope will do
       vec2 q = vec2(9.0 / 2816.0, 9.0 / 1536.0);   // ~8 km around: how far this spot stands above its valleys
       n = pixRaw(hh); open = hh - 0.25 * (groundH(vT + vec2(q.x, q.y)) + groundH(vT + vec2(-q.x, q.y)) + groundH(vT + vec2(q.x, -q.y)) + groundH(vT - q));
     } else px = 1e5;
     col = snowStone(hh, n, m, px, open, rkOpen(open), 1.0, uSun, rkSnowLine(rw));
-  } else {                                                        // the drawn look
+  }
+#else
+  {                                                               // the drawn look
     float t = clamp((vH - uRampRange.x) / (uRampRange.y - uRampRange.x), 0.0, 1.0);
     vec3 base = texture(uRamp, vec2(t, 0.5)).rgb;
     vec2 oo = max(-vT, vT - 1.0); float bd = smoothstep(0.0, 0.06, max(oo.x, oo.y));   // 0 on the range's own mosaic, 1 in the backdrop
@@ -513,6 +522,7 @@ void main(){
       col = mix(col, pano, uPano);
     }
   }
+#endif
   if (uContourAmt > 0.0) {
     float g = vH / uContourInt, w = fwidth(g), f = abs(fract(g + 0.5) - 0.5);
     col = mix(col, uContourCol, (1.0 - smoothstep(0.0, max(w, 1e-4), f)) * uContourAmt);
@@ -641,15 +651,20 @@ uniform float uPano, uPanoLitK; uniform vec3 uPanoNear, uPanoFar, uPanoLit;     
 uniform float uShadeDeep, uCloseness; uniform vec2 uRelief;
 out vec4 o;
 // #include dither-lib
+#ifdef ROCK
 // #include snowstone-lib
+#endif
 void main(){
   vec3 col;
-  if (uRock > 0.0) {
+#ifdef ROCK
+  {
     float px = max(length(dFdx(vM)), length(dFdy(vM))); vec2 q = vec2(8000.0 / 40075016.0);
     float hh; vec3 n = pixRaw(hh);
     float open = hh - 0.25 * (ovF(vW + q) + ovF(vW - q) + ovF(vW + vec2(q.x, -q.y)) + ovF(vW + vec2(-q.x, q.y)));
     col = snowStone(hh, n, vM, px, open, rkOpen(open), 1.0, uSun, rkSnowLine(vW));
-  } else {                                                        // the drawn look
+  }
+#else
+  {                                                               // the drawn look
     float t = clamp((vH - uRampRange.x) / (uRampRange.y - uRampRange.x), 0.0, 1.0);
     vec3 base = texture(uRamp, vec2(t, 0.5)).rgb;
     float hm; vec3 nP = pixN(pixRaw(hm));
@@ -666,6 +681,7 @@ void main(){
       col = mix(col, pano, uPano);
     }
   }
+#endif
   if (uContourAmt > 0.0) { float g = vH / uContourInt, w = fwidth(g), f = abs(fract(g + 0.5) - 0.5);
     col = mix(col, uContourCol, (1.0 - smoothstep(0.0, max(w, 1e-4), f)) * uContourAmt); }
   float fog = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);

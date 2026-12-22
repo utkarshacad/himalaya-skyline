@@ -686,8 +686,10 @@ const GLPano = (() => {
   // Programs are built in two steps, like Terra's: start() asks for the compile, finish() asks for the result. Asking
   // straight away makes the page wait (it cost iPhones part of the first map picture), so the panorama's programs are
   // started once the map shows (P.prepare) and finished when the driver is done, or at the first render if that is sooner.
-  function start([vsId, fsId]) {
-    const sh = (type, s) => { const o = gl.createShader(type); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+  // The ground's program is built for one look: drawn, or with ROCK defined, the dark theme's snow and stone. Only the one
+  // on screen has to be ready; the other is started after everything else, for a later theme switch
+  function start([vsId, fsId], rock) {
+    const sh = (type, s) => { if (rock) s = s.replace('\n', '\n#define ROCK\n'); const o = gl.createShader(type); gl.shaderSource(o, s); gl.compileShader(o); return o; };
     const p = gl.createProgram(), shaders = [sh(gl.VERTEX_SHADER, src(vsId)), sh(gl.FRAGMENT_SHADER, src(fsId))];
     for (const o of shaders) gl.attachShader(p, o);
     gl.bindAttribLocation(p, 0, 'aPos'); gl.bindAttribLocation(p, 1, 'aAttr'); gl.bindAttribLocation(p, 2, 'aFloor');
@@ -708,12 +710,15 @@ const GLPano = (() => {
   }
   const PROGRAMS = [['glsl-terrain-vs', 'glsl-terrain-fs'], ['glsl-screen-vs', 'glsl-sky-fs'], ['glsl-screen-vs', 'glsl-edge-fs'],
     ['glsl-screen-vs', 'glsl-crest-fs'], ['glsl-screen-vs', 'glsl-outline-fs'], ['glsl-line-vs', 'glsl-line-fs']];
-  let jobs = null, built = false, kpc = null;
+  let jobs = null, built = false, kpc = null, grounds = [];
+  const rockLook = () => (P.style !== 'outline' && (theme ? !!theme.rock : PREFS.theme === 'dark') ? 1 : 0);
+  const startGround = (k) => (grounds[k] = grounds[k] || start(PROGRAMS[0], !!k));
+  const startAll = () => PROGRAMS.map((p, i) => (i ? start(p) : startGround(rockLook())));
   // every program, now: true once all six are usable. If one can't be built the page switches to the v2.4 renderer
   function build() {
     if (built) return true;
     try {
-      jobs = jobs || PROGRAMS.map(start);
+      jobs = jobs || startAll();
       [progT, progSky, progEdge, progCrest, progOutl, progLine] = jobs.map(finish);
       jobs = null; return (built = true);
     } catch (e) {
@@ -725,7 +730,7 @@ const GLPano = (() => {
   // One small step every 100 ms, and only while calm() says nobody is scrolling or dragging, so no frame carries it all
   P.prepare = (calm) => {
     if (!P.ok || built || jobs || !gl || gl.isContextLost()) return;
-    jobs = PROGRAMS.map(start); const mine = jobs; let steps = null;
+    jobs = startAll(); const mine = jobs; let steps = null;
     const next = () => setTimeout(poll, 100);
     const poll = () => {
       if (gl.isContextLost() || last || !P.ok || (!steps && jobs !== mine && !built)) return;   // a view has been drawn, or the context went away
@@ -762,6 +767,7 @@ const GLPano = (() => {
       () => filled((b) => meshAttribs(b, b), () => { gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LESS); draw(progT, fbo); }),
       () => { if (accFbo) filled(lineAttribs, () => { gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); draw(progLine, accFbo, true); gl.disable(gl.BLEND); gl.depthMask(true); }); },
       () => flat(progCrest, crestFbo), () => flat(progEdge, null), () => flat(progOutl, null),
+      () => { if (kpc) startGround(1 - rockLook()); },
     ];
   }
   // how the mesh's and the flow lines' numbers are laid out, for the vertex array being filled
@@ -776,7 +782,7 @@ const GLPano = (() => {
     for (const [loc, off] of [[5, 12], [7, FLOW_BYTES + 12]]) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 4, gl.UNSIGNED_BYTE, true, FLOW_BYTES, off); gl.vertexAttribDivisor(loc, 1); }
   }
   function setup() {
-    jobs = null; built = false; kpc = gl.getExtension('KHR_parallel_shader_compile');
+    jobs = null; built = false; grounds = []; kpc = gl.getExtension('KHR_parallel_shader_compile');
     vao = null; nIdx = 0; fbo = null; crestFbo = null; texCrest = null; P.texCam = null; accFbo = null; texAcc = null; lastKey = ''; fw = fh = 0; P.halved = false; P.flowMode = 'off'; P.sectors = [];
   }
   P.init = (canvas) => {
@@ -1014,6 +1020,9 @@ const GLPano = (() => {
     // terrain
     if (vao && nIdx) {
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS);
+      const rock = rockLook();
+      try { progT = finish(startGround(rock)); }
+      catch (e) { if (gl.isContextLost()) return; console.warn('WebGL2 panorama unavailable', e); P.ok = false; P.onGiveUp && P.onGiveUp(); return; }
       gl.useProgram(progT.p); const u = progT.u;
       gl.uniform1f(u.uHeading, v.heading); gl.uniform1f(u.uPitch, v.pitch); gl.uniform1f(u.uPpr, ppr); gl.uniform1f(u.uEye, v.eye);
       gl.uniform1f(u.uW, v.W); gl.uniform1f(u.uH, v.H); gl.uniform1f(u.uCurv, CURV); gl.uniform1f(u.uFar, GL_FAR); gl.uniform1f(u.uMaxD, v.maxD);
@@ -1027,7 +1036,6 @@ const GLPano = (() => {
       // cast shadows only from the light they were baked for; after a switch they fade in (relight)
       const B = T.bake, own = !!B && P.mesh.light === (T.rock ? 'moon' : 'sun'); lit = own ? Math.min(1, (performance.now() - litAt) / LIGHT_MS) : 1;
       gl.uniform1f(u.uBake, B ? 1 : 0); gl.uniform1f(u.uShadowK, own ? B.shadow * lit : 0); gl.uniform1f(u.uAoK, B ? B.ao : 0); gl.uniform1f(u.uWarm, B ? B.warm : 0);
-      const rock = T.rock && P.style !== 'outline'; gl.uniform1f(u.uRock, rock ? 1 : 0);
       if (rock) { gl.uniform3fv(u['uRk[0]'], T.rock); gl.uniform3f(u.uRkK, T.rockGain, T.rockSun, T.rockHaze); gl.uniform1f(u.uPxM, 1 / (ppr * s)); gl.uniform1f(u.uRkLine, v.snowLine); }
       gl.uniform3fv(u.uSunDir, T.sunDir); gl.uniform3fv(u.uLit, T.lit || T.glow); gl.uniform1f(u.uFlat, T.flat || 0); gl.uniform1f(u.uHazeP, T.hazeP || 1.6); gl.uniform1f(u.uAlpen, T.alpen || 0);
       gl.uniform1f(u.uHaze, T.haze); gl.uniform1f(u.uMistK, T.mistK); gl.uniform1f(u.uMistLo, T.mistLo); gl.uniform1f(u.uMistHi, T.mistHi);

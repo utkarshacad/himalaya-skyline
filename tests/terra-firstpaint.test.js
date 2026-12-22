@@ -21,6 +21,10 @@ H.run('terra: first picture is the sky (before the mosaic) and the loop sleeps w
   const det = await page.evaluate(() => ({ ready: window.__terra.readyAt, built: window.__terra.detailBuiltAt }));
   H.check(det.ready > 0 && (det.built == null || det.built > det.ready), `the close-up shader is taken into use only after the ground is ready (ready ${det.ready | 0} ms, shader ${det.built == null ? 'not yet' : (det.built | 0) + ' ms'})`);
 
+  // the dark look's ground is a program of its own (22 Dec: in one program with the light one it doubled the light start)
+  const rock = await page.evaluate(() => { const t = window.__terra; return t.gl.getAttachedShaders(t.pGround).some((x) => /snowStone/.test(t.gl.getShaderSource(x).replace(/^#ifdef ROCK\n[^]*?^#(else|endif)$/gm, (m) => (/^#define ROCK$/m.test(t.gl.getShaderSource(x)) ? m : '')))); });
+  H.check(!rock, 'a light start does not wait for the dark ground');
+
   // settle on a still overview, then count draws over ~1.2 s: when nothing moves and tiles have arrived, the loop
   // must stop (a few draws from late tiles are fine; a spinning loop would be ~45+ in this window).
   await page.evaluate(() => window.__terra.jumpTo({ center: [82.5, 30.2], zoom: 6.6, pitch: 50, bearing: 0 }));

@@ -144,7 +144,7 @@ function initMap() {
     pixelRatio: Math.min(devicePixelRatio || 1, 2), fadeDuration: 180, maxTileCacheZoomLevels: 9, refreshExpiredTiles: false,
     cancelPendingTileRequestsWhileZooming: false, maxZoom: 14,   // coarse tiles keep arriving during a flight, so there is always something under the camera
   };
-  map = window.ENGINE_TERRA ? new Terra(mapOpts) : new maplibregl.Map(mapOpts);
+  map = window.ENGINE_TERRA ? new Terra({ ...mapOpts, dark: PREFS.theme === 'dark' }) : new maplibregl.Map(mapOpts);
   if (!window.ENGINE_TERRA) map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
   const Mk = window.ENGINE_TERRA ? Terra.Marker : maplibregl.Marker;
   smoothMap(); mapMouseTurn();
