@@ -1,0 +1,76 @@
+// The cabin window and the map are one world (owner, 22 Dec 2026): the window shows our own painting of Everest, and one
+// camera flies from it to the whole range and back (src/descent.js, pictures from tools/window/bake.py).
+// Checks: the window really shows the painting; the map engine takes over with the same picture; the flight goes only up
+// and ends on exactly the map that is there without it; the wordmark flies back in and gives the window back; a failed
+// download falls back to the clouds and leaves a normal map. Time is stepped, so a slow machine sees the same frames.
+//   node descent.test.js [out|back|fallback]     one part alone
+const H = require('./harness');
+const { PNG } = require('pngjs');
+const W = 480, HT = 720, only = process.argv[2];
+const grab = async (page) => PNG.sync.read(await page.screenshot());
+const diff = (a, b) => { let s = 0, n = 0; for (let y = 0; y < HT; y += 3) for (let x = 0; x < W; x += 3) { const i = (y * W + x) * 4; for (let c = 0; c < 3; c++) s += Math.abs(a.data[i + c] - b.data[i + c]); n += 3; } return s / n; };
+const spread = (a) => { const v = []; for (let y = 0; y < HT; y += 6) for (let x = 0; x < W; x += 6) { const i = (y * W + x) * 4; v.push(.3 * a.data[i] + .59 * a.data[i + 1] + .11 * a.data[i + 2]); } const m = v.reduce((p, q) => p + q) / v.length; return Math.sqrt(v.reduce((p, q) => p + (q - m) ** 2, 0) / v.length); };
+const mapOnly = (page, on) => page.evaluate((on) => { document.getElementById('home').classList.toggle('flying', on); }, on);
+const open = async (keep, more = {}) => { const o = await H.open({ theme: 'light', query: '?engine=terra&intro', viewport: { width: W, height: HT }, clock: true, ...more }); keep(o.browser); return o; };
+const armed = (page) => page.waitForFunction(() => window.__landing && window.__landing.cabinView() && window.__landing.cabinView().hasImg && Descent.ready(map), null, { timeout: 90000 });
+const state = (page) => page.evaluate(() => ({ p: window.__cabin.p, u: map._flight ? map._flight.u : null, alt: map._flight ? map._flight.alt : null, hidden: document.getElementById('lp-cabin').hidden, flying: document.getElementById('home').classList.contains('flying') }));
+const clean = (errors, what) => H.check(errors.length === 0, what + ': no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+
+H.run('descent: one camera from the window to the map and back', async (keep) => {
+  if (!only || only === 'out') {
+    const { page, browser, errors } = await open(keep);
+    await armed(page); await H.pauseClock(page);
+    // scroll to where the frame has slid past the screen but the camera has not left (the last stretch of the scroll starts it)
+    await page.evaluate(() => { window.__cabinForce = .5; }); await H.stepFrames(page, 4);
+    const cabin = await grab(page); H.check(spread(cabin) > 20, `the window shows the painting, not a blank (spread ${spread(cabin).toFixed(0)})`);
+    await page.evaluate(() => { document.getElementById('lp-cabin').style.visibility = 'hidden'; document.getElementById('lc-gl').style.visibility = 'hidden'; }); await mapOnly(page, true); await H.stepFrames(page, 60);   // the pins need a moment to fade
+    const held = await grab(page), d0 = diff(cabin, held);
+    H.check(d0 < 4, `the map engine shows the same picture at the hand-over (difference ${d0.toFixed(2)} of 255)`);
+    H.check(spread(held) > 20, 'and it is a real picture');
+    await page.evaluate(() => { document.getElementById('lp-cabin').style.visibility = ''; document.getElementById('lc-gl').style.visibility = ''; window.__cabinForce = null; }); await mapOnly(page, false);
+    // the flight itself
+    await page.keyboard.press('End');
+    const seen = []; let st;
+    for (let i = 0; i < 60; i++) { await H.stepFrames(page, 1, 192); st = await state(page); if (st.hidden) break; if (st.flying) seen.push(st); }
+    H.check(st.hidden && !st.flying && st.u === null, 'the flight ends on the map, with the window gone');
+    H.check(seen.length > 8 && seen.every((s, i) => !i || s.alt >= seen[i - 1].alt - 1), `the camera only climbs (${seen.length} steps, ${Math.round(seen[0] && seen[0].alt)} m to ${Math.round((seen.at(-1) || {}).alt / 1000)} km)`);
+    // the last flight frame and the map without a flight are the same frame
+    const same = await page.evaluate(() => { const px = () => { map._mat = null; map._draw(); const g = map.gl, a = new Uint8Array(200 * 200 * 4); g.readPixels(100, 200, 200, 200, g.RGBA, g.UNSIGNED_BYTE, a); return a; };
+      map.stop(); const a = px(); Descent.at(map, 1); const b = px(); Descent.release(map); let m = 0, v = 0; for (let i = 0; i < a.length; i++) { m += Math.abs(a[i] - b[i]) / a.length * 4 / 3; v = Math.max(v, Math.abs(a[i] - a[i % 4])); } return { m, v }; });
+    H.check(same.m < .5 && same.v > 10, `it lands on exactly the map's own picture (average difference ${same.m.toFixed(3)} of 255, picture range ${same.v})`);
+    clean(errors, 'out'); await browser.close();
+  }
+  if (!only || only === 'back') {
+    const { page, browser, errors } = await open(keep, { query: '?engine=terra&intro', theme: 'dark' });
+    await armed(page); await H.pauseClock(page);
+    await page.evaluate(() => { const real = Descent.out; Descent.out = (m, d) => { Descent.release(m); d(); Descent.out = real; }; });   // the way out has its own part
+    await page.keyboard.press('End');
+    for (let i = 0; i < 40 && !(await state(page)).hidden; i++) await H.stepFrames(page, 1, 192);
+    // from a zoomed-in place, not only from the opening view
+    await page.evaluate(() => { map.stop(); map.jumpTo({ center: [79.6, 30.5], zoom: 7.5, pitch: 30, bearing: 0 }); }); await H.stepFrames(page, 4);
+    await page.evaluate(() => document.getElementById('home-brand').click());
+    const seen = []; let st;
+    for (let i = 0; i < 50; i++) { await H.stepFrames(page, 1, 256); st = await state(page); seen.push(st); if (!st.flying || (st.u === 0 && st.p < .01)) break; }
+    H.check(seen.some((s) => s.u > .2 && s.u < .9), 'the wordmark flies the camera back');
+    H.check(!st.hidden && st.p < .02, `and the frame closes round the view (progress ${st.p.toFixed(2)})`);
+    const a = await grab(page); H.check(spread(a) > 12, `the window is back with its view (spread ${spread(a).toFixed(0)})`);
+    // the phone takes the map's surface away while the visitor sits at the window: the flight must get ready again
+    await page.evaluate(() => { const x = map.gl.getExtension('WEBGL_lose_context'); window.__lose = x; x.loseContext(); }); await H.stepFrames(page, 4);
+    H.check(await page.evaluate(() => !Descent.ready(map)), 'a lost surface means not ready');
+    await page.evaluate(() => window.__lose.restoreContext());
+    let back = false; for (let i = 0; i < 100 && !back; i++) { await H.stepFrames(page, 4); await new Promise((r) => setTimeout(r, 150)); back = await page.evaluate(() => Descent.ready(map)); }
+    H.check(back, 'and the flight is ready again once it comes back');
+    clean(errors, 'back'); await browser.close();
+  }
+  if (!only || only === 'fallback') {
+    const { page, browser, errors } = await open(keep, { init: () => { const f = window.fetch; window.fetch = (u, ...r) => /everest-above/.test(String(u)) ? Promise.reject(new Error('offline')) : f(u, ...r); } });
+    await page.waitForFunction(() => map && map.ready && window.__landing.cabinView().hasImg && !Descent.can(map), null, { timeout: 90000 }); await H.pauseClock(page);
+    await H.stepFrames(page, 4);
+    H.check((await state(page)).u === null, 'a failed download hands the camera back to the map');
+    await page.keyboard.press('End');
+    let st, cover = 0; for (let i = 0; i < 90; i++) { await H.stepFrames(page, 1, 192); st = await state(page); cover = Math.max(cover, st.p); if (st.hidden) break; }
+    H.check(st.hidden && cover > .62, 'the clouds part onto the map instead');
+    const a = await grab(page); H.check(spread(a) > 8, `which is drawn (spread ${spread(a).toFixed(0)})`);
+    clean(errors, 'fallback'); await browser.close();
+  }
+});

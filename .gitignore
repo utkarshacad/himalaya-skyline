@@ -1,3 +1,4 @@
 .superpowers/
 tests/out/
 tests/node_modules/
+__pycache__/

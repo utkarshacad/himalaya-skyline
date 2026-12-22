@@ -211,6 +211,15 @@
       await step('Zoom pump', 'motion', async () => {
         for (const z of [6, 11.5, 5.2]) { if (aborted) break; m.easeTo({ zoom: Math.max(z, m.getMinZoom ? m.getMinZoom() : 0), duration: 1500 }); await moveDone(1500); } });
       await step('Back to overview', 'motion', async () => { m.flyTo({ ...ov, duration: 3500, essential: true }); await moveDone(3500); });
+      // the flight between the cabin window and the map (src/descent.js), out and back
+      const D = window.Descent, home = document.getElementById('home');
+      if (D && D.can(m) && !aborted) {
+        UI.status('Getting the window ready…'); const t = now(); while (!D.ready(m) && D.can(m) && !aborted && now() - t < 20000) { D.hold(m); await sleep(100); }
+        if (D.ready(m)) { home.classList.add('flying');
+          await step('Window to map', 'motion', () => new Promise((r) => D.out(m, r)));
+          await step('Map to window', 'motion', () => new Promise((r) => D.back(m, ov, r))); }
+        D.release(m); home.classList.remove('flying');
+      }
     } catch (e) { console.warn('[perf] run stopped:', e); }
     end(); running = false; finish(aborted ? 'Stopped early' : 'Done');
   }

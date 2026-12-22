@@ -237,52 +237,23 @@ function parseTopo() {
 // Scrolling is virtual and eased (wheel, touch and keys feed a target; the view glides to it at the display's refresh rate).
 // Noise is a tileable texture built once, so the shader does a few texture reads instead of dozens of hash calls.
 // The canvas renders at up to 1.5x (phones) or 1.75x (desktops) and steps its resolution down if frames run long.
-// each window photo carries the map camera it was taken from, so the clouds part onto the same mountains, seen the same way
-// (cam: where the eye is, its height in metres, heading and tilt; 90° tilt = level)
-const WINDOW_VIEWS = [
-  // Everest and Lhotse from the air: "EVEREST DESDE EL AIRE" by Manuel Velazquez, CC BY 3.0, via Wikimedia Commons
-  // (owner's pick 18 Dec, 3840 px so the push-in stays crisp; was a 588 px upload)
-  { src: 'assets/landing/window-everest.webp', hz: .36, cl: .62,    // [mountain line, cloud line] from the top of the photo
-    credit: { title: 'Everest desde el aire', by: 'Manuel Velazquez', lic: 'CC BY 3.0', licUrl: 'https://creativecommons.org/licenses/by/3.0/', file: 'EVEREST_DESDE_EL_AIRE_-_panoramio.jpg' },
-    cam: { from: [86.92, 27.80], alt: 9400, bearing: 1, pitch: 86 } },     // from an aircraft south of Everest, looking north at Everest and Lhotse
-  // (the second view, a 592 px Kangchenjunga photo, was dropped on the owner's pick, 19 Dec: every visit opens on the sharp Everest view;
-  // a new photo needs its own entry here and its map tiles in DEM_WINDOW)
-];
-const WINDOW_VIEW = WINDOW_VIEWS[Math.floor(Math.random() * WINDOW_VIEWS.length)];
+// The view outside is our own painting of Everest (tools/window/bake.py). It stays put while the frame slides past it, so
+// once the frame is off the screen the map engine can take over with the same picture and fly on (src/descent.js).
+// Where nothing can fly (MapLibre, reduced motion, a failed download) the clouds close and part onto the map as before.
 const Cabin = (() => {
   const FS = `#version 300 es
 precision highp float;
 uniform sampler2D uImg, uNoise;
 uniform vec2 uRes, uCs;
 uniform vec4 uWin;
-uniform vec3 uView;
-uniform float uZ, uT, uLift, uCover, uOpen, uPush, uIZ, uSeed, uP, uGrain, uHasImg;
+uniform vec4 uPic;                            // the painting: its middle on the screen, and picture widths and heights per pixel
+uniform float uZ, uT, uLift, uCover, uOpen, uGlass, uSeed, uP, uGrain, uHasImg;
 out vec4 o;
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float R(vec2 p){ return texture(uNoise, p * .25).r; }        // billows, one cell per unit
 float G(vec2 p){ return texture(uNoise, p * .0625).g; }      // fine detail, one cell per unit
 float se(vec2 l, vec2 hs, float n){ vec2 a = abs(l) / hs; return pow(pow(a.x, n) + pow(a.y, n), 1. / n) - 1.; }   // aircraft-window superellipse, 0 on the edge
-vec3 view(vec2 uv, float ca){
-  vec2 s = ca > uView.x ? vec2(1., uView.x / ca) : vec2(ca / uView.x, 1.);
-  vec2 q = (uv - .5) * s / uIZ + .5;
-  float depth = smoothstep(uView.y - .08, 1., q.y);                       // the sky barely moves, the cloud sea slides most
-  q.x += (sin(uT * .09) * .022 + sin(uT * .031 + 1.3) * .014) * (.12 + depth * 1.1);
-  q.y += sin(uT * .07) * .004 * (1. - depth * .5);
-  vec2 px = 1.6 / vec2(textureSize(uImg, 0));
-  vec3 c = texture(uImg, q).rgb * .4 + (texture(uImg, q + vec2(px.x, 0)).rgb + texture(uImg, q - vec2(px.x, 0)).rgb
-         + texture(uImg, q + vec2(0, px.y)).rgb + texture(uImg, q - vec2(0, px.y)).rgb) * .15;
-  c = mix(vec3(.62, .72, .86), c, uHasImg);
-  float w = smoothstep(.55, .85, R(vec2(q.x * 2.2 + uT * .035, q.y * 7.))) * smoothstep(uView.z, uView.z + .2, q.y);   // wisps, always one way
-  c = mix(c, vec3(.93, .95, .98) * mix(1., .9, depth), w * .55);
-  float pass = smoothstep(.55, 1., sin(uT * .19 - 1.));                                                     // a near cloud now and then
-  c = mix(c, vec3(.9, .92, .95), smoothstep(.45, .8, R(vec2(uv.x * 1.3 + uT * .22, uv.y * 1.7 + 4.))) * pass * .5);
-  float l = dot(c, vec3(.299, .587, .114));                                                                   // grainify
-  c = mix(vec3(l), c, .66) * .95;
-  c = c * c * (3. - 2. * c) * .35 + c * .65;
-  c = mix(c, c * vec3(.9, .96, 1.06), 1. - l);
-  c *= .86 + .14 * smoothstep(1.1, .25, length((uv - .5) * vec2(1., .8)) * 1.5);
-  return c;
-}
+vec3 view(vec2 px){ return mix(vec3(.62, .71, .84), texture(uImg, .5 + (px - uPic.xy) * uPic.zw).rgb, uHasImg); }
 void main(){
   vec2 suv = gl_FragCoord.xy / uRes; float ar = uRes.x / uRes.y;
   vec2 cp = vec2(suv.x * ar, suv.y), drift = vec2(uT * .012, -uP * 1.7);
@@ -313,8 +284,7 @@ void main(){
   rev += vec3(.62, .72, .85) * .22 * smoothstep(.45, 0., fp);
   rev *= mix(.55, 1., smoothstep(0., .2, -fr)) * mix(.6, 1., smoothstep(0., er * 3., abs(fr)));
   vec2 pu = l / (W * vec2(.62, .71)) * .5 + .5;
-  vec3 pane = view(pu, (W.x * .62) / (W.y * .71));
-  pane = mix(pane, vec3(.94, .95, .97), uPush);
+  vec3 pane = view(px);
   float sh = .17 * (1. - uLift);                                                                    // the pulled-down shade
   vec3 shade = mix(vec3(.082, .082, .09), vec3(.125, .13, .145), pu.y / max(sh, 1e-3));
   shade = mix(shade, vec3(.2), smoothstep(sh - .012, sh - .004, pu.y) * .6);
@@ -322,13 +292,12 @@ void main(){
   pane = mix(pane, shade, step(pu.y, sh));
   pane *= 1. - .35 * smoothstep(.025, 0., pu.y - sh) * step(sh, pu.y) * step(.001, sh);              // its shadow on the glass
   float k = dot((pu - .5) * vec2(W.x * .62 / (W.y * .71), 1.), vec2(.55, .84));                    // two soft diagonal reflections on the glass
-  pane += .035 * smoothstep(.09, 0., abs(k + .12)) + .022 * smoothstep(.06, 0., abs(k - .22));
-  pane += vec3(.86, .9, .96) * .25 * smoothstep(.75, 1.08, pu.y) * smoothstep(.45, 0., abs(pu.x - .5));
-  pane *= 1. - .5 * smoothstep(.09, 0., -fp);
-  pane += (h(gq * 1.3 + fract(uSeed * 2.1) * 311.) - .5) * .12;                                     // the view's own film grain
+  pane += (.035 * smoothstep(.09, 0., abs(k + .12)) + .022 * smoothstep(.06, 0., abs(k - .22))) * uGlass;
+  pane *= 1. - .5 * smoothstep(.09, 0., -fp) * uGlass;
+  pane += (h(gq * 1.3 + fract(uSeed * 2.1) * 311.) - .5) * .05 * uGlass;                            // a little film grain on the view
   c = mix(c, sur, smoothstep(es, -es, fs));
   c = mix(c, rev, smoothstep(er, -er, fr));
-  c = mix(c, pane, smoothstep(ep, -ep, fp));
+  float inn = smoothstep(ep, -ep, fp); c = mix(c, pane, inn); g *= 1. - inn * (1. - .3 * uGlass) * (1. - ca);
   c = mix(c, cc, ca);
   c = g > 0. ? c * (1. - g) + g : c * (1. + g);
   o = vec4(c, 1);
@@ -357,7 +326,7 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
     const el = $l('lp-cabin'), cv = $l('lc-gl');
     const gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
     if (!gl) return { el, gl: null };
-    const s = { el, gl, u: null, cv, view: WINDOW_VIEW, aspect: 1, hasImg: 0, scale: 1, lost: false };
+    const s = { el, gl, u: null, cv, hasImg: 0, scale: 1, lost: false };
     // the GPU resources are made by build(), and made again after the phone takes the drawing surface away and gives it back
     function build() {
       s.hasImg = 0;
@@ -371,18 +340,12 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
       const tex = (unit, w, h, data, fmt, wrap, mip) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
         if (data instanceof Uint8Array) gl.texImage2D(gl.TEXTURE_2D, 0, fmt, w, h, 0, fmt, gl.UNSIGNED_BYTE, data); else gl.texImage2D(gl.TEXTURE_2D, 0, fmt, fmt, gl.UNSIGNED_BYTE, data);
         for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, wrap], [gl.TEXTURE_WRAP_T, wrap]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-        if (mip) gl.generateMipmap(gl.TEXTURE_2D); };   // the big window photo is shown small until the push-in: mipmaps keep it from shimmering
+        if (mip) gl.generateMipmap(gl.TEXTURE_2D); };   // mipmaps keep the ridges from shimmering as the frame sways
       const n = noise(); tex(1, n.N, n.N, n.out, gl.RGBA, gl.REPEAT);
       tex(0, 1, 1, new Uint8Array([158, 184, 220, 255]), gl.RGBA, gl.CLAMP_TO_EDGE);
       gl.uniform1i(u('uImg'), 0); gl.uniform1i(u('uNoise'), 1);
-      const view = s.view;
-      const img = new Image(); img.src = view.src;
-      // decode off the main thread (a 10 MP photo would stall a frame mid-scroll) and fit the GPU's texture limit
-      img.decode().then(() => { const max = gl.getParameter(gl.MAX_TEXTURE_SIZE), k = Math.min(1, max / Math.max(img.width, img.height));
-        return createImageBitmap(img, k < 1 ? { resizeWidth: Math.floor(img.width * k), resizeHeight: Math.floor(img.height * k), resizeQuality: 'high' } : {}); })
-        .then((bmp) => { tex(0, 0, 0, bmp, gl.RGB, gl.CLAMP_TO_EDGE, true); if (gl.getError() !== gl.NO_ERROR) return;
-          s.aspect = bmp.width / bmp.height; s.hasImg = 1; bmp.close && bmp.close(); })
-        .catch((e) => console.warn('cabin photo', e));
+      Descent.load().then((bmp) => { tex(0, 0, 0, bmp, gl.RGBA, gl.CLAMP_TO_EDGE, true); if (gl.getError() !== gl.NO_ERROR) return;   // decoded off the page's thread
+        s.hasImg = 1; bmp.close && bmp.close(); }).catch((e) => console.warn('window view', e));
     }
     try { build(); } catch (e) { console.warn('cabin', e); return { el, gl: null }; }
     // iPhones take the context away when the app goes to the background: stop drawing, then rebuild when it comes back
@@ -420,8 +383,6 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
     addEventListener('pointermove', move, { passive: true }); addEventListener('resize', resize);
     const off = () => { el.removeEventListener('wheel', wheel); el.removeEventListener('touchstart', tstart); el.removeEventListener('touchmove', tmove); el.removeEventListener('touchend', tend);
       removeEventListener('keydown', key); removeEventListener('pointermove', move); removeEventListener('resize', resize); };
-    const cr = WINDOW_VIEW.credit, crEl = $l('lc-credit');   // CC BY: name the photographer, link the file and licence
-    if (cr) crEl.innerHTML = `Photo: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(cr.file)}" target="_blank" rel="noopener">“${cr.title}” by ${cr.by}</a><span class="lc-cr-x">, via Wikimedia Commons</span>, <a href="${cr.licUrl}" target="_blank" rel="noopener">${cr.lic}</a><span class="lc-cr-x">; retouched</span>`;   // phones: one line (the link is the source)
     const cap = $l('lc-cap'), tick = () => { cap.innerHTML = `<b>✈ over the Himalaya · 10,600 m</b><br>${new Date().toLocaleTimeString('en-GB')} local`; };
     tick(); const clock = setInterval(tick, 1000);
     el.focus({ preventScroll: true });
@@ -432,25 +393,41 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
       if (s.cv.width !== w || s.cv.height !== h) { s.cv.width = w; s.cv.height = h; gl.viewport(0, 0, w, h); }
     }
     sizeCanvas();
-    let ema = 1 / 60, slow = 0, fast = 0, frames = 0, lastTop = '', lastTy = '';
-    const crLink = $l('lc-credit');
+    let ema = 1 / 60, slow = 0, fast = 0, frames = 0, lastTop = '', lastTy = '', closed = 0;
+    // the flight: getting ready behind the window; FLY_AT is where the frame has left the screen
+    const FLY_AT = .5; let fly = !RM && !!gl, flying = false, waited = 0, vel = 0;
+    const land = () => { if (fin) return; fin = true; clearInterval(clock); off(); el.classList.add('done'); s.cv.style.visibility = ''; $l('home').classList.remove('flying'); el.hidden = true; el.classList.remove('on'); opened(); done(); };
+    if (fly && opts.back && Descent.ready(map)) {      // from the map: fly back to the glass first, then the frame closes round the view
+      flying = true; back = 0; $l('home').classList.add('flying'); s.cv.style.visibility = 'hidden';
+      Descent.back(map, startCam(), () => { flying = false; s.cv.style.visibility = ''; PS = FLY_AT; cur = SPAN() * FLY_AT / .62; tgt = 0; glide = true; told = false; });
+    } else if (opts.back) fly = false;
     function frame(t, dt) {
-      if (!back && !auto && !glide && tgt >= SPAN() * .99 && .62 * cur / SPAN() >= .615 && ready()) auto = t;
-      cur += (tgt - cur) * (1 - Math.exp(-dt * (glide ? 2.4 : 6.5))); if (glide && cur < 2) glide = false;
+      if (flying) return !fin;
+      if (fly && map) { if (!Descent.can(map)) { fly = false; Descent.release(map); } else if (!Descent.ready(map)) Descent.hold(map); }
+      if (fly) {
+        // the scroll moves the frame; past the edges of the screen, the camera takes over (or waits a moment at the view for the last download)
+        if (.62 * cur / SPAN() >= FLY_AT - .004 && tgt >= SPAN() * .8 && !glide) {
+          if (Descent.ready(map) && ready()) { flying = true; Descent.hold(map); $l('home').classList.add('flying'); s.cv.style.visibility = 'hidden'; el.classList.add('done'); Descent.out(map, land); return true; }
+          if (!waited) waited = t; else if (t - waited > 8) { fly = false; Descent.release(map); }
+        }
+      }
+      if (!fly && !back && !auto && !glide && tgt >= SPAN() * .99 && .62 * cur / SPAN() >= .615 && ready()) auto = t;
+      if (fly && !glide) { vel += ((tgt - cur) * 64 - vel * 16) * dt; vel = clamp(vel, -SPAN() * .6, SPAN() * .6); cur = clamp(cur + vel * dt, 0, SPAN()); }   // a spring with a top speed: one flick still shows the frame sliding past
+      else cur += (tgt - cur) * (1 - Math.exp(-dt * (glide ? 2.4 : 6.5))); if (glide && cur < 2) glide = false;
       if (Math.abs(tgt - cur) < .05) cur = tgt;
       if (back) {   // the way back: clouds close over the map, then the window pulls back out
         const k = t - back;
         if (k < 1.5) { PS = 1 - .38 * easeIO(k / 1.5); cur = tgt = SPAN(); }
         else { back = 0; glide = true; tgt = 0; told = false; PS = .62; }
       } else if (auto) PS = .62 + .38 * easeIO(clamp((t - auto) / (RM ? .3 : 2.4), 0, 1));
-      else PS = .62 * cur / SPAN();
+      else PS = Math.min(.62 * cur / SPAN(), fly ? FLY_AT : 1);
       if (TEST_HOOKS && window.__cabinForce != null) PS = window.__cabinForce;   // tests and renders only
-      const a = sst(0, .5, PS), lift = sst(0, .14, PS), top = 1 - sst(.02, .2, PS), cover = sst(.3, .58, PS), open = sst(.62, .98, PS);
+      const a = sst(0, .5, PS), lift = sst(0, .14, PS), top = 1 - sst(.02, .2, PS), shut = fly ? 0 : sst(.3, .58, PS), cover = closed += (shut - closed) * (waited ? 1 - Math.exp(-dt * 3) : 1), open = sst(.62, .98, PS);
       const pw = L.ww * .62, ph = L.wh * .71, Z = 1 + (Math.max(L.w / pw, L.h / ph) * 1.5 - 1) * a * a, ease = a * (2 - a);
       const kk = 1 - Math.exp(-dt * 3); vx += (mx * 8 - nx) * kk; vy += (my * 6 - ny) * kk; vx *= .8; vy *= .8; nx += vx * kk * 2; ny += vy * kk * 2;
       const still = RM ? 0 : 1 - a, bx = (Math.sin(t * .37) * 1.6 + Math.sin(t * .91 + 1) * .7 + nx) * still, by = (Math.sin(t * .29 + 2) * 1.3 + Math.sin(t * 1.13) * .5 + ny) * still;
       const ts = top.toFixed(3), tys = `${(-a * 8 * L.h / 100 + by * .3).toFixed(1)}px`;
-      if (ts !== lastTop) { st.setProperty('--lc-top', ts); lastTop = ts; crLink.style.pointerEvents = top > .5 ? '' : 'none'; }   // faded credit: its links stop taking taps
+      if (ts !== lastTop) { st.setProperty('--lc-top', ts); lastTop = ts; }
       if (tys !== lastTy) { st.setProperty('--lc-ty', tys); lastTy = tys; }
       if (open > .5 && !told) { told = true; opened(); }
       el.classList.toggle('done', open > .02);
@@ -459,9 +436,12 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
         gl.uniform2f(u('uRes'), s.cv.width, s.cv.height);
         gl.uniform4f(u('uWin'), L.cx * d, L.cy * d, L.ww * d, L.wh * d);
         gl.uniform2f(u('uCs'), (L.cx + (L.w / 2 - L.cx) * ease + bx) * d, (L.cy + (L.h / 2 - L.cy) * ease + by) * d);
-        gl.uniform3f(u('uView'), s.aspect, s.view.hz, s.view.cl); gl.uniform1f(u('uHasImg'), s.hasImg);
+        // the painting's own middle: over the window at rest, over the screen by the time the frame has gone
+        const f0 = Descent.focal(L.w, L.h) / (1.3 - .3 * a), ox = L.cx + (L.w / 2 - L.cx) * ease, oy = L.cy + .035 * f0 * (1 - ease) + (L.h / 2 - L.cy) * ease;
+        const f = Math.max(f0, sst(.3, .7, a) * Math.max(Math.max(ox, L.w - ox) / Descent.tan[0], Math.max(oy, L.h - oy) / Descent.tan[1]));   // never past the painting's edge
+        gl.uniform4f(u('uPic'), ox * d, oy * d, 1 / (2 * Descent.tan[0] * f * d), 1 / (2 * Descent.tan[1] * f * d)); gl.uniform1f(u('uHasImg'), s.hasImg);
         gl.uniform1f(u('uZ'), Z); gl.uniform1f(u('uT'), t); gl.uniform1f(u('uLift'), lift); gl.uniform1f(u('uCover'), cover); gl.uniform1f(u('uOpen'), open);
-        gl.uniform1f(u('uPush'), sst(.26, .52, PS) * .85); gl.uniform1f(u('uIZ'), 1.14 + a * .5); gl.uniform1f(u('uP'), PS);
+        gl.uniform1f(u('uGlass'), 1 - a); gl.uniform1f(u('uP'), PS);
         gl.uniform1f(u('uSeed'), Math.floor(t * 24) / 24 * 1.618); gl.uniform1f(u('uGrain'), .16 - .14 * open);
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
         // keep it fluid: if frames keep running long, draw fewer pixels
@@ -483,7 +463,7 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
     requestAnimationFrame(loop);
     if (TEST_HOOKS) window.__cabin = { get p() { return PS; }, get scale() { return s.scale; } };
   }
-  return { run, get open() { return !$l('lp-cabin').hidden; }, photo: () => (S && S.gl ? { hasImg: S.hasImg, aspect: S.aspect } : null) };
+  return { run, get open() { return !$l('lp-cabin').hidden; }, view: () => (S && S.gl ? { hasImg: S.hasImg } : null) };
 })();
 
 // the map waits underneath; the clouds part only once it has drawn
@@ -536,15 +516,16 @@ function runCabin() {
   for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, wake, true);
   Cabin.run(mapReady(performance.now()), () => reveal(), () => Sound.bowl());
 }
-// the way back: the wordmark on the map. Clouds close over the map, then the window pulls back out of them.
+// the way back: the wordmark on the map. The camera flies back to the window and its frame closes round the view
+// (or, where nothing can fly, clouds close over the map and the window pulls back out of them).
 function backToCabin() {
   if (Cabin.open || diving || !$l('home') || $l('home').classList.contains('gone')) return;
   if (map && map.isTerra) map.suppressDetail(false);
   closeCard(); const c = $l('lp-coach'); if (c) c.remove();
   for (const p of document.querySelectorAll('.lp-pop')) p.hidden = true;
   Sound.tick();
-  Cabin.run(mapReady(performance.now(), 1700), () => reveal(), () => {}, { back: true });
-  try { if (map) map.stop(); } catch (e) {}   // the drift ends; warmOpen puts the map back on the whole range once the clouds have closed
+  try { if (map) map.stop(); } catch (e) {}   // the drift ends; warmOpen puts the map back on the whole range once it is out of sight
+  Cabin.run(mapReady(performance.now(), Descent.ready(map) ? 6000 : 1700), () => reveal(), () => {}, { back: true });
 }
 
 // ---------- as the clouds part: a slow camera move, then two coach marks ----------
@@ -1026,9 +1007,7 @@ addHomeChrome();
 Treks.addButton(); Treks.ready();
 $l('home-brand').onclick = backToCabin;
 LandingTest.backToCabin = backToCabin;
-LandingTest.windowCam = () => WINDOW_VIEW.cam;
-LandingTest.windowView = () => WINDOW_VIEW;   // §13.3 opening-view tests
-LandingTest.cabinPhoto = () => Cabin.photo();
+LandingTest.cabinView = () => Cabin.view();
 LandingTest.startCam = startCam; LandingTest.drift = drift; LandingTest.reveal = reveal;
 LandingTest.shareUrl = shareUrl;
 if (TEST_HOOKS) window.__landing = LandingTest;
