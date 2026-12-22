@@ -77,14 +77,15 @@ var Descent = (() => {
       if (!this.ready) return; const gl = this.t.gl, g = this.g, n = this.now, la = Math.log(this.alt), t = this.t, bind = (unit, tex, u) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(u, unit); };
       const kMap = this.map, kSheet = this.u > .6 ? 0 : 1 - sst(Math.log(1.15e4), Math.log(3.4e4), la), melt = .3 * sst(.01, .16, this.u);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      if ((kMap < 1 || !this.warm) && !(this.warm && kSheet >= 1 && melt < .002)) {   // drawn once under the finished painting too: phones build a program at its first draw
+      const cold = !this.warm;   // at the map end nothing of this shows (all alphas are 0), but every program is drawn once
+      if ((kMap < 1 || cold) && !(this.warm && kSheet >= 1 && melt < .002)) {   // drawn once under the finished painting too: phones build a program at its first draw
         this.warm = true;
         const A = g.aboveP, S = this.scale; gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(A.p); gl.bindVertexArray(g.aboveM.vao); bind(0, g.above, A.u('uPic')); bind(5, g.relief, A.u('uRelief'));
         gl.uniformMatrix4fv(A.u('uView'), false, mt.view); gl.uniformMatrix4fv(A.u('uProj'), false, mt.proj); gl.uniform3f(A.u('uSize'), ABOVE.half, ABOVE.core, S);
         gl.uniform3f(A.u('uMid'), K.mercX(MIDDLE[0]) - mt.origin[0], K.mercY(MIDDLE[1]) - mt.origin[1], 0); gl.uniform3fv(A.u('uHaze'), HAZE); gl.uniform4f(A.u('uK'), 1 - kMap, (1.6e5 + this.alt * 2.2) * S, 7e3 * S, 3.4e4 * S);
         gl.drawElements(gl.TRIANGLES, g.aboveM.n, gl.UNSIGNED_INT, 0);
       }
-      if (kSheet > 0) {
+      if (kSheet > 0 || cold) {
         const P = g.sheet; gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(P.p); gl.bindVertexArray(g.sheetM.vao); bind(0, g.view, P.u('uPic')); bind(5, g.depth, P.u('uDepth'));
         gl.uniformMatrix3fv(P.u('uAxes'), false, AXES0); gl.uniform2fv(P.u('uTan'), TAN); gl.uniform3fv(P.u('uEye'), n.eye0); gl.uniform1f(P.u('uScale'), this.scale);
         gl.uniformMatrix4fv(P.u('uView'), false, mt.view); gl.uniformMatrix4fv(P.u('uProj'), false, mt.proj); gl.uniform3f(P.u('uK'), kSheet, melt, sst(0, .12, this.u));
@@ -92,7 +93,7 @@ var Descent = (() => {
       }
       gl.disable(gl.BLEND); gl.bindVertexArray(null);
     }
-    sky() { if (!this.ready || this.map >= 1) return; const gl = this.t.gl, P = this.g.sky, n = this.now;
+    sky() { if (!this.ready || (this.map >= 1 && this.warm)) return; const gl = this.t.gl, P = this.g.sky, n = this.now;
       gl.useProgram(P.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.g.view); gl.uniform1i(P.u('uPic'), 0);
       gl.uniform2f(P.u('uRes'), this.t.canvas.width, this.t.canvas.height); gl.uniformMatrix3fv(P.u('uAxes'), false, axesOf(n.fwd)); gl.uniform2fv(P.u('uTan'), n.tan);
       gl.uniform4f(P.u('uBase'), TAN[1], PITCH, LOWEST_SKY, 1 - this.map); gl.uniform4f(P.u('uHaze'), ...HAZE, sst(.02, .22, this.u)); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); }
