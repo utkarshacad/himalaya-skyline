@@ -7,7 +7,7 @@ const H = require('./harness');
 H.run('terra: time-of-day skies tint the light theme by the local hour', async (keep) => {
   const { page, browser, errors } = await H.open({ query: '?engine=terra', theme: 'light' });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
 
   // the four quarters are distinct, and the sun swings across the day
   const q = await page.evaluate(() => { const t = window.__terra; const f = (h) => t._todPalette(h);

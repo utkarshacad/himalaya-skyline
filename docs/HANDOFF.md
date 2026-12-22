@@ -7,6 +7,13 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-22, owner's agent: a soft ground first, then the sharp one
+
+- The map opens on `overview-z7-soft.webp` (704x384, 214 KB) and blends to `overview-z7-half.webp` (1.1 MB) over half a second. Rebuild it with `node tools/make-mosaic.js soft`, then `tools/pack-terrain.py`.
+- **Terra now has two states:** `ready` = there is ground, maybe the soft one; `sharp` = the real one is on screen. **A test that looks at the map's picture or heights must wait for `__terra.sharp`.**
+- `src/early.js` asks only for the soft picture. The sharp one is asked for when Terra starts and the surround after that, so they don't slow the code down.
+- If only the sharp picture fails, the soft ground stays and it is asked for again without a message.
+- Also fixed: after a lost WebGL context Terra reused a texture of the old one (`hTexF`), so the slopes were shaded from nothing. Test for all of it: `tests/soft-ground.test.js`.
 ## 2026-12-22, owner's agent: two tests no longer depend on the machine's speed
 
 - Main's full run on 366c8f7 was red for two tests, not for the site. `terra-camera` lost a race against the map's own swap to the finer picture (now `&nofullmos`); `terra-closeup-contrast` painted every step of the detail fade and ran out of its 40 s (now unpainted until the picture it checks).

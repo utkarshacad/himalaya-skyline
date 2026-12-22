@@ -9,10 +9,12 @@
 // Usage:  node tools/make-mosaic.js [zoom]      -> assets/terrain/overview-z<zoom>.png + .json (bounds + tile extents)
 //         node tools/make-mosaic.js half        -> overview-z7-half.png + .json: every second texel of the z7 mosaic
 //                                                  (nearest, so Terrarium bytes stay exact); the small first picture
+//         node tools/make-mosaic.js soft        -> overview-z7-soft.png + .json: the half mosaic averaged 2x2 and rounded to
+//                                                  4 m, so it is small; on screen only until the half one has arrived
 //         node tools/make-mosaic.js surround [z] -> surround-z<z>.png + .json (default z4): coarse heights for the whole
 //                                                  camera box (lon 55-112E, lat 4-47N), drawn as the backdrop around the range
 //
-// The page loads lossless WebP copies: run `python3 tools/pack-terrain.py` afterwards (then the half and surround PNGs can go).
+// The page loads lossless WebP copies: run `python3 tools/pack-terrain.py` afterwards (then the half, soft and surround PNGs can go).
 //
 // Dependency-free: a minimal PNG decoder/encoder on Node's built-in zlib.
 
@@ -20,8 +22,8 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const MODE = process.argv[2] === 'half' ? 'half' : process.argv[2] === 'surround' ? 'surround' : 'overview';
-const Z = MODE === 'surround' ? parseInt(process.argv[3] || '4', 10) : parseInt(MODE === 'half' ? '7' : (process.argv[2] || '7'), 10);
+const MODE = process.argv[2] === 'half' || process.argv[2] === 'soft' ? process.argv[2] : process.argv[2] === 'surround' ? 'surround' : 'overview';
+const Z = MODE === 'surround' ? parseInt(process.argv[3] || '4', 10) : parseInt(MODE === 'half' || MODE === 'soft' ? '7' : (process.argv[2] || '7'), 10);
 // The camera region (decision 1 in the brief): lon 70-98E, lat 25-38N covers the whole arc.
 // The surround covers the whole camera box (Terra maxBounds) so the backdrop shows real ground all around.
 const [LON0, LON1, LAT0, LAT1] = MODE === 'surround' ? [40, 130, 4, 52] : [70, 98, 25, 38];
@@ -113,7 +115,22 @@ function half() {
   console.log(`wrote ${p}  ${W}x${H}  (${(png.length / 1048576).toFixed(2)} MB)`);
 }
 
+function soft() {
+  const dir = path.join(__dirname, '..', 'assets', 'terrain'), meta = JSON.parse(fs.readFileSync(path.join(dir, 'overview-z7.json'), 'utf8'));
+  const { w, h, rgb } = decodePNG(fs.readFileSync(path.join(dir, 'overview-z7.png')));
+  const W = w >> 2, H = h >> 2, out = Buffer.alloc(W * H * 3);
+  const at = (x, y) => { const i = (y * w + x) * 3; return rgb[i] * 256 + rgb[i + 1] + rgb[i + 2] / 256; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {   // the four texels the half mosaic keeps
+    const X = x * 4, Y = y * 4, v = Math.round((at(X, Y) + at(X + 2, Y) + at(X, Y + 2) + at(X + 2, Y + 2)) / 16) * 4;
+    out[(y * W + x) * 3] = v >> 8; out[(y * W + x) * 3 + 1] = v & 255;
+  }
+  fs.writeFileSync(path.join(dir, 'overview-z7-soft.png'), encodePNG(W, H, out));
+  fs.writeFileSync(path.join(dir, 'overview-z7-soft.json'), JSON.stringify({ ...meta, rgbSha256: undefined, width: W, height: H, scale: 0.25, generated: new Date().toISOString().slice(0, 10) }, null, 2));
+  console.log(`wrote overview-z7-soft.png  ${W}x${H}`);
+}
+
 if (MODE === 'half') { half(); return; }
+if (MODE === 'soft') { soft(); return; }
 (async () => {
   const x0 = Math.floor(lon2tx(LON0, Z)), x1 = Math.floor(lon2tx(LON1, Z));
   const y0 = Math.floor(lat2ty(LAT1, Z)), y1 = Math.floor(lat2ty(LAT0, Z));   // y grows south
