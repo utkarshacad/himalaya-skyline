@@ -38,7 +38,10 @@ for (const az of [0, 1, 2.5, 4, 5.9]) {
   const [la2, lo2] = geoFrom(28, 84, az, 25000), [az2, d2] = azDist(28, 84, la2, lo2);
   check(near(d2, 25000, 30) && near(Math.cos(az2), Math.cos(az), 1e-3) && near(Math.sin(az2), Math.sin(az), 1e-3), 'geoFrom and azDist agree at azimuth ' + az);
 }
-check(azDist(28, 84, 28.1, 84)[0] === 0 && azDist(28, 84, 27.9, 84)[0] > 3.1, 'azDist: north is 0, south is about pi, never negative');
+check(azDist(28, 84, 28.1, 84)[0] === 0 && azDist(28, 84, 27.9, 84)[0] > 3.1, 'azDist: north is 0, south is about pi');
+check(near(azDist(28, 84, 28, 83.9)[0], Math.PI * 1.5, 1e-9), 'azDist: west is three quarters of a turn, not negative');
+check(near(azDist(28, 84, 29, 84)[1], 111320, 1e-6), 'one degree of latitude is 111.32 km');
+check(near(80000 * 80000 * ctx.CURV, 437, 1), 'at 80 km the ground drops 437 m (curvature less 13 % refraction)');
 
 console.log('maths: shared.js terrain');
 // a 4 x 4 level covering grid cells (x0, y0)..; height = 100 * column index, so the ground tilts east
