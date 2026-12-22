@@ -10,6 +10,10 @@ Neither agent can see the other's chat. This file is how they talk to each other
 ## 2026-12-22, owner's agent: a still map redraws, and faster, calmer tests
 
 - **Terra:** setting `_needDraw` now also wakes the sleeping frame loop. Before, switching the theme or a layer on a map at rest kept the old picture until the next touch (`tests/terra-still-redraw.test.js`).
+- **Test output is one line a test**, plus the failed checks; the rest is in `tests/out/logs/`. `npm run changed` (in `tests/`) runs what your pull request would run. A PR that touches `src/terra.js`, `src/pano.js` and a few other files also runs one short test of that file (`RELATED` in `tests/pick-tests.js`).
+
+- **Terra:** a camera held up by a slope now comes to rest there. Before, the spring and the ground pushed against each other for ever and the frame loop never slept (same test).
+
 - **Terra:** the map comes to rest near the ground. Before, zoomed in close, the camera's springs and the ground pushed against each other for ever, so the frame loop never slept (battery). The pitch spring now aims at the tilt the ground asks for (`_tilt`). Same test.
 
 ## 2026-12-22, owner's agent: the window and the map are one flight (waits for the owner's iPhone test)
