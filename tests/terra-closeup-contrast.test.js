@@ -22,13 +22,16 @@ async function terrainLuma(page) {
 }
 
 async function closeUp(page, zoom) {
+  await H.drawing(page, false);   // the detail loads and fades in without painting every step, which takes a slow machine 40 s
   await page.evaluate((z) => window.__terra.jumpTo({ center: [86.925, 27.98], zoom: z, pitch: 52, bearing: 0 }), zoom);
-  await page.waitForFunction(() => { const t = window.__terra; return t._det && t._det.loaded >= 16 && t._detailMix > 0.85; }, null, { timeout: 40000 });
+  await page.waitForFunction(() => { const t = window.__terra; return t._det && t._det.loaded >= 16 && t._detailMix > 0.85; }, null, { timeout: 40000, polling: 50 })
+    .catch(async () => { throw new Error(`zoom ${zoom}: the detail never came up, ` + await page.evaluate(() => { const t = window.__terra; return JSON.stringify([t._det && t._det.loaded, t._detailMix, t._running]); })); });
+  await H.drawing(page, true);
   await H.terraDrawn(page);
 }
 
 H.run('terra: light close-up shows clear relief (not near-white) at zoom 11 and 13', async (keep) => {
-  const { page, browser, errors } = await H.open({ query: '?engine=terra', theme: 'light' });
+  const { page, browser, errors } = await H.open({ query: '?engine=terra', theme: 'light', drawSwitch: true });
   keep(browser);
   await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
 
