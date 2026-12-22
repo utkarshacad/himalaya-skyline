@@ -2,16 +2,13 @@
 // That made the panorama hard to change safely (architecture work, 22 Dec 2026). This test reads the code (no browser) and
 // counts every place where a file changes a global that another file declares: `name = ...`, `name.prop = ...`, `name++`.
 // Reading another file's globals is fine; changing them belongs to the file that owns them, through a function it offers.
-// ALLOWED is what is left today. The count may only go down: when you remove some, lower the number here; never raise one.
+// None are left (22 Dec 2026), so ALLOWED is empty. Keep it that way: add a function to the owner's file and call that.
 const fs = require('fs'), path = require('path');
 const acorn = require('acorn'), eslintScope = require('eslint-scope');
 const ROOT = path.join(__dirname, '..');
 
 // 'owner name': places outside the owner that change it
-const ALLOWED = {
-  'game.js selected': 6,
-  'game.js Warm': 2,
-};
+const ALLOWED = {};
 // not state: canvases, their drawing pens and a DOM box are output that several files draw into; GameHooks exists to be filled
 const NOT_STATE = ['pano.js fctx', 'pano.js pctx', 'pano.js labelsEl', 'pano.js compassC', 'pano.js mini', 'game.js GameHooks'];
 

@@ -529,7 +529,7 @@ function runCabin() {
 }
 // the way back: the wordmark on the map. Clouds close over the map, then the window pulls back out of them.
 function backToCabin() {
-  if (Cabin.open || diving || !$l('home') || $l('home').classList.contains('gone')) return;
+  if (Cabin.open || Warm.diving || !$l('home') || $l('home').classList.contains('gone')) return;
   if (map && map.isTerra) map.suppressDetail(false);
   closeCard(); const c = $l('lp-coach'); if (c) c.remove();
   for (const p of document.querySelectorAll('.lp-pop')) p.hidden = true;
@@ -600,7 +600,7 @@ let cardVp = null, cardTrek = null, cardAlt = null;   // cardAlt: the card's sec
 function openCard(v) {
   const c = CARDS[v.id] || {}, m = mainPeak(v), card = $l('lp-card');
   cardVp = v; trekCardMode(null, v);
-  if (!diving) warmViewpoint(v);                           // build the panorama now, while the postcard is read
+  if (!Warm.diving) warmViewpoint(v);                           // build the panorama now, while the postcard is read
   const img = $l('lp-img'); img.alt = `The view from ${v.name}`; img.src = c.img || '';
   img.onerror = () => { img.removeAttribute('src'); };
   const ph = $l('lp-photo'); ph.classList.remove('develop'); void ph.offsetWidth; ph.classList.add('develop');
@@ -617,7 +617,8 @@ function openCard(v) {
   $l('lp-dive-btn').focus({ preventScroll: true });
 }
 function closeCard() { $l('lp-card').hidden = true; cardVp = null; if (cardTrek) { cardTrek = null; Treks.focus(null); } document.body.classList.remove('lp-card-open'); }
-$l('lp-card-close').onclick = () => { closeCard(); selected = null; refreshHome(); };
+function dismissCard() { closeCard(); markSelected(null); }
+$l('lp-card-close').onclick = dismissCard;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const smoother = (t) => t * t * t * (t * (t * 6 - 15) + 10);   // smootherstep: no jolt at either end of the pull
 function camNow() { const c = map.getCenter(); return { center: [c.lng, c.lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() }; }
@@ -627,7 +628,6 @@ function camLerp(a, b, t) {
   return { center: [a.center[0] + (c[0] - a.center[0]) * t, a.center[1] + (c[1] - a.center[1]) * t], zoom: a.zoom + (b.zoom - a.zoom) * t,
     pitch: a.pitch + (b.pitch - a.pitch) * t, bearing: a.bearing + db * t };
 }
-let diving = false;
 // Dive in: one unbroken camera move from the map down to the summit, then the panorama sweeps in over the last of it.
 // The build was warmed while the postcard was open (warmViewpoint), so there is no loading screen. The move is driven
 // frame by frame along one path (u from 0 to 1) with a smooth speed: it starts at once with a gentle turn and lean toward
@@ -649,12 +649,12 @@ let routeK = 1;
 function routeFade(k) { if (Math.abs(k - routeK) < .01 && k !== 0 && k !== 1) return; routeK = k; try { if (map && map.getLayer && map.getLayer('lp-route')) map.setPaintProperty('lp-route', 'line-opacity', .85 * k); } catch (e) {} }
 function camOf(c) { const ce = c.center.lng !== undefined ? [c.center.lng, c.center.lat] : c.center; return { center: [ce[0], ce[1]], zoom: c.zoom, pitch: c.pitch, bearing: c.bearing }; }
 async function diveInto(v) {
-  if (diving) return; diving = Warm.diving = true;
+  if (Warm.diving) return; setDiving(true);
   const RMd = RM || reduced, home = $('home'), play = $('play');
   closeCard(); document.body.classList.add('lp-diving');
-  selected = v; refreshHome(); Sound.swell(.7);
+  markSelected(v); Sound.swell(.7);
   const tTap = performance.now(); diveStats.last = { id: v.id, tap: tTap, warmAtTap: !!(Warm.job && Warm.job.def === v && Warm.job.S) };
-  const done = (ok) => { diving = Warm.diving = false; document.body.classList.remove('lp-diving'); diveStats.last.total = performance.now() - tTap; diveStats.last.ok = ok; };
+  const done = (ok) => { setDiving(false); document.body.classList.remove('lp-diving'); diveStats.last.total = performance.now() - tTap; diveStats.last.ok = ok; };
   const build = enterViewpoint(v);                         // finishes the warm build (or starts one) and commits it
   if (!map || !GLPano.ok) {                                // no map or no WebGL2: wait, then the older reveal
     const ok = await build; done(ok); if (ok) return map ? playIntro() : showPlay(); return;
@@ -731,16 +731,15 @@ $l('lp-share').onclick = async () => {
 };
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  if (!$l('lp-card').hidden) { closeCard(); selected = null; refreshHome(); }
+  if (!$l('lp-card').hidden) dismissCard();
   for (const p of document.querySelectorAll('.lp-pop')) p.hidden = true;
 });
 
 // hooks into the game: a postcard replaces the viewpoint card, badges follow solved peaks
 GameHooks.refreshHome.push(() => { for (const v of VIEWPOINTS) if (vpMarkerEls[v.id]) vpMarkerEls[v.id].classList.toggle('earned', earned(v)); paintRoute(); });
 GameHooks.selectVp = function (v) {
-  selected = v;
   if (innerWidth < 640) setGrid(false);
-  refreshHome();
+  markSelected(v);
   if (map) map.flyTo({ center: [v.lon, v.lat], zoom: 7.2, pitch: 45, bearing: 0, duration: reduced ? 0 : 2400, curve: 1.25, minZoom: 5.2, easing: glideIO, essential: true,
     offset: innerWidth > 640 ? [-Math.min(220, innerWidth * .16), 0] : [0, -Math.round(innerHeight * .22)] });
   openCard(v); Sound.chime();
@@ -764,7 +763,7 @@ function trekCardMode(t, v) {
   cardAlt = t ? (VIEWPOINTS.find(x => x.id === t.vp) || null) : (v && TREKS.find(x => x.vp === v.id)) || null;
   alt.hidden = !cardAlt;
   if (!cardAlt) return;
-  if (t) { alt.textContent = 'Dive in'; alt.title = `Dive in to the view from ${cardAlt.short}`; if (!diving) warmViewpoint(cardAlt); }   // build the panorama while the card is read
+  if (t) { alt.textContent = 'Dive in'; alt.title = `Dive in to the view from ${cardAlt.short}`; if (!Warm.diving) warmViewpoint(cardAlt); }   // build the panorama while the card is read
   else { alt.innerHTML = `${TREK_SVG}<span>Fly-In</span>`; alt.title = `Fly-In: the ${cardAlt.days}-day ${cardAlt.name} trek as a 3D film`; }
 }
 $l('lp-alt-btn').onclick = () => {
@@ -820,7 +819,7 @@ const Treks = (() => {
   }
   function open(t) {
     for (const p of document.querySelectorAll('.lp-pop')) p.hidden = true;
-    closeCard(); selected = null; refreshHome();
+    dismissCard();
     if (innerWidth < 640) setGrid(false);
     focus(t); warm(t);
     if (map) map.flyTo({ ...t.frame, pitch: 50, bearing: 0, duration: reduced ? 0 : 2600, curve: 1.3, easing: glideIO, essential: true,   // the trail sits clear of the postcard
@@ -935,7 +934,7 @@ GameHooks.goHome.push(() => closeCard());
       paint: { 'line-color': '#b8734a', 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 1.6, 9, 3], 'line-dasharray': [2, 2.2], 'line-opacity': .85 } });
   };
   if (map.isStyleLoaded()) add(); else map.once('load', add);
-  map.on('click', () => { if (!$l('lp-card').hidden) { closeCard(); selected = null; refreshHome(); } });
+  map.on('click', () => { if (!$l('lp-card').hidden) dismissCard(); });
   // Pins stay pinned (owner, 18 Dec: "keep them fixed in place ... treat them how Google Maps does"): every icon sits
   // exactly on its ground spot at one small screen size and never slides. When two would overlap (Pangarchulla and
   // Kausani are 65 km apart, a few pixels at the overview), the one that matters less tucks into a small dot on its own
@@ -995,7 +994,7 @@ function toggleKeys() {
 }
 document.addEventListener('keydown', (e) => {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable]')) return;
-  if (!$l('home') || $l('home').classList.contains('gone') || diving || Cabin.open || typeof map === 'undefined' || !map) return;
+  if (!$l('home') || $l('home').classList.contains('gone') || Warm.diving || Cabin.open || typeof map === 'undefined' || !map) return;
   const k = e.key, inRoute = e.target.closest('#lp-route');
   if (inRoute && (k === 'ArrowLeft' || k === 'ArrowRight')) { step(k === 'ArrowRight' ? 1 : -1); return; }
   const P = 120, act = {
