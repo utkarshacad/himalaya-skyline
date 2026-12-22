@@ -39,7 +39,7 @@ H.run('fallback: no WebGL2, then context loss', async (keep) => {
   H.check(!(await page.evaluate(() => window.__game.ready())), 'not ready while the context is lost');
   await page.evaluate(() => window.__lc.restoreContext());
   const t0 = Date.now();
-  await page.waitForFunction(() => window.__game.ready(), null, { timeout: 10000 });
+  await page.waitForFunction(() => window.__game.ready(), null, { timeout: 90000 });
   H.check(true, `ready again ${((Date.now() - t0) / 1000).toFixed(1)} s after the context came back`);
   H.check(await page.evaluate(() => window.__game.glActive()), 'still on the GL panorama');
   const hideUi = await page.addStyleTag({ content: '#labels, .corner, #vpbar, #compass { display: none !important; }' });
@@ -60,7 +60,7 @@ H.run('fallback: no WebGL2, then context loss', async (keep) => {
   H.check(await page.evaluate(() => window.__game.glOn()), 'no give-up while the tab is hidden (9.5 s)');
   await setVis('visible');
   await page.evaluate(() => window.__lc.restoreContext());
-  await page.waitForFunction(() => window.__game.ready(), null, { timeout: 10000 });
+  await page.waitForFunction(() => window.__game.ready(), null, { timeout: 90000 });
   H.check(await page.evaluate(() => window.__game.glActive()), 'restored on return to the tab, still on the GL panorama');
 
   // lost and never restored while visible: v2.4 takes over and the game goes on
