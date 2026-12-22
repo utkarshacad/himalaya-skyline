@@ -79,7 +79,7 @@ html[data-font=summit] { --lp-w-size: min(17vw, 29vh); --lp-w-m: 18vw; }
 .lp-pop { position: fixed; z-index: 260; min-width: 230px; background: rgba(246,243,236,.97); color: var(--lp-ink); border: 1px solid var(--lp-line); border-radius: 16px;
   padding: 10px; box-shadow: 0 18px 50px rgba(47,53,64,.18); display: grid; gap: 4px; font-family: var(--f-serif); font-size-adjust: .5; }
 .lp-pop[hidden] { display: none; }
-.lp-pop h4 { margin: 4px 8px 6px; font: italic 500 15px/1 var(--f-serif); letter-spacing: .01em; color: var(--lp-ink3); font-size-adjust: .5; }
+.lp-pop .pop-title { margin: 4px 8px 6px; font: italic 500 15px/1 var(--f-serif); letter-spacing: .01em; color: var(--lp-ink3); font-size-adjust: .5; }
 .lp-pop button { all: unset; cursor: pointer; padding: 9px 10px; border-radius: 10px; display: grid; gap: 3px; }
 .lp-pop button:hover, .lp-pop button[aria-pressed=true] { background: var(--lp-copper-soft); }
 .lp-pop button b { font-size: 22px; line-height: 1; }
