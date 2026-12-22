@@ -50,6 +50,11 @@ H.run('terra: the ground still arrives after failed downloads, and an empty map 
     await o.page.waitForTimeout(400); await o.page.evaluate(() => { window.__terra.ready = false; }); await o.page.waitForTimeout(400);
     await o.page.evaluate(() => { window.__terra.ready = true; window.HSPerf.stop(); });
     H.check(await o.page.evaluate(() => !window.HSPerf.last && /ground/i.test(document.querySelector('#hsperf .status').textContent)), 'no score either when the ground is lost during a run');
+    // stopping while it waits for the ground must not bring an older free-play score back
+    await o.page.evaluate(async () => { window.__terra.ready = true; window.HSPerf.freeStart(); await new Promise((r) => setTimeout(r, 300)); window.HSPerf.stop();
+      window.HSPerf.last = null; window.__terra.ready = false; window.HSPerf.scripted(); await new Promise((r) => setTimeout(r, 300)); window.HSPerf.stop(); });
+    await o.page.waitForFunction(() => !window.HSPerf.isRunning(), null, { timeout: 5000 });
+    H.check(await o.page.evaluate(() => !window.HSPerf.last), 'stopping the wait shows no old score');
     await o.context.close();
   })();
 

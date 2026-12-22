@@ -57,10 +57,26 @@ H.run('descent: one camera from the window to the map and back', async (keep) =>
     for (let i = 0; i < 40 && !(await state(page)).hidden; i++) await H.stepFrames(page, 1, 192);
     // from a zoomed-in place, not only from the opening view
     await page.evaluate(() => { map.stop(); map.jumpTo({ center: [79.6, 30.5], zoom: 7.5, pitch: 30, bearing: 0 }); }); await H.stepFrames(page, 4);
+    // a map turned round and seen from straight above: the flight starts on that very picture and turns the short way
+    const turn = await page.evaluate(() => { map.stop(); map.jumpTo({ center: [83.2, 30.4], zoom: 4.7, pitch: 0, bearing: -150 }); const f = map._flight || (Descent.at(map, 1), map._flight), own = map._ownMatrices(), dirs = [];
+      f.turn = null; for (let i = 0; i <= 40; i++) { f.u = 1 - i / 40; f.camera(own); if (f.u > 0) dirs.push(Math.atan2(f.now.fwd[0], f.now.fwd[1]) * 180 / Math.PI); } Descent.release(map);
+      let sum = 0, step = 0; for (let i = 1; i < dirs.length; i++) { const d = Math.abs((dirs[i] - dirs[i - 1] + 540) % 360 - 180); sum += d; step = Math.max(step, d); } return { sum, step }; });
+    H.check(turn.sum < 181 && turn.step < 15, `a turned map turns back the short way (${turn.sum.toFixed(0)} degrees, at most ${turn.step.toFixed(1)} a step)`);
+    const off = await page.evaluate(() => { map.jumpTo({ center: [83.2, 30.4], zoom: 4.7, pitch: 20, bearing: 70 }); Descent.at(map, 1); const f = map._flight, own = map._ownMatrices(), v = own.view; f.turn = null; f.u = .9999; f.camera(own);
+      const d = f.now.fwd[0] * -v[2] + f.now.fwd[1] * -v[6] + f.now.fwd[2] * -v[10]; Descent.release(map); return Math.acos(Math.min(1, d)) * 180 / Math.PI; });
+    H.check(off < .5, `and it starts out looking where the map looks (${off.toFixed(2)} degrees off)`);
+    await page.evaluate(() => map.jumpTo({ center: [79.6, 30.5], zoom: 7.5, pitch: 30, bearing: 0 })); await H.stepFrames(page, 4);
+    await page.evaluate(() => { const j = map.jumpTo.bind(map); window.__jump = []; map.jumpTo = (...a) => { window.__jump.push(map._flight ? map._flight.u : null); return j(...a); }; });
     await page.evaluate(() => document.getElementById('home-brand').click());
     const seen = []; let st;
     for (let i = 0; i < 50; i++) { await H.stepFrames(page, 1, 256); st = await state(page); seen.push(st); if (st.u === 0 && st.p < .01) break; }
     H.check(seen.some((s) => s.u > .2 && s.u < .9), 'the wordmark flies the camera back');
+    H.check(await page.evaluate(() => window.__jump.length > 0 && window.__jump.every((u) => u === 0)), 'the map is put back on the whole range only once the window hides it');
+    // one swipe finishes the move by itself, but scrolling up still turns it round
+    await page.keyboard.press('PageDown'); await H.stepFrames(page, 4, 32); await page.keyboard.press('PageDown'); await H.stepFrames(page, 10, 32); const on = await state(page);
+    await page.keyboard.press('ArrowUp'); for (let i = 0; i < 40; i++) await H.stepFrames(page, 1, 64); st = await state(page);
+    H.check(on.p > .02 && !st.flying && !st.hidden && st.u === 0 && st.p < on.p, `scrolling up stops the take-off (progress ${on.p.toFixed(2)}, then ${st.p.toFixed(2)})`);
+    await page.keyboard.press('Home'); for (let i = 0; i < 40; i++) await H.stepFrames(page, 1, 96); st = await state(page);
     H.check(!st.hidden && st.p < .02, `and the frame closes round the view (progress ${st.p.toFixed(2)})`);
     const a = await grab(page); H.check(spread(a) > 12, `the window is back with its view (spread ${spread(a).toFixed(0)})`);
     // the phone takes the map's surface away while the visitor sits at the window: the flight must get ready again
