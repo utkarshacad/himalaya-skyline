@@ -331,7 +331,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     _startLook(k){ const s = (id) => { const x = this._src(id); return k ? x.replace(/^.*\n/, (first) => first + '#define ROCK\n') : x; };
       return this._looks[k] = this._looks[k] || { groundP: this._progStart(s('glsl-terra-ground-vs'), s('glsl-terra-ground-fs')), startDetail: () => this._progStart(s('glsl-terra-detail-vs'), s('glsl-terra-detail-fs')) }; }
     // after a theme switch the last picture stays on screen until the new look's programs are built (true at once where the driver can't say)
-    _lookReady(){ const k = this._light === false ? 1 : 0; if (this._look === k || this._badLook === k || !this._kpc) return true;
+    _lookReady(){ const k = this._light === false ? 1 : 0; if (this._look === k || this._badLook === k || !this._kpc || this._blank) return true;   // _blank: a resize has just cleared the picture, so there is nothing to keep
       const L = this._startLook(k), done = (x) => this.gl.isContextLost() || this.gl.getProgramParameter(x.p, this._kpc.COMPLETION_STATUS_KHR); L.detP = L.detP || L.startDetail();
       return !!(done(L.groundP) && (!(this._detailMix > 0.01) || done(L.detP))); }
     _useLook(){ const k = this._light === false ? 1 : 0; if (this._look === k || this._badLook === k) return; const gl = this.gl, L = this._startLook(k), first = this._look < 0;
@@ -751,7 +751,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     set _needDraw(v){ this._ask = v; if (v && this.ready) this._wake(); }
     _wake(){ if (!this._running) { this._running = true; this._last = performance.now(); this._raf = requestAnimationFrame(this._frame.bind(this)); } }
     _resize(){ const dpr = Math.min(2, window.devicePixelRatio || 1), W = this.container.clientWidth, H = this.container.clientHeight;
-      this._W = W; this._H = H; this.canvas.width = Math.round(W * dpr); this.canvas.height = Math.round(H * dpr);
+      this._W = W; this._H = H; this.canvas.width = Math.round(W * dpr); this.canvas.height = Math.round(H * dpr); this._blank = true;
       this.overlay.width = Math.round(W * dpr); this.overlay.height = Math.round(H * dpr); this._dpr = dpr;
       if (W > 0 && H > 0){ this._fitLimits(); this._needDraw = true; this._wake(); } }   // a size change (e.g. the map revealed after the cabin) must redraw even if the loop had gone to sleep
     _frame(now){ const dt = Math.min(0.05, (now - this._last) / 1000); this._last = now; let moving = false;
@@ -820,7 +820,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       if (!this._detailReady(true)){ setTimeout(() => this._warmDetail(z), 300); return; }
       const lo = 8, hi = this._demMaxzoom || 12; if (z == null) z = clamp(Math.round(this.s.zoom), lo, hi);
       // not while the page's scripts still arrive (the ground can be up before them) nor while the ground sharpens: these frames are the heaviest
-      if (!this.ready || document.readyState === 'loading' || this._blend || this.anim || performance.now() - (this._lastMove || 0) < 600){ setTimeout(() => this._warmDetail(z), 400); return; }
+      if (!this.ready || document.readyState === 'loading' || !this._lookReady() || this._blend || this.anim || performance.now() - (this._lastMove || 0) < 600){ setTimeout(() => this._warmDetail(z), 400); return; }
       const next = () => { this._warmedLv = this._warmedLv || {}; this._warmedLv[z] = true;
         for (let k = lo; k <= hi; k++) if (!this._warmedLv[k]){ setTimeout(() => this._warmDetail(k), 400); return; } };
       const keep = [this._det, this._mixLvl, this._detailMix];
@@ -844,7 +844,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       const W = 40075016, Q = 198000, qx = Math.floor((this.s.lon + 180) / 360 * W / Q), qy = Math.floor((1 - Math.asinh(Math.tan(this.s.lat * Math.PI / 180)) / Math.PI) / 2 * W / Q);
       gl.uniform2i(u.uRkAt, qx, qy); gl.uniform2f(u.uRkO, wu * W - qx * Q, wv * W - qy * Q);
       gl.uniform3fv(u.uFog, fog); gl.uniform1f(u.uFogAmt, fly ? 1 + (amt - 1) * fly.map : amt); }
-    _draw(){ const gl = this.gl, mt = this._mat = this._matrices(); this._useLook();
+    _draw(){ const gl = this.gl, mt = this._mat = this._matrices(); this._useLook(); this._blank = false;
       // §13.4 blend into the panorama look as the eye nears the ground: pastel atlas above ~25 km, full ink-wash / Summit Noir below ~3 km (smoothstep on log-altitude).
       // Only at detail zooms — above zoom 9 the eye is always far (blend 0), and skipping _eyeInfo keeps the cabin-intro draw light.
       if (this.ready && this.s.zoom > 9){ const eagl = Math.max(1, this._eyeInfo(this.s).agl), pt = clamp((Math.log(25000) - Math.log(eagl)) / (Math.log(25000) - Math.log(3000)), 0, 1); this._panoBlend = pt * pt * (3 - 2 * pt) * (this._pano.blend == null ? 1 : this._pano.blend); }

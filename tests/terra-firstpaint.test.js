@@ -58,7 +58,8 @@ H.run('terra: first picture is the sky (before the mosaic) and the loop sleeps w
     const d = t._draw; t._draw = function () { n++; return d.call(this); };
     t._kpc = { COMPLETION_STATUS_KHR: 37297 }; t.gl.getProgramParameter = (p, q) => (q === 37297 ? !busy : g(p, q));
     t._light = false; t._needDraw = true; t._wake();
-    try { for (let i = 0; i < 5; i++) await frame(); const held = { n, look: t._look, running: t._running };
+    try { for (let i = 0; i < 5; i++) await frame(); const later = window.setTimeout; window.setTimeout = () => 0; try { t._warmDetail(); } finally { window.setTimeout = later; }   // nor does the warm-up build it and wait
+      const held = { n, look: t._look, running: t._running };
       busy = false; for (let i = 0; i < 200 && t._look !== 1; i++) await frame(); return { held, look: t._look, n }; }
     finally { delete t._draw; delete t.gl.getProgramParameter; t._kpc = k; } });
   H.check(sw.held.n === 0 && sw.held.look === 0 && sw.held.running, `a switch waits for the new look without drawing or stopping (${JSON.stringify(sw.held)})`);
