@@ -7,6 +7,12 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-22, owner's agent: the visual board, and the style sheets read the palette
+
+- **`design/board.html` is now the visual board** (it replaces the old token preview): 21 real parts of the game under its real style sheets, no game code, with controls to try colours, lettering and sizes. The owner's tweaks stay in their own browser until they paste the list in a chat and say "use this". How to apply a list, refresh the parts or add one: `design/README.md`.
+- **Do not type a palette colour into `css/`.** About 120 hand-typed copies now read the tokens: `var(--light-ink)`, `rgb(var(--light-ink-rgb) / .14)` and so on. `tests/tokens.test.js` fails on a new one. Open branches that add CSS may need this when they merge `main`. The look is unchanged.
+- After changing the HTML of a part, run `node tools/board-parts.js`; `tests/board-parts.test.js` (full suite) says when the board is behind.
+
 ## 2026-12-22, owner's agent: two tests no longer depend on the machine's speed
 
 - Main's full run on 366c8f7 was red for two tests, not for the site. `terra-camera` lost a race against the map's own swap to the finer picture (now `&nofullmos`); `terra-closeup-contrast` painted every step of the detail fade and ran out of its 40 s (now unpainted until the picture it checks).

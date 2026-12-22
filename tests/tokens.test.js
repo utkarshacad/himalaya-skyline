@@ -21,4 +21,12 @@ for (const k of Object.keys(T.decisions).filter((k) => k[0] !== '_')) {
   const opts = k === 'dark' ? T.color.themes.noir.options : k === 'timeOfDay' ? T.color.timeOfDay.options : T.font.text.options;
   check(T.decisions[k] in opts, `decision ${k} = ${T.decisions[k]} names a real option`);
 }
+// a palette colour typed by hand into the style sheets would not follow a change of the token (or a tweak on the visual board)
+const fs = require('fs'), B = require('../design/tokens-build.js'), R = B.resolve(T), root = path.join(__dirname, '..');
+const palette = ['light', 'dark'].flatMap((t) => ['paper', 'paperDeep', 'paperHigh', 'ink', 'ink2', 'ink3'].map((k) => R.themes[t][k])).concat(R.accent.copper, R.accent.lift, R.accent.deep).map((h) => h.toLowerCase());
+const own = (f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\/\* design-tokens-css:begin[\s\S]*design-tokens-css:end \*\//, '').replace(/\/\*[\s\S]*?\*\//g, '');
+for (const f of ['css/app.css', 'css/landing.css']) {
+  const typed = [...own(f).matchAll(/#[0-9a-f]{6}\b|rgba?\( *(\d+)[, ]+(\d+)[, ]+(\d+)[^)]*\)/gi)].filter((m) => palette.includes(m[1] ? '#' + [1, 2, 3].map((i) => (+m[i]).toString(16).padStart(2, '0')).join('') : m[0].toLowerCase())).map((m) => m[0]);
+  check(!typed.length, `${f} takes the palette from the tokens${typed.length ? ', but types ' + [...new Set(typed)].join(' ') + ' (use var(--light-ink) or rgb(var(--light-ink-rgb) / .5), names in design/tokens.css)' : ''}`);
+}
 if (fails) { console.log(fails + ' failed'); process.exit(1); } else console.log('all passed');

@@ -70,6 +70,7 @@ Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `p
 | You want to | Go to |
 |---|---|
 | Change a colour, font, size or easing | `design/tokens.json`, then rebuild tokens |
+| Try a look without the game | `design/board.html`, the visual board (`design/README.md`) |
 | Add a viewpoint or peak | `assets/data/peaks.json`, then `tools/sync-peaks.js` |
 | Change how the panorama looks | `GLPano` in `pano.js`, shaders in `shaders.js` |
 | Change the home map | `terra.js` (and `home-map.js` for markers, labels and the fallback) |
