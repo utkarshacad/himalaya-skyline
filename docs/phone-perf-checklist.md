@@ -33,7 +33,7 @@ Each line scores ✓✓ great, ✓ pass or ✗ fix. A build passes when nothing 
 | Slow frames (95th percentile) | ≤ 33 ms | ≤ 20 ms | Even the slow frames stay above 30 fps. |
 | Visible hitches (frames over 50 ms) | ≤ 1 % | ≤ 0.25 % | A hitch is a stutter you can see. |
 | Longest freeze | ≤ 200 ms | ≤ 100 ms | A long freeze breaks the feeling of flying. |
-| First map picture after opening | ≤ 3 s | ≤ 1.5 s | Measured from tapping the link, with the intro skipped. |
+| First map picture after opening | ≤ 3 s | ≤ 1.5 s | Measured from tapping the link, with the intro skipped. Since 22 Dec, on Terra: when the ground is there. Reports before that timed the empty sky, which comes a little earlier. |
 | Detail finished after the dive stops | ≤ 5 s | ≤ 2 s | Mist may cover it meanwhile, but it must clear quickly. |
 | Redraws while nothing moves | ≤ 2 per s | ≤ 0.5 per s | A still map should cost no battery. |
 | Draw calls in one frame (peak) | ≤ 200 | ≤ 80 | Phones choke on many small draws more than on big ones. |

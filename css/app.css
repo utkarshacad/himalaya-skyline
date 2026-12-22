@@ -263,7 +263,7 @@ body:not([data-theme=dark]) #home .bar .chip, body:not([data-theme=dark]) #home 
 .card.map-off { left: 50%; top: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%); width: min(400px, calc(100vw - 28px)); }
 .card.map-off, .card.map-off p { color: var(--text); }
 body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
-.map-wait { position: absolute; z-index: 5; left: 50%; top: 26%; transform: translate(-50%, -50%); width: min(300px, calc(100vw - 48px)); margin: 0; text-align: center; color: var(--text); pointer-events: none; }
+.map-wait { position: absolute; z-index: 5; left: 50%; top: 26%; transform: translate(-50%, -50%); width: min(300px, calc(100vw - 48px)); margin: 0; padding: 10px 16px; border-radius: 14px; background: var(--c-chrome); text-align: center; color: var(--text); pointer-events: none; }   /* its own ground: the sky stays light until the map loads, also in the dark theme */
 .card h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
 .card .meta { font: 12px/1.4 var(--f-mono); color: var(--muted); }
 .card p { margin: 0; font-size: 14px; line-height: 1.5; color: #d5dde8; }

@@ -5,11 +5,11 @@ const H = require('./harness');
 const PIC = /overview-z7-half\.webp/;
 
 // open the page with the terrain picture answered by reply(n, route), n = 1 for the first request
-async function openWith(browser, query, reply) {
+async function openWith(browser, query, reply, theme = 'light') {
   let n = 0;
   const context = await browser.newContext({ viewport: { width: 414, height: 896 }, isMobile: true, hasTouch: true });
   await context.route(PIC, (route) => reply(++n, route));   // context.route also sees the worker's requests
-  const o = await H.open({ browser, context, theme: 'light', query });
+  const o = await H.open({ browser, context, theme, query });
   return { ...o, asked: () => n };
 }
 const ready = (page, timeout) => page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout, polling: 100 }).then(() => true, () => false);
@@ -45,9 +45,35 @@ H.run('terra: the ground still arrives after failed downloads, and an empty map 
     const status = await o.page.evaluate(() => document.querySelector('#hsperf .status').textContent);
     H.check(s, `the phone test stops and says the ground never arrived (${status})`);
     H.check(await o.page.evaluate(() => !window.HSPerf.last), 'no score is given for a map with no ground');
+    // ground that disappears in the middle of a run is no better
+    await o.page.evaluate(() => { window.__terra.ready = true; window.HSPerf.freeStart(); });
+    await o.page.waitForTimeout(400); await o.page.evaluate(() => { window.__terra.ready = false; }); await o.page.waitForTimeout(400);
+    await o.page.evaluate(() => { window.__terra.ready = true; window.HSPerf.stop(); });
+    H.check(await o.page.evaluate(() => !window.HSPerf.last && /ground/i.test(document.querySelector('#hsperf .status').textContent)), 'no score either when the ground is lost during a run');
     await o.context.close();
   })();
 
-  await Promise.all([errorPage, stalled, kit]);
+  // the phone drops the WebGL context while the picture is still missing (app in the background), in the dark theme
+  const lostWhileWaiting = (async () => {
+    let let_through = false;
+    const o = await openWith(browser, '?engine=terra', (n, r) => (let_through ? r.continue() : r.abort()), 'dark');
+    await o.page.waitForFunction(() => document.querySelector('.map-wait'), null, { timeout: 10000, polling: 50 });
+    // the sky is still the light one here, so the line must be readable on its own background
+    const ratio = await o.page.evaluate(() => {
+      const c = getComputedStyle(document.querySelector('.map-wait')), v = (x) => x.match(/[\d.]+/g).map(Number), b = v(c.backgroundColor), a = b[3] == null ? 1 : b[3];
+      const lum = (p) => p.slice(0, 3).map((q) => { q /= 255; return q <= .03928 ? q / 12.92 : ((q + .055) / 1.055) ** 2.4; }).reduce((t, q, i) => t + q * [.2126, .7152, .0722][i], 0);
+      const back = lum([0, 1, 2].map((i) => b[i] * a + [230, 237, 244][i] * (1 - a))), ink = lum(v(c.color));
+      return (Math.max(back, ink) + .05) / (Math.min(back, ink) + .05); });
+    H.check(ratio >= 4.5, `dark theme: the waiting line is readable over the light sky (contrast ${ratio.toFixed(1)})`);
+    await H.shot(o.page, 'terra-ground-wait-dark');
+    await o.page.evaluate(() => { const t = window.__terra; window.__loads = 0; t.on('load', () => window.__loads++); const x = t.gl.getExtension('WEBGL_lose_context'); x.loseContext(); setTimeout(() => x.restoreContext(), 300); });
+    await o.page.waitForTimeout(800); let_through = true;
+    H.check(await ready(o.page, 20000), 'the ground arrives after the context was lost while waiting');
+    await o.page.waitForTimeout(300);
+    H.check(await o.page.evaluate(() => window.__loads) === 1, "'load' fires exactly once (theme colours, place labels and late code wait for it)");
+    await o.context.close();
+  })();
+
+  await Promise.all([errorPage, stalled, kit, lostWhileWaiting]);
   return browser;
 });

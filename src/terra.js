@@ -395,7 +395,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     }
     _bindContext(){
       this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ready = false; });
-      this.canvas.addEventListener('webglcontextrestored', () => { try { this._initGL(); this.surTex = null; this._surP = null; this._sur = null; this._bands = null; this._fullMos = false; this._loadMosaic(true); this._needDraw = true; this._wake(); } catch (err) { console.error('Terra restore failed', err); } });
+      this.canvas.addEventListener('webglcontextrestored', () => { try { this._initGL(); this.surTex = null; this._surP = null; this._sur = null; this._bands = null; this._fullMos = false; this._loadMosaic(); this._needDraw = true; this._wake(); } catch (err) { console.error('Terra restore failed', err); } });
     }
     // Overview mosaic (13 Dec diagnosis): the first picture uses a half-size copy (1.5 MB instead of 5.8 MB, nearest
     // so the Terrarium bytes stay exact), fetched in parallel with its JSON and decoded in the worker, which also
@@ -430,22 +430,22 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       return { hs, w: bmp.width, h: bmp.height }; }
     // without this picture there is no ground, so a failure is tried again (1, 2, 4, 8, then every 15 s, and at once
     // when the phone is back online) until it is there. 'groundwait' tells the page to say so (src/game.js)
-    async _loadMosaic(restore){
+    async _loadMosaic(){
       const run = this._mosRun = (this._mosRun || 0) + 1; clearTimeout(this._mosRetry);
       try {
         const metaP = fetchWhole('assets/terrain/overview-z7-half.json').then(b => b.text()).then(JSON.parse); metaP.catch(() => {});
-        const imgP = this._mosaicPixels('assets/terrain/overview-z7-half.webp', true); imgP.catch(() => {});   // both are awaited below: no 'unhandled' report if the other fails first
+        const imgP = this._mosImg = this._mosImg || this._mosaicPixels('assets/terrain/overview-z7-half.webp', true); imgP.catch(() => { if (this._mosImg === imgP) this._mosImg = null; });   // kept over a retry unless it was the one that failed
         const meta = await metaP;
         this.mos = meta; if (meta.lon && meta.lat){ this.art = [[meta.lon[0], meta.lat[0]], [meta.lon[1], meta.lat[1]]]; this._fitLimits(); }
         const z2 = 1 << meta.z;
         this.mosU0 = meta.x0 / z2; this.mosV0 = meta.y0 / z2; this.mosUspan = (meta.x1 + 1 - meta.x0) / z2; this.mosVspan = (meta.y1 + 1 - meta.y0) / z2;
         const img = await imgP; if (run !== this._mosRun || this.gl.isContextLost()) return;
-        this._texFrom(img, this.heightTex, this.gl.LINEAR);
+        this._mosImg = null; this._texFrom(img, this.heightTex, this.gl.LINEAR);
         if (!this.heights || !this._fullMos){ const H = this._heightsFrom(img); this.heights = H.hs; this._hw = H.w; this._hh = H.h; this._vhC = null; }
         this._heightFTex();
         if (img.bmp && img.bmp.close) img.bmp.close();
         this.ready = true; this.groundError = null; if (this.readyAt == null) this.readyAt = performance.now(); this._needDraw = true; this._wake();
-        this._emit('ground'); if (!restore){ this._emit('style.load'); this._emit('load'); }
+        this._emit('ground'); if (!this._loadSent){ this._loadSent = true; this._emit('style.load'); this._emit('load'); }   // once, also when the context was lost while waiting
         this._settleCam(this.t); this._needDraw = true; this._wake();   // now the camera target can sit on the ground
         this._fullMos = false;
         if (!this._surP) this._surP = this._loadSurround();   // straight after the first picture (was 300 ms later), retried if it fails
@@ -454,10 +454,10 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         // likeliest cause of the 3.1 s freeze in round 4 ("Ride along the range")
         const phone = (navigator.maxTouchPoints || 0) > 0 && Math.min(screen.width, screen.height) < 900;
         if (!phone && !/[?&]nofullmos/.test(location.search)) this._idleUpgrade();
-      } catch (e) { if (run !== this._mosRun || this.ready) return;
+      } catch (e) { if (this.ready) console.error(e); if (run !== this._mosRun || this.ready) return;
         this.groundError = String(e && e.message || e); this.groundTries = (this.groundTries || 0) + 1;
         console.warn('Terra: the terrain picture did not load, trying again:', this.groundError); this._emit('groundwait');
-        const again = () => { clearTimeout(this._mosRetry); removeEventListener('online', again); if (run === this._mosRun) this._loadMosaic(restore); };
+        const again = () => { clearTimeout(this._mosRetry); removeEventListener('online', again); if (run === this._mosRun) this._loadMosaic(); };
         this._mosRetry = setTimeout(again, Math.min(15000, 500 * 2 ** this.groundTries)); addEventListener('online', again); }
     }
     async _loadSurround(){ try {
