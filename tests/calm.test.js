@@ -50,10 +50,10 @@ H.run('calm movements: night lights, compass, paper corner', async (keep) => {
   H.check(over.sky > 5 && over.land === 0, `lights sit in the sky, none on the mountains (${over.sky} sky, ${over.land} on land)`);
   await H.shot(page, 'calm-night');
   // stars are pin-points (no blur), reach the top of the picture, and stay few at any zoom
-  const sky = await C(page, () => { const cv = document.getElementById('calm'), g = cv.getContext('2d'), W = cv.width, H = cv.height, d = g.getImageData(0, 0, W, H).data, seen = new Uint8Array(W * H), dots = [];
+  const sky = await C(page, () => { const cv = document.getElementById('calm'), g = cv.getContext('2d'), W = cv.width, H = cv.height, d = g.getImageData(0, 0, W, H).data, seen = new Uint8Array(W * H), dots = [], k0 = W / innerWidth, tents = Calm.state().camp && Calm.state().camp.xy;
     for (let i = 0; i < W * H; i++) { if (seen[i] || d[i * 4 + 3] < 24) continue; const st = [i]; seen[i] = 1; let n = 0, y0 = H;
       while (st.length) { const q = st.pop(), x = q % W, y = q / W | 0; n++; y0 = Math.min(y0, y); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b, k = Y * W + X; if (X >= 0 && X < W && Y >= 0 && Y < H && !seen[k] && d[k * 4 + 3] >= 24) { seen[k] = 1; st.push(k); } } }
-      dots.push([n, y0 / H]); }
+      if (!tents || Math.hypot(i % W / k0 - tents[0], (i / W | 0) / k0 - tents[1]) > 60) dots.push([n, y0 / H]); }   // the camp is not a light
     const small = dots.filter((q) => q[0] <= 12); return { n: small.length, big: dots.length - small.length }; });
   H.check(sky.n >= 12 && sky.n < 170 && sky.big <= 5, `stars are pin-points, not blurs, and not a crowd (${sky.n} points, ${sky.big} larger lights)`);
   // each star fades in and out, so one glance can miss some: count the different ones seen over a few breaths
