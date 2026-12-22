@@ -681,7 +681,7 @@ async function diveInto(v) {
   build.then((ok) => {
     if (!ok || !CUR || CUR.def !== v) return;
     // the panorama, set up for its sweep (transparent until then); the path's end becomes the exact eye-level camera
-    beginReveal({ stage: 'wait', gl: true, look: DIVE.LOOK }); GLPano.sweep = 0; GLPano.skyAlpha = 0;
+    beginReveal({ stage: 'wait', gl: true, look: DIVE.LOOK }); GLPano.reveal(0, 0);
     play.classList.add('intro'); play.classList.remove('fade'); resizeCanvases();
     PanoCam.look(view.heading, pitch0); PanoCam.lens(hfov); requestDraw();
     endReal = camOf(eyeCamera(view.heading, view.pitch)); tReal = performance.now();
@@ -721,7 +721,7 @@ async function diveInto(v) {
   if (!intro) return;
   diveEvent('land', v, endReal);
   home.classList.add('fade');
-  GLPano.sweep = null; endReveal(); GLPano.veil(-1); GLPano.canvas.style.opacity = ''; play.classList.remove('intro'); Ripple.play(play); requestDraw(); viewMoved();
+  GLPano.showAll(); endReveal(); GLPano.veil(-1); GLPano.fade(''); play.classList.remove('intro'); Ripple.play(play); requestDraw(); viewMoved();
   setTimeout(() => { home.classList.remove('grade', 'native'); home.classList.add('gone'); mapGradeTo(0, 0); routeFade(1); }, 800);
   animateTo(view.heading, CUR.startPitch, 1800);
 }

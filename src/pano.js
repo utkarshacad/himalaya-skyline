@@ -79,6 +79,12 @@ let SAVE = { solved: {}, score: 0 };
 try { const s = JSON.parse(localStorage.getItem('himalaya-skyline') || 'null'); if (s && s.solved) SAVE = s; } catch (e) {}
 function persist() { try { localStorage.setItem('himalaya-skyline', JSON.stringify(SAVE)); } catch (e) {} }
 function vpSolved(id) { return SAVE.solved[id] || (SAVE.solved[id] = {}); }
+function saveSolved(id, name, pts) { const s = vpSolved(id); if (!s[name]) { s[name] = pts; SAVE.score += pts; persist(); } }   // the first answer counts
+function toggleMark(name, kind) {                        // kind: 'fav' or 'flag'; returns whether it is now on
+  const m = SAVE.marks[name] || (SAVE.marks[name] = {});
+  m[kind] = !m[kind]; if (!m.fav && !m.flag) delete SAVE.marks[name];
+  persist(); return m[kind];
+}
 
 // =====================================================================================
 //  Terrain streaming
@@ -204,6 +210,7 @@ try { Object.assign(PREFS, JSON.parse(localStorage.getItem('himalaya-skyline-pre
 // button shows with ?lab; everyone else always gets 150 km and no panorama contours, whatever a lab session saved here.
 const LAB = new URLSearchParams(location.search).has('lab');
 if (!LAB) { PREFS.vis = 150; PREFS.ct = { dark: false, light: false }; }
+PREFS.ct = Object.assign({ dark: false, light: false }, PREFS.ct);
 if (!PREFS.keepTheme && !PREFS.themePicked) PREFS.theme = 'light';   // light by default (owner, Dec 2026); dark only when picked with the moon button
 // owner, 13 Dec: the settings keep only Visibility and Contours. The panorama is always Shaded (the outline lives on only
 // as the copper skyline over the camera, see Cam); names are shown or quizzed with the round ? button, so the old
@@ -220,6 +227,7 @@ const mapContoursOn = () => PREFS.theme !== 'dark';
 function applyMapContours() { if (!map || !map.getLayer) return; const vis = mapContoursOn() ? 'visible' : 'none';
   for (const id of ['lp-topo', 'lp-topo-dots']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
   if (map.triggerRepaint) map.triggerRepaint(); }
+function setPrefs(o) { Object.assign(PREFS, o); savePrefs(); }   // the one way to change a setting
 function savePrefs() { try { localStorage.setItem('himalaya-skyline-prefs', JSON.stringify(PREFS)); } catch (e) {} }
 SAVE.marks = SAVE.marks || {};
 
@@ -668,6 +676,15 @@ function glTheme(name) {
 }
 const GLPano = (() => {
   const P = { ok: false, ready: false, canvas: null, gl: null, style: 'shaded', fillA: 1, flowOn: true, flowMode: 'off', sectors: [], fading: false, art: { edges: true, snow: true, flow: true, fine: true, rivers: true } };
+  // the look: other files change it through these, then ask for a redraw
+  P.reveal = (sweep, skyAlpha) => { P.sweep = sweep; P.skyAlpha = skyAlpha; };   // ranges drawn out to sweep x the far distance, and the sky's opacity
+  P.showAll = () => { P.sweep = null; };                                         // no reveal running: everything is drawn
+  P.fade = (k) => { P.canvas.style.opacity = k; };                               // '' gives the opacity back to the stylesheet
+  P.setStyle = (v) => { P.style = v; };
+  P.setArt = (o) => { Object.assign(P.art, o); };
+  P.setCam = (c) => { P.cam = c; };                                              // the camera overlay's picture, or null
+  P.whenContext = (o) => { P.onRestore = o.restored; P.onGiveUp = o.lostForGood; };   // what the page does when the graphics context returns, or never does
+  P.forgetGrid = () => { P.grid = null; };                                       // the depth grid belongs to a view that is gone
   let gl, progT, progSky, progEdge, progLine, progCrest, progOutl, crestFbo = null, texCrest = null, accFbo = null, texAcc = null, vao = null, nIdx = 0, fbo = null, texCol = null, texDep = null, rbDepth = null, fw = 0, fh = 0;
   let theme = null, last = null, depthCache = null, lastKey = '';
   const U = {};

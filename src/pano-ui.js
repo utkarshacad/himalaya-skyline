@@ -254,10 +254,8 @@ function markBtn(p, kind) {
   b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', !!marksOf(p.name)[kind]);
   b.onclick = (e) => {
     e.stopPropagation();
-    const m = SAVE.marks[p.name] || (SAVE.marks[p.name] = {});
-    m[kind] = !m[kind]; if (!m.fav && !m.flag) delete SAVE.marks[p.name];
-    persist();
-    b.classList.toggle('on', !!m[kind]); b.setAttribute('aria-pressed', !!m[kind]);
+    const on = toggleMark(p.name, kind);
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
     if (!reduced) { b.classList.add('pop'); setTimeout(() => b.classList.remove('pop'), 220); }
     requestDraw(); if (miniOn) drawMini();
   };
@@ -679,11 +677,11 @@ function stepIntroGL(t) {
   const f = intro; if (f.stage !== 'sweep') return;
   const u = f.dur ? Math.min(1, (t - f.t0) / f.dur) : 1, e = easeIO(f.back ? 1 - u : u);
   if (f.back) {                                          // the way back (mist): the sky goes first, then the far ranges, the nearest last
-    GLPano.sweep = Math.max(0.002, Math.pow(e, 2.2)); GLPano.skyAlpha = Math.max(0, Math.min(1, (1 - u - 0.8) / 0.2)); GLPano.veil(1);
+    GLPano.reveal(Math.max(0.002, Math.pow(e, 2.2)), Math.max(0, Math.min(1, (1 - u - 0.8) / 0.2))); GLPano.veil(1);
     GLPano.moving(); requestDraw(); if (u >= 1) f.done = true; return;
   }
-  if (f.look === 'dissolve') { GLPano.sweep = 4; GLPano.skyAlpha = 1; GLPano.canvas.style.opacity = e; }   // &dive=dissolve: all at once
-  else { GLPano.sweep = Math.max(0.002, Math.pow(e, 2.2)); GLPano.skyAlpha = Math.max(0, Math.min(1, (u - 0.8) / 0.2)); }
+  if (f.look === 'dissolve') { GLPano.reveal(4, 1); GLPano.fade(e); }   // &dive=dissolve: all at once
+  else GLPano.reveal(Math.max(0.002, Math.pow(e, 2.2)), Math.max(0, Math.min(1, (u - 0.8) / 0.2)));
   if (f.look === 'mist') GLPano.veil(1);                 // the veil is fully up before the ranges sweep in through it
   GLPano.moving(); requestDraw();                      // the sweep is motion: budgeted frames, sharp once it settles
   if (u >= 1) f.done = true;
@@ -741,7 +739,7 @@ const Ripple = (() => {
 async function playIntroGL() {
   const play = $('play'), home = $('home');
   beginReveal({ stage: 'wait', gl: true });
-  GLPano.sweep = 0; GLPano.skyAlpha = 0;                  // fully transparent until the sweep starts
+  GLPano.reveal(0, 0);                  // fully transparent until the sweep starts
   play.classList.add('intro'); play.classList.remove('fade');
   resizeCanvases();
   PanoCam.look(view.heading, -0.035);
@@ -757,7 +755,7 @@ async function playIntroGL() {
   await waitFor(() => !intro || intro.done, 6000);
   if (!intro) return;
   home.classList.add('fade');
-  GLPano.sweep = null; endReveal(); play.classList.remove('intro'); Ripple.play(play); requestDraw(); viewMoved();
+  GLPano.showAll(); endReveal(); play.classList.remove('intro'); Ripple.play(play); requestDraw(); viewMoved();
   setTimeout(() => { home.classList.remove('grade'); home.classList.add('gone'); }, 800);
   animateTo(view.heading, CUR.startPitch, 1600);
 }
@@ -912,16 +910,16 @@ function segInit(id, cur, onPick) {
 let visT = null;
 $('vis').value = PREFS.vis; $('vis-val').textContent = PREFS.vis + ' km'; visFill();
 $('vis').addEventListener('input', () => {
-  PREFS.vis = +$('vis').value; $('vis-val').textContent = PREFS.vis + ' km'; visFill(); savePrefs();
+  setPrefs({ vis: +$('vis').value }); $('vis-val').textContent = PREFS.vis + ' km'; visFill();
   if (GLPano.ok) { if (CUR) viewMoved(); return; }                  // v3: visibility is a uniform
   clearTimeout(visT); visT = setTimeout(() => { if (CUR && !flying) { newGen(); updateLabels(); } }, 160);
 });
 segInit('seg-theme', PREFS.theme, (v) => setAppTheme(v));
 // owner, 13 Dec: peaks start named (All); the quiz is a round button in the corner that hides the names, tap again to show them
-if (!PREFS.lv2) { PREFS.labels = 'all'; PREFS.lv2 = 1; savePrefs(); }   // one-time move off the old Quiz default
+if (!PREFS.lv2) setPrefs({ labels: 'all', lv2: 1 });   // one-time move off the old Quiz default
 // the "Peaks named" count shows only during the quiz (owner, 19 Dec)
 function paintQuizBtn() { const b = $('quiz-btn'), on = PREFS.labels === 'quiz'; $('pl-progress').parentElement.style.display = on ? '' : 'none'; if (!b) return; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'End the quiz and show the names' : 'Start the quiz'); }
-function setLabels(v) { if (v !== 'quiz') PREFS.lastNames = v; PREFS.labels = v; savePrefs(); requestDraw(); paintQuizBtn(); }
+function setLabels(v) { setPrefs(v === 'quiz' ? { labels: v } : { labels: v, lastNames: v }); requestDraw(); paintQuizBtn(); }
 // exploded mountain: the ground around this viewpoint in height bands (src/exploded.js). In the quiz only named
 // peaks get a tag, so the view never gives a name away.
 $('ex-btn').onclick = (e) => {
@@ -935,15 +933,14 @@ $('ex-btn').onclick = (e) => {
 };
 $('quiz-btn').onclick = () => { setLabels(PREFS.labels === 'quiz' ? (PREFS.lastNames || 'all') : 'quiz'); try { Sound.tick(); } catch (e) {} };
 paintQuizBtn();
-PREFS.ct = Object.assign({ dark: false, light: false }, PREFS.ct);
 $('tune-btn').hidden = !LAB;   // the settings button: lab mode only (see LAB in pano.js)
-segInit('seg-contours', contoursOn() ? 'on' : 'off', (v) => { PREFS.ct[PREFS.theme] = v === 'on'; savePrefs(); GLPano.art.contours = contoursOn(); applyMapContours(); requestDraw(); if (CUR && !flying) newGen(); });
+segInit('seg-contours', contoursOn() ? 'on' : 'off', (v) => { setPrefs({ ct: { ...PREFS.ct, [PREFS.theme]: v === 'on' } }); GLPano.setArt({ contours: contoursOn() }); applyMapContours(); requestDraw(); if (CUR && !flying) newGen(); });
 // the moon / sun button: one switch for the map, the panorama and the chrome
 function setAppTheme(v) {
   document.documentElement.setAttribute('data-pre', v === 'dark' ? 'dark' : 'light');
-  PREFS.theme = v; PREFS.themePicked = true; savePrefs();
+  setPrefs({ theme: v, themePicked: true });
   $('seg-theme')._paint && $('seg-theme')._paint(v);
-  GLPano.setTheme(v); GLPano.art.contours = contoursOn(); $('seg-contours')._paint && $('seg-contours')._paint(contoursOn() ? 'on' : 'off');
+  GLPano.setTheme(v); GLPano.setArt({ contours: contoursOn() }); $('seg-contours')._paint && $('seg-contours')._paint(contoursOn() ? 'on' : 'off');
   applyTheme(); applyMapContours();   // each theme keeps its own Contours choice: show or hide the map's lines to match (round 5: they stayed as the other theme left them)
   if (CUR && !flying) newGen(); requestDraw();
   for (const b of document.querySelectorAll('.lp-theme')) paintThemeBtn(b);
@@ -978,16 +975,18 @@ function applyTheme() {
   try { applyMapTheme(); } catch (e) {}   // the map may not exist yet; it themes itself on load
 }
 document.body.dataset.theme = PREFS.theme;
-document.body.dataset.style = PREFS.style; GLPano.style = PREFS.style;
-if (GLPano.init($('gl'))) { $('play').classList.add('gl'); GLPano.setTheme(PREFS.theme); GLPano.art.contours = contoursOn(); }
-// context restored: rebuild the mesh from the workers (they keep the terrain), then redraw
-GLPano.onRestore = (had) => {
-  if (!had || !CUR || !workers.length) return;
-  buildMesh().then((m) => { if (GLPano.ok && CUR) { GLPano.setTheme(PREFS.theme); GLPano.setMesh(m); requestDraw(); viewMoved(); } });
-};
-// the context never came back: the v2.4 strip renderer takes over for the rest of the session
-GLPano.onGiveUp = () => {
-  $('play').classList.remove('gl'); PanoCam.resetEye(); flyIdx = 0; GLPano.sweep = null;
-  if (CUR && workers.length) { resizeCanvases(); newGen(); viewMoved(); }
-  updateFlyUI();
-};
+document.body.dataset.style = PREFS.style; GLPano.setStyle(PREFS.style);
+if (GLPano.init($('gl'))) { $('play').classList.add('gl'); GLPano.setTheme(PREFS.theme); GLPano.setArt({ contours: contoursOn() }); }
+GLPano.whenContext({
+  // rebuild the mesh from the workers (they keep the terrain), then redraw
+  restored(had) {
+    if (!had || !CUR || !workers.length) return;
+    buildMesh().then((m) => { if (GLPano.ok && CUR) { GLPano.setTheme(PREFS.theme); GLPano.setMesh(m); requestDraw(); viewMoved(); } });
+  },
+  // the v2.4 strip renderer takes over for the rest of the session
+  lostForGood() {
+    $('play').classList.remove('gl'); PanoCam.resetEye(); flyIdx = 0; GLPano.showAll();
+    if (CUR && workers.length) { resizeCanvases(); newGen(); viewMoved(); }
+    updateFlyUI();
+  },
+});
