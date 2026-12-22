@@ -884,7 +884,7 @@ const Treks = (() => {
   // the Treks button and its little list, with the trails switch
   function renderPop() {
     const pop = $l('lp-treks'); if (!pop) return;
-    pop.innerHTML = '<h4>Treks</h4>' + TREKS.map(t => `<button type="button" class="tk" data-id="${t.id}"><img alt="" src="${t.dir}card-dawn.webp"><span><b>${t.name}</b><small>${t.days} days · ${t.km} km · ${fmtM(t.top)} m</small></span></button>`).join('') +
+    pop.innerHTML = '<p class="pop-title">Treks</p>' + TREKS.map(t => `<button type="button" class="tk" data-id="${t.id}"><img alt="" src="${t.dir}card-dawn.webp"><span><b>${t.name}</b><small>${t.days} days · ${t.km} km · ${fmtM(t.top)} m</small></span></button>`).join('') +
       `<div class="tk-sw"><span>Show trails on the map</span><button type="button" role="switch" aria-checked="${on}" aria-label="Show trails on the map"><i></i></button></div>`;
     for (const b of pop.querySelectorAll('.tk')) b.onclick = () => { Sound.tick(); open(TREKS.find(t => t.id === b.dataset.id)); };
     pop.querySelector('[role=switch]').onclick = (e) => { e.stopPropagation(); Sound.tick(); setOn(!on); };
@@ -998,7 +998,7 @@ const KEYS = [['', '← ↑ → ↓', 'Move the map'], ['Shift', '← →', 'Tur
 function toggleKeys() {
   let k = $l('lp-keys');
   if (!k) { k = document.createElement('div'); k.className = 'lp-pop'; k.id = 'lp-keys'; k.setAttribute('role', 'dialog'); k.setAttribute('aria-label', 'Keyboard shortcuts'); k.hidden = true;
-    k.innerHTML = '<h4>Keys</h4><dl>' + KEYS.map(([m, ks, what]) => `<div><dt>${m ? `<kbd>${m}</kbd><i>+</i>` : ''}${ks.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</dt><dd>${what}</dd></div>`).join('') + '</dl>';
+    k.innerHTML = '<p class="pop-title">Keys</p><dl>' + KEYS.map(([m, ks, what]) => `<div><dt>${m ? `<kbd>${m}</kbd><i>+</i>` : ''}${ks.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</dt><dd>${what}</dd></div>`).join('') + '</dl>';
     document.body.append(k); }
   const open = k.hidden; for (const p of document.querySelectorAll('.lp-pop')) p.hidden = true; k.hidden = !open;
 }
