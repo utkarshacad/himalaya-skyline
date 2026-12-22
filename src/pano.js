@@ -606,7 +606,7 @@ const GL_THEMES = {
           // available to any theme but off here; the owner saw them on 13 Dec and kept the flow lines
           // height contours, drawn only when the Contours setting is on (off by default in dark, owner's option 4)
           contA: .3, contCol: '#9aa1ab',
-          dusk: '#ea9e6d',   // the last sun on the peaks while day turns to night (timeOfDay.dusk.sun with a third of the brand copper)
+          dusk: '#ea9e6d',   // the band of last light while day turns to night (timeOfDay.dusk.sun with a third of the brand copper)
           paper: '#121418', paperFar: '#1f232a', inkLine: '#e6e9ee', skyLine: '#d08a5e' },
   // Ink & Mist: warm paper, ink-wash ranges that lighten with distance, paper-coloured mist in the valleys
   light: { skyTop: '#f6f3ec', skyHor: '#ece8de', near: '#4b4844', far: '#d8d3c8', glow: '#bcb7ad', deep: '#2f2d2a', mist: '#e6e2d8',
@@ -808,11 +808,10 @@ const GLPano = (() => {
     theme = prepare(name);
   };
   // Last light (src/last-light.js): the picture part way from the look it had to the night look. o = { night, light, grey: 0..1,
-  // level: how far up the band of light is, radians above the horizon }, null = off. Both looks are prepared once; a step writes numbers
+  // level: how far up the band of light is and band: half its depth, both in radians }, null = off. Both looks are prepared once; a step writes numbers
   // into one object that is reused, so a frame allocates nothing.
   let dusk = null;
-  const DUSK_BAND = 0.15;   // half the depth of the band of light, radians: wide, so it has no edge
-  const setDuskU = (u, T) => { gl.uniform4f(u.uDusk, dusk ? dusk.level : 0, DUSK_BAND, dusk ? dusk.light : 0, dusk ? dusk.grey : 0); if (dusk) gl.uniform3fv(u.uDuskC, T.dusk); };
+  const setDuskU = (u, T) => { gl.uniform4f(u.uDusk, dusk ? dusk.level : 0, dusk ? dusk.band : 1, dusk ? dusk.light : 0, dusk ? dusk.grey : 0); if (dusk) gl.uniform3fv(u.uDuskC, T.dusk); };
   P.setDusk = (o) => {
     if (!o) { dusk = null; return; }
     if (!dusk) {
@@ -826,7 +825,7 @@ const GLPano = (() => {
     for (const k of nums) mix[k] = A[k] + (B[k] - A[k]) * n;
     for (const k of cols) for (let i = 0; i < 3; i++) mix[k][i] = A[k][i] + (B[k][i] - A[k][i]) * n;
     for (const k of ['shadow', 'ao', 'warm']) mix.bake[k] = (A.bake ? A.bake[k] : 0) * (1 - n) + (B.bake ? B.bake[k] : 0) * n;
-    dusk.light = o.light; dusk.grey = o.grey; dusk.level = o.level;
+    dusk.light = o.light; dusk.grey = o.grey; dusk.level = o.level; dusk.band = o.band;
   };
   // The drawing buffer (Swarm study, 18 Dec): sharp when still, budgeted while moving. A still view is drawn at the
   // screen's own resolution (css size × dpr, up to 3x and P.STILL_PX), so an iPhone or a retina laptop gets a

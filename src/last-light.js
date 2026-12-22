@@ -10,15 +10,20 @@ const LastLight = (() => {
   const OFF = reduced || (TEST_HOOKS && !/[?&]dusk(=|&|$)/.test(location.search));
   const DUR = 20, FLIP = 11, playEl = $('play');
   const ss = (a, b, t) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
-  // t seconds in: how much night, how strong the light and the grey behind it (all 0..1), and where the band is (radians above the horizon)
-  const at = (t) => ({ night: ss(4, 19.6, t), light: ss(0, 4, t) * (1 - ss(9.5, 17, t)), grey: ss(0.5, 6, t) * (1 - ss(12, 19.8, t)), level: -0.5 + 0.88 * ss(-3, 19, t) });
+  // t seconds in: how much night, how strong the light and the grey behind it (all 0..1), and how far up the band has come
+  const at = (t) => ({ night: ss(5, 19.6, t), light: ss(0, 3, t) * (1 - ss(10.5, 18, t)), grey: ss(0.5, 6, t) * (1 - ss(12, 19.8, t)), rise: ss(-2, 19, t) });
+  // the band goes from under the bottom edge of the picture (lo) into the sky (TOP), and is on the horizon at HORIZON_T whatever
+  // the shape of the screen: a phone held upright sees much further down, so there it is deeper and starts off faster
+  const TOP = 0.38, HORIZON_T = 10;
+  const step = (t) => { const a = at(t); a.level = run.lo + (TOP - run.lo) * a.rise ** run.pow; a.band = (TOP - run.lo) * 0.165; GLPano.setDusk(a); requestDraw(); };
   let run = null, lastDraw = 0, turning = false;
 
   // true if it took over the switch to dark
   function start() {
     if (OFF || !CUR || !GLPano.ok || !GLPano.ready || GLPano.style === 'outline' || intro || flying || Cam.on || PREFS.theme === 'dark' || playEl.classList.contains('fade') || (typeof Exploded !== 'undefined' && Exploded.isOpen())) return false;
-    run = { t0: performance.now(), cur: CUR, flipped: false };
-    GLPano.setDusk(at(0)); lastDraw = 0; playEl.classList.add('dusk'); requestDraw();
+    const lo = view.pitch - (playEl.clientHeight / 2) * view.hfov / playEl.clientWidth - 0.2;
+    run = { t0: performance.now(), cur: CUR, lo, pow: Math.log(Math.max(0.1, -lo / (TOP - lo))) / Math.log(at(HORIZON_T).rise), flipped: false };
+    step(0); lastDraw = 0; playEl.classList.add('dusk');
     return true;
   }
   function flip() { if (!run.flipped) { run.flipped = turning = true; try { setAppTheme('dark'); } finally { turning = false; } } }
@@ -36,7 +41,7 @@ const LastLight = (() => {
     if (now - lastDraw < 48) return;                         // a fade this slow looks the same at 20 a second (a drag still draws every frame)
     lastDraw = now;
     if (t >= FLIP) flip();
-    GLPano.setDusk(at(t)); requestDraw();
+    step(t);
   }
   GameHooks.goHome.push(end);
   return { start, end, stop, frame, at, on: () => !!run, night: () => (run ? at((performance.now() - run.t0) / 1000).night : PREFS.theme === 'dark' ? 1 : 0), flipping: () => turning, test: { seek: (t) => { if (run) run.t0 = performance.now() - t * 1000; lastDraw = 0; } } };

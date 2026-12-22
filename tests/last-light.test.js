@@ -54,6 +54,15 @@ H.run('last light: the slow switch from light to dark', async (keep) => {
   H.check(!(await state()).on && (await state()).theme === 'dark', 'going back to the map finishes it');
   H.check(errors.length === 0, 'no console errors ' + errors.slice(0, 3).join(' | '));
 
+  // a phone held upright sees much further down: the light must start at the bottom edge there too
+  const tall = await H.open({ browser, theme: 'light', noMap: true, query: '?dusk', viewport: { width: 390, height: 844 } });
+  await H.enter(tall.page, 'pangarchulla');
+  await tall.page.waitForFunction(() => GLPano.ready && !document.getElementById('play').classList.contains('intro'), null, { timeout: 60000 });
+  const rows = (t) => tall.page.evaluate((t) => { if (t != null) { document.getElementById('theme-btn').click(); LastLight.test.seek(t); LastLight.frame(performance.now()); } drawGL();
+    const gl = GLPano.gl, cv = GLPano.canvas, d = new Uint8Array(4), at = (y) => { gl.readPixels(cv.width >> 1, Math.round(cv.height * (1 - y)), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, d); return d[0] - d[2]; }; return [at(.97), at(.7)]; }, t);
+  const p0 = await rows(null), p1 = await rows(2.5);
+  H.check(p1[0] - p0[0] > 8 && p1[0] - p0[0] > p1[1] - p0[1], `on a tall phone it starts at the bottom edge too (${fmt(p1[0] - p0[0], p1[1] - p0[1])} higher up)`);
+
   const still = await H.open({ browser, theme: 'light', noMap: true, query: '?dusk' });
   await still.page.emulateMedia({ reducedMotion: 'reduce' }); await still.page.reload(); await still.page.waitForFunction(() => !!window.__game);
   await H.enter(still.page, 'pangarchulla');

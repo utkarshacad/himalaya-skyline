@@ -85,7 +85,7 @@ void main() {
     float line = (1.0 - smoothstep(0.0, 1.1, abs(fract(q - 0.5) - 0.5) / max(w, 1e-4))) * smoothstep(0.7, 0.2, w);
     c = mix(c, uSliceCol, clamp(line * uSliceA * (1.0 - 0.5 * fd) * (1.0 - min(0.8, mist * uMistK)), 0.0, 1.0));
   }
-  c = dusk(c, vAlt - 0.1 * (1.0 - sqrt(fd)), 0.5 + 0.5 * L);   // near ground first, the far ranges last, then the sky
+  c = dusk(c, vAlt - 0.1 * (1.0 - sqrt(fd)), 0.5 + 0.5 * L * (1.0 - fd));   // near ground first, the far ranges last, then the sky
   oCol = vec4(dither8(c), L);                           // alpha carries the light value for the line composite
   oDep = encDepth(vD);
 }`;
