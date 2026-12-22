@@ -13,7 +13,7 @@ async function loseAndRestore(page, sel) {
     let t = 0;
     cv.addEventListener('webglcontextrestored', () => {
       // give the page's own handler (and one frame) time to rebuild, then look
-      setTimeout(() => res({ lostBefore: true, program: !!gl.getParameter(gl.CURRENT_PROGRAM), lost: gl.isContextLost(), flyLost: typeof flyGL !== 'undefined' && flyGL ? flyGL.lost : null }), 600);
+      setTimeout(() => res({ lostBefore: true, program: !!gl.getParameter(gl.CURRENT_PROGRAM), lost: gl.isContextLost(), flyLost: typeof flyGL !== 'undefined' && flyGL() ? flyGL().lost : null }), 600);
     }, { once: true });
     cv.addEventListener('webglcontextlost', () => { t = 1; setTimeout(() => ext.restoreContext(), 100); setTimeout(() => res({ err: 'never restored (the page did not let it come back)' }), 8000); }, { once: true });
     ext.loseContext();
@@ -43,6 +43,7 @@ H.run('gl-recovery: lost drawing surfaces come back; the panorama loop sleeps at
   const drew = await page.evaluate(() => window.__game.ready());
   H.check(drew, 'the panorama is drawn after the wake');
 
+  await page.evaluate(() => { flyGL(); });   // the fly-up's surface is only made when the older renderer first flies
   const r2 = await loseAndRestore(page, '#play > canvas:not([id])');   // the fly-up's canvas has no id
   H.check(!r2.err && r2.flyLost === false && !r2.lost, 'the fly-up warp is usable again after a lost context (rebuilt, not stuck)' + (r2.err ? ': ' + r2.err : ''));
 

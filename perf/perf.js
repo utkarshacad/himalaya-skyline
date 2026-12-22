@@ -137,7 +137,7 @@
     if (lastT != null) {
       const dt = t - lastT;
       S.frames.push([t, dt, S.mapDrawsThisFrame, S.drawsThisFrame]); while (S.frames.length && S.frames[0][0] < t - 2000) S.frames.shift();
-      const r = S.rec; if (r) { r.dts.push(dt); if (S.mapDrawsThisFrame) { r.drawn++; r.mapDraws += S.mapDrawsThisFrame; if (S.mapDrawsThisFrame > r.maxDraws) r.maxDraws = S.mapDrawsThisFrame; } }
+      const r = S.rec; if (r) { if (groundMissing(getMap())) r.noGround = true; r.dts.push(dt); if (S.mapDrawsThisFrame) { r.drawn++; r.mapDraws += S.mapDrawsThisFrame; if (S.mapDrawsThisFrame > r.maxDraws) r.maxDraws = S.mapDrawsThisFrame; } }
     }
     lastT = t; S.drawsThisFrame = 0; S.mapDrawsThisFrame = 0;
     requestAnimationFrame(tick);
@@ -178,10 +178,18 @@
   let run = null, running = false, aborted = false;
   async function moveDone(ms) { await sleep(ms + 120); const m = getMap(), t = now(); while (m && m.isEasing && m.isEasing() && now() - t < 4000) await sleep(60); }
   async function waitMap(timeout = 30000) { const t = now(); while (now() - t < timeout) { const m = getMap(); if (m && S.firstMapDraw != null && (!m.isStyleLoaded || m.isStyleLoaded())) return m; await sleep(150); } return getMap(); }
+  // Terra draws an empty sky until its terrain picture arrives. Never score that: it is one cheap draw call, so it always
+  // looks smooth (22 Dec, iPhone: a run with no ground read 60 fps). MapLibre has no such state.
+  const groundMissing = (m) => !!(m && m.isTerra && !m.ready);
+  const noGround = (m) => UI.status('No score: the ground never arrived' + (m.groundError ? ' (' + m.groundError + ')' : '') + '. Check the connection, reload and run again.');
+  async function waitGround(m, timeout = 30000) { const t = now(); while (groundMissing(m) && !aborted && now() - t < timeout) await sleep(150); return !groundMissing(m); }
   function overviewCam(m) { const z = Math.max(4.4, (m.getMinZoom ? m.getMinZoom() : 4) + 0.35); return { center: [84.2, 29.6], zoom: z, pitch: 35, bearing: 0 }; }
   async function scripted(opts = {}) {
     if (running) return; running = true; aborted = false; UI.status('Starting… hands off the screen for about 50 s');
     const m = await waitMap(); if (!m) { UI.status('No map found'); running = false; return; }
+    if (groundMissing(m)) UI.status('Waiting for the mountains to load…');
+    const up = await waitGround(m); if (aborted) { running = false; UI.status('Stopped'); return; }
+    if (!up) { running = false; noGround(m); return; }
     hookMap(m);
     run = { kind: 'scripted', started: Date.now(), segs: [], engine: engineName() };
     const step = async (name, kind, fn) => { if (aborted) return; UI.status(name + '…'); begin(name, kind); await fn(); end(); };
@@ -206,7 +214,7 @@
     } catch (e) { console.warn('[perf] run stopped:', e); }
     end(); running = false; finish(aborted ? 'Stopped early' : 'Done');
   }
-  function freeStart() { if (running) return; run = { kind: 'free', started: Date.now(), segs: [], engine: engineName() }; running = true; aborted = false;
+  function freeStart() { if (running) return; const m0 = getMap(); if (groundMissing(m0)) { noGround(m0); return; } run = { kind: 'free', started: Date.now(), segs: [], engine: engineName() }; running = true; aborted = false;
     begin('Free play (your fingers)', 'motion'); UI.status('Recording… move the map around, then tap Stop'); UI.mode('recording'); }
   function stopAny() { if (!running) return; aborted = true; if (run && run.kind === 'free') { end(); running = false; finish('Done'); } else UI.status('Stopping after this step…'); }
 
@@ -218,13 +226,14 @@
     const all = []; run.segs.filter(r => r.kind === 'motion').forEach(r => all.push(...r.dts.slice(1)));
     const idle = segs.find(s => s.kind === 'idle'), settle = segs.find(s => s.kind === 'settle');
     const med = pct(all, 50), p95 = pct(all, 95), worst = all.length ? Math.max(...all) : null, hitch = all.length ? 100 * all.filter(x => x > 50).length / all.length : null;
+    const m = getMap(), first = m && m.isTerra ? m.readyAt : S.firstMapDraw;   // Terra's first draw is only sky: the picture counts when the ground is there
     const maxDraws = Math.max(0, ...segs.map(s => s.maxDraws));
     const rows = [
       ['Smooth while moving (median frame)', med, 'ms', grade(med, [BAR.median * 0.94, BAR.median]), `≤ ${BAR.median} ms`],
       ['Slow frames (95th percentile)', p95, 'ms', grade(p95, [BAR.p95 * 0.6, BAR.p95]), `≤ ${BAR.p95} ms`],
       ['Visible hitches (frames over 50 ms)', hitch, '%', grade(hitch, [BAR.hitchPct / 4, BAR.hitchPct]), `≤ ${BAR.hitchPct} %`],
       ['Longest freeze', worst, 'ms', grade(worst, [BAR.worst / 2, BAR.worst]), `≤ ${BAR.worst} ms`],
-      ['First map picture after opening', S.firstMapDraw, 'ms', grade(S.firstMapDraw, T.firstPicture), `≤ ${T.firstPicture[1] / 1000} s`],
+      ['First map picture after opening', first, 'ms', grade(first, T.firstPicture), `≤ ${T.firstPicture[1] / 1000} s`],
       ['Detail finished after the dive', settle ? settle.settle : null, 'ms', grade(settle ? settle.settle : null, T.settle), `≤ ${T.settle[1] / 1000} s`],
       ['Redraws while still (battery)', idle ? idle.drawsPerSec : null, '/s', grade(idle ? idle.drawsPerSec : null, T.idleDraws), `≤ ${T.idleDraws[1]} /s`],
       ['Draw calls in one frame (peak)', maxDraws || null, '', grade(maxDraws || null, T.drawCalls), `≤ ${T.drawCalls[1]}`],
@@ -346,7 +355,7 @@
     // the engine's GPU setup (shader build + meshes). The rest of "parsed" is the page's own scripts and the network.
     const kitE = (performance.getEntriesByType('resource') || []).find(e => /perf\/perf\.js/.test(e.name));
     const m = getMap(), eng = m && m.setupMs != null ? `, engine start ${fmt(m.startedAt, 'ms')}, GPU setup ${fmt(m.setupMs, 'ms')}` : '';
-    return `Page load: document ${fmt(n.responseEnd, 'ms')}, kit script ${fmt(kitE ? kitE.responseEnd : S.t0, 'ms')}${eng}, parsed ${fmt(n.domInteractive, 'ms')}, first map picture ${fmt(S.firstMapDraw, 'ms')}`; }
+    return `Page load: document ${fmt(n.responseEnd, 'ms')}, kit script ${fmt(kitE ? kitE.responseEnd : S.t0, 'ms')}${eng}, parsed ${fmt(n.domInteractive, 'ms')}, first draw ${fmt(S.firstMapDraw, 'ms')}${m && m.readyAt != null ? `, ground ${fmt(m.readyAt, 'ms')}${m.groundTries ? ` (after ${m.groundTries} failed tries)` : ''}` : ''}`; }
   function shareText(res, dev, label, eye, note) {
     const L = [`Himalaya Skyline phone test: ${run.engine}, ${res.verdict.toUpperCase()}${res.fails ? ` (${res.fails} to fix)` : ''}`,
       `${label} · bar: ${BAR.label} · ${new Date(run.started).toISOString().slice(0, 16).replace('T', ' ')} UTC`,
@@ -361,6 +370,7 @@
   const HKEY = 'hs-perf-history';
   const loadHistory = () => { try { return JSON.parse(localStorage.getItem(HKEY)) || []; } catch (e) { return []; } };
   function finish(label) {
+    if (run && run.segs.some(s => s.noGround)) { noGround(getMap()); return; }   // the ground was gone for part of the run
     UI.status(''); if (!run || !run.segs.length) return;
     const res = summarise(), dev = device();
     try { const h = loadHistory(); h.unshift({ when: run.started, engine: run.engine, kind: run.kind, verdict: res.verdict, rows: res.rows, url: location.href, dev }); localStorage.setItem(HKEY, JSON.stringify(h.slice(0, 12))); } catch (e) {}

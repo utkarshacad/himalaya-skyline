@@ -286,7 +286,7 @@ function resizeCanvases() {
 }
 function goHome(selectNext) {
   for (const f of GameHooks.goHome) f();
-  Exploded.close();
+  if (typeof Exploded !== 'undefined') Exploded.close();     // its code loads late (loadExploded)
   Ripple.cancel();
   closeGuess(); closeTune(); hideInfo();
   if (map && map.isTerra) map.suppressDetail(false);   // back on the map: let the streamed detail patch stream again
@@ -653,6 +653,15 @@ function demProtocol() {
   });
   return true;
 }
+// what the first map picture does not need, once that picture is up: the panorama's shader programs and the contour view
+// (the map is often up while the window seat still covers it: the best moment, as long as nobody is scrolling through it)
+function lateStart() {
+  let touched = 0; const on = () => { touched = performance.now(); };
+  for (const ev of ['wheel', 'touchmove', 'pointerdown', 'keydown']) addEventListener(ev, on, { passive: true, capture: true });
+  const calm = () => performance.now() - touched > 1200;
+  GLPano.prepare(calm);
+  const code = () => (calm() ? loadExploded().catch(() => {}) : setTimeout(code, 400)); code();
+}
 function initMap() {
   const DEM = { type: 'raster-dem', tiles: demProtocol() ? ['hdem://{z}/{x}/{y}'] : TILE_URLS.slice(0, 1), encoding: 'terrarium', tileSize: 256, maxzoom: 12,
     attribution: 'Terrain: Mapzen / AWS Terrain Tiles (SRTM, GMTED, ETOPO1) · Rivers: Natural Earth and traced from terrain' };
@@ -707,7 +716,8 @@ function initMap() {
   const fontsIn = () => (document.fonts ? Promise.race([
     Promise.all([document.fonts.load('600 12px "Cormorant Garamond"'), document.fonts.load('italic 500 12px "Cormorant Garamond"')]).catch(() => {}),
     new Promise((res) => setTimeout(res, 4000))]) : Promise.resolve());
-  map.once('load', () => { fontsIn().then(addPlaceLabels); });
+  map.on('groundwait', () => mapWaiting(true)); map.on('ground', () => mapWaiting(false));   // Terra only
+  map.once('load', () => { fontsIn().then(addPlaceLabels); setTimeout(lateStart, 300); });
   for (const [name, lat, lon] of RIVERS_ON ? MAJOR_RIVERS : []) {
     const el = document.createElement('div'); el.className = 'river-lbl'; el.textContent = name;
     new Mk({ element: el }).setLngLat([lon, lat]).addTo(map);
@@ -947,6 +957,13 @@ function mapUnavailable(why) {
   tag.textContent = 'Map unavailable'; p.textContent = MAP_OFF_TEXT[why] || MAP_OFF_TEXT.error;
   box.append(tag, p); $('map').replaceChildren(box);
 }
+// Terra's terrain picture failed to arrive and is being asked for again: say so instead of showing an empty sky
+function mapWaiting(on) {
+  const old = $('map').querySelector('.map-wait'); if (!on) { if (old) old.remove(); return; }
+  if (old) return;
+  const p = document.createElement('p'); p.className = 'map-wait'; p.setAttribute('role', 'status');
+  p.textContent = 'The mountains are taking a while. Check your connection; the map keeps trying.'; $('map').append(p);
+}
 function canvasHas(type) { try { return !!document.createElement('canvas').getContext(type); } catch (e) { return false; } }
 function startMap() {
   try { initMap(); } catch (e) {
@@ -970,7 +987,7 @@ if (window.ENGINE_TERRA) {
   if (map && map.overview) { const rb = $('map-reset'); rb.hidden = false; rb.onclick = () => { if (typeof Glide !== 'undefined' && Glide.stop) Glide.stop(); map.overview(reduced ? 0 : 1400); try { Sound.tick(); } catch (e) {} }; }
   if (map) refreshHome();
 } else startMapLibre();
-const GameTest = { VIEWPOINTS, exploded: () => Exploded.state(), motion: () => Motion.state(), springStep: Motion.step, ripple: () => Ripple.state(), get CUR() { return CUR; }, view, selectVp, enterViewpoint, showPlay, onViewChanged, goHome, animateTo,
+const GameTest = { VIEWPOINTS, exploded: () => (typeof Exploded === 'undefined' ? { open: false } : Exploded.state()), motion: () => Motion.state(), springStep: Motion.step, ripple: () => Ripple.state(), get CUR() { return CUR; }, view, selectVp, enterViewpoint, showPlay, onViewChanged, goHome, animateTo,
   diveStats: () => window.__diveStats && window.__diveStats.last, warmState: () => (Warm.job ? { id: Warm.job.def.id, ready: !!Warm.job.S, ms: Warm.job.tReady ? Math.round(Warm.job.tReady - Warm.job.t0) : null } : null),
   ready: () => !!(CUR && (GLPano.ok ? GLPano.ready : (G && visibleReady(G)))),
   glActive: () => GLPano.ok && !!GLPano.mesh,

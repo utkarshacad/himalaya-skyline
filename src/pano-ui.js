@@ -277,7 +277,7 @@ function drawCompass() {
   const left = view.heading - (W / 2) / p, right = view.heading + (W / 2) / p;
   const startDeg = Math.floor(left * 180 / Math.PI / minor) * minor;
   ctx.font = '500 12px ui-monospace, Menlo, monospace'; ctx.lineWidth = 1.2; ctx.textAlign = 'center';
-  // no band behind the ruler (owner, 19 Dec): only a blur of the panorama. The ranges along the bottom are the darkest
+  // no band behind the ruler (owner, 19 Dec): and since 22 Dec no blur either (it cost a pass per frame). The ranges along the bottom are the darkest
   // part of both themes, so ticks and numbers are light (paper) with a soft dark halo: legible on dark ridges and pale sky alike
   const ink = PREFS.theme === 'light' ? '251,249,244' : th.ink;
   ctx.shadowColor = 'rgba(12,13,15,.55)'; ctx.shadowBlur = 3;
@@ -343,7 +343,7 @@ function flyStepFilm(dir) {
 }
 async function onFlyFrame(m) {
   const f = flying; if (!f || m.gen !== f.gen) return;
-  if (f.warp) { flyGL.setSource('B', new ImageData(new Uint8ClampedArray(m.img), m.w, m.H), frameDepthGrid(m, f)); f.hasB = true; return; }
+  if (f.warp) { flyGL().setSource('B', new ImageData(new Uint8ClampedArray(m.img), m.w, m.H), frameDepthGrid(m, f)); f.hasB = true; return; }
   f.frames[m.idx] = await createImageBitmap(new ImageData(new Uint8ClampedArray(m.img), m.w, m.H));
   (f.log || (f.log = [])).push(Math.round(performance.now() - f.tStart));
   while (f.ready < f.nF && f.frames[f.ready]) f.ready++;
@@ -387,6 +387,9 @@ function drawFly(W, H, dpr) {
 //  warped back the other way and cross-faded in, so what is revealed behind ridges ends up exact.
 // =====================================================================================
 const flyGL = (() => {
+  // made at the first fly-up, not at page load: only the v2.4 renderer uses it, so a phone with a GPU panorama never pays for it
+  let made; const get = () => (made === undefined ? (made = make()) : made);
+  function make() {
   const cv = document.createElement('canvas');
   cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none;opacity:1;transition:opacity .3s ease';
   $('play').insertBefore(cv, $('fx'));
@@ -479,10 +482,12 @@ const flyGL = (() => {
       if (src.B && wB > 0) { gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); pass(src.B, wB); }
     },
   };
+  }
+  return get;
 })();
 // distance at each mesh vertex, from the current panorama generation
 function viewDepthGrid(g, eye) {
-  const { W, H } = cssSize(), p = W / view.hfov, [gw, gh] = flyGL.grid(W, H), data = new Float32Array(gw * gh);
+  const { W, H } = cssSize(), p = W / view.hfov, [gw, gh] = flyGL().grid(W, H), data = new Float32Array(gw * gh);
   for (let j = 0; j < gh; j++) {
     const alt = view.pitch + (H / 2 - j / (gh - 1) * H) / p;
     for (let i = 0; i < gw; i++) { const d = depthAtAng(g, view.heading + (i / (gw - 1) * W - W / 2) / p, alt); data[j * gw + i] = d === d && d !== Infinity ? d : 1e9; }
@@ -491,7 +496,7 @@ function viewDepthGrid(g, eye) {
 }
 // distance at each mesh vertex, from the target-height frame a worker rendered
 function frameDepthGrid(m, f) {
-  const { W, H } = cssSize(), [gw, gh] = flyGL.grid(W, H), data = new Float32Array(gw * gh), dep = new Uint16Array(m.depth);
+  const { W, H } = cssSize(), [gw, gh] = flyGL().grid(W, H), data = new Float32Array(gw * gh), dep = new Uint16Array(m.depth);
   for (let j = 0; j < gh; j++) {
     const row = Math.min(m.H - 1, Math.round(j / (gh - 1) * H * f.s));
     for (let i = 0; i < gw; i++) { const v = dep[row * m.w + Math.min(m.w - 1, Math.round(i / (gw - 1) * W * f.s + f.dx))]; data[j * gw + i] = v === 65535 ? 1e9 : v * 10; }
@@ -499,13 +504,13 @@ function frameDepthGrid(m, f) {
   return { gw, gh, data, eye: CUR.eye + f.to };
 }
 function flyStep(dir) {
-  if (!flyGL || flyGL.lost) return flyStepFilm(dir);
+  const warp = flyGL(); if (!warp || warp.lost) return flyStepFilm(dir);
   if (flying || intro || !CUR || !workers.length || !G) return;
   const idx = Math.max(0, Math.min(FLY.length - 1, flyIdx + dir)); if (idx === flyIdx) return;
   const from = eyeOff, to = FLY[idx];
   const { W, H } = cssSize(), cssPpr = W / view.hfov;
   drawPano();
-  flyGL.clearB(); flyGL.setSource('A', pano, viewDepthGrid(G, CUR.eye + from));
+  flyGL().clearB(); flyGL().setSource('A', pano, viewDepthGrid(G, CUR.eye + from));
   flyIdx = idx;
   const gid = genId + 1, s = Math.min(1, 1400 / W), ppr = cssPpr * s;
   const xs = wrap(view.heading - (W / 2) / cssPpr) * ppr, x0 = Math.floor(xs);
@@ -513,7 +518,7 @@ function flyStep(dir) {
   workers[0].postMessage({ cmd: 'strip', kind: 'frame', gen: gid, idx: 0, prio: -1000, x0, w: Math.ceil(W * s) + 2, H: Math.ceil(H * s), ppr,
     altTop: view.pitch + (H / 2) / cssPpr, eye: CUR.eye + to, maxD: PREFS.vis * 1000, T: themeRGB(PREFS.theme), contours: contoursOn() });
   newGen();
-  flyGL.show(); flyGL.draw(CUR.eye + from, 0);
+  flyGL().show(); flyGL().draw(CUR.eye + from, 0);
   closeGuess(); updateFlyUI(); requestDraw();
 }
 function stepWarp(t) {
@@ -522,8 +527,8 @@ function stepWarp(t) {
   if (f.hasB || f.clock < f.dur * 0.35) f.clock += dt;
   const u = f.dur ? Math.min(1, f.clock / f.dur) : 1;
   PanoCam.eye(f.from + (f.to - f.from) * easeIO(u));
-  flyGL.draw(CUR.eye + eyeOff, f.hasB ? easeIO(Math.max(0, Math.min(1, (u - 0.3) / 0.6))) : 0);
-  if (u >= 1 && !f.endT && f.hasB && G && (visibleReady(G) || (f.wait = (f.wait || 0) + dt) > 2500)) { f.endT = t; PanoCam.eye(f.to); requestDraw(); flyGL.hide(); }
+  flyGL().draw(CUR.eye + eyeOff, f.hasB ? easeIO(Math.max(0, Math.min(1, (u - 0.3) / 0.6))) : 0);
+  if (u >= 1 && !f.endT && f.hasB && G && (visibleReady(G) || (f.wait = (f.wait || 0) + dt) > 2500)) { f.endT = t; PanoCam.eye(f.to); requestDraw(); flyGL().hide(); }
   if (f.endT && t - f.endT > 320) { flying = null; updateFlyUI(); }
   requestDraw();
   $('pl-elev').textContent = `${fmt(curEye())} m`;
@@ -822,15 +827,20 @@ if (!PREFS.lv2) setPrefs({ labels: 'all', lv2: 1 });   // one-time move off the 
 // the "Peaks named" count shows only during the quiz (owner, 19 Dec)
 function paintQuizBtn() { const b = $('quiz-btn'), on = PREFS.labels === 'quiz'; $('pl-progress').parentElement.style.display = on ? '' : 'none'; if (!b) return; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'End the quiz and show the names' : 'Start the quiz'); }
 function setLabels(v) { setPrefs(v === 'quiz' ? { labels: v } : { labels: v, lastNames: v }); requestDraw(); paintQuizBtn(); }
+// its code is not part of the page's start: fetched once the map shows (lateStart in game.js), or by the first tap
+function loadExploded() {
+  return loadExploded.p || (loadExploded.p = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'src/exploded.js';
+    s.onload = res; s.onerror = () => { loadExploded.p = null; s.remove(); rej(new Error('exploded.js did not load')); }; document.head.append(s); }));
+}
 // exploded mountain: the ground around this viewpoint in height bands (src/exploded.js). In the quiz only named
 // peaks get a tag, so the view never gives a name away.
 $('ex-btn').onclick = (e) => {
   e.stopPropagation(); if (!CUR) return;
   const d = CUR.def, solved = vpSolved(d.id), quiz = PREFS.labels === 'quiz';
   const tk = GameHooks.treks.find((t) => t.vp === d.id);   // the landing script owns the trek list
-  Exploded.open({ host: $('play'), lat: d.lat, lon: d.lon, name: d.short || d.name,
+  loadExploded().then(() => { if (!CUR || CUR.def !== d || $('play').classList.contains('fade')) return; Exploded.open({ host: $('play'), lat: d.lat, lon: d.lon, name: d.short || d.name,
     peaks: d.peaks.filter(([n]) => !quiz || solved[n] !== undefined).map(([name, lat, lon]) => ({ name, lat, lon })), trek: tk ? tk.dir : null,
-    secret: quiz ? d.peaks.map(([n]) => n).filter((n) => solved[n] === undefined) : [] });
+    secret: quiz ? d.peaks.map(([n]) => n).filter((n) => solved[n] === undefined) : [] }); }, () => {});   // offline: the next tap tries again
   try { Sound.tick(); } catch (err) {}
 };
 $('quiz-btn').onclick = () => { setLabels(PREFS.labels === 'quiz' ? (PREFS.lastNames || 'all') : 'quiz'); try { Sound.tick(); } catch (e) {} };
