@@ -207,7 +207,7 @@
 </div>
 
 <div id="lp-card" role="dialog" aria-labelledby="lp-card-name" hidden>
-  <div class="lp-photo" id="lp-photo"><img id="lp-img" alt=""><div class="lp-stamp"><div><b id="lp-stamp-h"></b><small>metres</small></div></div></div>
+  <div class="lp-photo" id="lp-photo"><img id="lp-img" alt=""><canvas id="lp-flags" aria-hidden="true" hidden></canvas><div class="lp-stamp"><div><b id="lp-stamp-h"></b><small>metres</small></div></div></div>
   <div class="lp-card-body">
     <div class="lp-card-tag" id="lp-card-tag"></div>
     <h2 id="lp-card-name"></h2>
@@ -244,6 +244,7 @@
 <script src="src/pano-ui.js"></script>
 <script src="src/game.js"></script>
 <!-- Landing: title screen, cabin window, postcards, sound, route strip, dive (one IIFE) -->
+<script src="src/flags.js"></script>
 <script src="src/landing.js"></script>
 </body>
 </html>

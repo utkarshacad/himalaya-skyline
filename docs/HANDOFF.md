@@ -7,6 +7,11 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-22, owner's agent: prayer flags on won postcards (`src/flags.js`)
+
+- Owner, 22 Dec: a string of flags over the photo, only on cards whose summit badge is won; the rest stay plain. Not on map pins (200 places are planned).
+- `Flags.show(on)` is called from `trekCardMode()` for every card. One small canvas, 30 frames a second at most, only while a won card is open. Still with reduced motion, and in tests unless the address has `?flags`. Test: `tests/flags.test.js`.
+
 ## 2026-12-22, owner's agent: the font picker (Aa button) is gone
 
 - Owner, 22 Dec: it was only there for him to choose. Titles are Forum for everyone; the values of the old default ("Royal") now sit in `:root` in `css/landing.css`. A choice saved earlier (`himalaya-skyline-font`) is ignored.

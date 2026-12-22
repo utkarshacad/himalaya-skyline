@@ -759,7 +759,7 @@ const TREKS = [
 // The film button is named "Fly-In" and shows only where a film exists (owner, 19 Dec).
 function trekCardMode(t, v) {
   const card = $l('lp-card'), alt = $l('lp-alt-btn');
-  cardTrek = t; card.classList.toggle('trek', !!t);
+  cardTrek = t; card.classList.toggle('trek', !!t); Flags.show(!t && !!v && earned(v));   // prayer flags across a won card
   $l('lp-dive-btn').textContent = t ? 'Fly-In' : 'Dive in';   // owner, 19 Dec: the film button is called "Fly-In"
   cardAlt = t ? (VIEWPOINTS.find(x => x.id === t.vp) || null) : (v && TREKS.find(x => x.vp === v.id)) || null;
   alt.hidden = !cardAlt;

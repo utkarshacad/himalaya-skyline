@@ -18,7 +18,8 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 8 | `src/rivers.js` | Rivers in the panorama (switched off for now) |
 | 9 | `src/pano-ui.js` | Labels, info bar, mini map, fly-up (`flyGL`), fly-in, `Ripple`, input |
 | 10 | `src/game.js` | The quiz, loading a viewpoint, the home map set-up, `GameHooks`, the one animation loop `tick` |
-| 11 | `src/landing.js` | One IIFE: the night cabin, postcards, sound, route strip, dive, treks |
+| 11 | `src/flags.js` | `Flags`: prayer flags across the photo of a won postcard |
+| 12 | `src/landing.js` | One IIFE: the night cabin, postcards, sound, route strip, dive, treks |
 
 Loaded late: `src/exploded.js` (`Exploded`, the exploded mountain behind the panorama's layers button). `loadExploded()` in `pano-ui.js` fetches it once the map shows, or at the first tap. Other files must not assume `Exploded` exists.
 

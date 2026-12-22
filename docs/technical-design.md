@@ -21,6 +21,7 @@ No build step and no bundler: GitHub Pages serves the repo as plain files. MapLi
 | `src/rivers.js` | rivers in the panorama (switched off for now) |
 | `src/pano-ui.js` | labels, info bar, mini map, fly-up, fly-in, `Ripple`, interaction |
 | `src/game.js` | guessing, loading a viewpoint, camera stencil, home map (`initMap`, `loadMapLibre`), `window.__game` |
+| `src/flags.js` | prayer flags across the photo of a postcard whose badge is won |
 | `src/landing.js` | landing IIFE: cabin, postcards, sound, route strip, dive, treks |
 | `src/skyscape.js` | dormant dive sound, not loaded by the page |
 
