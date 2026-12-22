@@ -383,7 +383,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ready = false; });
       this.canvas.addEventListener('webglcontextrestored', () => { try { this._initGL(); this.surTex = null; this._surP = null; this._sur = null; this._bands = null; this._fullMos = false; this._blend = null; this.hTexF = null; this.sharp = false; this._loadMosaic(); this._needDraw = true; this._wake(); } catch (err) { console.error('Terra restore failed', err); } });
     }
-    // Overview mosaic (13 Dec diagnosis): the first picture uses a half-size copy (1.5 MB instead of 5.8 MB, nearest
+    // Overview mosaic (13 Dec diagnosis): the map opens on a quarter-size copy (22 Dec, _sharpen), then a half-size one (nearest
     // so the Terrarium bytes stay exact), fetched in parallel with its JSON and decoded in the worker, which also
     // builds the CPU height array. The full-size mosaic and the coarse surround (backdrop) follow once the map is up,
     // and the full one goes up to the GPU in bands over several frames, then swaps in. All textures are RGBA8.
@@ -473,18 +473,21 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         this._needDraw = true; this._wake(); } catch (e) { this._surP = null; this._surTry = (this._surTry || 0) + 1; if (this._surTry < 4) setTimeout(() => { if (!this._surP) this._surP = this._loadSurround(); }, 1500 * this._surTry); } }   // round 7: retry (a slow first open left the bands empty)
     // the full-size mosaic: decoded in the worker, then uploaded into a new texture in 128-row bands (about 1.4 MB
     // each) on frames when no flight is running, and swapped in when complete — never one big upload in one frame
-    _idleUpgrade(){ if (!this.gl || this._fullMos || this._bands) return;
+    // run: a job from before a lost WebGL context must not touch the new one's pictures
+    _idleUpgrade(run = this._mosRun){ if (!this.gl || run !== this._mosRun || !this.sharp || this._fullMos || this._bands) return;
       const still = performance.now() - (this._lastMove || 0) > 3000 && !this.anim;
-      if (still) this._upgradeMosaic(); else setTimeout(() => this._idleUpgrade(), 1000); }
-    async _upgradeMosaic(){ try {
+      if (still) this._upgradeMosaic(); else setTimeout(() => this._idleUpgrade(run), 1000); }
+    async _upgradeMosaic(){ const run = this._mosRun; try {
         const img = await this._mosaicPixels('assets/terrain/overview-z7.webp', true);
-        if (!img.px || !this.gl || this.gl.isContextLost()) return;   // only the worker path upgrades (the half picture is fine on its own)
+        if (!img.px || !this.gl || this.gl.isContextLost() || run !== this._mosRun || !this.sharp || this._bands) return;   // only the worker path upgrades (the half picture is fine on its own)
         this._bands = { tex: this._bandTex(img), px: new Uint8Array(img.px), w: img.w, h: img.h, row: 0, heights: img.heights }; this._wake(); } catch (e) {} }
     _bandTex(img){ const gl = this.gl, tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, img.w, img.h);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       return tex; }
     _stepBands(){ const b = this._bands, gl = this.gl; if (!b || (this.anim && !(b.blend && this.anim.dur > 10000))) return;   // not during a flight; the opening's 75 s glide is slow enough, and must not stay soft
+      // the dive moves the camera itself, with no anim: wait for 24 frames without a move (frames, not ms: a slow frame is not a rest)
+      if (b.blend && this.s.zoom > 7.5){ b.still = b.at === this._lastMove ? (b.still || 0) + 1 : 0; b.at = this._lastMove; if (b.still < 24) return; }
       const ROWS = 128, t0 = performance.now();
       gl.bindTexture(gl.TEXTURE_2D, b.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
       while (b.row < b.h && (b.row === 0 || performance.now() - t0 < 3)){ const n = Math.min(ROWS, b.h - b.row);

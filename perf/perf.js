@@ -190,6 +190,7 @@
     if (groundMissing(m)) UI.status('Waiting for the mountains to load…');
     const up = await waitGround(m); if (aborted) { running = false; UI.status('Stopped'); return; }
     if (!up) { running = false; noGround(m); return; }
+    if (m.isTerra) { const t = now(); while (!m.sharp && !aborted && now() - t < 15000) await sleep(150); if (aborted) { running = false; UI.status('Stopped'); return; } }   // the soft first ground is still being sharpened: not part of the ride
     hookMap(m);
     run = { kind: 'scripted', started: Date.now(), segs: [], engine: engineName() };
     const step = async (name, kind, fn) => { if (aborted) return; UI.status(name + '…'); begin(name, kind); await fn(); end(); };
