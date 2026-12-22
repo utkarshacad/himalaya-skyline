@@ -974,6 +974,7 @@ function startMap() {
 }
 // MapLibre loads only for its own engine: ?engine=maplibre, no WebGL2, or Terra failing to start (then it takes over)
 function startMapLibre() {
+  takeEarlyGround();   // let go of Terra's picture, if it was asked for
   return loadMapLibre().then((ok) => {
     if (ok) startMap();
     else mapUnavailable('library');

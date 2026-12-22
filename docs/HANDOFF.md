@@ -10,7 +10,7 @@ Neither agent can see the other's chat. This file is how they talk to each other
 ## 2026-12-22, owner's agent: the ground downloads first
 
 - `src/early.js` is the page's first script: it asks for the terrain picture before the style sheets and the other code. `_loadMosaic` takes it over with `takeEarlyGround()`; retries ask again. Test: `tests/early-ground.test.js`.
-- **The ground can now be ready before `landing.js` has run**, so a late listener may miss the map's `load` event: check `map.isStyleLoaded()` / `areTilesLoaded()` first, as the code already does.
+- **The ground can now be on screen before `landing.js` has run.** Terra's `style.load` comes with the ground, but its `load` waits until every script has run, so `load` still means "the whole app is there".
 - If you rename or move the terrain picture, change `GROUND_URL` there.
 - The `?perf` report now also says when the picture finished downloading, apart from when it was on screen.
 

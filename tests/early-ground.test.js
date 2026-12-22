@@ -21,6 +21,18 @@ H.run('early ground: the terrain picture does not wait for the code', async (kee
   const at = await t.page.evaluate(() => [window.__terra.groundGotAt, window.__terra.readyAt]);
   H.check(at[0] > 0 && at[0] <= at[1], `the phone test can tell the download from the rest (downloaded ${at[0] | 0} ms, on screen ${at[1] | 0} ms)`);
   H.check(m.seen.length === 0, 'the MapLibre fallback does not download it');
+  // the ground may now be there before the last script: the map's 'load' still waits for it, or what that script adds to
+  // the map would miss the theme (review, 22 Dec: dark theme, contour lines stayed the light theme's brown)
+  const late = await browser.newContext({ viewport: { width: 414, height: 896 } });
+  await late.route(/src\/landing\.js/, async (r) => { await new Promise((f) => setTimeout(f, 6000)); r.continue(); });
+  const page = await late.newPage(); await page.addInitScript(() => localStorage.setItem('himalaya-skyline-prefs', JSON.stringify({ theme: 'dark', keepTheme: true })));
+  await page.goto((await H.serve()) + 'index.html?test&nointro&engine=terra', { waitUntil: 'commit' });
+  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 5500 });
+  H.check(await page.evaluate(() => document.readyState === 'loading'), 'the ground is on screen before the last script has arrived');
+  await page.waitForFunction(() => window.__terra.getLayer && window.__terra.getLayer('lp-topo') && window.__terra._loadSent, null, { timeout: 20000 });
+  await page.waitForTimeout(300);
+  const got = await page.evaluate(() => ({ line: window.__terra.getLayer('lp-topo').paint['line-color'] }));
+  H.check(!/544840/i.test(JSON.stringify(got.line)), `dark theme: contour lines have the dark theme's colour (${JSON.stringify(got.line)})`);
   const errors = [...t.errors, ...m.errors];
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   return browser;

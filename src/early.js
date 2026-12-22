@@ -16,7 +16,7 @@ async function fetchWhole(url) {
 }
 var GROUND_URL = 'assets/terrain/overview-z7-half';
 // { meta, pic } promises, handed over once: Terra's _loadMosaic takes them, and a retry asks again. The MapLibre fallback
-// has no use for them
-var earlyGround = /[?&]engine=maplibre\b/.test(location.search) ? null : { meta: fetchWhole(GROUND_URL + '.json'), pic: fetchWhole(GROUND_URL + '.webp') };
+// (asked for, or no WebGL2) has no use for them
+var earlyGround = /[?&]engine=maplibre\b/.test(location.search) || typeof WebGL2RenderingContext === 'undefined' ? null : { meta: fetchWhole(GROUND_URL + '.json'), pic: fetchWhole(GROUND_URL + '.webp') };
 if (earlyGround) { earlyGround.meta.catch(() => {}); earlyGround.pic.catch(() => {}); }   // _loadMosaic handles a failure
 function takeEarlyGround() { const g = earlyGround; earlyGround = null; return g; }

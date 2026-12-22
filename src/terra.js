@@ -432,7 +432,10 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         this._heightFTex();
         if (img.bmp && img.bmp.close) img.bmp.close();
         this.ready = true; this.groundError = null; if (this.readyAt == null) this.readyAt = performance.now(); this._needDraw = true; this._wake();
-        this._emit('ground'); if (!this._loadSent){ this._loadSent = true; this._emit('style.load'); this._emit('load'); }   // once, also when the context was lost while waiting
+        this._emit('ground'); if (!this._loadSent){ this._loadSent = true; this._emit('style.load');   // once, also when the context was lost while waiting
+          // the ground can be up before the page's last script has run: 'load' waits for that script, so everything it adds to the map is there
+          const loaded = () => this._emit('load');
+          if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loaded, { once: true }); else loaded(); }
         this._settleCam(this.t); this._needDraw = true; this._wake();   // now the camera target can sit on the ground
         this._fullMos = false;
         if (!this._surP) this._surP = this._loadSurround();   // straight after the first picture (was 300 ms later), retried if it fails
