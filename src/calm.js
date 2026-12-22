@@ -184,7 +184,7 @@ const Calm = (() => {
     const dark = scene && PREFS.theme === 'dark' && !LastLight.on(), tents = scene && !!camp && GLPano.ok && GLPano.style !== 'outline', on = dark || tents;
     if (dark !== nightOn) { nightOn = dark; upAt = t; lastView = ''; }
     if (on !== shown) { shown = on; cv.classList.toggle('on', on); lastView = ''; }
-    if (!on) return;
+    if (!on) { campSeen = 0; return; }                     // hidden (it keeps the last picture while it fades out)
     const { W, H } = cssSize(), v = `${view.heading},${view.pitch},${view.hfov},${curEye()},${W},${H}`;
     if (v === lastView && (!dark && !campSeen || ms - lastT < (dark && star ? 0 : dark && plane ? 32 : 66))) return;   // by day with the camp out of sight there is nothing to move
     lastView = v; lastT = ms;
