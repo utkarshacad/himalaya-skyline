@@ -18,9 +18,15 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 7 | `src/pano.js` | Helpers, `Motion` (springs), terrain streaming, `PanoCam` (the camera), `GLPano` (the GPU panorama), `SAVE`, `PREFS`, `CUR` |
 | 8 | `src/rivers.js` | Rivers in the panorama (switched off for now) |
 | 9 | `src/pano-ui.js` | Labels, info bar, mini map, fly-up (`flyGL`), fly-in, `Ripple`, input |
-| 10 | `src/game.js` | The quiz, loading a viewpoint, the home map set-up, `GameHooks`, the one animation loop `tick` |
-| 11 | `src/descent.js` | `Descent`: the one camera between the cabin window and the home map, drawn inside Terra |
-| 12 | `src/landing.js` | One IIFE: the night cabin, postcards, sound, route strip, dive, treks |
+| 10 | `src/sound.js` | `Sound`: every sound, made in code |
+| 11 | `src/game.js` | The quiz, loading a viewpoint, `GameHooks`, the one animation loop `tick` |
+| 12 | `src/camera-stencil.js` | `Cam`: the live phone camera behind the copper outline |
+| 13 | `src/home-map.js` | The home map around the engine: `map`, `selected`, markers, place labels, the MapLibre fallback; starts the map |
+| 14 | `src/test-hooks.js` | `window.__game`, for tests only |
+| 15 | `src/descent.js` | `Descent`: the one camera between the cabin window and the home map, drawn inside Terra |
+| 16 | `src/dive.js` | `Dive`: the camera move from the map down into a viewpoint's panorama |
+| 17 | `src/cabin.js` | `Cabin`: the cabin window and its clouds, one WebGL canvas |
+| 18 | `src/landing.js` | One IIFE: the opening, postcards, treks, route strip, keys |
 
 Loaded late: `src/exploded.js` (`Exploded`, the exploded mountain behind the panorama's layers button). `loadExploded()` in `pano-ui.js` fetches it once the map shows, or at the first tap. Other files must not assume `Exploded` exists.
 
@@ -30,11 +36,11 @@ Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `p
 
 - **Home map.** `window.ENGINE_TERRA` picks the engine. Terra is the default: it draws the whole range from one bundled height picture. MapLibre loads only with `?engine=maplibre`, without WebGL2, or if Terra fails to start. Both are used through the same small set of MapLibre-style calls on the global `map`.
 - **Panorama.** Opens at a viewpoint (`enterViewpoint`, `showPlay`). Terrain tiles are fetched and sampled by workers, `mesh.js` builds a polar mesh once per viewpoint, and `GLPano` draws it. Every pan, zoom or height change is a uniform, never a re-render on the processor. Without WebGL2 the older strip renderer runs.
-- **Dive.** The hand-off between the two (`diveInto` in `landing.js`, `Terra.prepareDive`) with the mist-veil look.
+- **Dive.** The hand-off between the two (`Dive.into` in `dive.js`, `Terra.prepareDive`) with the mist-veil look.
 
 ## How files talk to each other
 
-- **Every piece of state has one owner: the file that declares it.** Other files may read it, but change it only by calling the owner. `tests/cross-writes.test.js` counts the changes that break this (it cannot see one made through another name), and the count may only go down (what is left is `selected` and `Warm`, set by `landing.js`). Do not add new globals; put new state inside the module that owns it.
+- **Every piece of state has one owner: the file that declares it.** Other files may read it, but change it only by calling the owner. `tests/cross-writes.test.js` counts the changes that break this (it cannot see one made through another name), and the count is zero: keep it there. Do not add new globals; put new state inside the module that owns it.
 
   | To change | Call | In |
   |---|---|---|
@@ -42,11 +48,12 @@ Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `p
   | The open viewpoint `CUR` | `openViewpoint` | `pano.js` |
   | The next picture | `requestDraw`, or `viewMoved` after a camera move | `pano.js` |
   | The panorama's look | `GLPano.setStyle`, `.setArt`, `.setCam`, `.reveal`, `.showAll`, `.fade` | `pano.js` |
+  | The chosen viewpoint `selected`; whether a dive is running (`Warm.diving`) | `markSelected`; `setDiving` | `home-map.js`, `game.js` |
   | Settings `PREFS`, answers and marks `SAVE` | `setPrefs`, `saveSolved`, `toggleMark` | `pano.js` |
   | The map-to-panorama reveal `intro`, the climb `flying` | `beginReveal`, `sweepReveal`, `endReveal`, `cancelMoves`, `resetPanoUi` | `pano-ui.js` |
 - **Hooks, not patches.** `landing.js` loads last and joins the game through `GameHooks` (top of `game.js`): `refreshHome`, `selectVp`, `beforeSolve`, `afterSolve`, `goHome`, `enterVp`, `treks`. Never reassign another file's function. `tests/game-hooks.test.js` fails if someone does.
 - **The frame loop.** `tick` in `game.js` runs only while a panorama is showing. It sleeps on the home map and wakes when `#play` loses its `fade` class. Terra has its own loop and also sleeps when nothing moves.
-- **Start-up order.** What the first map picture does not need waits for it: `lateStart` in `game.js` runs after the map's `load` and calls `GLPano.prepare()` (builds the panorama's shader programs in the background and draws each once, so the first dive does not stutter) and `loadExploded()`. A new heavy thing goes there, not at file load. `tests/speed.test.js` checks it, and also the weight of the first pictures and that no CSS rule uses `backdrop-filter`.
+- **Start-up order.** What the first map picture does not need waits for it: `lateStart` in `home-map.js` runs after the map's `load` and calls `GLPano.prepare()` (builds the panorama's shader programs in the background and draws each once, so the first dive does not stutter) and `loadExploded()`. A new heavy thing goes there, not at file load. `tests/speed.test.js` checks it, and also the weight of the first pictures and that no CSS rule uses `backdrop-filter`.
 - **Lost graphics context.** Terra, the panorama, the cabin and the fly-up each handle `webglcontextlost` and rebuild on `webglcontextrestored`. (`Exploded` handles the loss only: it asks the user to reopen it.) A new drawing surface must do the same (`tests/gl-recovery.test.js`).
 - **Test hooks.** `window.__game`, `__terra`, `__landing` and friends exist only when `TEST_HOOKS` is true: a WebDriver browser (every test) or `?test` in the address. Visitors get none (`tests/test-hooks.test.js`). Production code must never read them.
 
@@ -66,7 +73,11 @@ Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `p
 | Try a look without the game | `design/board.html`, the visual board (`design/README.md`) |
 | Add a viewpoint or peak | `assets/data/peaks.json`, then `tools/sync-peaks.js` |
 | Change how the panorama looks | `GLPano` in `pano.js`, shaders in `shaders.js` |
-| Change the home map | `terra.js` (and `startMapLibre` in `game.js` for the fallback) |
+| Change the home map | `terra.js` (and `home-map.js` for markers, labels and the fallback) |
 | Change the window's painting | `tools/window/bake.py` (offline), then `descent.js` if its camera moves |
-| Add a title-screen, postcard or sound feature | `landing.js`, reaching the game only through `GameHooks` |
+| Change the cabin window or its clouds | `cabin.js` |
+| Change the dive | `dive.js` |
+| Add a title-screen or postcard feature | `landing.js`, reaching the game only through `GameHooks` |
+| Add or change a sound | `sound.js` |
+| Change the camera stencil | `camera-stencil.js` |
 | Add a small shared maths helper | `util.js` (page only) or `shared.js` (page and worker) |

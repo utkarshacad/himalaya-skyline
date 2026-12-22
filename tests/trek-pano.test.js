@@ -7,17 +7,18 @@ const enter = (page, id) => page.evaluate(async (id) => { const g = window.__gam
 const btnShown = (page) => page.evaluate(() => { const b = document.getElementById('trek-btn'); return !b.hidden && b.getBoundingClientRect().width > 0; });
 
 H.run('trek-pano: Fly-In from the panorama and come back to it', async (keep) => {
-  const { page, browser, errors } = await H.open({ theme: 'light', viewport: { width: 1280, height: 800 }, query: '?nointro' });
+  const { page, browser, errors } = await H.open({ theme: 'light', viewport: { width: 1280, height: 800 }, query: '?nointro', drawSwitch: true });
   keep(browser);
   await page.waitForFunction(() => window.map && window.__game, null, { timeout: 180000, polling: 500 });
+  await H.drawing(page, false);   // the first viewpoint is only asked whether it has the button
   await enter(page, 'kalapatthar');
   await page.waitForFunction(() => window.__game.CUR && window.__game.CUR.def.id === 'kalapatthar', null, { timeout: 180000, polling: 500 });
   H.check(!(await btnShown(page)), 'a viewpoint without a trek has no trek button');
   await page.evaluate(() => window.__game.goHome());
-  await page.waitForTimeout(1500);
+  await H.homeSettled(page); await H.drawing(page, true);
   await enter(page, 'pangarchulla');
   await page.waitForFunction(() => window.__game.CUR && window.__game.CUR.def.id === 'pangarchulla', null, { timeout: 180000, polling: 500 });
-  await page.waitForTimeout(3000);
+  await H.panoDrawn(page);
   H.check(await btnShown(page), 'Pangarchulla\'s panorama shows the round trek button');
   const pos = await page.evaluate(() => { const b = document.getElementById('trek-btn').getBoundingClientRect(); return { x: b.left, y: b.top }; });
   H.check(pos.x < 200 && pos.y < 200, `it sits in the top-left corner (${Math.round(pos.x)}, ${Math.round(pos.y)})`);
@@ -28,7 +29,7 @@ H.run('trek-pano: Fly-In from the panorama and come back to it', async (keep) =>
   await page.waitForURL(/flythrough\.html\?from=map/, { timeout: 60000 });
   H.check(true, 'the button opens the film page');
   H.check(/poster-dawn-wide\.webp/.test(await page.evaluate(() => sessionStorage.getItem('veil') || '')), 'on the way, the film\'s first frame faded up over the panorama');
-  await page.waitForTimeout(800);
+  await page.waitForFunction(() => !!document.getElementById('back'), null, { timeout: 20000 });
   H.check(/back=pano/.test(page.url()) && await page.evaluate(() => document.getElementById('back').getAttribute('aria-label') === 'Back to the panorama'),
     'the film\'s back button says "Back to the panorama" (not "Back to the map")');
   await press(page, '#back');

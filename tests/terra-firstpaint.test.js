@@ -28,7 +28,7 @@ H.run('terra: first picture is the sky (before the mosaic) and the loop sleeps w
   // A loop that never parks times out here and fails the test
   await page.waitForFunction(() => !window.__terra._running, null, { timeout: 30000, polling: 100 });
   const n0 = await page.evaluate(() => { window.__terra.__drawCount = 0; const d = window.__terra._draw.bind(window.__terra), s = window.__terra._drawSky.bind(window.__terra); window.__terra._draw = function(){ window.__terra.__drawCount++; return d(); }; window.__terra._drawSky = function(){ window.__terra.__drawCount++; return s(); }; return 0; });
-  await page.waitForTimeout(1200);
+  await H.hold(page, 1200, 'counts the draws of a map at rest');
   const draws = await page.evaluate(() => window.__terra.__drawCount);
   H.check(draws <= 4, `the loop sleeps when still (${draws} draws in 1.2 s on a still overview, want <= 4 ~ 2/s)`);
   // a late tile may wake the loop for a frame or two (counted above), so check it parks again rather than sampling one instant

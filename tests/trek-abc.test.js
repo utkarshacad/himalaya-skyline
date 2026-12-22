@@ -60,7 +60,7 @@ H.run('trek data: annapurna-base-camp', async (keep) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && !/favicon/.test((m.location() || {}).url || '') && errors.push(m.text()));   // the test server has no favicon
   await page.goto(base + 'assets/treks/annapurna-base-camp/preview.html');
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => document.querySelectorAll('#route path.leg').length > 0, null, { timeout: 20000 }).catch(() => {});
   H.check(errors.length === 0, 'preview opens without errors' + (errors.length ? ': ' + errors[0] : ''));
   H.check(/ANNAPURNA BASE CAMP/.test(await page.textContent('h1')), 'preview is titled for this trek, not Pangarchulla');
   H.check(await page.evaluate(() => document.querySelectorAll('#route path.leg').length) === aroute.features.length, 'preview draws every leg');
