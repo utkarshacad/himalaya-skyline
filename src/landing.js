@@ -250,7 +250,7 @@ GameHooks.selectVp = function (v) {
   markSelected(v);
   if (map) map.flyTo({ center: [v.lon, v.lat], zoom: 7.2, pitch: 45, bearing: 0, duration: reduced ? 0 : 2400, curve: 1.25, minZoom: 5.2, easing: glideIO, essential: true,
     offset: innerWidth > 640 ? [-Math.min(220, innerWidth * .16), 0] : [0, -Math.round(innerHeight * .22)] });
-  if (map && map.inkAt && INK_ON) map.inkAt([v.lon, v.lat], { ink: mapContoursOn() });   // the lines round the picked place darken like wet ink, then dry (Terra only)
+  if (map && map.inkAt && INK_ON && mapContoursOn()) map.inkAt([v.lon, v.lat]);   // the lines round the picked place darken like wet ink, then dry (Terra only)
   openCard(v); Sound.chime();
 };
 // The same, by itself, when the mouse passes over a peak or a finger lands on one: every peak the panoramas name, and the viewpoints.
@@ -258,7 +258,7 @@ GameHooks.selectVp = function (v) {
 if (INK_ON) (() => {
   const spots = new Map(); for (const v of VIEWPOINTS) { spots.set(v.id, [v.lon, v.lat]); for (const p of v.peaks) spots.set(p[0], [p[2], p[1]]); }
   const REACH = 24, GAP = 350, home = $l('home'); let over = null, at = -1e9, ev = null, again = 0, press = 0, from = null;   // px round a peak; ms between two starts
-  const look = () => { const e = ev; ev = null; if (!e || !map || !map.inkAt || !map.ready || map.anim || map._flight || map.getZoom() > 7.4) return;   // closer in, the detailed ground is on top
+  const look = () => { const e = ev; ev = null; if (!e || !map || !map.inkAt || !map.ready || !mapContoursOn() || map.anim || map._flight || map.getZoom() > 8.2) return;   // no contour lines in the dark or closer in, so no ink
     const b = map.canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let hit = null, near = REACH;
     for (const [id, ll] of spots) { const p = map.project(ll), d = Math.hypot(p.x - x, p.y - y); if (d < near) { near = d; hit = id; } }
     // peaks a few pixels apart count as one: nothing new until the pointer has left the last one
@@ -266,7 +266,7 @@ if (INK_ON) (() => {
     if (hit && over) { const p = map.project(spots.get(over)); if (Math.hypot(p.x - x, p.y - y) < REACH) return; }
     if (!hit) { over = null; return; }
     const now = performance.now(); if (now - at < GAP) { clearTimeout(again); again = setTimeout(() => { if (!ev) { ev = e; look(); } }, GAP - now + at + 10); return; }   // a fast sweep starts one now and then, and the peak it ends on
-    over = hit; at = now; map.inkAt(spots.get(hit), { px: 95, ink: mapContoursOn() }); };
+    over = hit; at = now; map.inkAt(spots.get(hit), { px: 95 }); };
   const see = (e) => { clearTimeout(again); if (!map || !map.canvas || !(e.target === map.canvas || e.target.closest && e.target.closest('.vp-marker'))) return; if (!ev) requestAnimationFrame(look); ev = e; };
   home.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !e.buttons) see(e); }, { passive: true });
   // a finger: a tap or a short rest on a peak, not the start of a drag or a pinch

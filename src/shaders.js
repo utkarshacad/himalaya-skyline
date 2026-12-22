@@ -311,7 +311,6 @@ uniform vec4 uMos;                         // mosU0, mosV0, mosUspan, mosVspan  
 uniform vec2 uOrigin;                      // target in mercator metres
 uniform mat4 uView, uProj;
 uniform float uExag;
-uniform highp int uInkN; uniform vec4 uInk[4]; uniform vec2 uSwell[4];   // wet places (see inkAt in terra.js): centre (world share); uSwell = reach (world share) and height of the bulge
 out float vH; out float vV; out vec3 vN; out float vDist; out vec2 vT;
 const float R = 6378137.0, PI = 3.141592653589793;
 const float BK = 1.0;                       // must match Terra.BACKDROP: the mesh skirt extent past the mosaic
@@ -330,13 +329,7 @@ vec3 world(vec2 t, out float hO, out float vO){
   } else h = mix(decode(t), 180.0, smoothstep(0.0, 0.03 / BK, skirt(t)));   // before the surround arrives: a flat foothill base just past the edge (round 7: the edge pixels smeared into streaks)
   float my = PI * (1.0 - 2.0 * wv), sec = cosh(my);
   hO = h; vO = wv;
-  vec3 w = vec3(R * (wu * 2.0 - 1.0) * PI - uOrigin.x, R * my - uOrigin.y, h * sec * uExag);
-  for (int i = 0; i < uInkN; i++) {   // the ground swells a little round a wet place; _swell in terra.js does the same sum for the pins and rivers
-    vec2 q = vec2(wu, wv) - uInk[i].xy; float d = length(q) / uSwell[i].x; if (d >= 1.0) continue;
-    float e = 1.0 - d * d, g = e * e * e * uSwell[i].y * 2.0 * PI * R;
-    w += vec3(q.x * g, -q.y * g, 0.5 * uSwell[i].x * g);
-  }
-  return w;
+  return vec3(R * (wu * 2.0 - 1.0) * PI - uOrigin.x, R * my - uOrigin.y, h * sec * uExag);
 }
 void main(){
   float h, wv; vec3 p = world(aTex, h, wv);
@@ -353,7 +346,7 @@ precision highp float;
 in float vH; in float vV; in vec3 vN; in float vDist; in vec2 vT;
 uniform vec4 uMos; uniform float uSurOn;      // same uniforms as the VS
 uniform vec4 uTopoR;                        // the loader-contour overlay's box (mercator u0,v0,u1,v1): the canvas draws the lines inside it
-uniform highp int uInkN; uniform vec4 uInk[4];   // wet places: centre and reach (shares of the world), strength 0..1
+uniform int uInkN; uniform vec4 uInk[4];   // wet places: centre and reach (shares of the world), strength 0..1
 uniform float uTopoAmt, uDpr; uniform vec3 uTopoCol;
 float cline(float h, float fw, float lv, float wpx){ return clamp(wpx * 0.5 + 0.5 - abs(h - lv) / fw, 0.0, 1.0); }
 uniform sampler2D uHeight; uniform sampler2D uSur; uniform vec4 uSurR;

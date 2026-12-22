@@ -334,7 +334,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       this.pSky = this._prog(this._src('glsl-terra-sky-vs'), this._src('glsl-terra-sky-fs'));
       this._kpc = gl.getExtension('KHR_parallel_shader_compile');
       this.pDetail = null; this._detP = this._progStart(this._src('glsl-terra-detail-vs'), this._src('glsl-terra-detail-fs'));   // see _detailReady
-      this.uG = {}; for (const n of ['uHeight', 'uHF', 'uHFOn', 'uPixN', 'uPatchR', 'uPanoLit', 'uPanoLitK', 'uSur', 'uSurR', 'uSurOn', 'uTopoR', 'uTopoAmt', 'uTopoCol', 'uInkN', 'uInk', 'uSwell', 'uDpr', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
+      this.uG = {}; for (const n of ['uHeight', 'uHF', 'uHFOn', 'uPixN', 'uPatchR', 'uPanoLit', 'uPanoLitK', 'uSur', 'uSurR', 'uSurOn', 'uTopoR', 'uTopoAmt', 'uTopoCol', 'uInkN', 'uInk', 'uDpr', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
       this.uD = {};   // filled by _detailReady
       this.uS = {}; for (const n of ['uRes', 'uTop', 'uHorizon']) this.uS[n] = gl.getUniformLocation(this.pSky, n);
       // fullscreen triangle for the sky
@@ -542,7 +542,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     project(ll){ const lon = Array.isArray(ll) ? ll[0] : ll.lng, lat = Array.isArray(ll) ? ll[1] : ll.lat;
       const mt = this._mat || (this._mat = this._matrices());
       const h = this.drawnHeightAt(lon, lat) * this._secAt(lat) * this.exag;   // round 13: stand on the drawn ground
-      const p = [mercX(lon) - mt.origin[0], mercY(lat) - mt.origin[1], h]; if (this._inks.length) this._swell(p, lon, lat);
+      const p = [mercX(lon) - mt.origin[0], mercY(lat) - mt.origin[1], h];
       const c = M.xform(mt.vp, p); if (c[3] <= 0) return { x: -1e5, y: -1e5 };
       return { x: (c[0] / c[3] * 0.5 + 0.5) * this._W, y: (1 - (c[1] / c[3] * 0.5 + 0.5)) * this._H }; }
     unproject(px, py){ const mt = this._matrices(), inv = M.inv(mt.vp);
@@ -671,24 +671,20 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     _applyTod(){ if (!this._light) return; const d = new Date(), p = this._todPalette(d.getHours() + d.getMinutes() / 60);
       this.sky.top = p.top; this.sky.horizon = p.low; this.hill.lit = p.lit; this.hill.shade = p.shade; this.hill.sun = p.sun; this._mistCol = p.mist;
       this._needDraw = true; this._wake(); }
-    // Ink settling: the ground swells a little round a place, and its contour lines darken outwards, then dry. It costs a few
-    // uniforms on the ground that is drawn anyway; the map redraws until it is dry (Terra.INK_S), then sleeps again.
-    // px = the ink's reach on screen (left out: about 145 km); ink false = only the bulge (a look without contour lines).
-    // A new place makes the earlier ones dry quickly, so at most four are wet at once.
-    inkAt(ll, { px = 0, ink = true } = {}){ const now = performance.now(), share = 1 / (TILE * Math.pow(2, this.s.zoom));
+    // Ink settling: the contour lines round a place darken outwards, then dry. It costs two uniforms on the ground that is
+    // drawn anyway; the map redraws until it is dry (Terra.INK_S), then sleeps again.
+    // px = the ink's reach on screen (left out: about 145 km). A new place makes the earlier ones dry quickly, so at most
+    // four are wet at once.
+    inkAt(ll, { px = 0 } = {}){ const now = performance.now(), share = 1 / (TILE * Math.pow(2, this.s.zoom));
       for (const k of this._inks) if (!k.dry) k.dry = now;
       while (this._inks.length > 3) this._inks.shift();
-      this._inks.push({ ll, u: mercX(ll[0]) / (2 * Math.PI * R) + 0.5, v: 0.5 - mercY(ll[1]) / (2 * Math.PI * R), r: px ? Math.min(Terra.INK_R, px * share) : Terra.INK_R, ink, t0: now, dry: 0 });
-      this._inkA = this._inkNow(); this._needDraw = true; this._wake(); return this; }
+      this._inks.push({ ll, u: mercX(ll[0]) / (2 * Math.PI * R) + 0.5, v: 0.5 - mercY(ll[1]) / (2 * Math.PI * R), r: px ? Math.min(Terra.INK_R, px * share) : Terra.INK_R, t0: now, dry: 0 });
+      this._needDraw = true; this._wake(); return this; }
     inkOff(){ if (this._inks.length){ this._inks = []; this._needDraw = true; this._wake(); } }
-    // each wet place now: { spread, wet, b, lift }; the dry ones are dropped. The bulge keeps its size on screen while the map
-    // zooms, and is gone before the detailed ground (which does not swell) fades in at zoom 7.5
-    _inkNow(){ const now = performance.now(), z = this.s.zoom, b = Terra.SWELL_PX / (TILE * Math.pow(2, z)), near = 1 - Terra.ease01((z - 6.7) / 0.7);
-      this._inks = this._inks.filter((k) => now - k.t0 < (k.ink ? Terra.INK_S : Terra.SWELL_S) * 1000 && !(k.dry && now - k.dry > Terra.INK_OFF_S * 1000));
-      return this._inks.map((k) => { const a = Terra.inkLevel((now - k.t0) / 1000), off = k.dry ? 1 - Terra.ease01((now - k.dry) / 1000 / Terra.INK_OFF_S) : 1; return { spread: a.spread, wet: k.ink ? a.wet * off : 0, b, lift: a.lift * off * near }; }); }
-    _swell(p, lon, lat){ if (!this._inkA) return; const u = mercX(lon) / (2 * Math.PI * R) + 0.5, v = 0.5 - mercY(lat) / (2 * Math.PI * R);
-      this._inks.forEach((k, i) => { const a = this._inkA[i], qx = u - k.u, qy = v - k.v, d = Math.hypot(qx, qy) / a.b; if (d >= 1) return;
-        const g = Math.pow(1 - d * d, 3) * Terra.SWELL * a.lift * 2 * Math.PI * R; p[0] += qx * g; p[1] -= qy * g; p[2] += 0.5 * a.b * g; }); }
+    // each wet place now: { spread, wet }; the dry ones are dropped
+    _inkNow(){ const now = performance.now();
+      this._inks = this._inks.filter((k) => now - k.t0 < Terra.INK_S * 1000 && !(k.dry && now - k.dry > Terra.INK_OFF_S * 1000));
+      return this._inks.map((k) => { const a = Terra.inkLevel((now - k.t0) / 1000); return { spread: a.spread, wet: k.dry ? a.wet * (1 - Terra.ease01((now - k.dry) / 1000 / Terra.INK_OFF_S)) : a.wet }; }); }
     setGrade(k){ this.grade = k; this._needDraw = true; return this; }
     // §13 / owner rule: during Dive in, fade the streamed detail patch + its mist out so the pull is one clean swoop
     // over the finished overview — no detail "popping" from rough to sharp, no "loading" mist. GLPano brings the close detail.
@@ -786,7 +782,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         this._mistAmt = (this._mistAmt || 0) + (mistT - (this._mistAmt || 0)) * ke;
         if (Math.abs(this._detailMix - mixT) <= 0.004 && Math.abs(this._mistAmt - mistT) <= 0.004){ this._detailMix = mixT; this._mistAmt = mistT; }
         else { moving = true; this._needDraw = true; } }
-      if (this._inks.length){ this._inkA = this._inkNow(); this._needDraw = true; }   // the last draw is without ink
+      if (this._inks.length){ this._inkNow(); this._needDraw = true; }   // the last draw is without ink
       if (this._needDraw && this.ready){ if (this._firstDrawReady === undefined) this._firstDrawReady = true; this._mat = null; this._draw(); if (!this._flight) this._drawOverlay(); this._needDraw = !!this._lblFading && !this._flight;
         if (!this._warmed){ this._warmed = true; setTimeout(() => this._warmDetail(), 50); } }
       else if (this._needDraw && this.gl && this.pSky && !this.ready){ if (this._firstDrawReady === undefined) this._firstDrawReady = false; this._drawSky(); this._needDraw = false; }   // first picture: show the sky at once while the mosaic decodes, instead of a blank wait
@@ -857,8 +853,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         const fade = z <= 3.5 ? 1 : z <= 6.5 ? 1 - 0.25 * (z - 3.5) / 3 : z <= 8.2 ? 0.75 * (1 - (z - 6.5) / 1.7) : 0;
         gl.uniform1f(this.uG.uTopoAmt, on ? fade * (fly ? fly.map : 1) : 0); gl.uniform1f(this.uG.uDpr, this._dpr || 1);
         if (on){ const c = this._ev(tl.paint['line-color'], z); gl.uniform3fv(this.uG.uTopoCol, hex(typeof c === 'string' ? c : '#544840')); gl.uniform4fv(this.uG.uTopoR, tb); } }
-      const A = this._inkA = this._inks.length ? this._inkNow() : [], K = this._inks; gl.uniform1i(this.uG.uInkN, K.length);
-      if (K.length){ gl.uniform4fv(this.uG.uInk, K.flatMap((k, i) => [k.u, k.v, k.r * A[i].spread, A[i].wet])); gl.uniform2fv(this.uG.uSwell, K.flatMap((k, i) => [A[i].b, Terra.SWELL * A[i].lift])); }
+      const A = this._inks.length ? this._inkNow() : [], K = this._inks; gl.uniform1i(this.uG.uInkN, K.length);
+      if (K.length) gl.uniform4fv(this.uG.uInk, K.flatMap((k, i) => [k.u, k.v, k.r * A[i].spread, A[i].wet]));
       gl.uniform2f(this.uG.uStep, 1 / this._gw, 1 / this._gh);
       gl.uniform4f(this.uG.uMos, this.mosU0, this.mosV0, this.mosUspan, this.mosVspan);
       gl.uniform2f(this.uG.uOrigin, mt.origin[0], mt.origin[1]);
@@ -1118,9 +1114,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
   Terra.closeLook = () => { const m = /[?&]close=(ink|paper|dawn)/.exec(location.search); return m ? m[1] : Terra.CLOSE_LOOK; };
   Terra.INK_S = 7; Terra.INK_R = 0.0042;   // seconds until dry; reach as a share of the world's width (about 145 km here)
   Terra.INK_OFF_S = 1.2;   // how fast an earlier place dries when a new one starts
-  Terra.SWELL = 0.48; Terra.SWELL_PX = 90; Terra.SWELL_S = 3.4;   // the bulge: strength, reach on screen, seconds until flat again
   Terra.ease01 = (x) => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); };
-  Terra.inkLevel = (t) => { const ss = (a, b) => Terra.ease01((t - a) / (b - a)); return { spread: 0.12 + 0.88 * ss(0.1, 2.8), wet: ss(0, 0.5) * (1 - ss(3, Terra.INK_S)), lift: ss(0, 0.7) * (1 - ss(1, Terra.SWELL_S)) }; };
+  Terra.inkLevel = (t) => { const ss = (a, b) => Terra.ease01((t - a) / (b - a)); return { spread: 0.12 + 0.88 * ss(0.1, 2.8), wet: ss(0, 0.5) * (1 - ss(3, Terra.INK_S)) }; };
   Terra.DETAIL_UNIFORMS = ['uHeight', 'uHF', 'uHFOn', 'uPanoLit', 'uPanoLitK', 'uDetail', 'uMos', 'uDetN', 'uCell', 'uPatchC', 'uPatchH', 'uStep', 'uOrigin', 'uView', 'uProj', 'uExag', 'uDetailMix', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uMistCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uMistAmt', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief'];
   Terra.NIGHT_SUN = [-0.6, 0.35, 0.72];   // the fixed hillshade sun (dark theme, and before the light theme's hour palette)
   Terra.CLOSE_LOOK = 'dawn';  // light-theme close-up look (round 12, owner's pick 13 Dec: Dawn); 'ink' (ink-wash, until round 11) and 'paper' stay for &close=
