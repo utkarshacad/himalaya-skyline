@@ -109,12 +109,17 @@ H.run('descent: one camera from the window to the map and back', async (keep) =>
     await armed(page); await page.keyboard.press('End'); await page.waitForFunction(() => document.getElementById('lp-cabin').hidden, null, { timeout: 90000 });
     H.check(!(await again()), 'the second visit opens on the map');
     H.check(!(await page.evaluate(() => document.cookie)), 'without any cookie');
+    // the ground may be up before landing.js arrives: the map must stand in its place already then
+    await page.route('**/src/landing.js', async (r) => { await new Promise((k) => setTimeout(k, 4000)); await r.continue(); }); await page.reload({ waitUntil: 'commit' });
+    const early = await (await page.waitForFunction(() => typeof map !== 'undefined' && map && map.ready && [map.getZoom(), map.getCenter().lng, !!window.__landing], null, { timeout: 60000 })).jsonValue(); await page.unroute('**/src/landing.js');
+    await page.waitForFunction(() => window.__landing, null, { timeout: 60000 }); const home = await page.evaluate(() => { const c = window.__landing.startCam(); return [c.zoom, c.center[0]]; });
+    H.check(!early[2] && Math.abs(early[0] - home[0]) < .02 && Math.abs(early[1] - home[1]) < .2, `and never jumps into place (zoom ${early[0].toFixed(2)} before the last script, ${home[0].toFixed(2)} after)`);
     const a = await grab(page); H.check(spread(a) > 8 && !(await page.evaluate(() => map._flight)), `and the map is drawn (spread ${spread(a).toFixed(0)})`);
     await page.waitForFunction(() => Descent.loaded(map), null, { timeout: 90000 });
     // its first draw, at the map end of the way, warms every program and changes nothing on the screen
     const first = await page.evaluate(() => { map.stop(); const px = () => { map._mat = null; map._draw(); const g = map.gl, a = new Uint8Array(200 * 200 * 4); g.readPixels(100, 200, 200, 200, g.RGBA, g.UNSIGNED_BYTE, a); return a; };
-      const a = px(); Descent.at(map, 1); const cold = !map._flight.warm, b = px(), warm = map._flight.warm; Descent.release(map); let m = 0; for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i] - b[i])); return { cold, warm, m }; });
-    H.check(first.cold && first.warm && first.m <= 1, `the flight's first draw goes unseen (${JSON.stringify(first)})`);
+      Descent.at(map, 1); const cold = !map._flight.warm, a = px(), warm = map._flight.warm, b = px(); Descent.release(map); let m = 0; for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i] - b[i])); return { cold, warm, m }; });
+    H.check(first.cold && first.warm && first.m === 0, `the flight's first draw goes unseen (${JSON.stringify(first)})`);
     await page.evaluate(() => document.getElementById('home-brand').click()); await page.waitForFunction(() => map._flight && map._flight.u > 0 && map._flight.u < .9, null, { timeout: 60000 });
     await page.waitForFunction(() => window.__cabin.p < .01 && !document.getElementById('lp-cabin').hidden, null, { timeout: 90000 }); await page.waitForTimeout(500);
     const b = await grab(page); H.check(spread(b) > 12, `the wordmark flies back to the window (spread ${spread(b).toFixed(0)})`);

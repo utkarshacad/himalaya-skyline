@@ -974,6 +974,7 @@ function startMap() {
 }
 // MapLibre loads only for its own engine: ?engine=maplibre, no WebGL2, or Terra failing to start (then it takes over)
 function startMapLibre() {
+  takeEarlyGround();   // let go of Terra's picture, if it was asked for
   return loadMapLibre().then((ok) => {
     if (ok) startMap();
     else mapUnavailable('library');
@@ -984,7 +985,7 @@ if (window.ENGINE_TERRA) {
   try { initMap(); } catch (e) { console.warn('map: Terra could not start, falling back to MapLibre:', e && e.message); map = null; }
   if (!map) { window.ENGINE_TERRA = false; $('map').replaceChildren(); startMapLibre(); }
   if (map && map.overview) { const rb = $('map-reset'); rb.hidden = false; rb.onclick = () => { if (typeof Glide !== 'undefined' && Glide.stop) Glide.stop(); map.overview(reduced ? 0 : 1400); try { Sound.tick(); } catch (e) {} }; }
-  if (map) refreshHome();
+  if (map) { map.jumpTo(rangeCam()); refreshHome(); }   // the whole range on this screen, from the first picture on: it may be up before landing.js has run
 } else startMapLibre();
 const GameTest = { VIEWPOINTS, exploded: () => (typeof Exploded === 'undefined' ? { open: false } : Exploded.state()), motion: () => Motion.state(), springStep: Motion.step, ripple: () => Ripple.state(), get CUR() { return CUR; }, view, selectVp, enterViewpoint, showPlay, onViewChanged, goHome, animateTo,
   diveStats: () => window.__diveStats && window.__diveStats.last, warmState: () => (Warm.job ? { id: Warm.job.def.id, ready: !!Warm.job.S, ms: Warm.job.tReady ? Math.round(Warm.job.tReady - Warm.job.t0) : null } : null),
