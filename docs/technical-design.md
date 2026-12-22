@@ -20,6 +20,8 @@ No build step and no bundler: GitHub Pages serves the repo as plain files. MapLi
 | `src/topo-data.js` | `VIEWPOINTS`, sections, rivers, tile URLs, contour data `TOPO` |
 | `src/pano.js` | helpers, `Motion`, terrain streaming, strip panorama, flow lines, projection, `GLPano` |
 | `src/rivers.js` | rivers in the panorama (switched off for now) |
+| `src/calm.js` | small ambient movements over the panorama and the postcard's lifting corner |
+| `src/last-light.js` | the slow sunset when the panorama switches from light to dark (`GLPano.setDusk`) |
 | `src/pano-ui.js` | labels, info bar, mini map, fly-up, fly-in, `Ripple`, interaction |
 | `src/flags.js` | prayer flags across the photo of a postcard whose badge is won |
 | `src/sound.js` | `Sound`: every sound, made in code |

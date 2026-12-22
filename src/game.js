@@ -338,11 +338,13 @@ function tick(t) {
     if (intro && intro.gl) stepIntroGL(t);
     if (intro && intro.stage === 'sweep') requestDraw();
     if (Cam.on) Cam.frame();
+    LastLight.frame(t);
     if (takeDraw()) {
       drawPano(); drawGL(); updateLabels(); drawCompass(); drawRose(); drawMini();
       if (scopeOn) updateScope(); if (guessTarget) positionGuess();
     }
     drawRivers(t);
+    Calm.frame(t);
   } catch (e) { console.error(e); }
   // on the home map nothing here has work: sleep (no frame callbacks, easier on a phone's battery) until the panorama is shown
   if (!CUR || $('play').classList.contains('fade')) { tickOn = false; return; }

@@ -251,6 +251,22 @@ body[data-theme=dark] #lp-card .lp-photo::after { opacity: .35; }
 body[data-theme=dark] #lp-card .lp-card-tag { color: var(--lp-copper); }
 body[data-theme=dark] #lp-card .lp-share { background: rgba(232,235,239,.08); color: var(--lp-ink); border-color: var(--lp-line); }
 #lp-card[hidden] { display: none; }
+/* butter lamp light (owner, 22 Dec 2026): in the dark a card looks lit by a small lamp just off its left edge. Two still
+   gradients whose opacity wavers out of step, so the browser only blends them and never paints again. */
+body[data-theme=dark] #lp-card::before, body[data-theme=dark] #lp-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+body[data-theme=dark] #lp-card::before { background: radial-gradient(130% 88% at -7% 80%, rgba(207,143,102,.17), rgba(184,115,74,.075) 38%, transparent 76%); animation: lpLamp 7.3s ease-in-out infinite; }
+body[data-theme=dark] #lp-card::after { background: radial-gradient(80% 54% at -7% 80%, rgba(207,143,102,.09), transparent 72%); animation: lpLampFlick 5.1s ease-in-out infinite; }
+@keyframes lpLamp { 0%, 100% { opacity: .92; } 22% { opacity: .8; } 41% { opacity: 1; } 63% { opacity: .84; } 80% { opacity: .97; } }
+@keyframes lpLampFlick { 0%, 100% { opacity: .5; } 13% { opacity: .85; } 21% { opacity: .55; } 48% { opacity: .75; } 55% { opacity: .3; } 62% { opacity: .7; } 86% { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { body[data-theme=dark] #lp-card::before, body[data-theme=dark] #lp-card::after { animation: none; } }
+/* the lifted paper corner (src/calm.js) */
+#lp-curl { position: fixed; z-index: 236; pointer-events: none; }
+#lp-curl[hidden] { display: none; }
+#lp-curl > * { position: absolute; left: 0; overflow: hidden; }
+#lp-curl .st { will-change: transform; transform-origin: 0 0; pointer-events: auto; color: var(--lp-ink); }   /* the lifted paper catches a press and passes it to the button it shows */
+#lp-curl .st * { pointer-events: none; }
+#lp-curl .st > .dk { position: absolute; inset: 0; background: #2f3540; opacity: 0; }
+#lp-curl .sh { overflow: visible; background: linear-gradient(45deg, rgba(47,53,64,.42), rgba(47,53,64,.2) 46%, transparent 52%); filter: blur(5px); opacity: 0; }
 #lp-card.pop { animation: lpPop .75s var(--ease-glide); }
 @keyframes lpPop { from { opacity: 0; transform: translateY(-46%) rotate(-7deg) scale(.86); } }
 .lp-photo { position: relative; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 3px; background: var(--lp-mist); }

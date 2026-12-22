@@ -18,16 +18,18 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 7 | `src/pano.js` | Helpers, `Motion` (springs), terrain streaming, `PanoCam` (the camera), `GLPano` (the GPU panorama), `SAVE`, `PREFS`, `CUR` |
 | 8 | `src/rivers.js` | Rivers in the panorama (switched off for now) |
 | 9 | `src/pano-ui.js` | Labels, info bar, mini map, fly-up (`flyGL`), fly-in, `Ripple`, input |
-| 10 | `src/sound.js` | `Sound`: every sound, made in code |
-| 11 | `src/game.js` | The quiz, loading a viewpoint, `GameHooks`, the one animation loop `tick` |
-| 12 | `src/flags.js` | `Flags`: prayer flags across the photo of a won postcard |
-| 13 | `src/camera-stencil.js` | `Cam`: the live phone camera behind the copper outline |
-| 14 | `src/home-map.js` | The home map around the engine: `map`, `selected`, markers, place labels, the MapLibre fallback; starts the map |
-| 15 | `src/test-hooks.js` | `window.__game`, for tests only |
-| 16 | `src/descent.js` | `Descent`: the one camera between the cabin window and the home map, drawn inside Terra |
-| 17 | `src/dive.js` | `Dive`: the camera move from the map down into a viewpoint's panorama |
-| 18 | `src/cabin.js` | `Cabin`: the cabin window and its clouds, one WebGL canvas |
-| 19 | `src/landing.js` | One IIFE: the opening, postcards, treks, route strip, keys |
+| 10 | `src/calm.js` | `Calm`: small ambient movements (stars, far plane, compass needle, the postcard's paper corner) |
+| 11 | `src/sound.js` | `Sound`: every sound, made in code |
+| 12 | `src/game.js` | The quiz, loading a viewpoint, `GameHooks`, the one animation loop `tick` |
+| 13 | `src/flags.js` | `Flags`: prayer flags across the photo of a won postcard |
+| 14 | `src/last-light.js` | `LastLight`: the slow sunset when the panorama switches from light to dark |
+| 15 | `src/camera-stencil.js` | `Cam`: the live phone camera behind the copper outline |
+| 16 | `src/home-map.js` | The home map around the engine: `map`, `selected`, markers, place labels, the MapLibre fallback; starts the map |
+| 17 | `src/test-hooks.js` | `window.__game`, for tests only |
+| 18 | `src/descent.js` | `Descent`: the one camera between the cabin window and the home map, drawn inside Terra |
+| 19 | `src/dive.js` | `Dive`: the camera move from the map down into a viewpoint's panorama |
+| 20 | `src/cabin.js` | `Cabin`: the cabin window and its clouds, one WebGL canvas |
+| 21 | `src/landing.js` | One IIFE: the opening, postcards, treks, route strip, keys |
 
 Loaded late: `src/exploded.js` (`Exploded`, the exploded mountain behind the panorama's layers button). `loadExploded()` in `pano-ui.js` fetches it once the map shows, or at the first tap. Other files must not assume `Exploded` exists.
 
