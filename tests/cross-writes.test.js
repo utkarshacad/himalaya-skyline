@@ -11,20 +11,10 @@ const ROOT = path.join(__dirname, '..');
 const ALLOWED = {
   'game.js selected': 6,
   'game.js Warm': 2,
-  'pano-ui.js selPeak': 1,
-  'pano-ui.js infoPeak': 1,
   'pano.js GLPano': 33,
-  'pano.js intro': 19,
-  'pano.js rivers': 14,
+  'pano.js rivers': 13,
   'pano.js PREFS': 9,
-  'pano.js flying': 6,
-  'pano.js flyIdx': 4,
   'pano.js SAVE': 3,
-  'pano.js tuneOn': 2,
-  'pano.js CUR': 2,
-  'pano.js scopeOn': 1,
-  'pano.js miniOn': 1,
-  'pano.js flowKeep': 1,
 };
 // not state: canvases, their drawing pens and a DOM box are output that several files draw into; GameHooks exists to be filled
 const NOT_STATE = ['pano.js fctx', 'pano.js pctx', 'pano.js labelsEl', 'pano.js compassC', 'pano.js mini', 'game.js GameHooks'];
