@@ -16,6 +16,8 @@ const { pick, shards } = require('./pick-tests');
 
 const args = process.argv.slice(2);
 const shardArg = args.find((a) => a.startsWith('--shard='));
+const known = /^--(changed|verbose|shard=\d+\/\d+|jobs=[1-9]\d*)$/, odd = args.filter((a) => a.startsWith('--') && !known.test(a));
+if (odd.length) { console.error('unknown option ' + odd.join(' ')); process.exit(2); }
 const filters = args.filter((a) => !a.startsWith('--'));
 const VERBOSE = args.includes('--verbose'), JOBS = +((args.find((a) => a.startsWith('--jobs=')) || '').slice(7)) || 1;
 const LOGS = path.join(__dirname, 'out', 'logs');
@@ -49,14 +51,14 @@ function run(file) {
     const t0 = Date.now();
     const child = spawn(process.execPath, [file], { cwd: __dirname, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
-    const keep = (d) => { out += d; if (VERBOSE) process.stdout.write(d); };
+    const log = path.join(LOGS, file.replace('.test.js', '.log')); fs.writeFileSync(log, '');
+    const keep = (d) => { out += d; fs.appendFileSync(log, d); if (VERBOSE) process.stdout.write(d); };
     child.stdout.on('data', keep);
     child.stderr.on('data', keep);
     // on timeout: SIGTERM first so Playwright can close its browser, SIGKILL if it is still there 5 s later
     const timer = setTimeout(() => { out += `\n[run-all] timed out after ${TIMEOUT / 1000} s\n`; child.kill('SIGTERM'); setTimeout(() => child.kill('SIGKILL'), 5000).unref(); }, TIMEOUT);
     child.on('close', (code, signal) => {
       clearTimeout(timer);
-      fs.writeFileSync(path.join(LOGS, file.replace('.test.js', '.log')), out);
       resolve({ file, ok: code === 0, secs: (Date.now() - t0) / 1000, tail: code === 0 ? '' : failures(out) + (signal ? `\n[run-all] ended by ${signal}` : '') });
     });
   });
@@ -82,5 +84,5 @@ function run(file) {
     const fails = failed.map((r) => `<details><summary>${r.file}</summary>\n\n\`\`\`\n${r.tail}\n\`\`\`\n</details>`).join('\n');
     fs.appendFileSync(SUM, `\n**${results.length - failed.length} passed, ${failed.length} failed**\n\n${fails}\n`);
   }
-  process.exit(failed.length ? 1 : 0);
+  process.exit(failed.length || !results.length ? 1 : 0);
 })();
