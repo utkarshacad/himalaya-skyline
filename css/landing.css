@@ -67,7 +67,7 @@ html[data-font=summit] { --lp-w-size: min(17vw, 29vh); --lp-w-m: 18vw; }
 .lp-btn.primary:hover { background: var(--lp-copper); border-color: var(--lp-copper); }
 .lp-btn:focus-visible, .lp-round:focus-visible { outline: 2px solid var(--lp-copper); outline-offset: 3px; }
 .lp-round { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; padding: 0;
-  border: 1px solid var(--lp-line); background: rgba(246,243,236,.82); color: var(--lp-ink); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--lp-line); background: rgba(246,243,236,.82); color: var(--lp-ink);
   transition: transform .18s ease, background .2s ease; font: 600 15px/1 var(--f-serif); font-size-adjust: .5; }
 .lp-round:hover { transform: translateY(-2px); background: #fff9f0; }
 #map-reset { position: absolute; z-index: 20; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(var(--route-h, 84px) + 44px + env(safe-area-inset-bottom, 0px)); transition: opacity .6s ease, transform .18s ease; }
@@ -102,7 +102,7 @@ body[data-theme=dark] #home .vp-marker .nm { text-shadow: 0 0 3px #121418, 0 0 8
   --panel-bg: rgba(246,243,236,.9); --panel-fg: #2f3540; --panel-mute: #7a818c; --panel-line: rgba(47,53,64,.12); --chip-on: rgba(184,115,74,.1);
   --river-tag: #4f7fa8; --river-tag-bg: rgba(246,243,236,.9); }
 body #home.grade:not(.native) #map { filter: grayscale(1) brightness(1.12) contrast(.9); }
-body #home .grid-panel { box-shadow: 0 18px 50px rgba(47,53,64,.14); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+body #home .grid-panel { box-shadow: 0 18px 50px rgba(47,53,64,.14); }
 #home, #lp-card { --accent: #b8734a; --accent-soft: rgba(184,115,74,.3); }   /* copper on the landing pages only; the panorama keeps its own theme */
 body #home #map { background: #eef1ef; }
 body #home .chip { background: rgba(246,243,236,.88); color: var(--lp-ink); border-color: var(--lp-line); font-family: var(--f-serif); font-size-adjust: .5; }
@@ -139,7 +139,7 @@ body #home .vp-marker .nm { color: var(--lp-ink); text-shadow: 0 0 3px #f6f3ec, 
 #home #grid-panel { display: none !important; }
 #lp-route { position: absolute; z-index: 22; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
   display: flex; align-items: center; gap: 6px; padding: 10px 10px 12px; border-radius: 999px; background: rgba(246,243,236,.9); color: var(--lp-ink);
-  border: 1px solid var(--lp-line); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 16px 44px rgba(47,53,64,.14); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--lp-line); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 16px 44px rgba(47,53,64,.14);
   font-family: var(--f-serif); transition: opacity .5s ease, transform .6s var(--ease-glide); font-size-adjust: .5; }
 #home.grade #lp-route { opacity: 0; pointer-events: none; }
 #lp-route ol { position: relative; display: flex; margin: 0; padding: 0 6px; list-style: none; }
@@ -180,7 +180,7 @@ body #home .vp-marker .nm { color: var(--lp-ink); text-shadow: 0 0 3px #f6f3ec, 
 /* map controls: their own frosted pill below the top bar, never under it; buttons step on hover and press on click */
 #home .maplibregl-ctrl-top-right { top: calc(64px + env(safe-area-inset-top, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); }
 #home .maplibregl-ctrl-group { border-radius: 999px; overflow: hidden; background: rgba(246,243,236,.86); border: 1px solid var(--lp-line);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 8px 22px rgba(47,53,64,.12); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 8px 22px rgba(47,53,64,.12); }
 #home .maplibregl-ctrl-group button { width: 36px; height: 36px; background-color: transparent; transition: background-color .2s ease, transform .15s ease; }
 #home .maplibregl-ctrl-group button + button { border-top: 1px solid var(--lp-line); }
 #home .maplibregl-ctrl-group button:hover { background-color: rgba(184,115,74,.14); }
@@ -207,20 +207,20 @@ body #home .vp-marker .nm { color: var(--lp-ink); text-shadow: 0 0 3px #f6f3ec, 
 }
 
 .lp-chip { all: unset; pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px 7px 9px; border-radius: 999px; font: 600 13px/1 var(--f-serif);
-  background: rgba(246,243,236,.88); color: var(--lp-ink); border: 1px solid var(--lp-line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: transform .18s ease; font-size-adjust: .5; }
+  background: rgba(246,243,236,.88); color: var(--lp-ink); border: 1px solid var(--lp-line); transition: transform .18s ease; font-size-adjust: .5; }
 .lp-chip:hover { transform: translateY(-2px); }
 .lp-chip svg { width: 20px; height: 20px; }
 /* Terra engine: compact data-source credit, bottom-right, above the route strip (mirrors MapLibre's compact attribution) */
 .terra-attrib { position: absolute; right: 6px; bottom: calc(var(--route-h, 84px) + 14px + env(safe-area-inset-bottom, 0px)); z-index: 3; pointer-events: none;
   display: flex; align-items: center; gap: 5px; max-width: calc(100vw - 20px); font: 500 10.5px/1.35 var(--f-serif, serif); color: var(--lp-ink2, #5b6370); font-size-adjust: .5; }
 .terra-attrib .tx { pointer-events: auto; max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; padding: 0;
-  background: rgba(246,243,236,.86); border-radius: 999px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  background: rgba(246,243,236,.95); border-radius: 999px;
   transition: max-width .3s ease, opacity .2s ease, padding .3s ease; }
 .terra-attrib.open .tx { max-width: 80vw; opacity: .9; padding: 4px 11px; }
 .terra-attrib .i { all: unset; pointer-events: auto; cursor: pointer; width: 19px; height: 19px; border-radius: 999px; display: grid; place-items: center;
-  background: rgba(246,243,236,.86); border: 1px solid var(--lp-line, rgba(47,53,64,.14)); color: var(--lp-ink2, #5b6370); font: italic 600 12px/1 var(--f-serif, serif);
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size-adjust: .5; }
-body[data-theme=dark] .terra-attrib .tx, body[data-theme=dark] .terra-attrib .i { background: rgba(28,35,45,.86); }
+  background: rgba(246,243,236,.95); border: 1px solid var(--lp-line, rgba(47,53,64,.14)); color: var(--lp-ink2, #5b6370); font: italic 600 12px/1 var(--f-serif, serif);
+  font-size-adjust: .5; }
+body[data-theme=dark] .terra-attrib .tx, body[data-theme=dark] .terra-attrib .i { background: rgba(28,35,45,.95); }
 .lp-icons { display: flex; gap: 8px; }
 .lp-icons .lp-round { width: 36px; height: 36px; }
 

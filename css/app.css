@@ -143,7 +143,7 @@
   --sky-top: #050a14;
   --sky-hor: #24456b;
   --ink: #0b111b;
-  --chrome: rgba(16, 22, 32, 0.78);
+  --chrome: rgba(16, 22, 32, 0.92);
   --chrome-line: rgba(255, 255, 255, 0.12);
   --text: #f2f6fb;
   --muted: #9aa8bb;
@@ -167,7 +167,7 @@
 body[data-theme=light] {
   /* one palette with the landing pages: paper, ink, mist, sage, lilac and copper (owner, Dec 2026) */
   --accent: var(--c-copper); --accent-soft: rgba(184,115,74,.26); --good: var(--c-alert-fine); --bad: var(--c-alert-danger);
-  --text: #2f3540; --muted: #6b7380; --chrome: rgba(246,243,236,.86); --chrome-line: rgba(47,53,64,.14);
+  --text: #2f3540; --muted: #6b7380; --chrome: rgba(246,243,236,.95); --chrome-line: rgba(47,53,64,.14);
   --pano-bg: #f6f3ec; --stem: rgba(47,53,64,.62); --lbl-fg: #2f3540; --lbl-bg: rgba(246,243,236,.9);
   --q-line: #2f3540; --q-bg: rgba(246,243,236,.82); --q-fg: #2f3540; --river: var(--c-river); --river-shadow: 0 0 3px #f6f3ec, 0 0 6px #f6f3ec;
   --rb-bg: rgba(246,243,236,.9); --rb-hover: rgba(236,230,218,.97); --rose-txt: #2f3540; --rose-bg: rgba(246,243,236,.88);
@@ -231,14 +231,14 @@ body[data-theme=light] .brand span { color: #5b6370; }
 .chip {
   display: inline-flex; align-items: center; gap: 8px; min-width: 0;
   background: var(--chrome); border: 1px solid var(--chrome-line); border-radius: 999px;
-  padding: 6px 12px; font-size: 13px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  padding: 6px 12px; font-size: 13px;
 }
 .chip b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chip small { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .btn {
   border: 1px solid var(--chrome-line); background: var(--chrome); color: var(--text);
   border-radius: 999px; padding: 7px 13px; font-size: 13px; cursor: pointer;
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); white-space: nowrap;
+  white-space: nowrap;
 }
 .btn:hover { background: rgba(40, 50, 66, .9); }
 .btn.primary { background: var(--accent); border-color: transparent; color: #ffffff; font-weight: 600; }
@@ -247,10 +247,8 @@ body[data-theme=light] .brand span { color: #5b6370; }
 /* ---------- Map home ---------- */
 .vp-marker { display: grid; justify-items: center; gap: 4px; cursor: pointer; }
 .vp-marker .nm { font-size: 11.5px; font-weight: 600; color: #f4f5f7; background: rgba(16,18,22,.8); padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
-/* Panels over the moving map use solid, slightly translucent fills instead of a live backdrop blur:
-   a blur re-samples the map behind it on every frame of a pan or flight, which is the main cost on phones. */
-#home .bar *, #home .maplibregl-ctrl-group, #home .grid-panel, #home .card, #lp-route, #lp-card, #lp-coach, #lp-toast, .lp-chip, .lp-pop,
-#home .lp-icons .lp-round, #home .bar .chip { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* Panels over the moving mountains use solid, slightly translucent fills. Never a live backdrop blur (backdrop-filter):
+   it re-samples whatever moves behind it on every frame, a main cost on phones. tests/speed.test.js checks every rule. */
 body:not([data-theme=dark]) #lp-route, body:not([data-theme=dark]) #home .maplibregl-ctrl-group, body:not([data-theme=dark]) .lp-chip,
 body:not([data-theme=dark]) #home .bar .chip, body:not([data-theme=dark]) #home .lp-icons .lp-round, body:not([data-theme=dark]) #home #map-reset { background-color: rgba(247,244,238,.95); }
 .river-lbl { font: italic 600 11.5px/1 var(--f-ui); color: var(--river-tag); background: var(--river-tag-bg); padding: 3px 7px 4px; border-radius: 999px; white-space: nowrap; pointer-events: none; letter-spacing: .02em; }
@@ -260,7 +258,7 @@ body:not([data-theme=dark]) #home .bar .chip, body:not([data-theme=dark]) #home 
   right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   width: min(340px, calc(100vw - 28px));
   background: var(--chrome); border: 1px solid var(--chrome-line); border-radius: 14px;
-  padding: 16px; display: grid; gap: 10px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  padding: 16px; display: grid; gap: 10px;
 }
 .card.map-off { left: 50%; top: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%); width: min(400px, calc(100vw - 28px)); }
 .card.map-off, .card.map-off p { color: var(--text); }
@@ -276,7 +274,6 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
   left: max(14px, env(safe-area-inset-left, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   padding: 14px 26px 10px 14px; border-radius: 18px; color: var(--panel-fg);
   background: var(--panel-bg); border: 1px solid var(--panel-line); box-shadow: 0 18px 50px rgba(0,0,0,.25);
-  backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2);
   transition: transform .65s var(--ease-glide), box-shadow .4s;
 }
 /* slide-in drawer: tucked off the left edge with only its tab showing */
@@ -284,7 +281,7 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 .gp-tab {
   position: absolute; left: 100%; top: 50%; transform: translate(6px, -50%); width: 26px; height: 78px; padding: 0; border: 1px solid var(--panel-line);
   border-radius: 0 12px 12px 0; background: var(--panel-bg); color: var(--panel-fg); cursor: pointer; display: grid; place-items: center; align-content: center; gap: 6px;
-  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 4px 6px 20px rgba(0,0,0,.2); transition: background .2s;
+  box-shadow: 4px 6px 20px rgba(0,0,0,.2); transition: background .2s;
 }
 .gp-tab:hover { background: var(--accent); color: #fff; }
 .gp-tab svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .45s var(--ease-glide); }
@@ -448,11 +445,7 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 
 /* degree ruler along the bottom edge */
 #compass { position: absolute; z-index: 15; left: 0; right: 0; bottom: 0; height: calc(46px + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
-/* no band (owner, 19 Dec): the ruler's values float on a blur of the panorama itself, with no tint, and the blur fades
-   out at its top edge so there is no visible strip. Its own layer under the ticks, so only the blur is masked. GPU only. */
-#compass::before { content: ''; position: absolute; inset: -14px 0 0; z-index: -1;
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  -webkit-mask-image: linear-gradient(0deg, #000 55%, transparent); mask-image: linear-gradient(0deg, #000 55%, transparent); }
+/* no band (owner, 19 Dec): the ruler's light values, each with a dark halo (drawCompass), stand on the panorama itself */
 #compass canvas { width: 100%; height: 46px; display: block; }
 /* its two ends turn the view: a soft fade over the degrees with a chevron, copper on hover */
 #compass .cmp-end { position: absolute; top: 0; height: 46px; width: 76px; border: 0; padding: 0 0 9px; cursor: pointer; pointer-events: auto; display: grid; align-items: end;
@@ -474,7 +467,6 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
   position: absolute; z-index: 32; left: calc(max(14px, env(safe-area-inset-left, 0px)) + 58px); bottom: calc(56px + env(safe-area-inset-bottom, 0px));
   width: 236px; box-sizing: border-box; padding: 14px 16px 12px; border-radius: 16px;
   background: var(--panel-bg); color: var(--panel-fg); border: 1px solid var(--panel-line);
-  backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2);
   box-shadow: 0 18px 50px rgba(0,0,0,.28); display: grid; gap: 11px;
   transform-origin: 0 100%;
 }
@@ -570,7 +562,7 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 #loader {
   position: absolute; z-index: 40; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
   background: var(--chrome); border: 1px solid var(--chrome-line); border-radius: 999px; padding: 8px 16px; color: var(--text);
-  font-size: 13px; display: flex; align-items: center; gap: 10px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  font-size: 13px; display: flex; align-items: center; gap: 10px;
 }
 #loader .track { width: 120px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.12); overflow: hidden; }
 #loader .fill { height: 100%; width: 0; background: var(--accent); transition: width .2s; }

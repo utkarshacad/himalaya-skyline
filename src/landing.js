@@ -242,7 +242,7 @@ function parseTopo() {
 const WINDOW_VIEWS = [
   // Everest and Lhotse from the air: "EVEREST DESDE EL AIRE" by Manuel Velazquez, CC BY 3.0, via Wikimedia Commons
   // (owner's pick 18 Dec, 3840 px so the push-in stays crisp; was a 588 px upload)
-  { src: 'assets/landing/window-everest.jpg', hz: .36, cl: .62,    // [mountain line, cloud line] from the top of the photo
+  { src: 'assets/landing/window-everest.webp', hz: .36, cl: .62,    // [mountain line, cloud line] from the top of the photo
     credit: { title: 'Everest desde el aire', by: 'Manuel Velazquez', lic: 'CC BY 3.0', licUrl: 'https://creativecommons.org/licenses/by/3.0/', file: 'EVEREST_DESDE_EL_AIRE_-_panoramio.jpg' },
     cam: { from: [86.92, 27.80], alt: 9400, bearing: 1, pitch: 86 } },     // from an aircraft south of Everest, looking north at Everest and Lhotse
   // (the second view, a 592 px Kangchenjunga photo, was dropped on the owner's pick, 19 Dec: every visit opens on the sharp Everest view;
@@ -697,7 +697,7 @@ async function diveInto(v) {
       if (failed) return resolve();
       const dt = Math.min(.25, (now - last) / 1000); last = now; diveStats.last.frames = (diveStats.last.frames || 0) + 1;
       if (endReal && end !== endReal) { const k = Math.min(1, (now - tReal) / DIVE.BLEND_MS); end = k >= 1 ? endReal : camLerp(endEst, endReal, smoother(k)); }
-      const gate = !(ready && engineReady) ? DIVE.HOLD_U : !GLPano.ready ? DIVE.PANO_U : 1;
+      const gate = !(ready && engineReady) ? DIVE.HOLD_U : GLPano.ok && !GLPano.ready ? DIVE.PANO_U : 1;   // not ok any more: the older renderer takes over, don't wait for the GPU one
       if (RMd) { if (gate >= 1) u = 1; }
       else {
         const want = Math.min(vNom, Math.sqrt(2 * acc * Math.max(0, gate - u)));
@@ -717,6 +717,7 @@ async function diveInto(v) {
   });
   if (failed || !intro) { GLPano.veil(-1); done(false); routeFade(1); return; }
   await waitFor(() => !intro || intro.done, 8000);
+  if (!GLPano.ok) newGen();                                // the GPU panorama gave up during the dive: draw the older one
   done(!!intro);
   if (!intro) return;
   diveEvent('land', v, endReal);

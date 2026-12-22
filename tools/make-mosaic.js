@@ -12,6 +12,8 @@
 //         node tools/make-mosaic.js surround [z] -> surround-z<z>.png + .json (default z4): coarse heights for the whole
 //                                                  camera box (lon 55-112E, lat 4-47N), drawn as the backdrop around the range
 //
+// The page loads lossless WebP copies: run `python3 tools/pack-terrain.py` afterwards (then the half and surround PNGs can go).
+//
 // Dependency-free: a minimal PNG decoder/encoder on Node's built-in zlib.
 
 const fs = require('fs');

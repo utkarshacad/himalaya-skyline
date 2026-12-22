@@ -657,24 +657,100 @@ const GLPano = (() => {
   const U = {};
   const rgb = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
   const src = (id) => window.GLSL[id].replace('// #include depth-lib', window.GLSL['glsl-depth-lib']).replace('// #include dither-lib', window.GLSL['glsl-dither-lib']);
-  function program(vsId, fsId) {
-    const sh = (type, s) => { const o = gl.createShader(type); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-    const p = gl.createProgram();
-    gl.attachShader(p, sh(gl.VERTEX_SHADER, src(vsId))); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, src(fsId)));
+  // Programs are built in two steps, like Terra's: start() asks for the compile, finish() asks for the result. Asking
+  // straight away makes the page wait (it cost iPhones part of the first map picture), so the panorama's programs are
+  // started once the map shows (P.prepare) and finished when the driver is done, or at the first render if that is sooner.
+  function start([vsId, fsId]) {
+    const sh = (type, s) => { const o = gl.createShader(type); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+    const p = gl.createProgram(), shaders = [sh(gl.VERTEX_SHADER, src(vsId)), sh(gl.FRAGMENT_SHADER, src(fsId))];
+    for (const o of shaders) gl.attachShader(p, o);
     gl.bindAttribLocation(p, 0, 'aPos'); gl.bindAttribLocation(p, 1, 'aAttr'); gl.bindAttribLocation(p, 2, 'aFloor');
     gl.bindAttribLocation(p, 4, 'aP0'); gl.bindAttribLocation(p, 5, 'aB0'); gl.bindAttribLocation(p, 6, 'aP1'); gl.bindAttribLocation(p, 7, 'aB1');
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    return { p, shaders };
+  }
+  function finish(job) {
+    if (job.done) return job.done;
+    const { p, shaders } = job;
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      for (const o of shaders) if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o));
+      throw new Error(gl.getProgramInfoLog(p));
+    }
     const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < n; i++) { const nm = gl.getActiveUniform(p, i).name; u[nm] = gl.getUniformLocation(p, nm); }
-    return { p, u };
+    return (job.done = { p, u });
+  }
+  const PROGRAMS = [['glsl-terrain-vs', 'glsl-terrain-fs'], ['glsl-screen-vs', 'glsl-sky-fs'], ['glsl-screen-vs', 'glsl-edge-fs'],
+    ['glsl-screen-vs', 'glsl-crest-fs'], ['glsl-screen-vs', 'glsl-outline-fs'], ['glsl-line-vs', 'glsl-line-fs']];
+  let jobs = null, built = false, kpc = null;
+  // every program, now: true once all six are usable. If one can't be built the page switches to the v2.4 renderer
+  function build() {
+    if (built) return true;
+    try {
+      jobs = jobs || PROGRAMS.map(start);
+      [progT, progSky, progEdge, progCrest, progOutl, progLine] = jobs.map(finish);
+      jobs = null; return (built = true);
+    } catch (e) {
+      if (gl.isContextLost()) return false;                   // the restore starts again
+      console.warn('WebGL2 panorama unavailable', e); jobs = null; P.ok = false; P.onGiveUp && P.onGiveUp(); return false;
+    }
+  }
+  // build them in the background and draw each once, before anyone dives in: called when the map is up (see lateStart).
+  // One small step every 100 ms, and only while calm() says nobody is scrolling or dragging, so no frame carries it all
+  P.prepare = (calm) => {
+    if (!P.ok || built || jobs || !gl || gl.isContextLost()) return;
+    jobs = PROGRAMS.map(start); const mine = jobs; let steps = null;
+    const next = () => setTimeout(poll, 100);
+    const poll = () => {
+      if (gl.isContextLost() || last || !P.ok || (!steps && jobs !== mine && !built)) return;   // a view has been drawn, or the context went away
+      if (!calm()) return next();
+      const left = built ? null : mine.find((j) => !j.done && (!kpc || !gl.getProgramParameter(j.p, kpc.COMPLETION_STATUS_KHR)));
+      if (left) {                                             // still building; a driver that can't say so gets one program at a time
+        if (!kpc) try { finish(left); } catch (e) { build(); return; }
+        return next();
+      }
+      if (!steps) { if (!build() || !target(4, 4)) return; steps = warmSteps(); return next(); }
+      steps.shift()(); if (steps.length) next();
+    };
+    next();
+  };
+  // iOS only finishes a program at its first draw, which used to fall in the middle of the first dive. One triangle
+  // through each program, into the same kinds of target the real frame uses, at 4 x 4 px; nothing reaches the screen.
+  // Each step leaves the drawing state as a real frame expects it.
+  function warmSteps() {
+    const draw = (prog, to, inst) => { gl.bindFramebuffer(gl.FRAMEBUFFER, to); gl.viewport(0, 0, 4, 4); gl.useProgram(prog.p); if (inst) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1); else gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); };
+    const filled = (layout, f) => {
+      const va = gl.createVertexArray(), b = gl.createBuffer();
+      gl.bindVertexArray(va); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, 256, gl.STATIC_DRAW); layout(b);
+      gl.enable(gl.DEPTH_TEST); f(); gl.disable(gl.DEPTH_TEST);
+      gl.bindVertexArray(null); gl.deleteVertexArray(va); gl.deleteBuffer(b);
+    };
+    const flat = (prog, to) => {
+      gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+      for (let i = 0; i < 4; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, i === 1 ? texDep : texCol); }
+      gl.activeTexture(gl.TEXTURE0); draw(prog, to);
+      if (!to) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+    };
+    return [
+      () => { gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); draw(progSky, fbo); },
+      () => filled((b) => meshAttribs(b, b), () => { gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LESS); draw(progT, fbo); }),
+      () => { if (accFbo) filled(lineAttribs, () => { gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); draw(progLine, accFbo, true); gl.disable(gl.BLEND); gl.depthMask(true); }); },
+      () => flat(progCrest, crestFbo), () => flat(progEdge, null), () => flat(progOutl, null),
+    ];
+  }
+  // how the mesh's and the flow lines' numbers are laid out, for the vertex array being filled
+  function meshAttribs(posBuf, attrBuf) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, attrBuf); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.SHORT, false, 12, 0);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.SHORT, false, 12, 8);
+  }
+  function lineAttribs(buf) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    for (const [loc, off] of [[4, 0], [6, FLOW_BYTES]]) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, FLOW_BYTES, off); gl.vertexAttribDivisor(loc, 1); }
+    for (const [loc, off] of [[5, 12], [7, FLOW_BYTES + 12]]) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 4, gl.UNSIGNED_BYTE, true, FLOW_BYTES, off); gl.vertexAttribDivisor(loc, 1); }
   }
   function setup() {
-    progT = program('glsl-terrain-vs', 'glsl-terrain-fs');
-    progSky = program('glsl-screen-vs', 'glsl-sky-fs');
-    progEdge = program('glsl-screen-vs', 'glsl-edge-fs');
-    progCrest = program('glsl-screen-vs', 'glsl-crest-fs'); progOutl = program('glsl-screen-vs', 'glsl-outline-fs');
-    progLine = program('glsl-line-vs', 'glsl-line-fs');
+    jobs = null; built = false; kpc = gl.getExtension('KHR_parallel_shader_compile');
     vao = null; nIdx = 0; fbo = null; crestFbo = null; texCrest = null; P.texCam = null; accFbo = null; texAcc = null; lastKey = ''; fw = fh = 0; P.halved = false; P.flowMode = 'off'; P.sectors = [];
   }
   P.init = (canvas) => {
@@ -708,10 +784,8 @@ const GLPano = (() => {
     for (const b of P._bufs || []) gl.deleteBuffer(b);
     vao = gl.createVertexArray(); gl.bindVertexArray(vao);
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, m.pos, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
     const ab = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ab); gl.bufferData(gl.ARRAY_BUFFER, m.attr, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.SHORT, false, 12, 0);
-    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.SHORT, false, 12, 8);
+    meshAttribs(vb, ab);
     const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.index, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
     P._bufs = [vb, ab, ib]; nIdx = m.index.length;
@@ -828,8 +902,7 @@ const GLPano = (() => {
     for (let i = 0; i < n; i += 4) { const b = Math.floor(wrap(Math.atan2(F[i * 4], F[i * 4 + 1])) / TAU * 64) & 63; if (b < 32) m0 |= 1 << b; else m1 |= 1 << (b - 32); }
     const va = gl.createVertexArray(); gl.bindVertexArray(va);
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
-    for (const [loc, off] of [[4, 0], [6, FLOW_BYTES]]) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, FLOW_BYTES, off); gl.vertexAttribDivisor(loc, 1); }
-    for (const [loc, off] of [[5, 12], [7, FLOW_BYTES + 12]]) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 4, gl.UNSIGNED_BYTE, true, FLOW_BYTES, off); gl.vertexAttribDivisor(loc, 1); }
+    lineAttribs(b);
     gl.bindVertexArray(null);
     P.sectors[k] = { va, b, n, m0, m1, t0: fadeIn ? performance.now() : -1e9 };
     stats.lineUploads = (stats.lineUploads || 0) + 1;
@@ -876,7 +949,7 @@ const GLPano = (() => {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   P.render = (v) => {
-    if (!P.ok || !gl || gl.isContextLost()) return;
+    if (!P.ok || !gl || gl.isContextLost() || !build()) return;
     let s = P.bufferScale(v.W, v.H, v.dpr), bw = Math.max(1, Math.round(v.W * s)), bh = Math.max(1, Math.round(v.H * s));
     const ex = deviceSize(stage);                          // full scale: match the screen exactly (measured on resize)
     if (ex && s >= Math.min(P.DPR_MAX, v.dpr || 1) && ex.cssW === v.W && ex.cssH === v.H) { bw = ex.w; bh = ex.h; s = bw / v.W; }

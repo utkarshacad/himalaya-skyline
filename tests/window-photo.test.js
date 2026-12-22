@@ -4,11 +4,11 @@ const H = require('./harness');
 const fs = require('fs'), path = require('path');
 
 H.run('window photo: large Commons photo with its CC BY credit', async (keep) => {
-  // the file itself: a JPEG at least 3000 px wide (was 588 px)
-  const buf = fs.readFileSync(path.join(__dirname, '..', 'assets/landing/window-everest.jpg'));
-  let w = 0; for (let i = 2; i < buf.length - 9; i++) if (buf[i] === 0xFF && (buf[i + 1] === 0xC0 || buf[i + 1] === 0xC2)) { w = buf.readUInt16BE(i + 7); break; }
-  H.check(w >= 3000, `window-everest.jpg is ${w} px wide`);
-  H.check(buf.length < 800 * 1024, `and stays under 800 KB (${Math.round(buf.length / 1024)} KB)`);
+  // the file itself: at least 3000 px wide (was 588 px)
+  const buf = fs.readFileSync(path.join(__dirname, '..', 'assets/landing/window-everest.webp'));
+  const w = buf.toString('latin1', 12, 16) === 'VP8 ' ? buf.readUInt16LE(26) & 0x3FFF : 0;   // the size in a lossy WebP's first frame header
+  H.check(w >= 3000, `window-everest.webp is ${w} px wide`);
+  H.check(buf.length < 400 * 1024, `and stays under 400 KB (${Math.round(buf.length / 1024)} KB)`);
 
   const { page, browser, errors } = await H.open({ theme: 'light', query: '?intro', noMap: true, viewport: { width: 1200, height: 800 },
     init: () => { const r = Math.random; let n = 0; Math.random = () => (n++ < 400 ? 0.1 : r()); } });   // first window view: Everest

@@ -12,14 +12,15 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 2 | `src/util.js` | `clamp`, `easeIO`, `glideIO` (one copy each) and `TEST_HOOKS` |
 | 3 | `src/shared.js`, `mesh.js`, `flow.js` | Maths shared with the render worker. These use `var` on purpose, because the worker `importScripts` them |
 | 4 | `src/shaders.js` | Every GLSL program as `window.GLSL[id]` |
-| 5 | `src/exploded.js` | `Exploded`: the exploded mountain, opened from the panorama's layers button |
-| 6 | `src/terra.js` | `Terra`: the default home map (WebGL2), as one IIFE |
-| 7 | `src/topo-data.js` | `VIEWPOINTS`, sections, rivers, `TOPO` contour data |
-| 8 | `src/pano.js` | Helpers, `Motion` (springs), terrain streaming, `PanoCam` (the camera), `GLPano` (the GPU panorama), `SAVE`, `PREFS`, `CUR` |
-| 9 | `src/rivers.js` | Rivers in the panorama (switched off for now) |
-| 10 | `src/pano-ui.js` | Labels, info bar, mini map, fly-up (`flyGL`), fly-in, `Ripple`, input |
-| 11 | `src/game.js` | The quiz, loading a viewpoint, the home map set-up, `GameHooks`, the one animation loop `tick` |
-| 12 | `src/landing.js` | One IIFE: the night cabin, postcards, sound, route strip, dive, treks |
+| 5 | `src/terra.js` | `Terra`: the default home map (WebGL2), as one IIFE |
+| 6 | `src/topo-data.js` | `VIEWPOINTS`, sections, rivers, `TOPO` contour data |
+| 7 | `src/pano.js` | Helpers, `Motion` (springs), terrain streaming, `PanoCam` (the camera), `GLPano` (the GPU panorama), `SAVE`, `PREFS`, `CUR` |
+| 8 | `src/rivers.js` | Rivers in the panorama (switched off for now) |
+| 9 | `src/pano-ui.js` | Labels, info bar, mini map, fly-up (`flyGL`), fly-in, `Ripple`, input |
+| 10 | `src/game.js` | The quiz, loading a viewpoint, the home map set-up, `GameHooks`, the one animation loop `tick` |
+| 11 | `src/landing.js` | One IIFE: the night cabin, postcards, sound, route strip, dive, treks |
+
+Loaded late: `src/exploded.js` (`Exploded`, the exploded mountain behind the panorama's layers button). `loadExploded()` in `pano-ui.js` fetches it once the map shows, or at the first tap. Other files must not assume `Exploded` exists.
 
 Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `pano.js` builds a `blob:` that imports it with the shared files) and `src/skyscape.js` (dormant dive sound, used by a prototype).
 
@@ -43,12 +44,13 @@ Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `p
   | The map-to-panorama reveal `intro`, the climb `flying` | `beginReveal`, `sweepReveal`, `endReveal`, `cancelMoves`, `resetPanoUi` | `pano-ui.js` |
 - **Hooks, not patches.** `landing.js` loads last and joins the game through `GameHooks` (top of `game.js`): `refreshHome`, `selectVp`, `beforeSolve`, `afterSolve`, `goHome`, `enterVp`, `treks`. Never reassign another file's function. `tests/game-hooks.test.js` fails if someone does.
 - **The frame loop.** `tick` in `game.js` runs only while a panorama is showing. It sleeps on the home map and wakes when `#play` loses its `fade` class. Terra has its own loop and also sleeps when nothing moves.
+- **Start-up order.** What the first map picture does not need waits for it: `lateStart` in `game.js` runs after the map's `load` and calls `GLPano.prepare()` (builds the panorama's shader programs in the background and draws each once, so the first dive does not stutter) and `loadExploded()`. A new heavy thing goes there, not at file load. `tests/speed.test.js` checks it, and also the weight of the first pictures and that no CSS rule uses `backdrop-filter`.
 - **Lost graphics context.** Terra, the panorama, the cabin and the fly-up each handle `webglcontextlost` and rebuild on `webglcontextrestored`. (`Exploded` handles the loss only: it asks the user to reopen it.) A new drawing surface must do the same (`tests/gl-recovery.test.js`).
 - **Test hooks.** `window.__game`, `__terra`, `__landing` and friends exist only when `TEST_HOOKS` is true: a WebDriver browser (every test) or `?test` in the address. Visitors get none (`tests/test-hooks.test.js`). Production code must never read them.
 
 ## Data
 
-`assets/data/peaks.json` is the one source for peak facts; `node tools/sync-peaks.js` copies positions into `VIEWPOINTS`. Terrain comes from public Terrarium tiles at run time and from `assets/terrain/overview-z7.png` for the home map. Trek films are data in `assets/treks/<trek>/`, built by `tools/trek/`.
+`assets/data/peaks.json` is the one source for peak facts; `node tools/sync-peaks.js` copies positions into `VIEWPOINTS`. Terrain comes from public Terrarium tiles at run time and from the lossless `assets/terrain/*.webp` height pictures for the home map (`tools/make-mosaic.js`, then `tools/pack-terrain.py`). Trek films are data in `assets/treks/<trek>/`, built by `tools/trek/`.
 
 ## Tests and CI
 
