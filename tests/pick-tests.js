@@ -11,8 +11,10 @@
 const fs = require('fs');
 const path = require('path');
 
-const QUICK = ['peaks-data.test.js', 'maths.test.js', 'share-data.test.js', 'tokens.test.js', 'pick-tests.test.js', 'smoke.test.js', 'terra-opening.test.js',
-  'terra-firstpaint.test.js', 'copper.test.js', 'gl-edges.test.js'];
+// INSTANT tests open no browser (well under a second each); BROWSER ones cost the time, so that list stays short.
+const INSTANT = ['peaks-data.test.js', 'maths.test.js', 'cross-writes.test.js', 'share-data.test.js', 'tokens.test.js', 'pick-tests.test.js'];
+const BROWSER = ['smoke.test.js', 'terra-opening.test.js', 'terra-firstpaint.test.js', 'copper.test.js', 'gl-edges.test.js'];
+const QUICK = [...INSTANT, ...BROWSER];
 
 function pick(changed, all) {
   const tests = new Set(); let wide = false;
@@ -28,7 +30,7 @@ function pick(changed, all) {
   return tests.size ? { mode: 'some', tests: [...tests].sort(), wide } : { mode: 'none', tests: [], wide };
 }
 
-module.exports = { pick, QUICK };
+module.exports = { pick, QUICK, INSTANT, BROWSER };
 
 if (require.main === module) {
   const all = fs.readdirSync(__dirname).filter((f) => f.endsWith('.test.js')).sort();

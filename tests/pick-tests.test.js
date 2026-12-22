@@ -1,6 +1,7 @@
 // CI test selection (tests/pick-tests.js): pull requests run only quick, relevant tests; the full suite runs on main.
 // No browser: plain node.
-const { pick, QUICK } = require('./pick-tests');
+const fs = require('fs'), path = require('path');
+const { pick, QUICK, INSTANT, BROWSER } = require('./pick-tests');
 
 const ALL = ['copper.test.js', 'gl-lines.test.js', 'landing.test.js', 'peaks-data.test.js', 'smoke.test.js', 'terra.test.js', 'tokens.test.js', 'trek-abc.test.js', 'trek-data.test.js'];
 let failures = 0;
@@ -14,7 +15,8 @@ check(app.mode === 'some' && app.wide && same(app.tests, quickHere), 'an app cha
 check(!app.tests.includes('landing.test.js') && !app.tests.includes('gl-lines.test.js'), 'the slow 3D tests (landing, gl-lines) never run on a pull request');
 check(pick(['tests/harness.js'], ALL).wide, 'the shared harness counts as an app change');
 check(pick(['.github/workflows/tests.yml'], ALL).wide, 'a CI change counts as an app change');
-check(QUICK.length <= 10, 'the quick set stays small');
+check(BROWSER.length <= 5, 'the quick set stays quick: at most 5 browser tests');
+check(INSTANT.every((t) => !/require\(['"](\.\/harness|playwright)['"]\)/.test(fs.readFileSync(path.join(__dirname, t), 'utf8'))), 'the instant tests open no browser');
 
 const docs = pick(['docs/HANDOFF.md', 'README.md', 'CLAUDE.md'], ALL);
 check(docs.mode === 'none' && docs.tests.length === 0, 'docs-only change runs nothing');
