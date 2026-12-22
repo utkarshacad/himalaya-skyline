@@ -82,20 +82,6 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
   // are slow, so the page only ever does a texSubImage2D from bytes. The same worker decodes the overview mosaics.
   // Without OffscreenCanvas in workers (Safari < 16.4) the worker sends the ImageBitmap instead; no worker at all
   // falls back to the old page-thread path.
-  // One terrain file, whole or not at all: an error page is an error, and a connection that goes silent for 10 s is
-  // given up so the caller can ask again (22 Dec, iPhone: one failed download left the map as empty sky for good).
-  // Its source is also pasted into the worker below, so it may use nothing from outside itself.
-  async function fetchWhole(url) {
-    const ac = new AbortController(); let quiet = 0;
-    const beat = () => { clearTimeout(quiet); quiet = setTimeout(() => ac.abort(), 10000); };
-    try {
-      beat(); const r = await fetch(url, { signal: ac.signal });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const parts = [], rd = r.body.getReader();
-      for (;;) { beat(); const { done, value } = await rd.read(); if (done) break; parts.push(value); }
-      return new Blob(parts, { type: /\.webp$/.test(url) ? 'image/webp' : 'application/json' });
-    } catch (e) { throw ac.signal.aborted ? new Error('no answer for 10 s') : e; } finally { clearTimeout(quiet); }
-  }
   const TERRA_WORKER_SRC = `
     ${fetchWhole}
     let urls = [], db = null, dbReady = null, puts = [], putT = 0;
@@ -125,8 +111,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         if (!out) return postMessage({ key, src: 'fail' });
         if (out.px) postMessage({ key, src, px: out.px }, [out.px]); else postMessage({ key, src, bmp: out.bmp }, [out.bmp]);
         return; }
-      if (m.mosaic) { const { id, url, heights } = m.mosaic;   // a whole overview mosaic: RGBA bytes + (optionally) the decoded height array
-        try { const out = await decode(await fetchWhole(url));
+      if (m.mosaic) { const { id, url, heights, blob } = m.mosaic;   // a whole overview mosaic: RGBA bytes + (optionally) the decoded height array
+        try { const out = await decode(blob || await fetchWhole(url));
           if (!out.px) return postMessage({ mosaic: id, bmp: out.bmp }, [out.bmp]);
           let hs = null; if (heights) { const p = new Uint8Array(out.px), n = out.w * out.h; hs = new Float32Array(n);
             for (let i = 0; i < n; i++) hs[i] = p[i * 4] * 256 + p[i * 4 + 1] + p[i * 4 + 2] / 256 - 32768; }
@@ -401,11 +387,11 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     // so the Terrarium bytes stay exact), fetched in parallel with its JSON and decoded in the worker, which also
     // builds the CPU height array. The full-size mosaic and the coarse surround (backdrop) follow once the map is up,
     // and the full one goes up to the GPU in bands over several frames, then swaps in. All textures are RGBA8.
-    _mosaicPixels(url, heights){ const w = getTerraWorker();
-      if (!w) return (async () => ({ bmp: await createImageBitmap(await fetchWhole(url), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) }))();
+    _mosaicPixels(url, heights, blob){ const w = getTerraWorker();
+      if (!w) return (async () => ({ bmp: await createImageBitmap(blob || await fetchWhole(url), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) }))();
       const id = (this._mid = (this._mid || 0) + 1) + ':' + url;
       return new Promise((res, rej) => { const on = (e) => { const m = e.data; if (!m || m.mosaic !== id) return; w.removeEventListener('message', on);
-        if (m.fail) rej(new Error(m.fail)); else res(m); }; w.addEventListener('message', on); w.postMessage({ mosaic: { id, url: new URL(url, location.href).href, heights } }); }); }   // a blob worker can't resolve page-relative URLs
+        if (m.fail) rej(new Error(m.fail)); else res(m); }; w.addEventListener('message', on); w.postMessage({ mosaic: { id, url: new URL(url, location.href).href, heights, blob } }); }); }   // a blob worker can't resolve page-relative URLs
     _texFrom(img, tex, filter){ const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);   // raw Terrarium bytes — never sRGB-convert height data
@@ -433,8 +419,9 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     async _loadMosaic(){
       const run = this._mosRun = (this._mosRun || 0) + 1; clearTimeout(this._mosRetry);
       try {
-        const metaP = fetchWhole('assets/terrain/overview-z7-half.json').then(b => b.text()).then(JSON.parse); metaP.catch(() => {});
-        const imgP = this._mosImg = this._mosImg || this._mosaicPixels('assets/terrain/overview-z7-half.webp', true); imgP.catch(() => { if (this._mosImg === imgP) this._mosImg = null; });   // kept over a retry unless it was the one that failed
+        const early = takeEarlyGround();   // asked for before any of this code arrived (src/early.js); null on a retry
+        const metaP = (early ? early.meta : fetchWhole(GROUND_URL + '.json')).then(b => b.text()).then(JSON.parse); metaP.catch(() => {});
+        const imgP = this._mosImg = this._mosImg || (early ? early.pic : fetchWhole(GROUND_URL + '.webp')).then(b => { this.groundGotAt = performance.now(); return this._mosaicPixels(GROUND_URL + '.webp', true, b); }); imgP.catch(() => { if (this._mosImg === imgP) this._mosImg = null; });   // kept over a retry unless it was the one that failed
         const meta = await metaP;
         this.mos = meta; if (meta.lon && meta.lat){ this.art = [[meta.lon[0], meta.lat[0]], [meta.lon[1], meta.lat[1]]]; this._fitLimits(); }
         const z2 = 1 << meta.z;

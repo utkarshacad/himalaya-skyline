@@ -7,6 +7,13 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-22, owner's agent: the ground downloads first
+
+- `src/early.js` is the page's first script: it asks for the terrain picture before the style sheets and the other code. `_loadMosaic` takes it over with `takeEarlyGround()`; retries ask again. Test: `tests/early-ground.test.js`.
+- **The ground can now be ready before `landing.js` has run**, so a late listener may miss the map's `load` event: check `map.isStyleLoaded()` / `areTilesLoaded()` first, as the code already does.
+- If you rename or move the terrain picture, change `GROUND_URL` there.
+- The `?perf` report now also says when the picture finished downloading, apart from when it was on screen.
+
 ## 2026-12-22, owner's agent: a "PR notes" check on every pull request
 
 - **Every code PR now needs a line in its description:** `Reviewed: <commit> by <who>. <what they found>`, from a fresh session that did not write the code. Over 400 changed lines it also needs `Large because: <reason>`; while the last full test run on `main` is red, `Main red: <what this PR does about it>`. Docs-only PRs need nothing. Editing the description re-runs the check in seconds.

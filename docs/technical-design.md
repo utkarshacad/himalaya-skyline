@@ -9,6 +9,7 @@ No build step and no bundler: GitHub Pages serves the repo as plain files. MapLi
 | File | What |
 |---|---|
 | `css/fonts.css`, `css/app.css`, `css/landing.css` | self-hosted fonts; app layout and design-token variables; landing, trek and badge styles |
+| `src/early.js` | first script of the page: starts the home map's ground download before the other files; `fetchWhole` (shared with Terra's worker) |
 | `src/tokens.js` | `DESIGN` (built from `design/tokens.json` by `tools/build-tokens.js`) |
 | `src/util.js` | `clamp`, `easeIO`, `glideIO`: the page's maths helpers, one copy each (not in the worker) |
 | `src/shared.js`, `src/mesh.js`, `src/flow.js` | code shared by the page and the render worker (`var` globals) |
