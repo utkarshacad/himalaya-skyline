@@ -28,6 +28,16 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - River code (still switched off) lives in `src/rivers.js`. The camera view now also opens where no listed peak is in reach (`tests/no-peaks.test.js`).
 - Red full suite explained: `treks.test.js` measured two buttons while the postcard was still tilting in (fixed, PR 122).
 
+## 2026-12-22, owner's agent: speed trims (the look stays the same)
+
+- Owner, 22 Dec: speed first, "butter smooth". `tests/speed.test.js` guards all four trims with counts, not timings.
+- **Pictures:** the window photo and the terrain heights are WebP (3.4 MB to 2.4 MB on the first open). The heights are lossless, checked byte for byte. After `make-mosaic.js`, run `tools/pack-terrain.py`.
+- **Late code:** the panorama's shader programs build after the map shows (`GLPano.prepare()`, called by `lateStart` in `game.js`), and `src/exploded.js` loads then too (`loadExploded()`). `flyGL` is now a function: `flyGL()` makes the old renderer's surface at its first use.
+- **First dive:** `prepare()` draws every panorama program once at 4 x 4 px, one per 100 ms and only while nobody scrolls or drags, and Terra's `_warmDetail` now draws the real frame with the close-up patch at 2 % (its old 1 x 1 draw had no camera, so nothing was shaded).
+- **Terrain picture retry:** one failed download used to leave the home map as empty sky for good (owner's iPhone, 22 Dec). `_loadMosaic` now asks again until it arrives (`fetchWhole`: error pages count as failures, 10 s of silence too), Terra emits `groundwait` / `ground`, and `?perf` gives no score without ground. Test: `tests/terra-ground-retry.test.js`.
+- **No `backdrop-filter`** in any rule, the compass ruler included. Use a translucent fill.
+- For the window-to-map work: `src/landing.js` changed only in the photo's file name; `src/terra.js` in the picture names, `_warmDetail` and the picture retry.
+
 ## 2026-12-22, owner's agent: maths tests, fewer fixed waits, share tool (PRs 118-120)
 
 - **`tests/maths.test.js`** runs `util.js` and `shared.js` in a Node `vm`, no browser (quick set). **`tests/share-data.test.js`**: `tools/share/data.js` reads `src/topo-data.js` and `src/landing.js` again (it was broken since PR 66).

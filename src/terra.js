@@ -82,7 +82,22 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
   // are slow, so the page only ever does a texSubImage2D from bytes. The same worker decodes the overview mosaics.
   // Without OffscreenCanvas in workers (Safari < 16.4) the worker sends the ImageBitmap instead; no worker at all
   // falls back to the old page-thread path.
+  // One terrain file, whole or not at all: an error page is an error, and a connection that goes silent for 10 s is
+  // given up so the caller can ask again (22 Dec, iPhone: one failed download left the map as empty sky for good).
+  // Its source is also pasted into the worker below, so it may use nothing from outside itself.
+  async function fetchWhole(url) {
+    const ac = new AbortController(); let quiet = 0;
+    const beat = () => { clearTimeout(quiet); quiet = setTimeout(() => ac.abort(), 10000); };
+    try {
+      beat(); const r = await fetch(url, { signal: ac.signal });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const parts = [], rd = r.body.getReader();
+      for (;;) { beat(); const { done, value } = await rd.read(); if (done) break; parts.push(value); }
+      return new Blob(parts, { type: /\.webp$/.test(url) ? 'image/webp' : 'application/json' });
+    } catch (e) { throw ac.signal.aborted ? new Error('no answer for 10 s') : e; } finally { clearTimeout(quiet); }
+  }
   const TERRA_WORKER_SRC = `
+    ${fetchWhole}
     let urls = [], db = null, dbReady = null, puts = [], putT = 0;
     const canPx = typeof OffscreenCanvas !== 'undefined';
     const openDB = () => new Promise((res) => { let done = false; const fin = () => { if (!done) { done = true; res(); } };
@@ -111,7 +126,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         if (out.px) postMessage({ key, src, px: out.px }, [out.px]); else postMessage({ key, src, bmp: out.bmp }, [out.bmp]);
         return; }
       if (m.mosaic) { const { id, url, heights } = m.mosaic;   // a whole overview mosaic: RGBA bytes + (optionally) the decoded height array
-        try { const blob = await (await fetch(url)).blob(); const out = await decode(blob);
+        try { const out = await decode(await fetchWhole(url));
           if (!out.px) return postMessage({ mosaic: id, bmp: out.bmp }, [out.bmp]);
           let hs = null; if (heights) { const p = new Uint8Array(out.px), n = out.w * out.h; hs = new Float32Array(n);
             for (let i = 0; i < n; i++) hs[i] = p[i * 4] * 256 + p[i * 4 + 1] + p[i * 4 + 2] / 256 - 32768; }
@@ -380,14 +395,14 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     }
     _bindContext(){
       this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ready = false; });
-      this.canvas.addEventListener('webglcontextrestored', () => { try { this._initGL(); this.surTex = null; this._surP = null; this._sur = null; this._bands = null; this._fullMos = false; this._loadMosaic(true); this._needDraw = true; this._wake(); } catch (err) { console.error('Terra restore failed', err); } });
+      this.canvas.addEventListener('webglcontextrestored', () => { try { this._initGL(); this.surTex = null; this._surP = null; this._sur = null; this._bands = null; this._fullMos = false; this._loadMosaic(); this._needDraw = true; this._wake(); } catch (err) { console.error('Terra restore failed', err); } });
     }
     // Overview mosaic (13 Dec diagnosis): the first picture uses a half-size copy (1.5 MB instead of 5.8 MB, nearest
     // so the Terrarium bytes stay exact), fetched in parallel with its JSON and decoded in the worker, which also
     // builds the CPU height array. The full-size mosaic and the coarse surround (backdrop) follow once the map is up,
     // and the full one goes up to the GPU in bands over several frames, then swaps in. All textures are RGBA8.
     _mosaicPixels(url, heights){ const w = getTerraWorker();
-      if (!w) return (async () => ({ bmp: await createImageBitmap(await (await fetch(url)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) }))();
+      if (!w) return (async () => ({ bmp: await createImageBitmap(await fetchWhole(url), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) }))();
       const id = (this._mid = (this._mid || 0) + 1) + ':' + url;
       return new Promise((res, rej) => { const on = (e) => { const m = e.data; if (!m || m.mosaic !== id) return; w.removeEventListener('message', on);
         if (m.fail) rej(new Error(m.fail)); else res(m); }; w.addEventListener('message', on); w.postMessage({ mosaic: { id, url: new URL(url, location.href).href, heights } }); }); }   // a blob worker can't resolve page-relative URLs
@@ -413,21 +428,24 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       const px = cx.getImageData(0, 0, bmp.width, bmp.height).data, hs = new Float32Array(bmp.width * bmp.height);
       for (let i = 0; i < hs.length; i++) hs[i] = px[i * 4] * 256 + px[i * 4 + 1] + px[i * 4 + 2] / 256 - 32768;
       return { hs, w: bmp.width, h: bmp.height }; }
-    async _loadMosaic(restore){
+    // without this picture there is no ground, so a failure is tried again (1, 2, 4, 8, then every 15 s, and at once
+    // when the phone is back online) until it is there. 'groundwait' tells the page to say so (src/game.js)
+    async _loadMosaic(){
+      const run = this._mosRun = (this._mosRun || 0) + 1; clearTimeout(this._mosRetry);
       try {
-        const metaP = fetch('assets/terrain/overview-z7-half.json').then(r => r.json());
-        const imgP = this._mosaicPixels('assets/terrain/overview-z7-half.png', true);
+        const metaP = fetchWhole('assets/terrain/overview-z7-half.json').then(b => b.text()).then(JSON.parse); metaP.catch(() => {});
+        const imgP = this._mosImg = this._mosImg || this._mosaicPixels('assets/terrain/overview-z7-half.webp', true); imgP.catch(() => { if (this._mosImg === imgP) this._mosImg = null; });   // kept over a retry unless it was the one that failed
         const meta = await metaP;
         this.mos = meta; if (meta.lon && meta.lat){ this.art = [[meta.lon[0], meta.lat[0]], [meta.lon[1], meta.lat[1]]]; this._fitLimits(); }
         const z2 = 1 << meta.z;
         this.mosU0 = meta.x0 / z2; this.mosV0 = meta.y0 / z2; this.mosUspan = (meta.x1 + 1 - meta.x0) / z2; this.mosVspan = (meta.y1 + 1 - meta.y0) / z2;
-        const img = await imgP; if (this.gl.isContextLost()) return;
-        this._texFrom(img, this.heightTex, this.gl.LINEAR);
+        const img = await imgP; if (run !== this._mosRun || this.gl.isContextLost()) return;
+        this._mosImg = null; this._texFrom(img, this.heightTex, this.gl.LINEAR);
         if (!this.heights || !this._fullMos){ const H = this._heightsFrom(img); this.heights = H.hs; this._hw = H.w; this._hh = H.h; this._vhC = null; }
         this._heightFTex();
         if (img.bmp && img.bmp.close) img.bmp.close();
-        this.ready = true; if (this.readyAt == null) this.readyAt = performance.now(); this._needDraw = true; this._wake();
-        if (!restore){ this._emit('style.load'); this._emit('load'); }
+        this.ready = true; this.groundError = null; if (this.readyAt == null) this.readyAt = performance.now(); this._needDraw = true; this._wake();
+        this._emit('ground'); if (!this._loadSent){ this._loadSent = true; this._emit('style.load'); this._emit('load'); }   // once, also when the context was lost while waiting
         this._settleCam(this.t); this._needDraw = true; this._wake();   // now the camera target can sit on the ground
         this._fullMos = false;
         if (!this._surP) this._surP = this._loadSurround();   // straight after the first picture (was 300 ms later), retried if it fails
@@ -436,10 +454,14 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         // likeliest cause of the 3.1 s freeze in round 4 ("Ride along the range")
         const phone = (navigator.maxTouchPoints || 0) > 0 && Math.min(screen.width, screen.height) < 900;
         if (!phone && !/[?&]nofullmos/.test(location.search)) this._idleUpgrade();
-      } catch (e) { console.error('Terra mosaic load failed', e); }
+      } catch (e) { if (this.ready) console.error(e); if (run !== this._mosRun || this.ready) return;
+        this.groundError = String(e && e.message || e); this.groundTries = (this.groundTries || 0) + 1;
+        console.warn('Terra: the terrain picture did not load, trying again:', this.groundError); this._emit('groundwait');
+        const again = () => { clearTimeout(this._mosRetry); removeEventListener('online', again); if (run === this._mosRun) this._loadMosaic(); };
+        this._mosRetry = setTimeout(again, Math.min(15000, 500 * 2 ** this.groundTries)); addEventListener('online', again); }
     }
     async _loadSurround(){ try {
-        const [meta, img] = await Promise.all([fetch('assets/terrain/surround-z4.json').then(r => r.json()), this._mosaicPixels('assets/terrain/surround-z4.png', false)]);
+        const [meta, img] = await Promise.all([fetch('assets/terrain/surround-z4.json').then(r => r.json()), this._mosaicPixels('assets/terrain/surround-z4.webp', false)]);
         if (!this.gl || this.gl.isContextLost()) return; const z2 = 1 << meta.z;
         this.surTex = this.surTex || this.gl.createTexture(); this._texFrom(img, this.surTex, this.gl.LINEAR); if (img.bmp && img.bmp.close) img.bmp.close();
         this._sur = [meta.x0 / z2, meta.y0 / z2, (meta.x1 + 1 - meta.x0) / z2, (meta.y1 + 1 - meta.y0) / z2];
@@ -450,7 +472,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       const still = performance.now() - (this._lastMove || 0) > 3000 && !this.anim;
       if (still) this._upgradeMosaic(); else setTimeout(() => this._idleUpgrade(), 1000); }
     async _upgradeMosaic(){ try {
-        const img = await this._mosaicPixels('assets/terrain/overview-z7.png', true);
+        const img = await this._mosaicPixels('assets/terrain/overview-z7.webp', true);
         if (!img.px || !this.gl || this.gl.isContextLost()) return;   // only the worker path upgrades (the half picture is fine on its own)
         const gl = this.gl, tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, img.w, img.h);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -690,7 +712,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     updateImage(id, img){ return this.addImage(id, img); } hasImage(id){ return !!this._images[id]; }
     addControl(){ return this; } removeControl(){ return this; }
     setPixelRatio(){ return this; }
-    remove(){ cancelAnimationFrame(this._raf); clearInterval(this._todTimer); this._ro.disconnect(); this.canvas.remove(); this.overlay.remove(); this._markerLayer.remove(); }
+    remove(){ cancelAnimationFrame(this._raf); this._mosRun = -1; clearTimeout(this._mosRetry); clearInterval(this._todTimer); this._ro.disconnect(); this.canvas.remove(); this.overlay.remove(); this._markerLayer.remove(); }
     _place(mk){ const p = this.project(mk.ll); const off = mk.anchor === 'bottom' ? 'translate(-50%,-100%)' : 'translate(-50%,-50%)';
       if (p.x < -1e4) { mk.wrap.style.visibility = 'hidden'; } else { mk.wrap.style.visibility = 'visible'; mk.wrap.style.transform = `translate(${p.x}px,${p.y}px) ${off}`; } }
 
@@ -750,26 +772,25 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     }
 
     // Build the detail program's GPU pipeline before the first close-up: on iOS (ANGLE on Metal) a program is only
-    // fully compiled at its first draw, which used to land in the middle of the dive. One tiny draw into a 1x1
-    // viewport, right after the first picture, moves that cost to a moment nobody is looking at.
+    // fully compiled at its first draw, which used to land in the middle of the dive. Drawing it right after the first
+    // picture moves that cost to a moment nobody is looking at. 22 Dec (iPhone: still one 147 ms frame in the first
+    // dive): the draw used to be 1x1 with no camera, so nothing was ever shaded. Now it is the real frame with the
+    // patch at 2 %, and the plain frame is drawn over it before the screen shows it.
     // round 5: every level's ring is allocated and drawn once here, one level every 400 ms while the map is still,
     // so the first visit to a level never pays for the allocation + WebGL's zero-fill (the 0.5-2 s zoom-pump freeze)
     _warmDetail(z){ const gl = this.gl; if (!gl || gl.isContextLost()) return;
       if (!this._detailReady()){ setTimeout(() => this._warmDetail(z), 300); return; }
       const lo = 8, hi = this._demMaxzoom || 12; if (z == null) z = clamp(Math.round(this.s.zoom), lo, hi);
-      if (this.anim || performance.now() - (this._lastMove || 0) < 600){ setTimeout(() => this._warmDetail(z), 400); return; }
+      if (!this.ready || this.anim || performance.now() - (this._lastMove || 0) < 600){ setTimeout(() => this._warmDetail(z), 400); return; }
       const next = () => { this._warmedLv = this._warmedLv || {}; this._warmedLv[z] = true;
         for (let k = lo; k <= hi; k++) if (!this._warmedLv[k]){ setTimeout(() => this._warmDetail(k), 400); return; } };
-      try { const r = this._ring(z);
-        gl.viewport(0, 0, 1, 1); gl.useProgram(this.pDetail); gl.bindVertexArray(this.patchVAO);
-        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.heightTex); gl.uniform1i(this.uD.uHeight, 0);
-        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, r.tex); gl.uniform1i(this.uD.uDetail, 2);
-        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.ramp.tex); gl.uniform1i(this.uD.uRamp, 1);
-        gl.uniform2iv(this.uD.uCell, r.cellXY);
-        gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -1); gl.depthFunc(gl.LEQUAL);
-        gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_INT, 0);
-        gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthFunc(gl.LESS); gl.bindVertexArray(null);
-        gl.viewport(0, 0, this.canvas.width, this.canvas.height); this._needDraw = true; this._wake(); } catch (e) {} next(); }
+      const keep = [this._det, this._mixLvl, this._detailMix];
+      try { const r = this._ring(z), free = r.cells.indexOf(null);
+        if (free >= 0){   // a blank tile into a cell no tile claims yet: the first upload into a new texture is the slow one
+          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, r.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, (free % 5) * 256, Math.floor(free / 5) * 256, 256, 256, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(256 * 256 * 4)); }
+        this._det = { z, ring: r, loaded: 0, total: 1 }; this._mixLvl = z; this._detailMix = 0.02; this._mat = null; this._draw();
+      } catch (e) {} finally { [this._det, this._mixLvl, this._detailMix] = keep; this._mat = null; this._needDraw = true; this._wake(); } next(); }
     _drawSky(){ const gl = this.gl; if (!gl || !this.pSky) return;   // sky-only pass for the first picture (mosaic not up yet)
       gl.viewport(0, 0, this.canvas.width, this.canvas.height);
       const bg = hex(this._bg || '#f4f1e9'); gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
