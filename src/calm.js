@@ -105,7 +105,7 @@ const Calm = (() => {
     for (let i = 0; i < 12; i++) {
       const len = size * (.16 + .16 * Math.random()), slant = (18 + 27 * Math.random()) * RAD, dAz = len * Math.cos(slant) * (Math.random() < .5 ? -1 : 1), drop = len * Math.sin(slant);
       const az = view.heading + (Math.random() - .5) * view.hfov * .6, alt = top - (.06 + .5 * Math.random()) * span;
-      if (alt - drop > Math.max(skyAt(az), skyAt(az + dAz)) + 2 * RAD) return { t, az, alt, dAz, drop, glow: .55 + .35 * Math.random() };
+      if ([0, .2, .4, .6, .8, 1].every((f) => alt - drop * f > skyAt(az + dAz * f) + 2 * RAD)) return { t, az, alt, dAz, drop, glow: .55 + .35 * Math.random() };
     }
     return null;                                           // looking at rock: try again soon
   }
@@ -206,5 +206,5 @@ const Calm = (() => {
   }
   return { frame, needle: () => needle, climbLine,
     state: () => ({ off: OFF, shown, stars: drawn, path: path && path.length, plane: !!plane, star: star && { ...star }, lifted: !!strips }),
-    test: { level: () => level, star: () => { starAt = 0; },  plane: () => { planeAt = 0; }, planeOn: (s) => { plane.t -= s; }, planeXY: () => planeXY, lift, climb: () => path, hold: (l) => { flat(); strips = build(); if (strips) pose(l); return !!strips; } } };
+    test: { level: () => level, star: () => { starAt = 0; }, plane: () => { planeAt = 0; }, planeOn: (s) => { plane.t -= s; }, planeXY: () => planeXY, lift, climb: () => path, hold: (l) => { flat(); strips = build(); if (strips) pose(l); return !!strips; } } };
 })();
