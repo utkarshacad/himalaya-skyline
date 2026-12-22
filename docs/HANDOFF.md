@@ -7,6 +7,13 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-22, owner's agent: calm movements (`src/calm.js`)
+
+- **What the owner asked for:** tiny, quiet movements ("little subtle changes go a long way"), with speed first. In: stars that breathe, a rope party's headlamps on the near crest and a rare far plane (dark panorama), a compass needle that trembles, the postcard's corner lifting in a draught (light), butter lamp light on the postcard (dark, CSS only in `css/landing.css`). Still to come: a bird's shadow, village lights and prayer flags, waiting for the owner's look.
+- **How it stays cheap:** `Calm.frame(t)` runs inside `tick`, draws one small 2D canvas (`#calm`) at most 30 times a second while the view is still, and never asks the terrain to redraw. The worker surveys the horizon once per viewpoint (`calmSurvey` in `mesh.js`), so no light sits on a mountain.
+- **Off** with reduced motion, and in tests unless the address has `?calm`, so reference pictures do not change. Test: `tests/calm.test.js`.
+- The paper corner swaps a small triangle of the card for strips in `#lp-curl`. It stops short of Dive in, so the button always works. If you change the postcard's bottom row, run the test.
+
 ## 2026-12-22, owner's agent: each piece of panorama state has one owner (PRs 122-130)
 
 - **Read freely, change through the owner.** The table is in `docs/architecture.md` ("How files talk to each other"). Instead of `needDraw = true` call `requestDraw()`; instead of setting `view`, `fovTarget` or `eyeOff` use `PanoCam`; settings go through `setPrefs()`, the panorama's look through `GLPano.setArt()` and friends, the reveal through `beginReveal()` / `sweepReveal()` / `endReveal()`.

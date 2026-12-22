@@ -19,6 +19,7 @@ No build step and no bundler: GitHub Pages serves the repo as plain files. MapLi
 | `src/topo-data.js` | `VIEWPOINTS`, sections, rivers, tile URLs, contour data `TOPO` |
 | `src/pano.js` | helpers, `Motion`, terrain streaming, strip panorama, flow lines, projection, `GLPano` |
 | `src/rivers.js` | rivers in the panorama (switched off for now) |
+| `src/calm.js` | small ambient movements over the panorama and the postcard's lifting corner |
 | `src/pano-ui.js` | labels, info bar, mini map, fly-up, fly-in, `Ripple`, interaction |
 | `src/game.js` | guessing, loading a viewpoint, camera stencil, home map (`initMap`, `loadMapLibre`), `window.__game` |
 | `src/landing.js` | landing IIFE: cabin, postcards, sound, route strip, dive, treks |

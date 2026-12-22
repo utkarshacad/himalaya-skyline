@@ -542,6 +542,7 @@ function tick(t) {
       if (scopeOn) updateScope(); if (guessTarget) positionGuess();
     }
     drawRivers(t);
+    Calm.frame(t);
   } catch (e) { console.error(e); }
   // on the home map nothing here has work: sleep (no frame callbacks, easier on a phone's battery) until the panorama is shown
   if (!CUR || $('play').classList.contains('fade')) { tickOn = false; return; }

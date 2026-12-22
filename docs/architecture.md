@@ -18,8 +18,9 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 8 | `src/pano.js` | Helpers, `Motion` (springs), terrain streaming, `PanoCam` (the camera), `GLPano` (the GPU panorama), `SAVE`, `PREFS`, `CUR` |
 | 9 | `src/rivers.js` | Rivers in the panorama (switched off for now) |
 | 10 | `src/pano-ui.js` | Labels, info bar, mini map, fly-up (`flyGL`), fly-in, `Ripple`, input |
-| 11 | `src/game.js` | The quiz, loading a viewpoint, the home map set-up, `GameHooks`, the one animation loop `tick` |
-| 12 | `src/landing.js` | One IIFE: the night cabin, postcards, sound, route strip, dive, treks |
+| 11 | `src/calm.js` | `Calm`: small ambient movements (stars, headlamps, far plane, compass needle, the postcard's paper corner) |
+| 12 | `src/game.js` | The quiz, loading a viewpoint, the home map set-up, `GameHooks`, the one animation loop `tick` |
+| 13 | `src/landing.js` | One IIFE: the night cabin, postcards, sound, route strip, dive, treks |
 
 Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `pano.js` builds a `blob:` that imports it with the shared files) and `src/skyscape.js` (dormant dive sound, used by a prototype).
 

@@ -332,6 +332,10 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 #play.gl #pano { visibility: hidden; }
 #pano { background: var(--pano-bg); }
 #fx { pointer-events: none; }
+/* small night lights over the terrain, under the names (src/calm.js); only dark mode shows it */
+#calm { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; }
+#calm.on { display: block; animation: calmIn 3s var(--ease-glide) both; }
+@keyframes calmIn { from { opacity: 0; } }
 #stage { position: absolute; inset: 0; touch-action: none; cursor: grab; }
 #stage.dragging { cursor: grabbing; }
 #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
