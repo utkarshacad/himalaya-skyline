@@ -7,7 +7,8 @@ const H = require('./harness');
 
 const VIEW = { width: 800, height: 500 };
 const TEN_AM = () => { Date.prototype.getHours = () => 10; Date.prototype.getMinutes = () => 0; };
-const END = { center: [86.9, 27.95], zoom: 10.5, pitch: 60, bearing: 10 };
+// not 10.5: that lies on the line between two detail levels, and a slow machine's few frames ended on the other one (17% of pixels)
+const END = { center: [86.9, 27.95], zoom: 10.3, pitch: 60, bearing: 10 };
 
 function share(a, b) {
   let bad = 0;
