@@ -11,7 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const QUICK = ['peaks-data.test.js', 'tokens.test.js', 'pick-tests.test.js', 'smoke.test.js', 'terra-opening.test.js',
+const QUICK = ['peaks-data.test.js', 'maths.test.js', 'tokens.test.js', 'pick-tests.test.js', 'smoke.test.js', 'terra-opening.test.js',
   'terra-firstpaint.test.js', 'copper.test.js', 'gl-edges.test.js'];
 
 function pick(changed, all) {
