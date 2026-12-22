@@ -35,7 +35,7 @@ H.run('terra: the south-edge view has no hard border (soft-edge backdrop renders
 
   // the owner's repro: tilted, mid-zoom, looking out over the range's southern (Kumaon) edge
   await page.evaluate(() => window.__terra.jumpTo({ center: [79.6, 29.9], zoom: 8.6, pitch: 72, bearing: 0 }));
-  await page.waitForTimeout(500);
+  await H.terraDrawn(page);
 
   const s = await glLumaColumns(page);
   // the frame rendered real content (not a blank wash) — proves the new VS/FS linked and ran

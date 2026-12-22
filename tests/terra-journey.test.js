@@ -6,12 +6,13 @@
 const H = require('./harness');
 
 async function journey(theme) {
-  const { page, browser, errors } = await H.open({ query: '?engine=terra', theme });
+  const { page, browser, errors } = await H.open({ query: '?engine=terra', theme, drawSwitch: true });
   console.log('  -- theme: ' + theme);
   await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
 
+  await H.drawing(page, false);                            // clicks, cards and the camera, no pixels
   const HOME = { center: [83.2, 30.4], zoom: 4.7, pitch: 20, bearing: 0 };
-  const reset = async () => { await page.evaluate((h) => window.__terra.jumpTo(h), HOME); await page.waitForTimeout(140); };
+  const reset = async () => { await page.evaluate((h) => window.__terra.jumpTo(h), HOME); await H.terraDrawn(page); };
 
   const vps = await page.evaluate(() => window.__game.VIEWPOINTS.map(v => ({ id: v.id, name: v.name, short: v.short })));
   H.check(vps.length >= 5, `has ${vps.length} viewpoints`);
@@ -27,12 +28,12 @@ async function journey(theme) {
     }, v.short);
     if (!box) { H.check(false, `pin on screen for ${v.short}`); continue; }
     await page.mouse.click(box.x, box.y);
-    await page.waitForTimeout(150);
+    await page.waitForFunction((n) => !document.getElementById('lp-card').hidden && document.getElementById('lp-card-name').textContent === n, v.short, { timeout: 20000 }).catch(() => {});   // the check below reports a miss
     // a pin click runs the wrapped selectVp → opens the postcard (#lp-card), titled with the viewpoint's short name
     const open = await page.evaluate(() => { const c = document.getElementById('lp-card'); return { shown: c && !c.hidden, name: (document.getElementById('lp-card-name') || {}).textContent }; });
     H.check(open.shown && open.name === v.short, `click pin "${v.short}" opened its postcard (${open.name || 'none'})`);
     await page.evaluate(() => { const b = document.getElementById('lp-card-close'); if (b) b.click(); });
-    await page.waitForTimeout(60);
+    await page.waitForFunction(() => document.getElementById('lp-card').hidden, null, { timeout: 20000 });
   }
 
   // the route strip: clicking a pip selects its viewpoint (same selectVp path, different control)
@@ -41,7 +42,7 @@ async function journey(theme) {
     const li = document.querySelector('#lp-route li'); if (!li) return null; const b = li.querySelector('button'); if (!b) return null;
     const r = b.getBoundingClientRect(); return r.width ? { id: li.dataset.id, x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
   });
-  if (pip) { await page.mouse.click(pip.x, pip.y); await page.waitForTimeout(150);
+  if (pip) { await page.mouse.click(pip.x, pip.y); await page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 20000 }).catch(() => {});
     const sel = await page.evaluate(() => { const c = document.getElementById('lp-card'); return c && !c.hidden; });
     H.check(sel, `route-strip pip opened a postcard`);
     await page.evaluate(() => { const b = document.getElementById('lp-card-close'); if (b) b.click(); });
@@ -56,7 +57,7 @@ async function journey(theme) {
   const z1 = await page.evaluate(() => window.__terra.s.zoom);
   H.check(zoomed && z1 > z0 + 0.3, `wheel zoomed (${z0.toFixed(2)} -> ${z1.toFixed(2)})`);
   const lon0 = await page.evaluate(() => window.__terra.s.lon);
-  await page.mouse.move(640, 320); await page.mouse.down(); await page.mouse.move(880, 360, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(300);
+  await page.mouse.move(640, 320); await page.mouse.down(); await page.mouse.move(880, 360, { steps: 8 }); await page.mouse.up(); await H.terraIdle(page);
   const lon1 = await page.evaluate(() => window.__terra.s.lon);
   H.check(Math.abs(lon1 - lon0) > 0.2, `drag panned when zoomed in (lon ${lon0.toFixed(2)} -> ${lon1.toFixed(2)})`);
 

@@ -39,7 +39,7 @@ H.run('terra M3: score, attribution, keyboard nav and the rivers path all work o
   await r.page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
   // click the last route pip and check the camera has already settled on it a moment later (no long ease)
   await r.page.evaluate(() => { const li = document.querySelectorAll('#lp-route li'); const b = li[li.length - 1] && li[li.length - 1].querySelector('button'); b && b.click(); });
-  await r.page.waitForTimeout(150);
+  await H.frames(r.page);
   const settled = await r.page.evaluate(() => { const m = window.__terra; return { easing: m.isEasing(), gap: Math.abs(m.s.lon - m.t.lon) + Math.abs(m.s.lat - m.t.lat) }; });
   H.check(!settled.easing && settled.gap < 0.01, `reduced motion jumps the flight instead of easing (easing ${settled.easing}, gap ${settled.gap.toFixed(3)})`);
   H.check(r.errors.length === 0, 'reduced-motion page raised no console errors' + (r.errors.length ? ': ' + r.errors.slice(0, 4).join(' | ') : ''));

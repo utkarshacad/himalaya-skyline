@@ -10,13 +10,13 @@ H.run('terra: free camera to ground — soft floor + auto-tilt, never undergroun
 
   // aim at Everest and request a descent far past the old zoom-16 cap
   await page.evaluate(() => window.__terra.jumpTo({ center: [86.925, 27.98], zoom: 11, pitch: 45, bearing: 0 }));
-  await page.waitForTimeout(200);
+  await H.terraDrawn(page);
   const high = await page.evaluate(() => window.__terra._eyeInfo(window.__terra.s).agl);
   H.check(high > 0, `eye above ground at the overview-ish zoom (${high | 0} m)`);
 
   // drive the camera to the ground: ask for a very low zoom, let the spring settle under the floor
   await page.evaluate(() => window.__terra.easeTo({ zoom: 19.5, duration: 0 }));
-  await page.waitForTimeout(400);
+  await H.terraDrawn(page);
   const low = await page.evaluate(() => { const t = window.__terra; return { agl: t._eyeInfo(t.s).agl, pitch: t.s.pitch, zoom: t.s.zoom }; });
   H.check(low.agl > -1, `eye never goes underground at the floor (agl ${low.agl.toFixed(1)} m)`);
   H.check(low.agl < high, `camera descended much closer to the ground (${high | 0} m -> ${low.agl.toFixed(0)} m)`);

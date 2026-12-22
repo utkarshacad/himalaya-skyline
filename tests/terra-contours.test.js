@@ -14,11 +14,11 @@ H.run('terra: the map keeps its contour lines in light, hides them in dark', asy
   const vis = () => page.evaluate(() => { const L = window.__terra._layers.find(l => l.id === 'lp-topo'); return (L.layout || {}).visibility || 'visible'; });
   const click = (v) => page.evaluate((val) => { const b = document.querySelector(`#seg-contours button[data-v="${val}"]`); b && b.click(); }, v);
 
-  await click('off'); await page.waitForTimeout(100);
+  await click('off'); await H.frames(page);
   H.check((await vis()) !== 'none', `light: Contours Off in the panorama keeps the map's lines (${await vis()})`);
-  await page.evaluate(() => setAppTheme('dark')); await page.waitForTimeout(200);
+  await page.evaluate(() => setAppTheme('dark')); await H.frames(page);
   H.check((await vis()) === 'none', `dark: the map's lines are hidden (${await vis()})`);
-  await page.evaluate(() => setAppTheme('light')); await page.waitForTimeout(200);
+  await page.evaluate(() => setAppTheme('light')); await H.frames(page);
   H.check((await vis()) !== 'none', `back to light: the lines are back (${await vis()})`);
   await click('on');
 

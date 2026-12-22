@@ -20,14 +20,14 @@ H.run('soft ground: a small picture first, then the sharp one, with no jump', as
     const o = await visit(async (r) => { await held; r.continue(); }, go, () => {});   // no surround: it comes in at once (as before), which is not what is measured
     H.check(await wait(o, 'ready', 20000), 'the ground is up while the big picture is still on its way');
     const a = await state(o); H.check(a.w === 704 && a.mos === 704 && !a.sharp && a.load && !a.wait, `it is the small picture, and the map works with it (${JSON.stringify(a)})`);
-    await o.page.waitForTimeout(1500); await H.shot(o.page, 'soft-ground-soft');
+    await H.hold(o.page, 1500, 'the soft map stays a while, for the picture'); await H.shot(o.page, 'soft-ground-soft');
     // every frame from here on is read back, to see that the change is spread over many small steps
     await o.page.evaluate(() => { const t = window.__terra, gl = t.gl, d = t._draw; let last = null; window.__steps = []; window.__first = null;
       t._draw = function () { d.apply(t, arguments); const w = t.canvas.width, h = 300, px = new Uint8Array(w * h * 4); gl.readPixels(0, t.canvas.height >> 1, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
         const diff = (p) => { let s = 0; for (let i = 0; i < px.length; i += 4) s += Math.abs(px[i] - p[i]); return s / (w * h); };
         if (last) window.__steps.push(diff(last)); else window.__first = px; window.__total = diff(window.__first); last = px; };
       t._needDraw = true; t._wake(); });
-    await o.page.waitForTimeout(500); let_go();
+    await H.frames(o.page, 3); let_go();
     H.check(await wait(o, 'sharp'), 'the sharp picture takes over when it has arrived');
     const b = await state(o); H.check(b.w === 1408 && b.mos === 1408, `with all its heights (${JSON.stringify(b)})`);
     const s = await o.page.evaluate(() => ({ max: Math.max(...window.__steps), total: window.__total, n: window.__steps.filter((x) => x > 0.01).length }));
@@ -49,37 +49,37 @@ H.run('soft ground: a small picture first, then the sharp one, with no jump', as
   const late = (async () => {   // a small picture that arrives last must not replace the sharp one
     let let_go; const held = new Promise((f) => { let_go = f; });
     const o = await visit(go, async (r) => { await held; r.continue(); });
-    await wait(o, 'sharp'); let_go(); await o.page.waitForTimeout(1500);
+    await wait(o, 'sharp'); let_go(); await H.hold(o.page, 1500, 'a late small picture would be shown within this time');
     const a = await state(o); H.check(a.sharp && a.w === 1408 && a.mos === 1408, `a late small picture changes nothing (${JSON.stringify(a)})`); return o;
   })();
   const lost = (async () => {   // the phone drops the WebGL context: both pictures go into the new one, nothing old is reused
     const o = await visit(go, go); await wait(o, 'sharp');
     await o.page.evaluate(() => { window.__lose = window.__terra.gl.getExtension('WEBGL_lose_context'); window.__lose.loseContext(); });
-    await o.page.waitForFunction(() => !window.__terra.ready, null, { timeout: 10000 }); await o.page.waitForTimeout(300);
+    await o.page.waitForFunction(() => !window.__terra.ready, null, { timeout: 10000 }); await H.hold(o.page, 300, 'the context stays lost for a moment');
     await o.page.evaluate(() => window.__lose.restoreContext());
     await o.page.waitForFunction(() => window.__terra.ready && window.__terra._surP, null, { timeout: 30000 });
     H.check(await wait(o, 'sharp'), 'after a lost WebGL context the ground comes back sharp');
-    await o.page.waitForTimeout(500); H.check(await o.page.evaluate(() => { const t = window.__terra; while (t.gl.getError()); t._draw(); return t.gl.getError(); }) === 0, 'and it draws with no WebGL error');
+    H.check(await o.page.evaluate(() => { const t = window.__terra; while (t.gl.getError()); t._draw(); return t.gl.getError(); }) === 0, 'and it draws with no WebGL error');
   })();
   const diving = async (what) => {   // the dive and the window's flight steer the camera themselves, frame by frame: nothing is swapped in until it rests
     let let_go; const held = new Promise((f) => { let_go = f; });
     const o = await visit(async (r) => { await held; r.continue(); }, go); await wait(o, 'ready', 20000);
     await o.page.evaluate((w) => { const t = window.__terra; let i = 0; const f = () => { if (window.__landed) return; i++; if (w === 'dive') t.jumpTo({ center: [86.9, 27.9 + 1e-4 * (i % 50)], zoom: 11, pitch: 50 }); else Descent.at(t, 0.5 + 1e-3 * (i % 50)); requestAnimationFrame(f); }; f(); }, what);
-    let_go(); await o.page.waitForFunction(() => window.__terra._bands || window.__terra._blend || window.__terra.sharp, null, { timeout: 30000 }); await o.page.waitForTimeout(1500);
+    let_go(); await o.page.waitForFunction(() => window.__terra._bands || window.__terra._blend || window.__terra.sharp, null, { timeout: 30000 }); await H.hold(o.page, 1500, 'an upload would start within this time');
     const mid = await o.page.evaluate(() => { const t = window.__terra; return { row: t._bands && t._bands.row, sharp: t.sharp, zoom: t.getZoom(), rest: performance.now() - t._lastMove | 0 }; });
     H.check(mid.row === 0 && !mid.sharp, `nothing is uploaded or swapped during a ${what} (${JSON.stringify(mid)})`);
     await o.page.evaluate(() => { window.__landed = true; });
     H.check(await wait(o, 'sharp'), `and the map sharpens once the camera rests (${what})`);
   };
   const desktop = (async () => {   // bigger screens go on to the full picture, also when the WebGL context is lost while that one downloads
-    let let_full, let_half, full = 0, half = 0; const hf = new Promise((f) => { let_full = f; }), hh = new Promise((f) => { let_half = f; });
+    let let_full, let_half, is_asked, full = 0, half = 0; const asked = new Promise((f) => { is_asked = f; }); const hf = new Promise((f) => { let_full = f; }), hh = new Promise((f) => { let_half = f; });
     const context = await browser.newContext({ viewport: { width: 900, height: 600 } });
-    await context.route(/overview-z7\.webp/, async (r) => { if (++full === 1) await hf; r.continue(); });
+    await context.route(/overview-z7\.webp/, async (r) => { is_asked(); if (++full === 1) await hf; r.continue(); });
     await context.route(SHARP, async (r) => { if (++half > 1) await hh; r.continue(); });
     const o = await H.open({ browser, context, theme: 'light', query: '?engine=terra&nointro' }); await wait(o, 'sharp');
-    for (let i = 0; i < 300 && !full; i++) await o.page.waitForTimeout(100);
+    await asked;
     await o.page.evaluate(() => { window.__lose = window.__terra.gl.getExtension('WEBGL_lose_context'); window.__lose.loseContext(); });
-    await o.page.waitForFunction(() => !window.__terra.ready, null, { timeout: 10000 }); await o.page.waitForTimeout(300);
+    await o.page.waitForFunction(() => !window.__terra.ready, null, { timeout: 10000 }); await H.hold(o.page, 300, 'the context stays lost for a moment');
     await o.page.evaluate(() => window.__lose.restoreContext()); await wait(o, 'ready');
     let_full(); await wait(o, '_fullMos', 8000); let_half();   // the old job must not get in while only the soft ground is up
     H.check(await wait(o, 'sharp'), 'desktop: sharp again after a lost WebGL context');

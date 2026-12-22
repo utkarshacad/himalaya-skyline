@@ -47,7 +47,7 @@ H.run('terra: the ground still arrives after failed downloads, and an empty map 
     H.check(await o.page.evaluate(() => !window.HSPerf.last), 'no score is given for a map with no ground');
     // ground that disappears in the middle of a run is no better
     await o.page.evaluate(() => { window.__terra.ready = true; window.HSPerf.freeStart(); });
-    await o.page.waitForTimeout(400); await o.page.evaluate(() => { window.__terra.ready = false; }); await o.page.waitForTimeout(400);
+    await H.hold(o.page, 400, 'a short stretch of the measured run'); await o.page.evaluate(() => { window.__terra.ready = false; }); await H.hold(o.page, 400, 'a short stretch of the measured run');
     await o.page.evaluate(() => { window.__terra.ready = true; window.HSPerf.stop(); });
     H.check(await o.page.evaluate(() => !window.HSPerf.last && /ground/i.test(document.querySelector('#hsperf .status').textContent)), 'no score either when the ground is lost during a run');
     // stopping while it waits for the ground must not bring an older free-play score back
@@ -72,9 +72,9 @@ H.run('terra: the ground still arrives after failed downloads, and an empty map 
     H.check(ratio >= 4.5, `dark theme: the waiting line is readable over the light sky (contrast ${ratio.toFixed(1)})`);
     await H.shot(o.page, 'terra-ground-wait-dark');
     await o.page.evaluate(() => { const t = window.__terra; window.__loads = 0; t.on('load', () => window.__loads++); const x = t.gl.getExtension('WEBGL_lose_context'); x.loseContext(); setTimeout(() => x.restoreContext(), 300); });
-    await o.page.waitForTimeout(800); let_through = true;
+    await H.hold(o.page, 800, 'lets the context come back while the ground is still blocked'); let_through = true;
     H.check(await ready(o.page, 20000), 'the ground arrives after the context was lost while waiting');
-    await o.page.waitForTimeout(300);
+    await H.hold(o.page, 300, 'a second load event would arrive here');
     H.check(await o.page.evaluate(() => window.__loads) === 1, "'load' fires exactly once (theme colours, place labels and late code wait for it)");
     await o.context.close();
   })();

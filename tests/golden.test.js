@@ -76,8 +76,8 @@ async function terraShots(theme) {
     await page.evaluate((c) => { if (window.Glide && Glide.stop) Glide.stop(); window.__terra.jumpTo(c); }, cam);
     // settled: detail streamed in for close views, nothing left to draw
     await page.waitForFunction((k) => { const t = window.__terra; if (t.anim) return false;
-      if (k !== 'overview' && !(t._det && t._det.loaded >= 16 && t._detailMix > 0.99)) return false; return !t._needDraw; }, k, { timeout: 120000, polling: 250 });
-    await page.waitForTimeout(1500);
+      if (k !== 'overview' && !(t._det && t._det.loaded === t._det.total && t._detailMix > 0.99)) return false; return !t._needDraw; }, k, { timeout: 120000, polling: 250 });
+    await H.terraDrawn(page);
     compare(`terra-${theme}-${k}`, await page.locator('#map canvas').first().screenshot({ timeout: 180000 }));
   }
   H.check(errors.length === 0, `terra ${theme}: no console errors` + (errors.length ? ': ' + errors.slice(0, 2).join(' | ') : ''));
@@ -92,7 +92,7 @@ H.run('golden: reference images of Terra, the MapLibre fallback and the panorama
   await o.page.waitForFunction(() => typeof map !== 'undefined' && map && map.loaded && map.loaded(), null, { timeout: 120000, polling: 250 });
   await o.page.evaluate(() => { if (window.Glide && Glide.stop) Glide.stop(); map.jumpTo({ center: [83.5, 29.6], zoom: 5.6, pitch: 30, bearing: 0 }); });
   await o.page.waitForFunction(() => map.areTilesLoaded() && !map.isMoving() && !Glide.raf, null, { timeout: 120000, polling: 250 });
-  await o.page.waitForTimeout(2500);
+  await H.hold(o.page, 2500, 'MapLibre fades its tiles in and reports nothing when done');
   compare('maplibre-light-overview', await o.page.locator('#map canvas').first().screenshot({ timeout: 180000 }));
   await o.browser.close();
 
