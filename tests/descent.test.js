@@ -3,7 +3,7 @@
 // Checks: the window really shows the painting; the map engine takes over with the same picture; the flight goes only up
 // and ends on exactly the map that is there without it; the wordmark flies back in and gives the window back; a failed
 // download falls back to the clouds and leaves a normal map. Time is stepped, so a slow machine sees the same frames.
-//   node descent.test.js [out|control|back|fallback]     one part alone
+//   node descent.test.js [out|control|back|again|fallback]     one part alone
 const H = require('./harness');
 const { PNG } = require('pngjs');
 const W = 480, HT = 720, only = process.argv[2];
@@ -99,6 +99,26 @@ H.run('descent: one camera from the window to the map and back', async (keep) =>
     for (let i = 0; i < 160 && !(st = await state(page)).hidden; i++) await H.stepFrames(page, 1, 192);
     H.check(st.hidden && !st.flying, 'without a flight the clouds part, and the map has its pins and buttons back');
     clean(errors, 'back'); await browser.close();
+  }
+  // the window plays on the first visit only; later visits open on the map, and the wordmark still flies back
+  if (!only || only === 'again') {
+    const o = await H.open({ theme: 'light', query: '?engine=terra&test', viewport: { width: W, height: HT }, visitor: true }); keep(o.browser); const { page } = o;
+    await armed(page); H.check(await page.evaluate(() => !document.getElementById('lp-cabin').hidden), 'the first visit opens at the window');
+    const again = async () => { await page.reload(); await page.waitForFunction(() => window.map && map.ready && window.__landing, null, { timeout: 90000 }); return page.evaluate(() => !document.getElementById('lp-cabin').hidden); };
+    H.check(await again(), 'leaving before the map keeps the first visit');
+    await armed(page); await page.keyboard.press('End'); await page.waitForFunction(() => document.getElementById('lp-cabin').hidden, null, { timeout: 90000 });
+    H.check(!(await again()), 'the second visit opens on the map');
+    H.check(!(await page.evaluate(() => document.cookie)), 'without any cookie');
+    const a = await grab(page); H.check(spread(a) > 8 && !(await page.evaluate(() => map._flight)), `and the map is drawn (spread ${spread(a).toFixed(0)})`);
+    await page.waitForFunction(() => Descent.loaded(map), null, { timeout: 90000 });
+    // its first draw, at the map end of the way, warms every program and changes nothing on the screen
+    const first = await page.evaluate(() => { map.stop(); const px = () => { map._mat = null; map._draw(); const g = map.gl, a = new Uint8Array(200 * 200 * 4); g.readPixels(100, 200, 200, 200, g.RGBA, g.UNSIGNED_BYTE, a); return a; };
+      const a = px(); Descent.at(map, 1); const cold = !map._flight.warm, b = px(), warm = map._flight.warm; Descent.release(map); let m = 0; for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i] - b[i])); return { cold, warm, m }; });
+    H.check(first.cold && first.warm && first.m <= 1, `the flight's first draw goes unseen (${JSON.stringify(first)})`);
+    await page.evaluate(() => document.getElementById('home-brand').click()); await page.waitForFunction(() => map._flight && map._flight.u > 0 && map._flight.u < .9, null, { timeout: 60000 });
+    await page.waitForFunction(() => window.__cabin.p < .01 && !document.getElementById('lp-cabin').hidden, null, { timeout: 90000 }); await page.waitForTimeout(500);
+    const b = await grab(page); H.check(spread(b) > 12, `the wordmark flies back to the window (spread ${spread(b).toFixed(0)})`);
+    clean(o.errors, 'again'); await o.browser.close();
   }
   if (!only || only === 'fallback') {
     const { page, browser, errors } = await open(keep, { init: () => { const f = window.fetch; window.fetch = (u, ...r) => /everest-above/.test(String(u)) ? Promise.reject(new Error('offline')) : f(u, ...r); } });
