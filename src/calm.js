@@ -95,7 +95,7 @@ const Calm = (() => {
   function frame(ms) {
     if (OFF) return;
     if (CUR !== cur) { cur = CUR; asked = false; land = path = plane = null; t0 = ms + 1500; planeAt = 45; kick = 0; kickAt = 9; needle = 0; }
-    const t = (ms - t0) / 1000, busy = intro || flying || Cam.on || playEl.classList.contains('intro') || Exploded.isOpen();   // the class outlives `intro` while the mist thins
+    const t = (ms - t0) / 1000, busy = intro || flying || Cam.on || playEl.classList.contains('intro') || (typeof Exploded !== 'undefined' && Exploded.isOpen());   // the class outlives `intro` while the mist thins
     if (t < 0) return;
     if (t > 3 && !land && cur && !asked && PREFS.theme === 'dark' && !busy) { asked = true; survey(cur); }
     if (!busy || needle) stepNeedle(t);                    // a tremble that has begun always settles
