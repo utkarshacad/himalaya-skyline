@@ -338,6 +338,7 @@ function tick(t) {
     if (intro && intro.gl) stepIntroGL(t);
     if (intro && intro.stage === 'sweep') requestDraw();
     if (Cam.on) Cam.frame();
+    LastLight.frame(t);
     if (takeDraw()) {
       drawPano(); drawGL(); updateLabels(); drawCompass(); drawRose(); drawMini();
       if (scopeOn) updateScope(); if (guessTarget) positionGuess();

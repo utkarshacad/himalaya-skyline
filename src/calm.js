@@ -97,7 +97,7 @@ const Calm = (() => {
     if (t < 0) return;
     if (t > 3 && !land && cur && !asked && PREFS.theme === 'dark' && !busy) { asked = true; survey(cur); }
     if (!busy || needle) stepNeedle(t);                    // a tremble that has begun always settles
-    const on = PREFS.theme === 'dark' && !!land && !busy && (!GLPano.ok || GLPano.ready);   // not over an empty scene after a lost graphics context
+    const on = PREFS.theme === 'dark' && !!land && !busy && !LastLight.on() && (!GLPano.ok || GLPano.ready);   // not over an empty scene after a lost graphics context
     if (on !== shown) { shown = on; upAt = t; cv.classList.toggle('on', on); lastView = ''; }
     if (!on) return;
     const { W, H } = cssSize(), v = `${view.heading},${view.pitch},${view.hfov},${curEye()},${W},${H}`;

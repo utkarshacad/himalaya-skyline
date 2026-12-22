@@ -21,13 +21,14 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 10 | `src/calm.js` | `Calm`: small ambient movements (stars, far plane, compass needle, the postcard's paper corner) |
 | 11 | `src/sound.js` | `Sound`: every sound, made in code |
 | 12 | `src/game.js` | The quiz, loading a viewpoint, `GameHooks`, the one animation loop `tick` |
-| 13 | `src/camera-stencil.js` | `Cam`: the live phone camera behind the copper outline |
-| 14 | `src/home-map.js` | The home map around the engine: `map`, `selected`, markers, place labels, the MapLibre fallback; starts the map |
-| 15 | `src/test-hooks.js` | `window.__game`, for tests only |
-| 16 | `src/descent.js` | `Descent`: the one camera between the cabin window and the home map, drawn inside Terra |
-| 17 | `src/dive.js` | `Dive`: the camera move from the map down into a viewpoint's panorama |
-| 18 | `src/cabin.js` | `Cabin`: the cabin window and its clouds, one WebGL canvas |
-| 19 | `src/landing.js` | One IIFE: the opening, postcards, treks, route strip, keys |
+| 13 | `src/last-light.js` | `LastLight`: the slow sunset when the panorama switches from light to dark |
+| 14 | `src/camera-stencil.js` | `Cam`: the live phone camera behind the copper outline |
+| 15 | `src/home-map.js` | The home map around the engine: `map`, `selected`, markers, place labels, the MapLibre fallback; starts the map |
+| 16 | `src/test-hooks.js` | `window.__game`, for tests only |
+| 17 | `src/descent.js` | `Descent`: the one camera between the cabin window and the home map, drawn inside Terra |
+| 18 | `src/dive.js` | `Dive`: the camera move from the map down into a viewpoint's panorama |
+| 19 | `src/cabin.js` | `Cabin`: the cabin window and its clouds, one WebGL canvas |
+| 20 | `src/landing.js` | One IIFE: the opening, postcards, treks, route strip, keys |
 
 Loaded late: `src/exploded.js` (`Exploded`, the exploded mountain behind the panorama's layers button). `loadExploded()` in `pano-ui.js` fetches it once the map shows, or at the first tap. Other files must not assume `Exploded` exists.
 

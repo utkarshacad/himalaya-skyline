@@ -332,6 +332,8 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 #fx { pointer-events: none; }
 /* small night lights over the terrain, under the names (src/calm.js); only dark mode shows it */
 #calm { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; }
+/* last light: the buttons and names change over slowly with the sky (src/last-light.js) */
+#play.dusk :is(.rb, .pill, .fly, .txt, .txt small, #compass) { transition: color 2.4s var(--ease-glide), background-color 2.4s var(--ease-glide), border-color 2.4s var(--ease-glide), box-shadow 2.4s var(--ease-glide), opacity .3s; }
 #calm.on { display: block; animation: calmIn 3s var(--ease-glide) both; }
 @keyframes calmIn { from { opacity: 0; } }
 #stage { position: absolute; inset: 0; touch-action: none; cursor: grab; }
