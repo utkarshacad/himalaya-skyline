@@ -21,7 +21,7 @@ H.run('landing: night cabin → clouds → map → postcard → dive', async (ke
 
   // scroll down: the window pushes in, clouds close over it (virtual, eased scrolling)
   await page.mouse.move(720, 450);
-  for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 260); await page.waitForTimeout(200); }
+  for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 260); await H.hold(page, 200, 'the pace of a person scrolling'); }
   const pushed = await page.waitForFunction(() => window.__cabin.p > .1, null, { timeout: 60000 }).then(() => true, () => false);
   const p1 = await page.evaluate(() => window.__cabin.p);
   H.check(pushed && p1 < .6, `scrolling pushes in to the window (progress ${p1.toFixed(2)})`);

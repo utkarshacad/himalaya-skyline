@@ -6,7 +6,7 @@ const H = require('./harness');
 H.run('perf-kit: off by default, scripted run on Terra and MapLibre', async (keep) => {
   // 1. without the flag nothing loads
   let o = await H.open({ theme: 'light' }); keep(o.browser);
-  await o.page.waitForTimeout(1500);
+  await H.hold(o.page, 1500, 'proves nothing loads');
   H.check(await o.page.evaluate(() => !window.HSPerf && !document.getElementById('hsperf')), 'no perf kit without ?perf');
   await o.page.close();
 

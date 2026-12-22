@@ -13,7 +13,7 @@ H.run('terra: ground dissolves into the panorama look as the eye nears the groun
 
   // a fixed near-peak view so the same pixels are terrain in both draws; isolate the shader by forcing the altitude
   await page.evaluate(() => window.__terra.jumpTo({ center: [86.925, 27.98], zoom: 12, pitch: 70, bearing: 0 }));
-  await page.waitForTimeout(150);
+  await H.terraDrawn(page);
 
   const hi = await page.evaluate(() => { const t = window.__terra; t._eyeInfo = () => ({ agl: 1e5 }); t._needDraw = true; t._mat = null; t._draw(); return t._panoBlend; });
   const A = band(await H.pixels(page));

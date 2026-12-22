@@ -41,7 +41,7 @@ H.run('dive: tapped before the build is in → calm hold, then the swoop; home a
   H.check(r.ready && !r.intro && r.stats.ok, `ends in the panorama (${(r.stats.total / 1000).toFixed(1)} s, built ${(r.stats.built / 1000).toFixed(1)} s after the tap)`);
   // back to the map, then another postcard: its own warm build, a second clean dive
   await page.evaluate(() => window.__game.goHome());
-  await page.waitForTimeout(3000);
+  await H.homeSettled(page);
   await openCard(page, 'kausani');
   await page.waitForFunction(() => { const w = window.__game.warmState(); return w && w.id === 'kausani' && w.ready; }, null, { timeout: 240000, polling: 200 });
   const r2 = await watchDive(page);

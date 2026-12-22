@@ -11,7 +11,7 @@ H.run('outline: copper skyline (camera overlay look), both themes', async (keep)
     // owner, 13 Dec: the Look switch is gone (the panorama stays Shaded); the outline is still drawn over the camera
     H.check(await page.evaluate(() => !document.getElementById('seg-style') && window.__game.GLPano.style === 'shaded'), `${theme}: no Look switch, Shaded`);
     await page.evaluate(() => { window.__game.GLPano.style = 'outline'; requestDraw(); });
-    await page.waitForTimeout(800);
+    await H.panoDrawn(page);
     const after = await count();
     H.check(after > 150 && after > before * 3, `${theme}: copper skyline pixels ${before} → ${after}`);
     H.check(errors.length === 0, `${theme}: no console errors`);

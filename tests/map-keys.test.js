@@ -5,7 +5,7 @@
 const H = require('./harness');
 
 const cam = (page) => page.evaluate(() => { const c = map.getCenter(); return { lon: c.lng, lat: c.lat, zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() }; });
-const settle = (page, ms = 1300) => page.waitForTimeout(ms);
+const settle = (page, ms = 1300) => H.hold(page, ms, 'a key press takes a moment to start the move');
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 const bdiff = (a, b) => ((a - b + 540) % 360) - 180;
 
@@ -15,7 +15,7 @@ async function shiftDrag(page, dx, dy) {
   await page.mouse.move(r.x, r.y); await page.mouse.down();
   for (let i = 1; i <= 10; i++) await page.mouse.move(r.x + dx * i / 10, r.y + dy * i / 10);
   await page.mouse.up(); await page.keyboard.up('Shift');
-  await page.waitForTimeout(250);
+  await H.hold(page, 250, 'a drag takes a moment to start the turn');
 }
 // wait for the camera to come to rest (the zoom spring, an ease or a flight) instead of a fixed sleep: slow CI runners
 // take longer than a fast laptop (the + / - checks failed on CI after 900 ms)

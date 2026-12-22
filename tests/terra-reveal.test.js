@@ -18,7 +18,7 @@ H.run('terra: the cabin reveals the map within a few seconds (no long grey wait)
   // scroll to the bottom of the virtual scroll to ask the clouds to part, then time how long until they do
   const t0 = Date.now();
   await page.mouse.move(665, 320);
-  for (let i = 0; i < 24; i++) { await page.mouse.wheel(0, 1600); await page.waitForTimeout(60); }
+  for (let i = 0; i < 24; i++) { await page.mouse.wheel(0, 1600); await H.hold(page, 60, 'the pace of a person scrolling'); }
   const parted = await page.waitForFunction(() => { const c = document.getElementById('lp-cabin'); return c.classList.contains('done') || c.hidden; }, null, { timeout: 20000 }).then(() => true).catch(() => false);
   const secs = (Date.now() - t0) / 1000;
   H.check(parted, 'clouds parted / cabin done');
@@ -28,7 +28,7 @@ H.run('terra: the cabin reveals the map within a few seconds (no long grey wait)
   console.log(`  info revealed in ${secs.toFixed(1)}s (the bug took ~17-30 s on a dev machine)`);
 
   // and the map underneath is a complete overview (relief), not grey
-  await page.waitForTimeout(500);
+  await H.terraDrawn(page);
   await page.evaluate(() => { const t = window.__terra; t._needDraw = true; t._mat = null; t._draw(); });
   const { PNG } = require('pngjs');
   const png = PNG.sync.read(await page.screenshot());

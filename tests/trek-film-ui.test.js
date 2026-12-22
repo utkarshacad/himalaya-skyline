@@ -92,7 +92,7 @@ H.run('trek film UI: mini map and stops', async (keep) => {
       return { film: document.documentElement.dataset.film, card: v('card'), chip: v('chip'), row: v('row'), ink: v('ink'), t: __fly.t, playing: __fly.playing,
         name: document.querySelector('#cap .t') && document.querySelector('#cap .t').textContent, chipText: document.getElementById('chip').textContent,
         rowN: document.querySelectorAll('#row button').length, rowHere: [...document.querySelectorAll('#row button')].findIndex((b) => b.classList.contains('here')) }; });
-    const settle = async () => { for (let i = 0; i < 4; i++) await page.evaluate(() => __fly.tick(1 / 30)); await page.waitForTimeout(500); await page.evaluate(() => __fly.tick(1 / 30)); };
+    const settle = async () => { for (let i = 0; i < 4; i++) await page.evaluate(() => __fly.tick(1 / 30)); await H.hold(page, 500, 'the film times its card by the clock, not by ticks'); await page.evaluate(() => __fly.tick(1 / 30)); };
     await page.evaluate(() => { __fly.seek(1, true); __fly.play(); __fly.tick(1 / 30); });
     let u = await ui();
     H.check(u.film === 'play' && !u.card && !u.row, `${trek}: while the film flies there is no story card and no row (${u.film})`);
@@ -111,7 +111,7 @@ H.run('trek film UI: mini map and stops', async (keep) => {
     await page.evaluate(() => __fly.tick(1 / 30)); u = await ui();
     H.check(u.film === 'look' && !u.card && !u.row && u.chip && u.chipText.includes(stops[4].name), `${trek}: looking around folds the card to a chip (${u.chipText}) and hides the row` + (u.film === 'look' ? '' : ` [${JSON.stringify(u)}]`));
     // let go, let the coast die out (frames), then hold still for 2 s
-    await page.mouse.up(); await page.evaluate(() => { for (let i = 0; i < 40; i++) __fly.tick(1 / 30); }); await page.waitForTimeout(2200); await page.evaluate(() => __fly.tick(1 / 30)); u = await ui();
+    await page.mouse.up(); await page.evaluate(() => { for (let i = 0; i < 40; i++) __fly.tick(1 / 30); }); await H.hold(page, 2200, 'the film waits 2 s of stillness'); await page.evaluate(() => __fly.tick(1 / 30)); u = await ui();
     H.check(u.film === 'rest' && u.card && u.row, `${trek}: after 2 s still the card and row come back`);
     // the view is still turned from the look; a stop click glides it home, and the spring back is not "looking"
     await page.click('#next'); for (let i = 0; i < 3; i++) await page.evaluate(() => __fly.tick(1 / 30)); u = await ui();
