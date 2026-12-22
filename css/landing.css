@@ -278,6 +278,10 @@ body[data-theme=dark] #lp-card::after { background: radial-gradient(80% 54% at -
 .lp-photo.develop img { animation: lpDevelop 1.6s ease-out; }
 @keyframes lpDevelop { from { opacity: 0; filter: url(#lp-inkwash) blur(6px); } }
 .lp-photo .lp-ph { position: absolute; inset: 0; }
+#lp-flags { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; animation: lpFlags 1.2s .5s var(--ease-glide) both; }   /* prayer flags on a won card (src/flags.js), behind the height stamp */
+#lp-flags[hidden] { display: none; }
+@keyframes lpFlags { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #lp-flags { animation: none; } }
 .lp-stamp { position: absolute; z-index: 2; right: 10px; top: 10px; width: 66px; height: 74px; background: #fbf9f4; border-radius: 3px; display: grid; place-items: center;
   text-align: center; transform: rotate(4deg); box-shadow: 0 0 0 3px #fbf9f4, 0 0 0 4px rgba(47,53,64,.18); padding: 4px; }
 .lp-stamp b { font: var(--lp-d-weight) 18px/1 var(--f-display); color: var(--lp-copper); display: block; }
