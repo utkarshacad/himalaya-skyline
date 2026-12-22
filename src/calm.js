@@ -1,9 +1,9 @@
 // Calm: very small ambient movements (owner, 22 Dec 2026: "little subtle changes go a long way"; speed comes first).
-//   Night panorama: stars that breathe, a rope party's headlamps on the near crest, now and then a far plane.
+//   Night panorama: pin-point stars that breathe, a rope party's headlamps on the near crest, now and then a far plane.
 //   Compass: the needle trembles and settles.   Postcard (light theme): its corner lifts a little in a draught.
 // (The postcard's lamp light in the dark theme is CSS only: #lp-card::before / ::after in css/landing.css.)
 // Rules: nothing is downloaded, the terrain is never redrawn for it, it starts after the view is up, and it runs at most
-// 30 times a second while the view is still. Off with "reduce motion"; off in tests unless the address has ?calm.
+// 15 times a second while the view is still (30 while the plane crosses). Off with "reduce motion"; off in tests unless the address has ?calm.
 const Calm = (() => {
   const OFF = reduced || (TEST_HOOKS && !/[?&]calm(=|&|$)/.test(location.search));
   const RAD = Math.PI / 180, clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -20,9 +20,11 @@ const Calm = (() => {
     q.fillStyle = r; q.fillRect(0, 0, 48, 48); return o;
   };
   const WARM = stamp('255,190,120'), WHITE = stamp('235,240,250'), RED = stamp('255,110,90');
-  const STARS = Array.from({ length: 420 }, (_, i) => ({ az: rnd(i + 1) * TAU, alt: (1.5 + rnd(i + 900) ** 1.2 * 50) * RAD, m: .25 + rnd(i + 1800) ** 3 * .75, s: .25 + rnd(i + 2700) * .5 }));
+  // brightest first; spread evenly over the picture (the panorama is a flat strip, so a tall phone sees far past "straight up")
+  const SKY_TOP = 160 * RAD, STARS = Array.from({ length: 8000 }, (_, i) => ({ az: rnd(i + 1) * TAU, alt: rnd(i + 10000) * SKY_TOP, w: TAU / (4 + rnd(i + 20000) * 6), ph: rnd(i + 30000) * TAU, c: rnd(i + 40000) }));
+  const INK = ['#eef2fa', '#ffe9cf', '#cfdcff'], DOT = [.72, .55, .45];                   // nearly all white, a few warm or blue; radius in css px, by brightness
   const CLIMB_S = 170, REST_S = 80, PLANE_S = 62;
-  let cur = null, land = null, path = null, plane = null, planeAt = 0, planeXY = null, t0 = 0, lastT = 0, lastView = '', shown = false, drawn = 0, asked = false;
+  let cur = null, land = null, path = null, plane = null, planeAt = 0, planeXY = null, t0 = 0, lastT = 0, lastView = '', upAt = 0, shown = false, drawn = 0, asked = false;
 
   // ask the terrain worker for the skyline and the near crest, once per viewpoint
   async function survey(c) {
@@ -53,14 +55,19 @@ const Calm = (() => {
   const skyAt = (az) => land[Math.round(wrap(az) / TAU * AZ_N) % AZ_N * 3];   // the skyline's height angle at an azimuth
   const light = (s, x, y, r, a) => { if (a > .004) { g.globalAlpha = Math.min(1, a); g.drawImage(s, x - r, y - r, r * 2, r * 2); } };
 
-  function night(t, W, H) {
+  function night(t, W, H, k) {
     const p = W / view.hfov, X = (az) => W / 2 + angDiff(az, view.heading) * p, Y = (alt) => H / 2 - (alt - view.pitch) * p;
+    // as on a star chart, a narrower view shows fainter stars, so there are about as many on screen at any zoom
+    const count = Math.min(STARS.length, (60 + W / 11) * TAU * SKY_TOP / (view.hfov * Math.min(H / p, SKY_TOP))), up = t - upAt;
     let n = 0;
-    for (let i = 0; i < STARS.length; i++) {
+    for (let i = 0; i < count; i++) {
       const s = STARS[i], x = X(s.az), y = Y(s.alt);
-      if (x < -4 || x > W + 4 || y < -4 || y > H) continue;
+      if (x < -2 || x > W + 2 || y < -2 || y > H) continue;
       const clear = s.alt - skyAt(s.az); if (clear < .5 * RAD) continue;                 // behind a mountain
-      light(WHITE, x, y, 2.2 + s.m * 3.4, s.m * (.45 + .55 * noise(t * s.s, i)) * (.2 + .8 * ss(1, 14, clear / RAD))); n++;
+      const rank = i / count, out = ss(rank * 9, rank * 9 + 3, up) * Math.min(1, (1 - rank) * 12); if (out <= 0) continue;   // they come out one after another, the brightest first
+      const big = rank < .06 ? 0 : rank < .3 ? 1 : 2, breath = .5 + .5 * Math.sin(t * s.w + s.ph);
+      g.globalAlpha = out * [1, .9, .7][big] * (.35 + .65 * breath) * (.35 + .65 * ss(.5, 8, clear / RAD));
+      g.fillStyle = INK[s.c < .8 ? 0 : s.c < .9 ? 1 : 2]; g.beginPath(); g.arc(x, y, Math.max(DOT[big], .8 / k), 0, TAU); g.fill(); n++;
     }
     if (path) {                                                                          // three headlamps, a few steps apart
       const c = t % (CLIMB_S + REST_S), last = path.length - 1;
@@ -70,14 +77,14 @@ const Calm = (() => {
         const a = project(A.az, A.d, A.h), b = project(B.az, B.d, B.h), x = a.x + (b.x - a.x) * q, y = a.y + (b.y - a.y) * q;
         if (x < -20 || x > W + 20) continue;
         const al = ss(0, .03, u) * (1 - ss(.96, 1, u)) * (.55 + .45 * noise(t * 1.3, i + 20));
-        light(WHITE, x, y, 7, al); light(WARM, x, y, 20, al * .28); n++;
+        light(WHITE, x, y, 5, al); light(WARM, x, y, 15, al * .25); n++;
       }
     }
-    if (!plane && t > planeAt) plane = { t, az: view.heading + view.hfov * .6, w: -view.hfov * 1.2 / PLANE_S, alt: view.pitch + H / p * .36 };
+    if (!plane && t > planeAt) plane = { t, az: view.heading + view.hfov * .6, w: -view.hfov * 1.2 / PLANE_S, alt: view.pitch + H / p * .24 };
     if (plane) {
       const e = t - plane.t, az = plane.az + plane.w * e, b = e % 1.6, x = X(az), y = Y(plane.alt - e * .008 * RAD); planeXY = [x, y];
       if (e > PLANE_S) { plane = null; planeAt = t + 240 + Math.random() * 120; }
-      else if (plane.alt - skyAt(az) > .5 * RAD) { light(WHITE, x, y, 4, .5); if (b < .12) light(RED, x, y, 9, 1); if (b > .8 && b < .88) light(WHITE, x + 1, y, 10, .9); }
+      else if (plane.alt - skyAt(az) > .5 * RAD) { light(WHITE, x, y, 3, .6); if (b < .12) light(RED, x, y, 6, 1); if (b > .8 && b < .88) light(WHITE, x + 1, y, 6, 1); }
     }
     g.globalAlpha = 1; drawn = n;
   }
@@ -100,42 +107,46 @@ const Calm = (() => {
     if (t > 3 && !land && cur && !asked && PREFS.theme === 'dark' && !busy) { asked = true; survey(cur); }
     if (!busy || needle) stepNeedle(t);                    // a tremble that has begun always settles
     const on = PREFS.theme === 'dark' && !!land && !busy && (!GLPano.ok || GLPano.ready);   // not over an empty scene after a lost graphics context
-    if (on !== shown) { shown = on; cv.classList.toggle('on', on); lastView = ''; }
+    if (on !== shown) { shown = on; upAt = t; cv.classList.toggle('on', on); lastView = ''; }
     if (!on) return;
     const { W, H } = cssSize(), v = `${view.heading},${view.pitch},${view.hfov},${curEye()},${W},${H}`;
-    if (v === lastView && ms - lastT < 32) return;
+    if (v === lastView && ms - lastT < (plane ? 32 : 66)) return;
     lastView = v; lastT = ms;
-    const k = Math.min(1.5, devicePixelRatio || 1), w = Math.round(W * k), h = Math.round(H * k);
+    const k = Math.min(3, devicePixelRatio || 1), w = Math.round(W * k), h = Math.round(H * k);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, W, H); night(t, W, H);
+    g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, W, H); night(t, W, H, k);
   }
 
   // ---------- the postcard's corner ----------
-  // The bottom left corner is swapped for thin strips of the same paper, placed where a gently rolled sheet would put them.
-  // Only transforms and opacity change while it moves. The corner is kept clear of the buttons, so they always work.
-  const card = $('lp-card'), curl = $('lp-curl'), STRIPS = 24;
-  let timer = 0, raf = 0, strips = null;
-  const flat = () => { clearTimeout(timer); cancelAnimationFrame(raf); raf = 0; card.style.clipPath = ''; curl.hidden = true; curl.textContent = ''; strips = null; };
+  // The bottom left corner is swapped for thin strips showing the same paper, buttons and all, placed where a gently rolled
+  // sheet would put them. Only transforms and opacity change while it moves. Reach for the corner and the paper lies down;
+  // a press on it goes to the button underneath, so nothing ever stops working.
+  const card = $('lp-card'), curl = $('lp-curl'), STRIPS = 20;
+  const LOOK = ['display', 'box-sizing', 'width', 'height', 'padding', 'gap', 'align-items', 'justify-content', 'place-items', 'flex', 'margin', 'font-family', 'font-size', 'font-style', 'font-weight', 'line-height', 'letter-spacing',
+    'font-size-adjust', 'text-align', 'text-decoration', 'white-space', 'color', 'background-color', 'border', 'border-radius', 'box-shadow', 'outline', 'outline-offset', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin'];
+  let timer = 0, raf = 0, strips = null, settle = 0, level = 0;
+  const flat = () => { clearTimeout(timer); cancelAnimationFrame(raf); raf = settle = level = 0; card.style.clipPath = ''; curl.hidden = true; curl.textContent = ''; strips = null; };
   const later = (s) => { clearTimeout(timer); timer = setTimeout(lift, s * 1000); };
-  function cornerSize() {                                   // legs of the free triangle, in px: up to the first button's focus ring
-    const b = $('lp-dive-btn'), r = b.offsetHeight / 2, x = b.offsetLeft, y = card.clientHeight - b.offsetTop - b.offsetHeight;
-    return Math.min(130, x + y + r * (2 - Math.SQRT2) - 14);
+  // a picture of one of the card's rows: same look, no ids, nothing to focus
+  function mirror(el) {
+    const c = el.cloneNode(true), A = [el, ...el.querySelectorAll('*')], B = [c, ...c.querySelectorAll('*')];
+    A.forEach((a, i) => { const q = getComputedStyle(a), b = B[i]; b.removeAttribute('id'); for (const k of LOOK) b.style.setProperty(k, q.getPropertyValue(k)); if (b.tagName === 'BUTTON' || b.tagName === 'A') b.tabIndex = -1; });
+    c.style.position = 'absolute'; c.style.margin = 0; return c;
   }
   function build() {
-    const a = Math.round(cornerSize()); if (a < 18 || card.scrollHeight > card.clientHeight + 1) return null;
-    const cs = getComputedStyle(card), cr = $('lp-credit'), w = card.offsetWidth, h = card.offsetHeight, rad = parseFloat(cs.borderBottomLeftRadius) || 0;
+    const cs = getComputedStyle(card), w = card.offsetWidth, h = card.offsetHeight, a = Math.round(Math.min(150, w * .36)), rad = parseFloat(cs.borderBottomLeftRadius) || 0;
+    if (card.scrollHeight > card.clientHeight + 1) return null;
     Object.assign(curl.style, { left: card.offsetLeft + 'px', top: card.offsetTop + 'px', width: w + 'px', height: h + 'px', transform: cs.transform, transformOrigin: cs.transformOrigin });
     const sh = document.createElement('i'); sh.className = 'sh'; sh.style.cssText = `top:${h - a}px;width:${a}px;height:${a}px`; curl.append(sh);
+    const rows = [...card.querySelectorAll('.lp-card-goal, .lp-card-row, .lp-credit')].filter((r) => r.offsetHeight && r.offsetTop + r.offsetHeight > h - a)
+      .map((r) => { const m = mirror(r); m.style.left = r.offsetLeft + 'px'; m.style.top = r.offsetTop - (h - a) + 'px';
+        const y = r.offsetTop - (h - a); return { m, lo: y - r.offsetLeft - r.offsetWidth, hi: y + r.offsetHeight - r.offsetLeft }; });   // where it lies across the strips
     const R2 = Math.SQRT2, st = a / STRIPS, S = [];
     for (let i = 0; i < STRIPS; i++) {
       const el = document.createElement('div'), s0 = Math.max(0, i * st - .8), s1 = (i + 1) * st + (i < STRIPS - 1 ? .8 : 0);
       el.className = 'st'; el.style.cssText = `top:${h - a}px;width:${a}px;height:${a}px;background:${cs.backgroundColor};border-bottom-left-radius:${rad}px;clip-path:polygon(0 ${s0}px,${a - s0}px ${a}px,${a - s1}px ${a}px,0 ${s1}px)`;
-      if (cr.offsetHeight) {
-        const c = document.createElement('div'), q = getComputedStyle(cr); c.textContent = cr.textContent;
-        c.style.cssText = `position:absolute;left:${cr.offsetLeft}px;top:${cr.offsetTop - (h - a)}px;width:${cr.offsetWidth}px;font-family:${q.fontFamily.replace(/"/g, "'")};font-size:${q.fontSize};font-style:${q.fontStyle};font-weight:${q.fontWeight};line-height:${q.lineHeight};color:${q.color};letter-spacing:${q.letterSpacing};font-size-adjust:${q.fontSizeAdjust}`;
-        el.append(c);
-      }
-      const d = document.createElement('i'); el.append(d); curl.append(el); S.push({ el, d, s: (i + .5) / STRIPS });
+      for (const q of rows) if (q.hi > s0 - 6 && q.lo < s1 + 6) el.append(q.m.cloneNode(true));
+      const d = document.createElement('i'); d.className = 'dk'; el.append(d); curl.append(el); S.push({ el, d, s: (i + .5) / STRIPS });
     }
     curl.hidden = false;
     const M = 160;                                         // the hole; the margin around it keeps the card's shadow
@@ -143,25 +154,32 @@ const Calm = (() => {
     return { S, sh, len: a / R2 };
   }
   function pose(l) {                                        // l: 0 flat .. 1 lifted
-    const { S, sh, len } = strips, n = Math.SQRT1_2, ds = len / STRIPS; let px = 0;
-    for (const q of S) {
-      const a = 1.15 * l * q.s ** 1.3; px += Math.cos(a) * ds; const back = (S.indexOf(q) + 1) * ds - px;
-      q.el.style.transform = `translate(${(back * n).toFixed(2)}px,${(-back * n).toFixed(2)}px)`; q.d.style.opacity = (Math.sin(2 * a) * .13).toFixed(3);
-    }
+    level = l; const { S, sh, len } = strips, n = Math.SQRT1_2, ds = len / STRIPS; let px = 0;
+    S.forEach((q, i) => {                                   // each strip is squeezed towards the crease by its tilt, so a line drawn across the paper stays one line
+      const a = 1.15 * l * q.s ** 1.3, c = Math.cos(a), h = (c - 1) / 2, k = (px - c * i * ds) * n; px += c * ds;
+      q.el.style.transform = `matrix(${1 + h},${-h},${-h},${1 + h},${-k},${k})`; q.d.style.opacity = (Math.sin(2 * a) * .13).toFixed(3);
+    });
     sh.style.opacity = Math.min(1, l * 2.2).toFixed(3); sh.style.transform = `translate(${(-5 * l).toFixed(2)}px,${(6 * l).toFixed(2)}px)`;
   }
   const liftAt = (t) => ss(0, 1.1, t) * (1 - ss(1.6, 3.6, t)) * (.86 + .14 * Math.sin(t * 7)) + .2 * ss(3.3, 3.8, t) * (1 - ss(3.8, 4.9, t));
   function lift() {
-    if (card.hidden || document.hidden || PREFS.theme === 'dark' || card.getAnimations().some((a) => a.playState === 'running')) { if (!card.hidden) later(20); return; }
+    if (card.hidden || document.hidden || PREFS.theme === 'dark' || card.getAnimations().some((a) => a.playState === 'running')) { if (!card.hidden) later(6); return; }
     strips = build(); if (!strips) return;
-    const s = performance.now();
-    const step = (ms) => { const t = Math.max(0, ms - s) / 1000; if (t > 4.95) { flat(); later(45 + Math.random() * 30); return; } if (PREFS.theme === 'dark') { flat(); later(20); return; } pose(liftAt(t)); raf = requestAnimationFrame(step); };
+    const s = performance.now(); let hushed = null;
+    const step = (ms) => { const t = Math.max(0, ms - s) / 1000; if (t > 4.95) { flat(); later(35 + Math.random() * 25); return; } if (PREFS.theme === 'dark') { flat(); later(6); return; }
+      if (settle && !hushed) hushed = { ms, l: level }; const k = hushed && 1 - (ms - hushed.ms) / 160; if (hushed && k <= 0) { flat(); later(35); return; }
+      pose(hushed ? hushed.l * k : liftAt(t)); raf = requestAnimationFrame(step); };
     pose(0); raf = requestAnimationFrame(step);
   }
   if (!OFF) {
     // a card opening, closing or changing puts the paper flat and starts the wait again
-    new MutationObserver(() => { flat(); if (!card.hidden) later(6); }).observe(card, { attributes: true, attributeFilter: ['hidden', 'class'] });
-    addEventListener('resize', () => { if (!card.hidden) { flat(); later(20); } });
+    new MutationObserver(() => { flat(); if (!card.hidden) later(5); }).observe(card, { attributes: true, attributeFilter: ['hidden', 'class'] });
+    addEventListener('resize', () => { if (!card.hidden) { flat(); later(6); } });
+    curl.addEventListener('pointerover', () => { settle = 1; });
+    curl.addEventListener('pointerdown', (e) => {
+      flat(); later(35); const b = document.elementFromPoint(e.clientX, e.clientY), press = b && b.closest('#lp-card button, #lp-card a'); if (!press) return;
+      addEventListener('pointerup', (u) => { if (Math.hypot(u.clientX - e.clientX, u.clientY - e.clientY) < 12) press.click(); }, { once: true });
+    });
   }
   return { frame, needle: () => needle, climbLine,
     state: () => ({ off: OFF, shown, stars: drawn, path: path && path.length, plane: !!plane, lifted: !!strips }),
