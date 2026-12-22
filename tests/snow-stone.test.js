@@ -15,7 +15,7 @@ const shoot = async (page) => PNG.sync.read(await page.screenshot({ clip: CLIP, 
 const differ = (a, b) => { let n = 0; for (let i = 0; i < a.data.length; i += 4) if (Math.max(Math.abs(a.data[i] - b.data[i]), Math.abs(a.data[i + 1] - b.data[i + 1]), Math.abs(a.data[i + 2] - b.data[i + 2])) > 12) n++; return n / (a.data.length / 4); };
 
 async function map() {
-  const { page, browser, errors } = await H.open({ theme: 'dark', viewport: VIEW, query: '?engine=terra&nointro' });
+  const { page, browser, errors } = await H.open({ theme: 'dark', viewport: VIEW, query: '?engine=terra&nointro', drawSwitch: true });
   await page.waitForFunction(() => window.__terra && window.__terra.ready && window.__terra._fullMos, null, { timeout: 120000 });
   await page.evaluate(() => { if (window.Glide && Glide.stop) Glide.stop(); window.__terra.jumpTo({ center: [84, 29], zoom: 5.6, pitch: 20, bearing: 0 }); });
   await page.waitForFunction(() => !window.__terra.anim && !window.__terra._needDraw, null, { timeout: 60000, polling: 200 });
@@ -24,9 +24,11 @@ async function map() {
   H.check(fine / n > 8, `the zoomed-out dark range is sharp (pixel-to-pixel detail ${(fine / n).toFixed(1)}, want > 8)`);
   H.check(share(L, (v) => v > 130) > .02 && share(L, (v) => v < 45) > .2, `bright snow on dark ground (${(100 * share(L, (v) => v > 130)).toFixed(1)}% bright, ${(100 * share(L, (v) => v < 45)).toFixed(0)}% dark)`);
   await page.evaluate(() => window.__terra.jumpTo({ center: [86.90, 27.97], zoom: 16, pitch: 0, bearing: 0 }));
-  // slow on GitHub's machines (no graphics card); if it never comes, say what was missing
+  await H.drawing(page, false);   // the detail loads and fades in unpainted: slow on GitHub's machines (no graphics card)
+  // if it never comes, say what was missing
   await page.waitForFunction(() => { const t = window.__terra; return t._det && t._det.loaded >= t._det.total && t._detailMix > .99; }, null, { timeout: 150000, polling: 200 })
     .catch(async (e) => { throw new Error(e.message + ' ' + JSON.stringify(await page.evaluate(() => { const t = window.__terra, d = t._det; return { loaded: d && d.loaded, total: d && d.total, mix: t._detailMix, shader: !!t.pDetail, warmed: t._warmedLv, running: t._running }; }))); });
+  await H.drawing(page, true);
   await H.terraDrawn(page);
   const N = lum(await grab(page, '#map canvas')); let weave = 0, m = 0, mean = 0;
   for (let y = 120; y < 400; y++) for (let x = 200; x < 700; x++) { const i = y * w + x; weave += Math.abs(N[i] * 2 - N[i - 1] - N[i + 1]); mean += N[i]; m++; }
