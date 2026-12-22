@@ -2,18 +2,21 @@
 // That made the panorama hard to change safely (architecture work, 22 Dec 2026). This test reads the code (no browser) and
 // counts every place where a file changes a global that another file declares: `name = ...`, `name.prop = ...`, `name++`.
 // Reading another file's globals is fine; changing them belongs to the file that owns them, through a function it offers.
-// ALLOWED is what is left today. The count may only go down: when you remove some, lower the number here; never raise one.
+// None are left (22 Dec 2026), so ALLOWED is empty. Keep it that way: add a function to the owner's file and call that.
 const fs = require('fs'), path = require('path');
 const acorn = require('acorn'), eslintScope = require('eslint-scope');
 const ROOT = path.join(__dirname, '..');
 
 // 'owner name': places outside the owner that change it
-const ALLOWED = {
-  'game.js selected': 6,
-  'game.js Warm': 2,
-};
+const ALLOWED = {};
 // not state: canvases, their drawing pens and a DOM box are output that several files draw into; GameHooks exists to be filled
 const NOT_STATE = ['pano.js fctx', 'pano.js pctx', 'pano.js labelsEl', 'pano.js compassC', 'pano.js mini', 'game.js GameHooks'];
+
+// what the browser itself provides
+const BROWSER = new Set(('DeviceOrientationEvent HTMLInputElement Image ImageData MutationObserver ResizeObserver WebGL2RenderingContext Worker addEventListener ' +
+  'caches cancelAnimationFrame createImageBitmap devicePixelRatio document getComputedStyle history indexedDB innerHeight innerWidth localStorage location ' +
+  'maplibregl matchMedia module prompt removeEventListener requestAnimationFrame screen self sessionStorage window').split(' '));
+const WORKER = { 'mesh.js': ['levels', 'vp'] };   // the worker's own names, in a file that also runs there
 
 const CHANGERS = new Set(['push', 'pop', 'shift', 'unshift', 'splice', 'sort', 'reverse', 'fill', 'clear', 'delete', 'set', 'add']);
 
@@ -21,12 +24,13 @@ const CHANGERS = new Set(['push', 'pop', 'shift', 'unshift', 'splice', 'sort', '
 // function's result (vpSolved(id)[name] = 1). Reviews still have to look for those.
 // files: [{ name, src }] in load order -> { 'owner name': ['file:line', ...] }
 function crossWrites(files) {
-  const own = new Map(), scopes = [];
+  const own = new Map(), scopes = [], unknown = new Set(), offered = new Set();
   for (const { name, src } of files) {
     const ast = acorn.parse(src, { ecmaVersion: 2023, locations: true, ranges: true });
     const m = eslintScope.analyze(ast, { ecmaVersion: 2023 });
     scopes.push({ name, ast, through: m.globalScope.through });
     for (const v of m.globalScope.variables) own.set(v.name, name);
+    for (const w of src.matchAll(/\bwindow\.(\w+) = /g)) offered.add(w[1]);   // window.Terra = ... is seen by every file too
   }
   const out = {};
   for (const { name, ast, through } of scopes) {
@@ -49,9 +53,11 @@ function crossWrites(files) {
       for (const k in n) if (k !== 'loc' && k !== 'range') walk(n[k]);
     })(ast);
     for (const r of through) { const id = r.identifier, o = own.get(id.name);
+      if (!o && !(id.name in globalThis) && !BROWSER.has(id.name) && !offered.has(id.name) && !(WORKER[name] || []).includes(id.name)) unknown.add(name + ' ' + id.name);
       if (!o || o === name || !(r.isWrite() || roots.has(id))) continue;
       (out[o + ' ' + id.name] = out[o + ' ' + id.name] || []).push(name + ':' + id.loc.start.line); }
   }
+  Object.defineProperty(out, 'unknown', { value: [...unknown] });   // names no script declares (not listed with the owners)
   return out;
 }
 
@@ -66,8 +72,12 @@ check((demo['a.js n'] || []).length === 3 && (demo['a.js o'] || []).length === 5
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const files = [...html.matchAll(/<script src="(src\/[\w-]+\.js)"/g)].map((m) => ({ name: path.basename(m[1]), src: fs.readFileSync(path.join(ROOT, m[1]), 'utf8') }));
 files.push({ name: 'exploded.js', src: fs.readFileSync(path.join(ROOT, 'src/exploded.js'), 'utf8') });   // loaded late, by loadExploded() in pano-ui.js
+check(crossWrites([{ name: 'a.js', src: '(() => { const hidden = 1; window.shown = 2; })();' }, { name: 'b.js', src: 'hidden; shown; document;' }]).unknown.join() === 'b.js hidden', 'the counter sees a name hidden inside another file');
 check(files.length >= 12, files.length + ' page scripts read, in load order');
 const now = crossWrites(files);
+// a name declared nowhere (or hidden inside another file's own scope) fails only when that line runs, often in silence:
+// until 22 Dec the panorama's buttons called Sound.tick(), which lived inside landing.js where they could not see it
+check(!now.unknown.length, 'every name used is declared in some script' + (now.unknown.length ? ': not found: ' + now.unknown.join(', ') + ' (a new browser name goes in BROWSER)' : ''));
 for (const k of NOT_STATE) delete now[k];
 if (process.argv.includes('--print')) { console.log(JSON.stringify(Object.fromEntries(Object.entries(now).map(([k, v]) => [k, v.length])), null, 1)); console.log(now); }
 let total = 0;

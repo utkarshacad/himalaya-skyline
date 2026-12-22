@@ -16,6 +16,23 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - Software frame time against main (800 x 500): panorama 560 to 150 ms, dark map 111 to 201 (whole range), 195 to 235, 166 to 209 ms. The dark map costs more to draw; the owner's `?perf` run decides whether that is fine.
 - Tests: `tests/snow-stone.test.js`, `tests/tile-edges.test.js`; dark reference images re-taken. This does not go live before the owner has tried it.
 
+## 2026-12-22, owner's agent: the cabin and the dive have their own files
+
+- `Cabin` (the window and clouds) moved from `landing.js` to `src/cabin.js`, the dive to `src/dive.js` (`Dive.into(v, main)`, `Dive.stats`). In `landing.js`, `diveInto(v)` closes the postcard and calls it. Nothing looks or moves differently.
+- Treks stay in `landing.js` for now, open branches change them.
+
+## 2026-12-22, owner's agent: game.js split, sound out of landing.js
+
+- Moved as they were, nothing rewritten: the camera stencil to `src/camera-stencil.js`, the home map (markers, labels, `initMap`, the MapLibre fallback, starting the map) to `src/home-map.js`, `window.__game` to `src/test-hooks.js`, `Sound` to `src/sound.js`. `game.js` keeps the quiz, loading a viewpoint, `GameHooks` and `tick`.
+- **Bug fixed by the move:** `Sound` was hidden inside `landing.js`, so the click sound of the quiz, layers and map-reset buttons failed in silence (`tests/sound-button.test.js`).
+- `tests/cross-writes.test.js` now also fails on a name that no script declares, such as a leftover `diving` after a merge.
+
+## 2026-12-22, owner's agent: no file changes another file's state any more
+
+- `landing.js` no longer sets `selected` or `Warm.diving`: call `markSelected(v)` / `setDiving(on)` (`game.js`), and `dismissCard()` to close a postcard. Its private copy `diving` is gone, read `Warm.diving`.
+- **If your branch still uses `diving` in `landing.js`, change it to `Warm.diving` when you merge main**: git will not warn you.
+- `tests/cross-writes.test.js` now allows none.
+
 ## 2026-12-22, owner's agent: a still map redraws, and faster, calmer tests
 
 - **Terra:** setting `_needDraw` now also wakes the sleeping frame loop. Before, switching the theme or a layer on a map at rest kept the old picture until the next touch (`tests/terra-still-redraw.test.js`).
