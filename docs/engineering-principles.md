@@ -38,20 +38,19 @@ Rules for every agent that works on this repo: the owner's threads and the frien
 
 ## 4. Before merge
 
-- **CI is green.** "I ran it locally" is not enough once CI exists. Until it does, paste the exact test command, commit and pass/fail output into the PR.
+- **CI is green:** both **All tests** and **PR notes**. "I ran it locally" is not enough. PR notes (`tests/pr-notes.js`) takes seconds and reads three lines in the description: `Reviewed:`, and when they apply `Large because:` and `Main red:`. Fill in the form GitHub offers (`.github/pull_request_template.md`); a PR opened through the API has to copy it.
+- **A red main comes first.** The full 3D suite runs only after a merge, so whoever merged looks at that run and fixes what it turned red before starting anything else. Until then PR notes stops every other code PR.
 - **Screenshots in the PR** for any visible change, in both themes, before and after.
-- **Independent review.** The other agent or a fresh session that did not write the code reviews against the request and this file. Self-merge within minutes of opening is not a review.
-- **HANDOFF entry** (5-10 lines): what changed, which tests ran on which commit, what the other agent must not undo.
+- **Independent review.** The other agent or a fresh session that did not write the code reviews against the request and this file. Self-merge within minutes of opening is not a review. Write the result in the PR as `Reviewed: <commit> by <who>. <what they found>`.
+- **HANDOFF entry** (5-10 lines) **in the same PR**, not in a second one: what changed, which tests ran on which commit, what the other agent must not undo.
 
 ## 5. Always
 
 - Report failures plainly, including ones you think come from the test setup. Say what you could not verify.
 - At each milestone (Terra M3, M4, M5) ask "is this still the right structure?", not only "does the feature work?".
 
-## Open decisions for the owner
+## Settled by the owner
 
-These came out of the review and change standing rules, so they wait for the owner:
-
-1. **CI and branch protection** on `main` (a GitHub Actions job running the fast tests on every PR; real-tile tests nightly).
-2. **Split `index.html` into native ES modules** (still no bundler, still no build step, still GitHub Pages). This changes the "single file" rule in CLAUDE.md.
-3. **Require one independent review** before any merge to `main`.
+1. **CI** runs on every PR (quick set) and in full on `main`. There is **no merge block** on `main` (14 Dec, to keep things simple), so waiting for green is on you.
+2. **`index.html` is split** into plain files, loaded in order; no modules, no bundler, no build step.
+3. **One independent review** before a merge. Since 22 Dec the PR notes check asks for it.
