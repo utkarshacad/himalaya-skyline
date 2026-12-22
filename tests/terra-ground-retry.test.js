@@ -23,7 +23,7 @@ H.run('terra: the ground still arrives after failed downloads, and an empty map 
     const o = await openWith(browser, '?engine=terra', (n, r) => (n === 1 ? r.fulfill({ status: 503, contentType: 'text/html', body: 'busy' }) : n === 2 ? r.abort() : r.continue()));
     const said = await o.page.waitForFunction(() => document.querySelector('.map-wait'), null, { timeout: 10000, polling: 50 }).then(() => true, () => false);
     const text = await waitLine(o.page);
-    H.check(said && /connection/i.test(text || ''), `while the ground is missing the map says so (${text})`);
+    H.check(said && /keeps trying/i.test(text || ''), `while the ground is missing the map says so (${text})`);
     if (said) await H.shot(o.page, 'terra-ground-wait');
     H.check(await ready(o.page, 20000), `the ground arrives after an error page and a dropped connection (${o.asked()} requests)`);
     H.check(await waitLine(o.page) === null, 'the message is gone once the ground is there');
@@ -50,6 +50,11 @@ H.run('terra: the ground still arrives after failed downloads, and an empty map 
     await o.page.waitForTimeout(400); await o.page.evaluate(() => { window.__terra.ready = false; }); await o.page.waitForTimeout(400);
     await o.page.evaluate(() => { window.__terra.ready = true; window.HSPerf.stop(); });
     H.check(await o.page.evaluate(() => !window.HSPerf.last && /ground/i.test(document.querySelector('#hsperf .status').textContent)), 'no score either when the ground is lost during a run');
+    // stopping while it waits for the ground must not bring an older free-play score back
+    await o.page.evaluate(async () => { window.__terra.ready = true; window.HSPerf.freeStart(); await new Promise((r) => setTimeout(r, 300)); window.HSPerf.stop();
+      window.HSPerf.last = null; window.__terra.ready = false; window.HSPerf.scripted(); await new Promise((r) => setTimeout(r, 300)); window.HSPerf.stop(); });
+    await o.page.waitForFunction(() => !window.HSPerf.isRunning(), null, { timeout: 5000 });
+    H.check(await o.page.evaluate(() => !window.HSPerf.last), 'stopping the wait shows no old score');
     await o.context.close();
   })();
 

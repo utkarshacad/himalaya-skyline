@@ -15,6 +15,7 @@ H.run('calm movements: night lights, compass, paper corner', async (keep) => {
   await page.waitForFunction(() => Calm.state().shown && Calm.state().stars > 0, null, { timeout: 60000, polling: 200 });
   await C(page, () => failOld()); await page.waitForTimeout(400);
   H.check(await C(page, () => Calm.state().shown && !!Calm.state().path), 'a late failure from the last place does not put the lights out');
+  await page.waitForFunction(() => Calm.state().stars > 25, null, { timeout: 20000, polling: 200 }).catch(() => {});   // they come out one after another
   const st = await C(page, () => Calm.state());
   H.check(st.stars > 25, `stars are out (${st.stars} in view)`);
   H.check(st.path >= 12, `the headlamps have a crest to climb (${st.path} points)`);
@@ -38,6 +39,16 @@ H.run('calm movements: night lights, compass, paper corner', async (keep) => {
   });
   H.check(over.sky > 5 && over.land === 0, `lights sit in the sky, none on the mountains (${over.sky} sky, ${over.land} on land)`);
   await H.shot(page, 'calm-night');
+  // stars are pin-points (no blur), reach the top of the picture, and stay few at any zoom
+  const sky = await C(page, () => { const cv = document.getElementById('calm'), g = cv.getContext('2d'), W = cv.width, H = cv.height, d = g.getImageData(0, 0, W, H).data, seen = new Uint8Array(W * H), dots = [];
+    for (let i = 0; i < W * H; i++) { if (seen[i] || d[i * 4 + 3] < 24) continue; const st = [i]; seen[i] = 1; let n = 0, y0 = H;
+      while (st.length) { const q = st.pop(), x = q % W, y = q / W | 0; n++; y0 = Math.min(y0, y); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b, k = Y * W + X; if (X >= 0 && X < W && Y >= 0 && Y < H && !seen[k] && d[k * 4 + 3] >= 24) { seen[k] = 1; st.push(k); } } }
+      dots.push([n, y0 / H]); }
+    const small = dots.filter((q) => q[0] <= 12); return { n: small.length, big: dots.length - small.length, top: small.filter((q) => q[1] < .15).length }; });
+  H.check(sky.n >= 12 && sky.n < 170 && sky.big <= 5, `stars are pin-points, not blurs, and not a crowd (${sky.n} points, ${sky.big} larger lights)`);
+  H.check(sky.top >= 3, `stars go right up to the top of the picture (${sky.top} in the top 15 %)`);
+  const zoom = await C(page, async () => { const o = view.hfov, r = []; for (const f of [2.1, 1.2, .7]) { PanoCam.lens(f); view.hfov = f; await new Promise((q) => setTimeout(q, 700)); r.push(Calm.state().stars); } PanoCam.lens(o); view.hfov = o; return r; });
+  H.check(Math.min(...zoom) >= 20 && Math.max(...zoom) < 180, `wide or narrow, there are about as many (${zoom})`);
   const turns = await C(page, async () => { const n = document.getElementById('rose-needle'), S = new Set(); const t = performance.now(); while (performance.now() - t < 34000 && S.size < 5) { S.add(n.getAttribute('transform')); await new Promise((r) => setTimeout(r, 60)); } return S.size; });
   H.check(turns >= 5, 'the compass needle trembles on its own');
   H.check(await page.waitForFunction(() => Calm.needle() === 0, null, { timeout: 15000, polling: 50 }).then(() => true, () => false), 'and settles back on north');
@@ -60,14 +71,24 @@ H.run('calm movements: night lights, compass, paper corner', async (keep) => {
   H.check(!before.equals(lifted), 'the lifted corner shows');
   const paper = await C(B.page, () => { const c = document.getElementById('lp-card').getBoundingClientRect(), el = document.querySelector('#lp-curl .sh'), a = parseFloat(el.style.width), s = [...document.querySelectorAll('#lp-curl .st')];
     // most of the strips are the card's own paper, and a tap there does not fall through to the map or the route strip
-    const same = s.filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).backgroundColor === getComputedStyle(document.getElementById('lp-card')).backgroundColor).length;
-    const k = document.elementFromPoint(c.left + a * .42, c.bottom - a * .42); return { same, all: s.length, hit: !!k && !!k.closest('#lp-curl') }; });
+    const w = document.getElementById('lp-card').offsetWidth, same = s.filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).backgroundColor === getComputedStyle(document.getElementById('lp-card')).backgroundColor).length;
+    const k = document.elementFromPoint(c.left + a * .42, c.bottom - a * .42); return { same, all: s.length, big: a / w, hit: !!k && !!k.closest('#lp-curl') }; });
+  H.check(paper.big > .3, `the corner is large enough to notice (${Math.round(paper.big * 100)} % of the card)`);
   H.check(paper.all > 10 && paper.same === paper.all, `the corner is made of the card's paper (${paper.same} of ${paper.all} strips)`);
   H.check(paper.hit, 'a tap on the lifted paper does not reach what is behind the card');
-  const hit = await C(B.page, () => { const b = document.getElementById('lp-dive-btn'), r = b.getBoundingClientRect(), bad = []; const n = 14;
-    for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { const X = (i / n) * 2 - 1, Y = (j / n) * 2 - 1; if (Math.hypot(Math.max(0, Math.abs(X) * r.width / 2 - r.width / 2 + r.height / 2), Y * r.height / 2) > r.height / 2 - 4) continue;
-      const e = document.elementFromPoint(r.x + r.width * i / n, r.y + r.height * j / n); if (!e || !b.contains(e)) bad.push([i, j]); } return bad.length; });
-  H.check(hit === 0, `Dive in can be pressed all over while the paper is up (${hit} dead spots)`);
+  // the lifted corner covers part of Dive in: a press there still works, and nothing in the copy can be focused
+  await C(B.page, () => { window.pressed = 0; document.getElementById('lp-dive-btn').onclick = () => { window.pressed++; }; });
+  const at = await C(B.page, () => { const c = document.getElementById('lp-card').getBoundingClientRect(), b = document.getElementById('lp-dive-btn').getBoundingClientRect(); for (let y = b.bottom - 6; y > b.top; y -= 2) for (let x = b.left + 14; x < b.right - 14; x += 3) if (document.elementFromPoint(x, y).closest('#lp-curl')) return [x, y]; return null; });
+  const press = async (how) => { await C(B.page, () => { window.pressed = 0; }); await B.page.mouse.move(5, 5); await C(B.page, () => Calm.test.lift()); await B.page.waitForFunction(() => Calm.test.level() > .5, null, { timeout: 5000, polling: 'raf' }).catch(async () => { console.log('  no lift for', how.toString().slice(0, 90), await C(B.page, () => [Calm.state().lifted, Calm.test.level(), !!document.querySelector('#lp-card button:hover')].join())); });
+    await how(at[0], at[1]); await B.page.waitForTimeout(250); return C(B.page, () => window.pressed); };
+  const cdp = await B.page.context().newCDPSession(B.page), touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x == null ? [] : [{ x, y }] });
+  const tap = async (x, y) => { await touch('touchStart', x, y); await touch('touchEnd'); };
+  const got = at ? { click: await press((x, y) => B.page.mouse.click(x, y)), slow: await press((x, y) => B.page.mouse.click(x, y, { delay: 600 })), right: await press((x, y) => B.page.mouse.click(x, y, { button: 'right' })),
+    tap: await press(tap), cancel: await press(async (x, y) => { await touch('touchStart', x, y); await touch('touchCancel'); }), after: await press(async (x, y) => { await touch('touchStart', x, y); await touch('touchCancel'); await B.page.waitForTimeout(400); await tap(x, y); }) } : {};
+  H.check(got.click === 1 && got.slow === 1 && got.tap === 1 && got.after === 1 && got.right === 0 && got.cancel === 0, `the lifted paper over Dive in presses it once, and only for a real click or tap (${JSON.stringify(got)})`);
+  await B.page.waitForFunction(() => !Calm.state().lifted, null, { timeout: 6000 }).catch(() => {});
+  H.check(await C(B.page, () => !Calm.state().lifted), 'and the paper lies down');
+  H.check(await C(B.page, () => { Calm.test.hold(1); const r = document.querySelectorAll('#lp-curl [id]').length + [...document.querySelectorAll('#lp-curl button, #lp-curl a')].filter((e) => e.tabIndex !== -1).length; Calm.test.hold(0); return r; }) === 0, 'the copy on the paper has no ids and no tab stops');
   await C(B.page, () => Calm.test.lift());
   await B.page.waitForFunction(() => !Calm.state().lifted, null, { timeout: 30000 });
   H.check(await C(B.page, () => document.getElementById('lp-card').style.clipPath === '' && !document.getElementById('lp-curl').childElementCount), 'it settles and cleans up');
