@@ -413,7 +413,7 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
         // the scroll moves the frame; past the edges of the screen, the camera takes over (or waits a moment at the view for the last download)
         if (.62 * cur / SPAN() >= FLY_AT - .004 && tgt >= SPAN() * .8 && !glide) {
           if (Descent.ready(map) && ready()) { flying = true; Descent.hold(map); s.cv.style.visibility = 'hidden'; since = t; arrive = land; Descent.out(map, land); return true; }
-          if (!waited) waited = t; else if (t - waited > 8) { fly = false; Descent.release(map); }
+          waited += dt; if (waited > 8) { fly = false; Descent.release(map); }
         } else waited = 0;
       }
       if (!fly && !back && !auto && !glide && tgt >= SPAN() * .99 && .62 * cur / SPAN() >= .615 && ready()) auto = t;

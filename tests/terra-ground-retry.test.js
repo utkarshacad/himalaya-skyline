@@ -23,7 +23,7 @@ H.run('terra: the ground still arrives after failed downloads, and an empty map 
     const o = await openWith(browser, '?engine=terra', (n, r) => (n === 1 ? r.fulfill({ status: 503, contentType: 'text/html', body: 'busy' }) : n === 2 ? r.abort() : r.continue()));
     const said = await o.page.waitForFunction(() => document.querySelector('.map-wait'), null, { timeout: 10000, polling: 50 }).then(() => true, () => false);
     const text = await waitLine(o.page);
-    H.check(said && /connection/i.test(text || ''), `while the ground is missing the map says so (${text})`);
+    H.check(said && /keeps trying/i.test(text || ''), `while the ground is missing the map says so (${text})`);
     if (said) await H.shot(o.page, 'terra-ground-wait');
     H.check(await ready(o.page, 20000), `the ground arrives after an error page and a dropped connection (${o.asked()} requests)`);
     H.check(await waitLine(o.page) === null, 'the message is gone once the ground is there');
