@@ -37,7 +37,9 @@ H.run('dive: tapped before the build is in → calm hold, then the swoop; home a
   H.check(!r.loader && !r.overlay, 'no loading screen on an early tap');
   H.check(r.firstMove != null && r.firstMove < 800, `the opening move starts at once (${r.firstMove} ms)`);
   const ph = r.phases.map(p => p[0]).join();
-  H.check(/^start,(hold,)?swoop,land$/.test(ph), 'dive events: ' + r.phases.map(p => p.join('@')).join(' '));
+  // one calm hold at most: before the swoop for the build, or just after it for the map's close-up tiles or the panorama's
+  // upload (which one depends on the machine: CI, 22 Dec, 'swoop@3077 hold@3371')
+  H.check(/^start,(hold,)?swoop,land$/.test(ph) || (ph === 'start,swoop,hold,land' && r.stats.holdReason !== 'build'), 'dive events: ' + r.phases.map(p => p.join('@')).join(' '));
   H.check(r.ready && !r.intro && r.stats.ok, `ends in the panorama (${(r.stats.total / 1000).toFixed(1)} s, built ${(r.stats.built / 1000).toFixed(1)} s after the tap)`);
   // back to the map, then another postcard: its own warm build, a second clean dive
   await page.evaluate(() => window.__game.goHome());
