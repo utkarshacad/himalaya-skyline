@@ -9,7 +9,7 @@ H.run('terra: the cabin reveals the map within a few seconds (no long grey wait)
   const { page, browser, errors } = await H.open({ query: '?engine=terra&intro', theme: 'light' });
   keep(browser);
   // the cabin is shown with the intro; wait for Terra's overview to be ready underneath
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
   H.check(await page.evaluate(() => !document.getElementById('lp-cabin').hidden), 'cabin intro is showing');
 
   // the bug this guards: warmOpen fell into MapLibre's settle loop, waiting on map.once('idle') with 6 s timeouts.

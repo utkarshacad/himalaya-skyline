@@ -190,6 +190,7 @@
     if (groundMissing(m)) UI.status('Waiting for the mountains to load…');
     const up = await waitGround(m); if (aborted) { running = false; UI.status('Stopped'); return; }
     if (!up) { running = false; noGround(m); return; }
+    if (m.isTerra) { const t = now(); while (!m.sharp && !aborted && now() - t < 15000) await sleep(150); if (aborted) { running = false; UI.status('Stopped'); return; } }   // the soft first ground is still being sharpened: not part of the ride
     hookMap(m);
     run = { kind: 'scripted', started: Date.now(), segs: [], engine: engineName() };
     const step = async (name, kind, fn) => { if (aborted) return; UI.status(name + '…'); begin(name, kind); await fn(); end(); };
@@ -366,7 +367,7 @@
     // the engine's GPU setup (shader build + meshes). The rest of "parsed" is the page's own scripts and the network.
     const kitE = (performance.getEntriesByType('resource') || []).find(e => /perf\/perf\.js/.test(e.name));
     const m = getMap(), eng = m && m.setupMs != null ? `, engine start ${fmt(m.startedAt, 'ms')}, GPU setup ${fmt(m.setupMs, 'ms')}` : '';
-    return `Page load: document ${fmt(n.responseEnd, 'ms')}, kit script ${fmt(kitE ? kitE.responseEnd : S.t0, 'ms')}${eng}, parsed ${fmt(n.domInteractive, 'ms')}, first draw ${fmt(S.firstMapDraw, 'ms')}${m && m.readyAt != null ? `, ground ${fmt(m.readyAt, 'ms')}${m.groundGotAt != null ? ` (its picture downloaded ${fmt(m.groundGotAt, 'ms')})` : ''}${m.groundTries ? ` (after ${m.groundTries} failed tries)` : ''}` : ''}`; }
+    return `Page load: document ${fmt(n.responseEnd, 'ms')}, kit script ${fmt(kitE ? kitE.responseEnd : S.t0, 'ms')}${eng}, parsed ${fmt(n.domInteractive, 'ms')}, first draw ${fmt(S.firstMapDraw, 'ms')}${m && m.readyAt != null ? `, ground ${fmt(m.readyAt, 'ms')}${m.groundGotAt != null ? ` (its picture downloaded ${fmt(m.groundGotAt, 'ms')})` : ''}${m.groundTries ? ` (after ${m.groundTries} failed tries)` : ''}${m.sharpAt != null ? `, sharp ${fmt(m.sharpAt, 'ms')} (downloaded ${fmt(m.sharpGotAt, 'ms')})` : ''}` : ''}`; }
   function shareText(res, dev, label, eye, note) {
     const L = [`Himalaya Skyline phone test: ${run.engine}, ${res.verdict.toUpperCase()}${res.fails ? ` (${res.fails} to fix)` : ''}`,
       `${label} · bar: ${BAR.label} · ${new Date(run.started).toISOString().slice(0, 16).replace('T', ' ')} UTC`,
