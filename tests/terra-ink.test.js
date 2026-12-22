@@ -43,8 +43,8 @@ H.run('terra: ink settles on the contour lines round a picked place', async (kee
   H.check(lift.dx > .5 && lift.dx < 14 && lift.end === 0, `the peak bulges a little, and goes flat again (${lift.dx.toFixed(1)} px)`);
   const zoomed = await page.evaluate(() => { const m = window.__terra, k = m._inks[0], z = m.s.zoom, out = []; for (const q of [z, 6.4, 7.5, 10.5]) { m.s.zoom = q; k.t0 = performance.now() - 900; const a = m._inkNow()[0]; out.push([a.lift, +(a.b * Math.pow(2, q)).toFixed(6)]); } m.s.zoom = z; return out; });
   H.check(zoomed[0][1] === zoomed[1][1] && zoomed[1][0] > .5 && zoomed[2][0] === 0 && zoomed[3][0] === 0, 'zooming in: the bulge keeps its size on screen, and is gone before the close-up ground');
-  const t0 = await page.evaluate(() => window.__terra._inks[0].t0); await page.mouse.move(px + 3, py); await page.waitForTimeout(500);
-  H.check(await page.evaluate((t) => window.__terra._inks.length === 1 && window.__terra._inks[0].t0 === t, t0), 'resting on the same peak does not start it again');
+  const t0 = await page.evaluate(() => window.__terra._inks[0].t0); for (const [a, b] of [[3, 0], [-6, 4], [5, -7], [0, 9]]) { await page.mouse.move(px + a, py + b); await page.waitForTimeout(420); }
+  H.check(await page.evaluate((t) => window.__terra._inks.length === 1 && window.__terra._inks[0].t0 === t, t0), 'small moves on the same peak, or onto one a few pixels away, do not start it again');
   await page.mouse.move(px, py + 230); await page.waitForTimeout(500); await page.evaluate(() => { window.__terra._inks = []; });
   await page.mouse.down(); await page.mouse.move(px, py + 120, { steps: 3 }); const dragged = await inks(); await page.mouse.up();
   H.check(dragged === 0, 'dragging the map starts nothing');
