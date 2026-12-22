@@ -70,7 +70,7 @@ var Descent = (() => {
       const v = map.view, e1 = [-(v[0] * v[12] + v[1] * v[13] + v[2] * v[14]), -(v[4] * v[12] + v[5] * v[13] + v[6] * v[14]), -(v[8] * v[12] + v[9] * v[13] + v[10] * v[14])];
       const S = this.scale = this.t._secAt(EYE[1]), W = this.t._W, H = this.t._H, u = this.u, e0 = [K.mercX(EYE[0]) - map.origin[0], K.mercY(EYE[1]) - map.origin[1], EYE[2] * S];
       const D0 = AIM * S, a0 = [e0[0] + DIR0[0] * D0, e0[1] + DIR0[1] * D0, e0[2] + DIR0[2] * D0], out = K.sub([0, 0, map.tgtZ], e1), D1 = Math.hypot(...out);
-      const down1 = Math.asin(-out[2] / D1), turn1 = Math.atan2(out[0], out[1]), D = D0 * Math.pow(D1 / D0, u), w = (D - D0) / (D1 - D0 || 1);
+      const down1 = Math.asin(-out[2] / D1), turn1 = this.turnTo(this.t.getBearing() * Math.PI / 180), D = D0 * Math.pow(D1 / D0, u), w = (D - D0) / (D1 - D0 || 1);
       const down = -PITCH + (down1 + PITCH) * tilt(u), turn = BEARING + (turn1 - BEARING) * tilt(u), c = Math.cos(down), dir = [Math.sin(turn) * c, Math.cos(turn) * c, -Math.sin(down)];
       const aim = [a0[0] * (1 - w), a0[1] * (1 - w), a0[2] + (map.tgtZ - a0[2]) * w], eye = [aim[0] - dir[0] * D, aim[1] - dir[1] * D, aim[2] - dir[2] * D], z = eye[2];
       const f0 = focal(W, H), f1 = H / 2 / Math.tan(K.FOVY / 2), f = f0 * Math.pow(f1 / f0, ease(u));
@@ -79,10 +79,13 @@ var Descent = (() => {
       this.alt = z / S; this.now = { view, proj, fwd: dir, tan: [W / 2 / f, H / 2 / f], eye0: [e0[0] - eye[0], e0[1] - eye[1], e0[2]] };
       return { view, proj, vp: K.M.mul(proj, view), origin: [map.origin[0] + eye[0], map.origin[1] + eye[1]], d: u >= 1 ? map.d : D, tgtZ: map.tgtZ };
     }
+    // The map's own heading (a map looked at from straight above still has one), counted so that the camera turns the short
+    // way and never changes its mind on the way: the nearest whole turn to the last one, and at take-off to the window's
+    turnTo(b) { const near = this.turn == null ? BEARING : this.turn; return this.turn = b - Math.round((b - near) / (2 * Math.PI)) * 2 * Math.PI; }
     // An even pace for the eye: how far the picture moves on the screen along the path, measured once (at take-off, a few
     // milliseconds), so that the same share of that movement can be given to every moment of the flight
     measure() {
-      const map = this.t._ownMatrices(), keep = this.u, part = new Float32Array(STEPS + 1), sum = this.way = new Float32Array(STEPS + 1), A = this.t._W / this.t._H; let before = null;
+      const map = this.t._ownMatrices(), keep = this.u; this.turn = null; this.shape = this.t._W + 'x' + this.t._H; const part = new Float32Array(STEPS + 1), sum = this.way = new Float32Array(STEPS + 1), A = this.t._W / this.t._H; let before = null;
       for (let i = 0; i <= STEPS; i++) {
         this.u = i / STEPS; const c = this.camera(map), n = this.now, r = K.norm(K.cross(n.fwd, [0, 0, 1])), up = K.cross(r, n.fwd), m = c.vp, z = this.alt * this.scale; let far = 0, k = 0;
         if (before) for (const [x, y, gx, gy] of before) { const X = gx - c.origin[0], Y = gy - c.origin[1], q = m[3] * X + m[7] * Y + m[15]; if (q > 0) { far += Math.hypot(((m[0] * X + m[4] * Y + m[12]) / q - x) * A, (m[1] * X + m[5] * Y + m[13]) / q - y); k++; } }
@@ -138,7 +141,7 @@ var Descent = (() => {
     release(map) { if (map && map.isTerra) map.setFlight(null); if (fl) fl.run = null; },
     out(map, done) { const f = flightFor(map); map.setFlight(f); f.u = 0; f.measure(); f.run = { out: true, ms: OUT_MS * f.long, done: () => { map.setFlight(null); done(); } }; map._wake(); },
     // a map that was zoomed in rises to the whole range (home) while the flight gathers speed
-    back(map, home, done) { const f = flightFor(map); f.u = 1; map.setFlight(f); if (map.getZoom() > home.zoom + .3) map.easeTo({ ...home, duration: BACK_MS * .42 }); if (!f.way) f.measure(); f.run = { out: false, ms: BACK_MS * f.long, done }; map._wake(); },
+    back(map, home, done) { const f = flightFor(map), far = map.getZoom() > home.zoom + .3; f.u = 1; f.turn = null; map.setFlight(f); if (!f.way || (!far && f.shape !== map._W + 'x' + map._H)) f.measure(); if (far) map.easeTo({ ...home, duration: BACK_MS * .42 }); f.run = { out: false, ms: BACK_MS * f.long, done }; map._wake(); },
     at(map, u) { const f = flightFor(map); f.run = null; f.u = u; map.setFlight(f); },   // tests and renders: one still of the flight
   };
 })();

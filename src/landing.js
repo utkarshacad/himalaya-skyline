@@ -367,15 +367,17 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
     const SPAN = () => innerHeight * 2.4;
     if (back) { tgt = cur = SPAN(); PS = 1; }
     // virtual scroll: wheel, touch and keys move a target; the view eases to it every frame
-    const wheel = (e) => { e.preventDefault(); if (auto || back) return; const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1; glide = false; tgt = clamp(tgt + e.deltaY * k, 0, SPAN()); };
+    // (scrolling up turns the frame round from where it is, also when it was finishing the move by itself)
+    let up = false; const scroll = (d) => { if (!d) return; glide = false; up = d < 0; tgt = clamp((fly && up ? Math.min(tgt, cur) : tgt) + d, 0, SPAN()); };
+    const wheel = (e) => { e.preventDefault(); if (auto || back) return; const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1; scroll(e.deltaY * k); };
     let ty = null, tt = 0, tv = 0;
     const tstart = (e) => { ty = e.touches[0].clientY; tt = performance.now(); tv = 0; };
     const tmove = (e) => { if (ty == null || auto || back) return; e.preventDefault(); const y = e.touches[0].clientY, now = performance.now(), dy = (ty - y) * 1.5;
-      glide = false; tgt = clamp(tgt + dy, 0, SPAN()); tv = .8 * tv + .2 * dy / Math.max(1, now - tt); ty = y; tt = now; };
-    const tend = () => { if (ty != null && !auto && !back) tgt = clamp(tgt + tv * 220, 0, SPAN()); ty = null; };
+      scroll(dy); tv = .8 * tv + .2 * dy / Math.max(1, now - tt); ty = y; tt = now; };
+    const tend = () => { if (ty != null && !auto && !back && tv) scroll(tv * 220); ty = null; };
     const key = (e) => { if (auto || back || e.target.closest('input, textarea')) return;
       const k = { ArrowDown: .35, ArrowUp: -.35, PageDown: .9, PageUp: -.9, ' ': e.shiftKey ? -.9 : .9, End: 9, Escape: 9, Home: -9 }[e.key];
-      if (k == null) return; e.preventDefault(); glide = false; tgt = clamp(tgt + k * innerHeight, 0, SPAN()); };
+      if (k == null) return; e.preventDefault(); scroll(k * innerHeight); };
     const move = (e) => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; };
     const resize = () => { L = layout(); sizeCanvas(); };
     el.addEventListener('wheel', wheel, { passive: false }); el.addEventListener('touchstart', tstart, { passive: true });
@@ -401,9 +403,9 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
     const land = () => { if (fin) return; fin = true; clearInterval(clock); off(); el.classList.add('done'); s.cv.style.visibility = ''; setBare(false); el.hidden = true; el.classList.remove('on'); opened(); done(); };
     if (fly && opts.back && Descent.ready(map)) {      // from the map: fly back to the glass first, then the frame closes round the view
       flying = true; back = 0; setBare(true); s.cv.style.visibility = 'hidden';
-      arrive = () => { flying = false; since = vel = 0; s.cv.style.visibility = ''; PS = FLY_AT; cur = SPAN() * FLY_AT / .62; tgt = 0; glide = true; told = false; };
+      arrive = () => { flying = false; since = vel = 0; s.cv.style.visibility = ''; PS = FLY_AT; cur = SPAN() * FLY_AT / .62; tgt = 0; glide = true; told = false; opts.arrived(); };
       Descent.back(map, startCam(), arrive);
-    } else if (opts.back) fly = false;
+    } else if (opts.back) { fly = false; setTimeout(opts.arrived, 1700); }   // the clouds have closed over the map by then
     function frame(t, dt) {
       if (flying) { if (!since) since = t;
         if (t - since > 12) { Descent.release(map); arrive(); }   // the phone took the map's surface away and never gave it back: don't leave the visitor stuck
@@ -420,7 +422,7 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
       // one spring moves the frame both ways, with a top speed, so every start and stop is soft. Past a third of the way
       // the move finishes by itself: one swipe is one movement, not a row of pushes
       if (fly) {
-        if (!glide && !back && tgt > SPAN() * .36 && tgt >= cur) tgt = SPAN();
+        if (!glide && !back && !up && tgt > SPAN() * .36 && tgt >= cur) tgt = SPAN();
         const w = glide ? 2.6 : 4.5; let push = (tgt - cur) * w * w - vel * 2 * w; if (push * vel >= 0) push = clamp(push, -SPAN() * .9, SPAN() * .9);   // gathers speed gently, brakes freely
         vel += push * dt; vel = clamp(vel, -SPAN() * .5, SPAN() * .5); cur = clamp(cur + vel * dt, 0, SPAN());
       } else cur += (tgt - cur) * (1 - Math.exp(-dt * (glide ? 2.4 : 6.5)));
@@ -513,8 +515,8 @@ function warmOpen() {
     warmed = true;
   })());
 }
-function mapReady(t0, delay = 0) {
-  warming = null; warmed = false; setTimeout(warmOpen, delay);   // on the way back, start once the clouds have closed over the map
+function mapReady(t0, now = true) {
+  warming = null; warmed = false; if (now) setTimeout(warmOpen, 0);   // on the way back the cabin starts it, once the map is out of sight
   return () => {
     if (performance.now() - t0 > 30000) return true;   // a cap, so a slow network never keeps the clouds closed for good
     if (typeof map !== 'undefined' && map) { try { return warmed && map.isStyleLoaded() && map.areTilesLoaded(); } catch (e) { return true; } }
@@ -537,7 +539,7 @@ function backToCabin() {
   for (const p of document.querySelectorAll('.lp-pop')) p.hidden = true;
   Sound.tick();
   try { if (map) map.stop(); } catch (e) {}   // the drift ends; warmOpen puts the map back on the whole range once it is out of sight
-  Cabin.run(mapReady(performance.now(), Descent.ready(map) ? 6000 : 1700), () => reveal(), () => {}, { back: true });
+  Cabin.run(mapReady(performance.now(), false), () => reveal(), () => {}, { back: true, arrived: warmOpen });
 }
 
 // ---------- as the clouds part: a slow camera move, then two coach marks ----------
