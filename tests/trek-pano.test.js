@@ -41,10 +41,13 @@ H.run('trek-pano: Fly-In from the panorama and come back to it', async (keep) =>
     card: !document.getElementById('lp-card').hidden }));
   H.check(back.cur === 'pangarchulla' && back.home && !back.card, `Back from the film lands in the same panorama, with no postcard (${JSON.stringify(back)})`);
   await H.shot(page, 'trek-pano-back');
-  // the compass strip is frosted glass: see-through (alpha < 1) with a backdrop blur, so the panorama shows behind it
-  const glass = await page.evaluate(() => { const st = getComputedStyle(document.getElementById('compass'), '::before');
-    const a = /rgba\([^)]*,\s*([\d.]+)\)/.exec(st.backgroundColor); return { blur: st.backdropFilter || st.webkitBackdropFilter, a: a ? +a[1] : 1 }; });
-  H.check(/blur\(/.test(glass.blur) && glass.a < 0.8, `the compass strip is see-through frosted glass (${JSON.stringify(glass)})`);
+  // no band behind the compass ruler (owner, 19 Dec), and no live blur either (speed trims, 22 Dec): its numbers must still
+  // stand out from the ground behind them, in the ruler's own pixels: light ink with a dark halo round it
+  const strip = await page.evaluate(() => { const el = document.getElementById('compass'), st = [getComputedStyle(el), getComputedStyle(el, '::before')];
+    const c = document.getElementById('compass-c'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let light = 0, halo = 0;
+    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] > 200 && d[i] > 220) light++; if (d[i + 3] > 40 && d[i + 3] < 200 && d[i] < 120) halo++; }
+    return { band: st[0].backgroundColor, blur: st.some((s) => /blur/.test(s.backdropFilter || s.webkitBackdropFilter || '')), light, halo }; });
+  H.check(strip.band === 'rgba(0, 0, 0, 0)' && !strip.blur && strip.light > 100 && strip.halo > 100, `the compass ruler has no band and no blur, and light numbers with a dark halo (${JSON.stringify(strip)})`);
   const bad = errors.filter(e => !/favicon|ERR_|net::|Failed to load resource/.test(e));
   H.check(bad.length === 0, 'no page errors' + (bad.length ? ': ' + bad.slice(0, 3).join(' | ') : ''));
   return browser;

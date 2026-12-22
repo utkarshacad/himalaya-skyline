@@ -65,6 +65,7 @@ check((demo['a.js n'] || []).length === 3 && (demo['a.js o'] || []).length === 5
 
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const files = [...html.matchAll(/<script src="(src\/[\w-]+\.js)"/g)].map((m) => ({ name: path.basename(m[1]), src: fs.readFileSync(path.join(ROOT, m[1]), 'utf8') }));
+files.push({ name: 'exploded.js', src: fs.readFileSync(path.join(ROOT, 'src/exploded.js'), 'utf8') });   // loaded late, by loadExploded() in pano-ui.js
 check(files.length >= 12, files.length + ' page scripts read, in load order');
 const now = crossWrites(files);
 for (const k of NOT_STATE) delete now[k];
