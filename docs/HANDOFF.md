@@ -7,6 +7,14 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-22, owner's agent: calm movements (`src/calm.js`)
+- Shooting stars (owner, 22 Dec: "yup looks good"): one short streak every 3 to 6 minutes in the dark panorama, the first a minute or two after arriving. Place, slant, length and brightness are random each time; never across a peak (`shoot()` in `src/calm.js`).
+
+- **What the owner asked for:** tiny, quiet movements ("little subtle changes go a long way"), with speed first. In: stars that breathe and a rare far plane (dark panorama), a compass needle that trembles, the postcard's corner lifting in a draught (light), butter lamp light on the postcard (dark, CSS only in `css/landing.css`). Built and dropped on the owner's word (23 Dec): a rope party's headlamps on the near crest.
+- **How it stays cheap:** `Calm.frame(t)` runs inside `tick`, draws one small 2D canvas (`#calm`) 15 times a second while the view is still (30 while the plane crosses), and never asks the terrain to redraw. The worker surveys the horizon once per viewpoint (`calmSurvey` in `mesh.js`), so no light sits on a mountain.
+- **Off** with reduced motion, and in tests unless the address has `?calm`, so reference pictures do not change. Test: `tests/calm.test.js`.
+- **After the owner's first try (22 Dec):** stars are pin-points over the whole sky (the panorama is a flat strip, so a tall phone sees past "straight up"), about as many at any zoom, and come out one after another; the lamp light is half as strong; the paper corner is a third of the card wide on every screen.
+- The paper corner swaps a triangle of the card for strips in `#lp-curl` that show a copy of the rows under it (`mirror()`). A press on the paper goes to the button it shows. If you change the postcard's bottom rows, run the test.
 ## 2026-12-22, owner's agent: a soft ground first, then the sharp one
 
 - The map opens on `overview-z7-soft.webp` (704x384, 214 KB) and blends to `overview-z7-half.webp` (1.1 MB) over half a second. Rebuild it with `node tools/make-mosaic.js soft`, then `tools/pack-terrain.py`.

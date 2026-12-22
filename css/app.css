@@ -206,7 +206,7 @@ body[data-theme=light] #home.grade:not(.native) #map { filter: grayscale(1) brig
 #home.instant, #home.instant #map, #home.instant .bar, #home.instant .grid-panel, #home.instant .maplibregl-marker { transition: none !important; }
 #play.intro #pano, #play.intro #gl { background: transparent; }
 #play .corner, #play #compass, #play #labels, #play #fx { transition: opacity .8s ease; }
-#play.intro .corner, #play.intro #vpbar, #play.intro #compass, #play.intro #labels, #play.intro #fx, #play.intro #veil { opacity: 0 !important; pointer-events: none; }
+#play.intro .corner, #play.intro #vpbar, #play.intro #compass, #play.intro #labels, #play.intro #calm, #play.intro #fx, #play.intro #veil { opacity: 0 !important; pointer-events: none; }
 /* ripple reveal (Ripple in index.html): for the two frames before the wave starts the containers show at once and
    their children wait; then each child rises out of a soft blur, ordered by distance from where you came in */
 #play.ripple .corner, #play.ripple #compass, #play.ripple #labels, #play.ripple #vpbar { transition: none; }
@@ -330,6 +330,10 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 #play.gl #pano { visibility: hidden; }
 #pano { background: var(--pano-bg); }
 #fx { pointer-events: none; }
+/* small night lights over the terrain, under the names (src/calm.js); only dark mode shows it */
+#calm { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; }
+#calm.on { display: block; animation: calmIn 3s var(--ease-glide) both; }
+@keyframes calmIn { from { opacity: 0; } }
 #stage { position: absolute; inset: 0; touch-action: none; cursor: grab; }
 #stage.dragging { cursor: grabbing; }
 #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }

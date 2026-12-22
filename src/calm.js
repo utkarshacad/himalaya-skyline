@@ -1,0 +1,180 @@
+// Calm: very small ambient movements (owner, 22 Dec 2026: "little subtle changes go a long way"; speed comes first).
+//   Night panorama: pin-point stars that breathe, now and then a far plane or a shooting star.
+//   Compass: the needle trembles and settles.   Postcard (light theme): its corner lifts a little in a draught.
+// (The postcard's lamp light in the dark theme is CSS only: #lp-card::before / ::after in css/landing.css.)
+// Rules: nothing is downloaded, the terrain is never redrawn for it, it starts after the view is up, and it runs at most
+// 15 times a second while the view is still (30 while the plane crosses, every frame for the second a shooting star lasts). Off with "reduce motion"; off in tests unless the address has ?calm.
+const Calm = (() => {
+  const OFF = reduced || (TEST_HOOKS && !/[?&]calm(=|&|$)/.test(location.search));
+  const RAD = Math.PI / 180, clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const ss = (a, b, v) => { v = clamp01((v - a) / (b - a)); return v * v * (3 - 2 * v); };
+  const rnd = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+
+  // ---------- night sky: one 2D canvas between the terrain and the names ----------
+  const cv = $('calm'), playEl = $('play'), g = cv.getContext('2d'), AZ_N = 720;
+  // a soft point of light, painted once and stamped
+  const stamp = (rgb) => {
+    const o = document.createElement('canvas'); o.width = o.height = 48; const q = o.getContext('2d'), r = q.createRadialGradient(24, 24, 0, 24, 24, 24);
+    for (const [at, a] of [[0, 1], [.14, .75], [.4, .16], [1, 0]]) r.addColorStop(at, `rgba(${rgb},${a})`);
+    q.fillStyle = r; q.fillRect(0, 0, 48, 48); return o;
+  };
+  const WHITE = stamp('235,240,250'), RED = stamp('255,110,90');
+  // brightest first; spread evenly over the picture (the panorama is a flat strip, so a tall phone sees far past "straight up")
+  const SKY_TOP = 160 * RAD, STARS = Array.from({ length: 8000 }, (_, i) => ({ az: rnd(i + 1) * TAU, alt: rnd(i + 10000) * SKY_TOP, w: TAU / (4 + rnd(i + 20000) * 6), ph: rnd(i + 30000) * TAU, c: rnd(i + 40000) }));
+  const INK = ['#eef2fa', '#ffe9cf', '#cfdcff'], DOT = [.72, .55, .45], GLOW = [1, .9, .7];                   // nearly all white, a few warm or blue; radius in css px, by brightness
+  const PLANE_S = 62;
+  let cur = null, land = null, plane = null, planeAt = 0, planeXY = null, star = null, starAt = 0, t0 = 0, lastT = 0, lastView = '', upAt = 0, shown = false, drawn = 0, asked = false;
+
+  // ask the terrain worker for the skyline, once per viewpoint
+  async function survey(c) {
+    try {
+      const m = await ask(workers[0], { cmd: 'calm', n: AZ_N, eye: c.eye, maxD: 150000 });
+      if (CUR !== c) return;
+      land = m.h;
+    } catch (e) { if (CUR === c) land = null; }       // no survey: no lights, the panorama is untouched. A late failure from a place already left changes nothing
+  }
+  const skyAt = (az) => land[Math.round(wrap(az) / TAU * AZ_N) % AZ_N];   // the skyline's height angle at an azimuth
+  const light = (s, x, y, r, a) => { if (a > .004) { g.globalAlpha = Math.min(1, a); g.drawImage(s, x - r, y - r, r * 2, r * 2); } };
+
+  function night(t, W, H, k) {
+    const p = W / view.hfov, X = (az) => W / 2 + angDiff(az, view.heading) * p, Y = (alt) => H / 2 - (alt - view.pitch) * p;
+    // as on a star chart, a narrower view shows fainter stars, so there are about as many on screen at any zoom
+    const count = Math.min(STARS.length, (60 + W / 11) * TAU * SKY_TOP / (view.hfov * Math.min(H / p, SKY_TOP))), up = t - upAt;
+    let n = 0;
+    for (let i = 0; i < count; i++) {
+      const s = STARS[i], x = X(s.az), y = Y(s.alt);
+      if (x < -2 || x > W + 2 || y < -2 || y > H) continue;
+      const clear = s.alt - skyAt(s.az); if (clear < .5 * RAD) continue;                 // behind a mountain
+      const rank = i / count, out = ss(rank * 9, rank * 9 + 3, up) * Math.min(1, (1 - rank) * 12); if (out <= 0) continue;   // they come out one after another, the brightest first
+      const big = rank < .06 ? 0 : rank < .3 ? 1 : 2, breath = .5 + .5 * Math.sin(t * s.w + s.ph);
+      g.globalAlpha = out * GLOW[big] * (.35 + .65 * breath) * (.35 + .65 * ss(.5, 8, clear / RAD));
+      g.fillStyle = INK[s.c < .8 ? 0 : s.c < .9 ? 1 : 2]; g.beginPath(); g.arc(x, y, Math.max(DOT[big], .8 / k), 0, TAU); g.fill(); n++;
+    }
+    if (!plane && t > planeAt) plane = { t, az: view.heading + view.hfov * .6, w: -view.hfov * 1.2 / PLANE_S, alt: view.pitch + H / p * .24 };
+    if (plane) {
+      const e = t - plane.t, az = plane.az + plane.w * e, b = e % 1.6, x = X(az), y = Y(plane.alt - e * .008 * RAD); planeXY = [x, y];
+      if (e > PLANE_S) { plane = null; planeAt = t + 240 + Math.random() * 120; }
+      else if (plane.alt - skyAt(az) > .5 * RAD) { light(WHITE, x, y, 3, .6); if (b < .12) light(RED, x, y, 6, 1); if (b > .8 && b < .88) light(WHITE, x + 1, y, 6, 1); }
+    }
+    if (!star && t > starAt) { star = shoot(t, H / p); starAt = t + (star ? 180 + Math.random() * 180 : 5); }   // every 3 to 6 minutes
+    if (star) {
+      const e = t - star.t, a = ss(0, .12, e) * (1 - ss(.6, 1.1, e)) * star.glow, head = ss(0, .62, e), tail = ss(.16, 1, e);
+      if (e > 1.1) star = null;
+      else if (a > .004 && head > tail) {
+        const at = (f) => [X(star.az + star.dAz * f), Y(star.alt - star.drop * f)], [x0, y0] = at(tail), [x1, y1] = at(head), q = g.createLinearGradient(x0, y0, x1, y1);
+        q.addColorStop(0, 'rgba(244,246,252,0)'); q.addColorStop(1, 'rgba(244,246,252,1)');
+        g.globalAlpha = a; g.strokeStyle = q; g.lineWidth = 1.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); n++;
+      }
+    }
+    g.globalAlpha = 1; drawn = n;
+  }
+
+  // a shooting star somewhere in the open sky on screen: its place, slant, length and brightness are different every time
+  function shoot(t, span) {
+    const top = Math.min(view.pitch + span / 2, SKY_TOP), size = Math.min(view.hfov, span);
+    for (let i = 0; i < 12; i++) {
+      const len = size * (.16 + .16 * Math.random()), slant = (18 + 27 * Math.random()) * RAD, dAz = len * Math.cos(slant) * (Math.random() < .5 ? -1 : 1), drop = len * Math.sin(slant);
+      const az = view.heading + (Math.random() - .5) * view.hfov * .6, alt = top - (.06 + .5 * Math.random()) * span;
+      if ([0, .2, .4, .6, .8, 1].every((f) => alt - drop * f > skyAt(az + dAz * f) + 2 * RAD)) return { t, az, alt, dAz, drop, glow: .55 + .35 * Math.random() };
+    }
+    return null;                                           // looking at rock: try again soon
+  }
+
+  // ---------- compass ----------
+  let kick = 0, kickAt = 9, needle = 0;
+  function stepNeedle(t) {
+    if (t > kickAt) { kick = t; kickAt = t + 18 + Math.random() * 14; }
+    const e = t - kick, a = kick && e < 6 ? Math.exp(-e * .9) * Math.sin(e * 6.2) * 7 : 0;
+    if (Math.abs(a - needle) < .05 && a) return;
+    if (a !== needle) { needle = a; drawRose(); }
+  }
+
+  // called from the panorama's own frame loop (tick in game.js); t in ms
+  function frame(ms) {
+    if (OFF) return;
+    if (CUR !== cur) { cur = CUR; asked = false; land = plane = star = null; t0 = ms + 1500; planeAt = 45; starAt = 60 + Math.random() * 60; if (shown) { shown = false; cv.classList.remove('on'); } kick = 0; kickAt = 9; needle = 0; }
+    const t = (ms - t0) / 1000, busy = intro || flying || Cam.on || playEl.classList.contains('intro') || (typeof Exploded !== 'undefined' && Exploded.isOpen());   // the class outlives `intro` while the mist thins
+    if (t < 0) return;
+    if (t > 3 && !land && cur && !asked && PREFS.theme === 'dark' && !busy) { asked = true; survey(cur); }
+    if (!busy || needle) stepNeedle(t);                    // a tremble that has begun always settles
+    const on = PREFS.theme === 'dark' && !!land && !busy && (!GLPano.ok || GLPano.ready);   // not over an empty scene after a lost graphics context
+    if (on !== shown) { shown = on; upAt = t; cv.classList.toggle('on', on); lastView = ''; }
+    if (!on) return;
+    const { W, H } = cssSize(), v = `${view.heading},${view.pitch},${view.hfov},${curEye()},${W},${H}`;
+    if (v === lastView && ms - lastT < (star ? 0 : plane ? 32 : 66)) return;
+    lastView = v; lastT = ms;
+    const k = Math.min(3, devicePixelRatio || 1), w = Math.round(W * k), h = Math.round(H * k);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, W, H); night(t, W, H, k);
+  }
+
+  // ---------- the postcard's corner ----------
+  // The bottom left corner is swapped for thin strips showing the same paper, buttons and all, placed where a gently rolled
+  // sheet would put them. Only transforms and opacity change while it moves. Reach for the corner and the paper lies down;
+  // a press on it goes to the button underneath, so nothing ever stops working.
+  const card = $('lp-card'), curl = $('lp-curl'), STRIPS = 20;
+  const LOOK = ['display', 'box-sizing', 'width', 'height', 'padding', 'gap', 'align-items', 'justify-content', 'place-items', 'flex', 'margin', 'transform', 'transform-origin', 'text-transform', 'font-family', 'font-size', 'font-style', 'font-weight', 'line-height', 'letter-spacing',
+    'font-size-adjust', 'text-align', 'text-decoration', 'white-space', 'color', 'background-color', 'border', 'border-radius', 'box-shadow', 'outline', 'outline-offset', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin'];
+  let timer = 0, raf = 0, strips = null, settle = 0, held = 0, level = 0, freed = 0;
+  const flat = () => { clearTimeout(timer); cancelAnimationFrame(raf); raf = settle = level = 0; card.style.clipPath = ''; curl.hidden = true; curl.textContent = ''; strips = null; };
+  const later = (s) => { clearTimeout(timer); timer = setTimeout(lift, s * 1000); };
+  // a picture of one of the card's rows: same look, no ids, nothing to focus
+  function mirror(el) {
+    const c = el.cloneNode(true), A = [el, ...el.querySelectorAll('*')], B = [c, ...c.querySelectorAll('*')];
+    A.forEach((a, i) => { const q = getComputedStyle(a), b = B[i]; b.removeAttribute('id'); for (const k of LOOK) b.style.setProperty(k, q.getPropertyValue(k)); if (b.tagName === 'BUTTON' || b.tagName === 'A') b.tabIndex = -1; });
+    c.style.position = 'absolute'; c.style.margin = 0; return c;
+  }
+  function build() {
+    const cs = getComputedStyle(card), w = card.offsetWidth, h = card.offsetHeight, a = Math.round(Math.min(150, w * .36)), rad = parseFloat(cs.borderBottomLeftRadius) || 0;
+    if (card.scrollHeight > card.clientHeight + 1) return null;
+    Object.assign(curl.style, { left: card.offsetLeft + 'px', top: card.offsetTop + 'px', width: w + 'px', height: h + 'px', transform: cs.transform, transformOrigin: cs.transformOrigin });
+    const sh = document.createElement('i'); sh.className = 'sh'; sh.style.cssText = `top:${h - a}px;width:${a}px;height:${a}px`; curl.append(sh);
+    const rows = [...card.querySelectorAll('.lp-card-body > *')].filter((r) => r.offsetHeight && r.offsetTop + r.offsetHeight > h - a)
+      .map((r) => { const m = mirror(r); m.style.left = r.offsetLeft + 'px'; m.style.top = r.offsetTop - (h - a) + 'px';
+        const y = r.offsetTop - (h - a); return { m, lo: y - r.offsetLeft - r.offsetWidth, hi: y + r.offsetHeight - r.offsetLeft }; });   // where it lies across the strips
+    const R2 = Math.SQRT2, st = a / STRIPS, S = [];
+    for (let i = 0; i < STRIPS; i++) {
+      const el = document.createElement('div'), s0 = Math.max(0, i * st - .8), s1 = (i + 1) * st + (i < STRIPS - 1 ? .8 : 0);
+      el.className = 'st'; el.style.cssText = `top:${h - a}px;width:${a}px;height:${a}px;background:${cs.backgroundColor};border-bottom-left-radius:${rad}px;clip-path:polygon(0 ${s0}px,${a - s0}px ${a}px,${a - s1}px ${a}px,0 ${s1}px)`;
+      for (const q of rows) if (q.hi > s0 - 6 && q.lo < s1 + 6) el.append(q.m.cloneNode(true));
+      const d = document.createElement('i'); d.className = 'dk'; el.append(d); curl.append(el); S.push({ el, d, s: (i + .5) / STRIPS });
+    }
+    curl.hidden = false;
+    const M = 160;                                         // the hole; the margin around it keeps the card's shadow
+    card.style.clipPath = `path(evenodd, "M${-M} ${-M}H${w + M}V${h + M}H${-M}ZM-.5 ${h - a + .5}L${a - .5} ${h + .5}H-.5Z")`;
+    return { S, sh, len: a / R2 };
+  }
+  function pose(l) {                                        // l: 0 flat .. 1 lifted
+    level = l; const { S, sh, len } = strips, n = Math.SQRT1_2, ds = len / STRIPS; let px = 0;
+    S.forEach((q, i) => {                                   // each strip is squeezed towards the crease by its tilt, so a line drawn across the paper stays one line
+      const a = 1.15 * l * q.s ** 1.3, c = Math.cos(a), h = (c - 1) / 2, k = (px - c * i * ds) * n; px += c * ds;
+      q.el.style.transform = `matrix(${1 + h},${-h},${-h},${1 + h},${-k},${k})`; q.d.style.opacity = (Math.sin(2 * a) * .13).toFixed(3);
+    });
+    sh.style.opacity = Math.min(1, l * 2.2).toFixed(3); sh.style.transform = `translate(${(-5 * l).toFixed(2)}px,${(6 * l).toFixed(2)}px)`;
+  }
+  const liftAt = (t) => ss(0, 1.1, t) * (1 - ss(1.6, 3.6, t)) * (.86 + .14 * Math.sin(t * 7)) + .2 * ss(3.3, 3.8, t) * (1 - ss(3.8, 4.9, t));
+  function lift() {
+    if (card.hidden || document.hidden || PREFS.theme === 'dark' || card.querySelector('button:hover') || card.getAnimations().some((a) => a.playState === 'running')) { if (!card.hidden) later(6); return; }
+    flat(); strips = build(); if (!strips) { later(35); return; }
+    const s = performance.now(); let hushed = null;
+    const step = (ms) => { const t = Math.max(0, ms - s) / 1000; if (t > 4.95 && !held && !hushed) { flat(); later(35 + Math.random() * 25); return; } if (PREFS.theme === 'dark') { flat(); later(6); return; }
+      if (settle && !hushed) hushed = { ms, l: level }; const k = hushed && 1 - (ms - hushed.ms) / 160; if (hushed && k <= 0 && !held && ms - freed > 60) { flat(); later(35); return; }
+      if (held) freed = ms; pose(hushed ? hushed.l * Math.max(0, k) : liftAt(t)); raf = requestAnimationFrame(step); };
+    pose(0); raf = requestAnimationFrame(step);
+  }
+  if (!OFF) {
+    // a card opening, closing or changing puts the paper flat and starts the wait again
+    new MutationObserver(() => { flat(); if (!card.hidden) later(5); }).observe(card, { attributes: true, attributeFilter: ['hidden', 'class'] });
+    addEventListener('resize', () => { if (!card.hidden) { flat(); later(6); } });
+    // the browser decides what counts as a click (not a scroll, not a right click); the strips stay until the finger is up
+    curl.addEventListener('pointerover', () => { settle = 1; });
+    card.addEventListener('pointerover', (e) => { if (strips && e.target.closest('button, a')) settle = 1; });   // a button must not be half hovered, half copy
+    card.addEventListener('focusin', () => { if (strips) settle = 1; });     // the focus ring must not be hidden under the paper
+    curl.addEventListener('pointerdown', () => { held = settle = 1; });
+    for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { held = 0; });
+    curl.addEventListener('click', (e) => { flat(); later(35); const b = document.elementFromPoint(e.clientX, e.clientY), press = b && b.closest('#lp-card button, #lp-card a'); if (press) press.click(); });
+  }
+  return { frame, needle: () => needle,
+    state: () => ({ off: OFF, shown, stars: drawn, plane: !!plane, star: star && { ...star }, lifted: !!strips }),
+    test: { level: () => level, star: () => { starAt = 0; }, plane: () => { planeAt = 0; }, planeOn: (s) => { plane.t -= s; }, planeXY: () => planeXY, lift, hold: (l) => { flat(); strips = build(); if (strips) pose(l); return !!strips; } } };
+})();

@@ -258,7 +258,7 @@ $('mini-btn').onclick = () => {
 $('rose').onclick = () => { if (CUR && !flying) animateTo(0, view.pitch, 1300); };
 function drawRose() {
   const deg = wrap(view.heading) * 180 / Math.PI;
-  $('rose-needle').setAttribute('transform', `rotate(${-deg})`);
+  $('rose-needle').setAttribute('transform', `rotate(${(Calm.needle() - deg).toFixed(2)})`);
   $('rose-deg').textContent = Math.round(deg) % 360 + '°';
 }
 // the degree strip along the bottom (owner, 15 Dec: taller and easier to read, and its ends turn the view)
