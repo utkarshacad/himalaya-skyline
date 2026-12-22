@@ -377,7 +377,8 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
     const wheel = (e) => { e.preventDefault(); if (auto || back) return; fling = 0; scroll(e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1)); };
     const grab = (y) => { ty = y; tt = performance.now(); tv = fling = 0; if (ride) { ride = null; tgt = cur; } };   // a finger down holds the picture still
     const drag = (y) => { const now = performance.now(), d = (ty - y) * 1.5; scroll(d); tv += (d / Math.max(1, now - tt) - tv) * .4; ty = y; tt = now; };
-    const drop = () => { if (ty != null && !auto && !back && performance.now() - tt < 80) fling = clamp(tv * 1000, -innerHeight * 3, innerHeight * 3); ty = null; };   // let go while moving: it carries on and slows down
+    const drop = () => { if (ty != null && !auto && !back && performance.now() - tt < 80) { fling = clamp(tv * 1000, -innerHeight * 3, innerHeight * 3); if (fling) up = fling < 0; } ty = null; };   // let go while moving: it carries on and slows down
+    const tend = (e) => { if (e.touches.length) grab(e.touches[0].clientY); else drop(); };   // one of two fingers lifted: the other goes on
     const tstart = (e) => { if (e.touches.length === 1) grab(e.touches[0].clientY); };
     const tmove = (e) => { if (ty == null || auto || back) return; e.preventDefault(); drag(e.touches[0].clientY); };
     const mdown = (e) => { if (e.button === 0 && !auto && !back && !e.target.closest('button, a')) grab(e.clientY); };
@@ -386,12 +387,12 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
       const k = { ArrowDown: .35, ArrowUp: -.35, PageDown: .9, PageUp: -.9, ' ': e.shiftKey ? -.9 : .9, End: 9, Escape: 9, Home: -9 }[e.key];
       if (k == null) return; e.preventDefault(); fling = 0; if (fly && Math.abs(k) > 1) rideTo(k > 0 ? LEN() : 0, 7000); else scroll(k * innerHeight); };
     const move = (e) => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; };
-    const resize = () => { const k = innerHeight / L.h; tgt *= k; cur *= k; vel *= k; ride = null; L = layout(); sizeCanvas(); };   // stay at the same place of the way
+    const resize = () => { const k = innerHeight / L.h; tgt *= k; cur *= k; vel *= k; if (ride) { ride.from *= k; ride.to *= k; } L = layout(); sizeCanvas(); };   // stay at the same place of the way
     el.addEventListener('wheel', wheel, { passive: false }); el.addEventListener('touchstart', tstart, { passive: true });
-    el.addEventListener('touchmove', tmove, { passive: false }); el.addEventListener('touchend', drop); el.addEventListener('touchcancel', drop); addEventListener('keydown', key);
+    el.addEventListener('touchmove', tmove, { passive: false }); el.addEventListener('touchend', tend); el.addEventListener('touchcancel', drop); addEventListener('keydown', key);
     el.addEventListener('mousedown', mdown); addEventListener('mousemove', mmove); addEventListener('mouseup', drop);
     addEventListener('pointermove', move, { passive: true }); addEventListener('resize', resize);
-    const off = () => { el.removeEventListener('wheel', wheel); el.removeEventListener('touchstart', tstart); el.removeEventListener('touchmove', tmove); el.removeEventListener('touchend', drop); el.removeEventListener('touchcancel', drop);
+    const off = () => { el.removeEventListener('wheel', wheel); el.removeEventListener('touchstart', tstart); el.removeEventListener('touchmove', tmove); el.removeEventListener('touchend', tend); el.removeEventListener('touchcancel', drop);
       el.removeEventListener('mousedown', mdown); removeEventListener('mousemove', mmove); removeEventListener('mouseup', drop);
       removeEventListener('keydown', key); removeEventListener('pointermove', move); removeEventListener('resize', resize); };
     const cap = $l('lc-cap'), tick = () => { cap.innerHTML = `<b>✈ over the Himalaya · 10,600 m</b><br>${new Date().toLocaleTimeString('en-GB')} local`; };
@@ -415,17 +416,19 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
       back = 0; told = false; flying = true; setBare(true); s.cv.style.visibility = 'hidden'; const home = startCam(); if (map.getZoom() > home.zoom + .3) map.easeTo({ ...home, duration: 1900 });
       tgt = cur = LEN(); Descent.go(map, 1); rideTo(0, 7000);
     } else if (opts.back) { fly = false; setTimeout(opts.arrived, 1700); }   // the clouds have closed over the map by then
+    const noFlight = () => { fly = false; ride = null; vel = fling = 0; tgt = Math.min(tgt, SPAN()); cur = Math.min(cur, SPAN()); Descent.release(map); };   // the clouds take over from here
     function frame(t, dt) {
-      if (fly && map && !flying) { if (!Descent.can(map)) { fly = false; Descent.release(map); } else if (!Descent.ready(map)) Descent.hold(map); }
+      if (innerHeight !== L.h || innerWidth !== L.w) resize();   // a phone's bars may change the height before its event arrives: the place on the way is counted in screens
+      if (fly && map && !flying) { if (!Descent.can(map)) noFlight(); else if (!Descent.ready(map)) Descent.hold(map); }
       // the phone took the map's surface away and never gave it back: don't leave the visitor stuck
-      if (flying && !Descent.ready(map)) { if ((lost += dt) > 8) { flying = false; fly = false; ride = null; tgt = cur = vel = fling = 0; s.cv.style.visibility = ''; Descent.release(map); } } else lost = 0;
+      if (flying && !Descent.ready(map)) { if ((lost += dt) > 8) { flying = false; tgt = cur = 0; s.cv.style.visibility = ''; noFlight(); } } else lost = 0;
       if (!fly && !back && !auto && !glide && tgt >= SPAN() * .99 && .62 * cur / SPAN() >= .615 && ready()) auto = t;
+      if (fling) { tgt = clamp(tgt + fling * dt, 0, LEN()); fling *= Math.exp(-dt / .38); if (Math.abs(fling) < 8) fling = 0; }
       if (fly) {
-        if (fling) { tgt = clamp(tgt + fling * dt, 0, LEN()); fling *= Math.exp(-dt / .38); if (Math.abs(fling) < 8) fling = 0; }
-        if (!flying && !(Descent.ready(map) && ready())) {   // the last download is still on its way: wait at the open view, not longer than 8 s
-          if (cur > EDGE() - 1) { waited += dt; if (waited > 8) { fly = false; Descent.release(map); tgt = SPAN(); } } else waited = 0; }
-        const gate = !flying && !(Descent.ready(map) && ready()) ? EDGE() : LEN(), before = cur;
-        if (ride) { ride.t0 = ride.t0 == null ? t : ride.t0; const k = clamp((t - ride.t0) * 1000 / ride.ms, 0, 1), to = ride.to; cur = Math.min(gate, ride.from + (to - ride.from) * easeIO(k)); vel = (cur - before) / dt; tgt = to; if (k >= 1) ride = null; }
+        const shut = !flying && !(Descent.ready(map) && ready()), gate = shut ? EDGE() : LEN(), before = cur; if (!ride) tgt = Math.min(tgt, gate);   // what was scrolled at a shut gate is not saved up
+        if (shut) {   // the last download is still on its way: wait at the open view, not longer than 8 s
+          if (cur > EDGE() - 1) { waited += dt; if (waited > 8) { noFlight(); tgt = SPAN(); return true; } } else waited = 0; }
+        if (ride) { ride.t0 = ride.t0 == null ? t : ride.t0 + (shut && cur >= gate ? dt : 0); const k = clamp((t - ride.t0) * 1000 / ride.ms, 0, 1), to = ride.to; cur = Math.min(gate, ride.from + (to - ride.from) * easeIO(k)); vel = (cur - before) / dt; tgt = to; if (k >= 1) ride = null; }
         else {
           if (!up && ty == null && tgt > EDGE() + FLIGHT() * .88) tgt = LEN();   // as good as there
           // a spring without any bounce, close behind a finger and a little softer behind a wheel's notches

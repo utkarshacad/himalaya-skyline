@@ -77,7 +77,7 @@ var Descent = (() => {
       if (!this.ready) return; const gl = this.t.gl, g = this.g, n = this.now, la = Math.log(this.alt), t = this.t, bind = (unit, tex, u) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(u, unit); };
       const kMap = this.map, kSheet = this.u > .6 ? 0 : 1 - sst(Math.log(1.15e4), Math.log(3.4e4), la), melt = .3 * sst(.01, .16, this.u);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      if (kMap < 1 && !(this.warm && kSheet >= 1 && melt < .002)) {   // drawn once under the finished painting too: phones build a program at its first draw
+      if ((kMap < 1 || !this.warm) && !(this.warm && kSheet >= 1 && melt < .002)) {   // drawn once under the finished painting too: phones build a program at its first draw
         this.warm = true;
         const A = g.aboveP, S = this.scale; gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(A.p); gl.bindVertexArray(g.aboveM.vao); bind(0, g.above, A.u('uPic')); bind(5, g.relief, A.u('uRelief'));
         gl.uniformMatrix4fv(A.u('uView'), false, mt.view); gl.uniformMatrix4fv(A.u('uProj'), false, mt.proj); gl.uniform3f(A.u('uSize'), ABOVE.half, ABOVE.core, S);
