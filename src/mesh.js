@@ -119,6 +119,20 @@ function skylineAlt(az, eye, maxD) {
   }
   return best;
 }
+// for the small night lights (src/calm.js): the skyline's height angle all round the horizon
+function calmSurvey(n, eye, maxD) {
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const az = i / n * 2 * Math.PI; let best = -1.5;
+    for (let d = 30; d < (i % 2 ? 6000 : maxD); d += Math.max(8, d * 0.01)) {   // the far skyline only every other step: the lights keep clear of it
+      const [la, lo] = geoFrom(vp.lat, vp.lon, az, d), h = elevAt(levels, lo, la, d); if (h !== h) continue;
+      best = Math.max(best, Math.atan2(h - d * d * CURV - eye, d));
+    }
+    out[i] = best;
+  }
+  for (let i = 1; i < n; i += 2) out[i] = Math.max(out[i], out[i - 1], out[(i + 1) % n]);
+  return out;
+}
 function elevAtPolar(levels, vp, pts) {
   return pts.map(([az, d]) => { const [la, lo] = geoFrom(vp.lat, vp.lon, az, d); return elevAt(levels, lo, la, d); });
 }
