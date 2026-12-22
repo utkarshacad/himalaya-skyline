@@ -7,6 +7,10 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-22, owner's agent: a still map redraws, and faster, calmer tests
+
+- **Terra:** setting `_needDraw` now also wakes the sleeping frame loop. Before, switching the theme or a layer on a map at rest kept the old picture until the next touch (`tests/terra-still-redraw.test.js`).
+
 ## 2026-12-22, owner's agent: the font picker (Aa button) is gone
 
 - Owner, 22 Dec: it was only there for him to choose. Titles are Forum for everyone; the values of the old default ("Royal") now sit in `:root` in `css/landing.css`. A choice saved earlier (`himalaya-skyline-font`) is ignored.

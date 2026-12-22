@@ -717,6 +717,10 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       if (p.x < -1e4) { mk.wrap.style.visibility = 'hidden'; } else { mk.wrap.style.visibility = 'visible'; mk.wrap.style.transform = `translate(${p.x}px,${p.y}px) ${off}`; } }
 
     // ---------- loop ----------
+    // asking for a redraw also wakes the sleeping loop: a still map that only noted the wish kept showing the old picture
+    // after a theme or layer change, until the next touch (tests/terra-still-redraw.test.js)
+    get _needDraw(){ return this._ask; }
+    set _needDraw(v){ this._ask = v; if (v && this.ready) this._wake(); }
     _wake(){ if (!this._running) { this._running = true; this._last = performance.now(); this._raf = requestAnimationFrame(this._frame.bind(this)); } }
     _resize(){ const dpr = Math.min(2, window.devicePixelRatio || 1), W = this.container.clientWidth, H = this.container.clientHeight;
       this._W = W; this._H = H; this.canvas.width = Math.round(W * dpr); this.canvas.height = Math.round(H * dpr);
