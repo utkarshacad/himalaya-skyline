@@ -25,11 +25,13 @@ H.run('early ground: the terrain picture does not wait for the code', async (kee
   // the ground may now be there before the last script: the map's 'load' still waits for it, or what that script adds to
   // the map would miss the theme (review, 22 Dec: dark theme, contour lines stayed the light theme's brown)
   const late = await browser.newContext({ viewport: { width: 414, height: 896 } });
-  await late.route(/src\/landing\.js/, async (r) => { await new Promise((f) => setTimeout(f, 6000)); r.continue(); });
+  let send; const held = new Promise((f) => { send = f; });   // landing.js stays away until the ground was seen, however slow the machine is
+  await late.route(/src\/landing\.js/, async (r) => { await held; r.continue(); });
   const page = await late.newPage(); await page.addInitScript(() => localStorage.setItem('himalaya-skyline-prefs', JSON.stringify({ theme: 'dark', keepTheme: true })));
   await page.goto((await H.serve()) + 'index.html?test&nointro&engine=terra', { waitUntil: 'commit' });
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 5500 });
+  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 60000 });
   H.check(await page.evaluate(() => document.readyState === 'loading'), 'the ground is on screen before the last script has arrived');
+  send();
   await page.waitForFunction(() => window.__terra.getLayer && window.__terra.getLayer('lp-topo') && document.readyState === 'complete', null, { timeout: 60000 });   // every script has run and DOMContentLoaded has fired
   await page.waitForFunction(() => window.__terra._loadSent, null, { timeout: 20000 });
   const got = await page.evaluate(() => ({ line: window.__terra.getLayer('lp-topo').paint['line-color'] }));
