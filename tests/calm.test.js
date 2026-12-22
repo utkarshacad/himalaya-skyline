@@ -14,19 +14,17 @@ H.run('calm movements: night lights, compass, paper corner', async (keep) => {
   await H.enter(page, 'pangarchulla');
   await page.waitForFunction(() => Calm.state().shown && Calm.state().stars > 0, null, { timeout: 60000, polling: 200 });
   await C(page, () => failOld()); await H.hold(page, 400, 'real time has to pass');
-  H.check(await C(page, () => Calm.state().shown && !!Calm.state().path), 'a late failure from the last place does not put the lights out');
+  H.check(await C(page, () => Calm.state().shown), 'a late failure from the last place does not put the lights out');
   await page.waitForFunction(() => Calm.state().stars > 25, null, { timeout: 20000, polling: 200 }).catch(() => {});   // they come out one after another
   const st = await C(page, () => Calm.state());
   H.check(st.stars > 25, `stars are out (${st.stars} in view)`);
-  H.check(st.path >= 12, `the headlamps have a crest to climb (${st.path} points)`);
-  const litNear = (what) => page.waitForFunction((what) => {
-    const cv = document.getElementById('calm'), k = cv.width / innerWidth, pts = what === 'plane' ? [Calm.test.planeXY()] : Calm.test.climb().map((p) => project(p.az, p.d, p.h)).map((p) => [p.x, p.y]);
-    return pts.some((p) => { if (!p || p[0] < 4 || p[1] < 4 || p[0] > innerWidth - 4 || p[1] > innerHeight - 4) return false; const d = cv.getContext('2d').getImageData(Math.round((p[0] - 3) * k), Math.round((p[1] - 3) * k), Math.ceil(6 * k), Math.ceil(6 * k)).data; let m = 0; for (let i = 3; i < d.length; i += 4) m = Math.max(m, d[i]); return m > 60; });
-  }, what, { timeout: 40000, polling: 200 }).then(() => true, () => false);
-  H.check(await litNear('lamps'), 'headlamps are lit on the crest');
+  const planeLit = () => page.waitForFunction(() => {
+    const cv = document.getElementById('calm'), k = cv.width / innerWidth, p = Calm.test.planeXY();
+    if (!p || p[0] < 4 || p[1] < 4 || p[0] > innerWidth - 4 || p[1] > innerHeight - 4) return false; const d = cv.getContext('2d').getImageData(Math.round((p[0] - 3) * k), Math.round((p[1] - 3) * k), Math.ceil(6 * k), Math.ceil(6 * k)).data; let m = 0; for (let i = 3; i < d.length; i += 4) m = Math.max(m, d[i]); return m > 60;
+  }, null, { timeout: 40000, polling: 200 }).then(() => true, () => false);
   await C(page, () => Calm.test.plane()); await page.waitForFunction(() => Calm.state().plane, null, { timeout: 10000 });
   await C(page, () => Calm.test.planeOn(20));
-  H.check(await litNear('plane'), 'the far plane crosses the sky');
+  H.check(await planeLit(), 'the far plane crosses the sky');
   // shooting stars: one short streak at a time, in open sky, never the same twice, then the sky is still again
   const seen = [];
   for (let i = 0; i < 4; i++) {
@@ -37,14 +35,14 @@ H.run('calm movements: night lights, compass, paper corner', async (keep) => {
   }
   H.check(seen.length === 4 && new Set(seen.map((s) => s.az.toFixed(4) + s.alt.toFixed(4) + s.dAz.toFixed(4))).size === 4, `shooting stars come one at a time, each in its own place (${seen.length})`);
   H.check(!(await C(page, () => Calm.state().star)), 'and the sky is still again after each');
-  // nothing is painted on the mountains except along the climbers' crest
+  // nothing is painted on the mountains
   const over = await C(page, async () => {
     const cv = document.getElementById('calm'), k = cv.width / innerWidth, d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
     const xs = []; for (let x = 4; x < innerWidth; x++) xs.push(x);
-    const rows = window.__game.glSkylineRows(xs), lamps = Calm.test.climb().map((p) => project(p.az, p.d, p.h));
+    const rows = window.__game.glSkylineRows(xs);
     let sky = 0, land = 0;
     xs.forEach((x, i) => { for (let y = 0; y < innerHeight; y++) { if (d[((Math.round(y * k) * cv.width) + Math.round(x * k)) * 4 + 3] < 40) continue;
-      if (rows[i] === null || y < rows[i]) sky++; else if (!lamps.some((q) => Math.hypot(q.x - x, q.y - y) < 45)) land++; } });
+      if (rows[i] === null || y < rows[i]) sky++; else land++; } });
     return { sky, land };
   });
   H.check(over.sky > 5 && over.land === 0, `lights sit in the sky, none on the mountains (${over.sky} sky, ${over.land} on land)`);
