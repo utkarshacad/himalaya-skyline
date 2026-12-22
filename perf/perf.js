@@ -185,7 +185,7 @@
   async function waitGround(m, timeout = 30000) { const t = now(); while (groundMissing(m) && !aborted && now() - t < timeout) await sleep(150); return !groundMissing(m); }
   function overviewCam(m) { const z = Math.max(4.4, (m.getMinZoom ? m.getMinZoom() : 4) + 0.35); return { center: [84.2, 29.6], zoom: z, pitch: 35, bearing: 0 }; }
   async function scripted(opts = {}) {
-    if (running) return; running = true; aborted = false; UI.status('Starting… hands off the screen for about 50 s');
+    if (running) return; running = true; aborted = false; run = null; UI.status('Starting… hands off the screen for about 50 s');
     const m = await waitMap(); if (!m) { UI.status('No map found'); running = false; return; }
     if (groundMissing(m)) UI.status('Waiting for the mountains to load…');
     const up = await waitGround(m); if (aborted) { running = false; UI.status('Stopped'); return; }
