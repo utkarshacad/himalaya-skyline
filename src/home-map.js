@@ -434,5 +434,5 @@ if (window.ENGINE_TERRA) {
   try { initMap(); } catch (e) { console.warn('map: Terra could not start, falling back to MapLibre:', e && e.message); map = null; }
   if (!map) { window.ENGINE_TERRA = false; $('map').replaceChildren(); startMapLibre(); }
   if (map && map.overview) { const rb = $('map-reset'); rb.hidden = false; rb.onclick = () => { if (typeof Glide !== 'undefined' && Glide.stop) Glide.stop(); map.overview(reduced ? 0 : 1400); try { Sound.tick(); } catch (e) {} }; }
-  if (map) refreshHome();
+  if (map) { map.jumpTo(rangeCam()); refreshHome(); }   // the whole range on this screen, from the first picture on: it may be up before landing.js has run
 } else startMapLibre();

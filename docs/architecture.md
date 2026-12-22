@@ -23,7 +23,8 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 12 | `src/camera-stencil.js` | `Cam`: the live phone camera behind the copper outline |
 | 13 | `src/home-map.js` | The home map around the engine: `map`, `selected`, markers, place labels, the MapLibre fallback; starts the map |
 | 14 | `src/test-hooks.js` | `window.__game`, for tests only |
-| 15 | `src/landing.js` | One IIFE: the night cabin, postcards, route strip, dive, treks |
+| 15 | `src/descent.js` | `Descent`: the one camera between the cabin window and the home map, drawn inside Terra |
+| 16 | `src/landing.js` | One IIFE: the night cabin, postcards, route strip, dive, treks |
 
 Loaded late: `src/exploded.js` (`Exploded`, the exploded mountain behind the panorama's layers button). `loadExploded()` in `pano-ui.js` fetches it once the map shows, or at the first tap. Other files must not assume `Exploded` exists.
 
@@ -70,6 +71,7 @@ Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `p
 | Add a viewpoint or peak | `assets/data/peaks.json`, then `tools/sync-peaks.js` |
 | Change how the panorama looks | `GLPano` in `pano.js`, shaders in `shaders.js` |
 | Change the home map | `terra.js` (and `home-map.js` for markers, labels and the fallback) |
+| Change the window's painting | `tools/window/bake.py` (offline), then `descent.js` if its camera moves |
 | Add a title-screen or postcard feature | `landing.js`, reaching the game only through `GameHooks` |
 | Add or change a sound | `sound.js` |
 | Change the camera stencil | `camera-stencil.js` |

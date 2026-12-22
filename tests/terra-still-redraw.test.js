@@ -20,6 +20,14 @@ H.run('terra: a still map redraws when a layer or the theme changes', async (kee
     if (name === 'the theme') { await H.frames(page); const after = await look();
       H.check(before.mean - after.mean > 40 && after.sd > 5, `light to dark on a still map: the picture is dark now (brightness ${before.mean.toFixed(0)} -> ${after.mean.toFixed(0)}, spread ${after.sd.toFixed(0)})`); }
   }
+  // low over a slope that stands between the eye and its target, the ground lifted the camera as fast as the spring pulled
+  // it down: the loop never slept (found 22 Dec). Nothing is painted here, so the ease does not depend on the machine
+  const stuck = await page.evaluate(async () => { const t = window.__terra; t._draw = () => {}; const out = [];
+    for (const [lon, lat] of [[86.95, 28.0], [87.0, 27.98], [86.92, 28.05]]) { t.jumpTo({ center: [lon, lat], zoom: 19, pitch: 80, bearing: 0 });
+      const t0 = performance.now(); while (t._running && performance.now() - t0 < 20000) await new Promise((r) => setTimeout(r, 100));
+      if (t._running || t._eyeInfo(t.s).agl < 0) out.push([lon, lat, t.s.zoom.toFixed(2), t.t.zoom.toFixed(2)].join(' ')); }
+    delete t._draw; return out; });
+  H.check(!stuck.length, 'a camera held up by a slope comes to rest, above the ground' + (stuck.length ? ': still moving at ' + stuck.join('; ') : ''));
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   return browser;
 });
