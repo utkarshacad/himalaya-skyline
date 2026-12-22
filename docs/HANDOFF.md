@@ -13,6 +13,11 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - `Terra.inkAt([lon, lat], { px, ink })` keeps up to four wet places (`_inks`), sent as `uInkN`, `uInk`, `uSwell`; with none the picture is the same to the pixel. `_swell` in `src/terra.js` does the vertex shader's sum again for `project()`, so pins, names and rivers move with the ground: **change both together**.
 - The map draws until the last place is dry, then sleeps. Which peak the pointer is on: the block after `GameHooks.selectVp` in `src/landing.js` (at most one new start every 350 ms, none while dragging or flying, none closer than zoom 7.4: the detailed ground does not swell).
 - Off with reduced motion, on the MapLibre fallback, and in tests unless the address has `?ink`. Test: `tests/terra-ink.test.js`.
+## 2026-12-22, owner's agent: the cabin and the dive have their own files
+
+- `Cabin` (the window and clouds) moved from `landing.js` to `src/cabin.js`, the dive to `src/dive.js` (`Dive.into(v, main)`, `Dive.stats`). In `landing.js`, `diveInto(v)` closes the postcard and calls it. Nothing looks or moves differently.
+- Treks stay in `landing.js` for now, open branches change them.
+
 ## 2026-12-22, owner's agent: game.js split, sound out of landing.js
 
 - Moved as they were, nothing rewritten: the camera stencil to `src/camera-stencil.js`, the home map (markers, labels, `initMap`, the MapLibre fallback, starting the map) to `src/home-map.js`, `window.__game` to `src/test-hooks.js`, `Sound` to `src/sound.js`. `game.js` keeps the quiz, loading a viewpoint, `GameHooks` and `tick`.
