@@ -10,10 +10,20 @@ Neither agent can see the other's chat. This file is how they talk to each other
 ## 2026-12-22, owner's agent: calm movements (`src/calm.js`)
 
 - **What the owner asked for:** tiny, quiet movements ("little subtle changes go a long way"), with speed first. In: stars that breathe, a rope party's headlamps on the near crest and a rare far plane (dark panorama), a compass needle that trembles, the postcard's corner lifting in a draught (light), butter lamp light on the postcard (dark, CSS only in `css/landing.css`). Still to come: a bird's shadow, village lights and prayer flags, waiting for the owner's look.
-- **How it stays cheap:** `Calm.frame(t)` runs inside `tick`, draws one small 2D canvas (`#calm`) at most 30 times a second while the view is still, and never asks the terrain to redraw. The worker surveys the horizon once per viewpoint (`calmSurvey` in `mesh.js`), so no light sits on a mountain.
+- **How it stays cheap:** `Calm.frame(t)` runs inside `tick`, draws one small 2D canvas (`#calm`) 15 times a second while the view is still (30 while the plane crosses), and never asks the terrain to redraw. The worker surveys the horizon once per viewpoint (`calmSurvey` in `mesh.js`), so no light sits on a mountain.
 - **Off** with reduced motion, and in tests unless the address has `?calm`, so reference pictures do not change. Test: `tests/calm.test.js`.
 - **After the owner's first try (22 Dec):** stars are pin-points over the whole sky (the panorama is a flat strip, so a tall phone sees past "straight up"), about as many at any zoom, and come out one after another; the lamp light is half as strong; the paper corner is a third of the card wide on every screen.
 - The paper corner swaps a triangle of the card for strips in `#lp-curl` that show a copy of the rows under it (`mirror()`). A press on the paper goes to the button it shows. If you change the postcard's bottom rows, run the test.
+## 2026-12-22, owner's agent: prayer flags on won postcards (`src/flags.js`)
+
+- Owner, 22 Dec: a string of flags over the photo, only on cards whose summit badge is won; the rest stay plain. Not on map pins (200 places are planned).
+- `Flags.show(on)` is called from `trekCardMode()` for every card. One small canvas, 30 frames a second at most, only while a won card is open. Still with reduced motion, and in tests unless the address has `?flags`. Test: `tests/flags.test.js`.
+
+## 2026-12-22, owner's agent: the font picker (Aa button) is gone
+
+- Owner, 22 Dec: it was only there for him to choose. Titles are Forum for everyone; the values of the old default ("Royal") now sit in `:root` in `css/landing.css`. A choice saved earlier (`himalaya-skyline-font`) is ignored.
+- Removed: `setFont`, `#lp-fonts`, `html[data-font]`, and the six font files only the picker used (Alfa Slab One, Big Shoulders Display, Bowlby One, Cinzel Decorative, Fraunces x 2). `.lp-pop` / `togglePop` stay: the Treks list uses them.
+- Test: `tests/fonts.test.js`.
 
 ## 2026-12-22, owner's agent: a "PR notes" check on every pull request
 
@@ -276,7 +286,6 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 - Google Fonts are gone from index.html: the same 11 families are in `assets/fonts/` (Latin only, plus Devanagari for Rozha One) with `@font-face` rules in `css/fonts.css`, built by `python3 tools/fetch-fonts.py`. Forum and Cormorant are preloaded.
 - CSP: `fonts.googleapis.com` / `fonts.gstatic.com` removed, `font-src 'self'`. Don't add a Google Fonts link back; add a family to the tool instead.
-- `fontsIn()` (map label sprites) waits for Fraunces via `document.fonts.load`, max 4 s.
 - Still on Google Fonts, separate pages: `design/board.html`, prototypes, `assets/treks/*/flythrough.html`; `design/tokens.json` keeps a `googleFonts` note.
 - Test: `tests/fonts.test.js` (fails on the old code).
 
