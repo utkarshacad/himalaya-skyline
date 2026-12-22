@@ -7,6 +7,11 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-22, owner's agent: accessibility check (PR 116)
+
+- **`tests/a11y.test.js` runs axe-core** (WCAG 2.2 AA + best practice) on the home map, panorama and exploded view, phone and desktop. It runs in the full suite after merge, not the quick PR lane. Keep it at zero violations: give new buttons a name, keep a visible label inside the accessible name, and use `<p class="pop-title">` (not a heading) for popup titles.
+- **Left out on purpose:** colour contrast (the "Unify the whole site's look" thread decides colours) and `.vp-marker.tucked` pins (dots under a higher-ranked pin, PR 99).
+
 ## 2026-12-19, owner's agent: test hooks only in tests (PR 112), graphics recovery (PR 114), docs archive
 
 - **`window.__game`, `__terra`, `__landing`, `__treks`, `__cabin`, `__diveStats` exist only when `TEST_HOOKS`** (`src/util.js`: a WebDriver browser, so every test, or `?test` in the address). Visitors get none. Production code must not read a `window.__` hook: the exploded view finds a trek through `GameHooks.treks`. `tests/test-hooks.test.js`; `H.open({ visitor: true })` acts as a visitor.
