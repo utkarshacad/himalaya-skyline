@@ -27,7 +27,9 @@ No build step and no bundler: GitHub Pages serves the repo as plain files. MapLi
 | `src/home-map.js` | home map (`initMap`, `loadMapLibre`, markers, labels), and its start |
 | `src/test-hooks.js` | `window.__game`, for tests only |
 | `src/descent.js` | `Descent`: the flight between the cabin window and the map |
-| `src/landing.js` | landing IIFE: cabin, postcards, route strip, dive, treks |
+| `src/dive.js` | `Dive`: the dive from the map into the panorama |
+| `src/cabin.js` | `Cabin`: the cabin window and its clouds |
+| `src/landing.js` | landing IIFE: opening, postcards, treks, route strip, keys |
 | `src/skyscape.js` | dormant dive sound, not loaded by the page |
 
 
@@ -56,7 +58,7 @@ No build step and no bundler: GitHub Pages serves the repo as plain files. MapLi
 
 - **Warm build:** opening a postcard calls `warmViewpoint(def)`, which runs the whole build (`buildViewpoint`: tiles, workers, sight lines, rivers, mesh, flow lines) in the background. It waits for the map to stand still before the two main-thread copies (posting the levels to the workers, uploading the mesh). The mesh goes to the GPU but stays hidden (`Warm.parked`, `drawGL` skips) until Dive in. One warm build is kept (`Warm.job`); `goHome` drops it.
 - **Commit:** `enterViewpoint(def)` awaits the warm build (or starts one, with the `#loader` for direct callers such as tests and the GPS view) and `commitViewpoint` sets `CUR`, the view and the labels. With a warm build this takes under 10 ms.
-- **The swoop (`diveInto`):** no overlay. The camera is driven frame by frame along one path, start camera to eye-level camera, with a smooth speed profile (accelerate, cruise, brake: `DIVE` constants). If the build isn't in, it brakes to a stop at `HOLD_U` (a gentle turn and lean, a calm finished frame) and carries on when it is. The path's end starts as an estimate from the postcard's own numbers and blends into the exact camera over 1.4 s. The panorama sweeps in from `SWEEP_U`. The copper route line fades out on the way down and back on landing.
+- **The swoop (`Dive.into`, `src/dive.js`):** no overlay. The camera is driven frame by frame along one path, start camera to eye-level camera, with a smooth speed profile (accelerate, cruise, brake: `DIVE` constants). If the build isn't in, it brakes to a stop at `HOLD_U` (a gentle turn and lean, a calm finished frame) and carries on when it is. The path's end starts as an estimate from the postcard's own numbers and blends into the exact camera over 1.4 s. The panorama sweeps in from `SWEEP_U`. The copper route line fades out on the way down and back on landing.
 - **Map tiles:** the map's DEM protocol (`hdem://`) reads the device tile store first, so the close-up ground during the swoop comes from the tiles the warm build already fetched. `warmMapTiles` adds the z8 tiles around the viewpoint.
 - **Engine hooks:** an engine may define `map.prepareDive(endCam) → Promise`; the dive holds at the opening pose until it resolves (15 s cap). The page fires `hs-dive` window events (`start`, `hold`, `swoop`, `land`). Tests: `tests/dive.test.js` (MapLibre, warm), `tests/dive-hold.test.js` (Terra, early tap, second dive).
 
@@ -241,7 +243,7 @@ An original, dependency-free WebGL2 terrain engine for the home map, in `src/ter
 
 ## Landing: night cabin, clouds, postcards (December 2026)
 
-A window seat over the range, then a scroll down through the clouds onto the map with pop-up stops. Original art and copy. It lives in `css/landing.css`, the `#lp-*` markup in `index.html`, and `src/landing.js` (loaded last).
+A window seat over the range, then a scroll down through the clouds onto the map with pop-up stops. Original art and copy. It lives in `css/landing.css`, the `#lp-*` markup in `index.html`, `src/cabin.js` (the window) and `src/landing.js` (loaded last).
 
 - **Flow:** `#lp-cabin` (a dark, grainy cabin with one tall aircraft window; no button) → scrolling pushes in to the window, clouds rise and close over it, then part from the middle onto the live map → a slow camera move and two coach marks (shown once, `himalaya-skyline-coached`). The scroll runs only as far as the full cloud (progress .62); the parting then plays by itself, and only once the map's style and tiles have loaded (15 s at most), so the map is never revealed half-drawn. Esc or End jumps to the cloud. Without WebGL2 the clouds are skipped.
 - **Cabin (built for smoothness):** one WebGL2 canvas (`#lc-gl`) draws everything: the wall, the window (superellipse surround, reveal and pane, so it stays sharp at any zoom), the shade, the painting of Everest (see "The window and the flight"), the clouds (only where nothing can fly) and the grain. Every change is a uniform: nothing is laid out, resized or repainted while it moves, and the type above it only changes opacity and transform. Noise comes from a 256² tileable fbm texture built once on the CPU (R billows, G detail). Scrolling is virtual and eased, in the spirit of Lenis: wheel, touch (with a flick) and keys move a target that the view follows with frame-rate-independent damping, at the display's refresh rate. The canvas renders at up to 1.75x device pixels (1.5x on phones) and steps down by 15% when frames run past ~21 ms, stepping back up once they are fast again. Type: Forum, Pinyon Script, JetBrains Mono.
