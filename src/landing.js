@@ -367,7 +367,7 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;
       tex(0, 1, 1, new Uint8Array([158, 184, 220, 255]), gl.RGBA, gl.CLAMP_TO_EDGE);
       gl.uniform1i(u('uImg'), 0); gl.uniform1i(u('uNoise'), 1);
       const view = s.view;
-      const img = new Image(); img.src = view.src;
+      const img = new Image(); img.crossOrigin = 'anonymous'; img.src = view.src;
       // decode off the main thread (a 10 MP photo would stall a frame mid-scroll) and fit the GPU's texture limit
       img.decode().then(() => { const max = gl.getParameter(gl.MAX_TEXTURE_SIZE), k = Math.min(1, max / Math.max(img.width, img.height));
         return createImageBitmap(img, k < 1 ? { resizeWidth: Math.floor(img.width * k), resizeHeight: Math.floor(img.height * k), resizeQuality: 'high' } : {}); })

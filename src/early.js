@@ -19,6 +19,6 @@ var GROUND_SOFT = 'assets/terrain/overview-z7-soft.webp';   // the same ground a
 // Only the small picture goes this early: the sharp one (1.1 MB) would share the line with the code, and is asked for
 // when Terra starts. { meta, soft } promises, handed over once: Terra's _loadMosaic takes them, and a retry asks again. The MapLibre fallback
 // (asked for, or no WebGL2) has no use for them
-var earlyGround = /[?&]engine=maplibre\b/.test(location.search) || typeof WebGL2RenderingContext === 'undefined' ? null : { meta: fetchWhole(GROUND_URL + '.json'), soft: fetchWhole(GROUND_SOFT) };
+var earlyGround = /[?&]engine=maplibre\b/.test(location.search) || typeof WebGL2RenderingContext === 'undefined' ? null : { meta: fetchWhole(GROUND_URL + '.json'), soft: /[?&]before\b/.test(location.search) ? Promise.reject(new Error('before')) : fetchWhole(GROUND_SOFT), pic: /[?&]before\b/.test(location.search) ? fetchWhole(GROUND_URL + '.webp') : null };
 if (earlyGround) { earlyGround.meta.catch(() => {}); earlyGround.soft.catch(() => {}); }   // _loadMosaic handles a failure
 function takeEarlyGround() { const g = earlyGround; earlyGround = null; return g; }
