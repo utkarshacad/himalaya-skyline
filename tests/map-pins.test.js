@@ -9,7 +9,7 @@ const H = require('./harness');
 H.run('map pins: fixed on their spot, small, the lesser one tucks on a clash', async (keep) => {
   const { page, browser, errors } = await H.open({ query: '?engine=terra&nointro&nofullmos', theme: 'light', viewport: { width: 1330, height: 640 } });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 60000 });
   const at = (z, p) => page.evaluate(async ([z, p]) => {
     const t = window.__terra; t.jumpTo({ center: [79.75, 30.05], zoom: z, pitch: p, bearing: 0 });
     for (let i = 0; i < 30; i++) await new Promise(requestAnimationFrame);   // the declutter runs on the next frame; give the tuck its 0.25 s

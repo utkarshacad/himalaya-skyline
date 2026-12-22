@@ -26,7 +26,7 @@ async function settledShot(page) {
 
 async function fresh(theme) {
   const { page, browser } = await H.open({ theme, viewport: VIEW, query: '?engine=terra&nointro', init: TEN_AM });
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 120000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 120000 });
   // the same flight as the switched page (a jump settles on a finer detail level than a flight does)
   await page.evaluate((c) => { if (window.Glide && Glide.stop) Glide.stop(); window.__terra.flyTo({ ...c, duration: 4000 }); }, END);
   const img = await settledShot(page); await browser.close(); return img;
@@ -37,7 +37,7 @@ H.run('terra: theme switch mid-flight leaves no stale colours', async (keep) => 
 
   for (const [from, to] of [['dark', 'light'], ['light', 'dark']]) {
     const { page, browser, errors } = await H.open({ theme: from, viewport: VIEW, query: '?engine=terra&nointro', init: TEN_AM }); keep(browser);
-    await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 120000 });
+    await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 120000 });
     await page.evaluate((c) => { if (window.Glide && Glide.stop) Glide.stop(); window.__terra.flyTo({ ...c, duration: 4000 }); }, END);
     await page.waitForFunction(() => !!window.__terra.anim, null, { timeout: 10000 });
     await page.waitForTimeout(800);

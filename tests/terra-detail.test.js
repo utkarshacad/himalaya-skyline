@@ -9,7 +9,7 @@ function sig(pic, x0, x1, y0, y1, step) { const a = []; for (let y = y0; y < y1;
 H.run('terra: M2 detail patch sharpens the close-up as tiles land, off at overview', async (keep) => {
   const { page, browser, errors } = await H.open({ query: '?engine=terra', theme: 'light' });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
 
   // fly to Everest at a detail zoom; snapshot the tile-less overview first
   await page.evaluate(() => window.__terra.jumpTo({ center: [86.925, 27.98], zoom: 11, pitch: 46, bearing: 0 }));

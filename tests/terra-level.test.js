@@ -4,7 +4,7 @@ const H = require('./harness');
 H.run('terra: zooming out from eye level levels the map', async (keep) => {
   const { page, browser, errors } = await H.open({ query: '?engine=terra&nointro', theme: 'light', viewport: { width: 393, height: 852 } });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
   await page.evaluate(() => window.__terra.jumpTo({ center: [86.9, 27.95], zoom: 11.5, pitch: 80, bearing: 0 }));
   await page.waitForTimeout(1500);
   const p0 = await page.evaluate(() => window.__terra.s.pitch);

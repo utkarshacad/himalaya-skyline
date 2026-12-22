@@ -28,3 +28,8 @@ iPhone, iOS 18.7, Safari 27.2, 393×852 @3x. The build was PR 135's preview (`24
 
 - One run each, both with tiles from the phone's cache. The report says FAIL because "first map picture" is now the ground, not the sky.
 - The ground waited for every script before its download began. Fixed next in `src/early.js`: on a simulated phone (10 Mbps, 60 ms, 4x slower processor, median of 4) it comes at 2.0 s instead of 3.1 s, and at 2.0 s instead of 3.8 s with the title screen.
+
+## Live site after PR 136 (9bbb27f, GitHub Pages, 14:17 UTC)
+
+- Two PASS reports from one page load: first draw 1.4 s, engine start 1.3 s, **ground 2.2 s** (was 3.6 s; its picture finished downloading at 2.2 s), worst frame in the first dive 22 and 23 ms, one 125 ms frame in the second run's ride.
+- All the waiting left is the 1.1 MB picture, so a small one comes first next. On a simulated phone (5 Mbps, 60 ms, headless, median of 4) the ground comes at about 1.6 s instead of 2.7 s; the sharp picture has downloaded at about 3.4 s instead of 2.6 s.

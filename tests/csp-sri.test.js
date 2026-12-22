@@ -43,7 +43,7 @@ H.run('csp-sri: pinned MapLibre hashes, tampered copy refused, no policy violati
   await browser.close();
   ({ page, browser, errors } = await H.open({ theme: 'light', query: '?engine=terra&nointro' }));
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
   await page.evaluate(() => window.__terra.jumpTo({ center: [79.9, 30.4], zoom: 11, pitch: 60, bearing: 0 }));
   await page.waitForFunction(() => window.__terra.tiles.mem.size >= 4, null, { timeout: 30000 });
   H.check(errors.length === 0, 'Terra streams detail tiles with no CSP violations' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

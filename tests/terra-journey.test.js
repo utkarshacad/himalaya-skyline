@@ -8,7 +8,7 @@ const H = require('./harness');
 async function journey(theme) {
   const { page, browser, errors } = await H.open({ query: '?engine=terra', theme });
   console.log('  -- theme: ' + theme);
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
 
   const HOME = { center: [83.2, 30.4], zoom: 4.7, pitch: 20, bearing: 0 };
   const reset = async () => { await page.evaluate((h) => window.__terra.jumpTo(h), HOME); await page.waitForTimeout(140); };

@@ -6,7 +6,7 @@ const VP = { width: 800, height: 500 };
 
 async function dive(theme, query) {
   const { page, browser, errors } = await H.open({ theme, query: '?engine=terra&nointro' + query, viewport: VP });
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 120000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 120000 });
   await page.evaluate(() => vpMarkerEls.kalapatthar.click());
   await page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 20000 });
   await page.waitForFunction(() => { const w = window.__game.warmState(); return w && w.id === 'kalapatthar' && w.ready; }, null, { timeout: 240000, polling: 200 });

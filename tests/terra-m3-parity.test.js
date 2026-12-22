@@ -8,7 +8,7 @@ H.run('terra M3: score, attribution, keyboard nav and the rivers path all work o
   // rivers:true exercises the (default-off) rivers code path under Terra — it must not throw.
   const { page, browser, errors } = await H.open({ query: '?engine=terra', theme: 'light', rivers: true });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
 
   // no progress counters in the map bar (owner, 19 Dec)
   H.check(await page.evaluate(() => !document.getElementById('lp-badge-chip') && !document.getElementById('home-score')), 'the Terra map bar has no progress counters');
@@ -36,7 +36,7 @@ H.run('terra M3: score, attribution, keyboard nav and the rivers path all work o
   // ---- reduced motion: a viewpoint flight must JUMP, not ease (brief §6 / reduced-motion rule) ----
   const rctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1330, height: 640 } });
   const r = await H.open({ query: '?engine=terra', theme: 'light', browser, context: rctx });
-  await r.page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
+  await r.page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
   // click the last route pip and check the camera has already settled on it a moment later (no long ease)
   await r.page.evaluate(() => { const li = document.querySelectorAll('#lp-route li'); const b = li[li.length - 1] && li[li.length - 1].querySelector('button'); b && b.click(); });
   await r.page.waitForTimeout(150);

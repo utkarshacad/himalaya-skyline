@@ -71,7 +71,7 @@ function compare(name, buf) {
 
 async function terraShots(theme) {
   const { page, browser, errors } = await H.open({ theme, viewport: VIEW, query: '?engine=terra&nointro', init: TEN_AM });
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 120000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 120000 });
   for (const [k, cam] of Object.entries(CAMS)) {
     await page.evaluate((c) => { if (window.Glide && Glide.stop) Glide.stop(); window.__terra.jumpTo(c); }, cam);
     // settled: detail streamed in for close views, nothing left to draw
