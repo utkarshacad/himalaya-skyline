@@ -1,0 +1,59 @@
+// Low and tilted, the ground near the eye and the far peaks are drawn from fine heights (owner, 23 Dec 2026: "jagged and
+// triangly" mountains). The level of detail used to follow the zoom alone: the slopes below the eye were 2-4 levels too
+// coarse, and past the one detail patch the mountains were the overview's, one height every 2.4 km.
+const H = require('./harness');
+
+H.run('terra: near and far mountains keep their shape in a low, tilted view', async (keep) => {
+  const { page, browser, errors } = await H.open({ query: '?engine=terra&nointro', theme: 'light', viewport: { width: 393, height: 695 } });
+  keep(browser);
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 120000 });
+  // unpainted until the picture is wanted: a software-drawn frame takes a second, and the fades need many
+  const go = async (center, zoom, pitch) => {
+    await page.evaluate(([center, zoom, pitch]) => { const t = window.__terra; t._draw = () => {}; t.jumpTo({ center, zoom, pitch, bearing: 0 }); }, [center, zoom, pitch]);
+    await H.frames(page);
+    await page.waitForFunction(() => { const t = window.__terra; return !t._running && !t.tiles.inflight.size; }, null, { timeout: 60000, polling: 200 });
+  };
+  // how far the drawn ground is from the real one (z12 tiles) at spots straight ahead of the eye, km from it
+  const off = (kms) => page.evaluate(async (kms) => { const t = window.__terra, e = t._eyeInfo(t.s), z = 12, n = 1 << z, out = [];
+    for (const km of kms) for (const side of [-0.06, 0, 0.06]) { const lat = e.elat + km / 111.3, lon = e.elon + km * side / 96;
+      const x = (lon + 180) / 360 * n, y = (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n, X = Math.floor(x), Y = Math.floor(y);
+      t.tiles.request(z, X, Y); const t0 = performance.now(); let q; while (!(q = t.tiles.get(z, X, Y)) && performance.now() - t0 < 15000) await new Promise((r) => setTimeout(r, 50));
+      if (!q || !q.px) throw new Error('no height tile to compare with');
+      const o = (Math.min(255, Math.floor((y - Y) * 256)) * 256 + Math.min(255, Math.floor((x - X) * 256))) * 4, real = q.px[o] * 256 + q.px[o + 1] + q.px[o + 2] / 256 - 32768;
+      out.push(Math.abs(t.drawnHeightAt(lon, lat) - real)); }
+    out.sort((a, b) => a - b); return Math.round(out[out.length >> 1]); }, kms);
+
+  await go([79.97, 30.81], 10, 88);                          // zoom 10, but the eye is only 2 km above the slopes
+  const near = await off([3, 5, 7, 9, 12]);
+  H.check(near < 10, `near ground is the real one (${near} m off in the middle of 15 spots 3-12 km ahead, limit 10)`);
+
+  // the picture: no gap under the horizon, also while one patch is not complete. The sky is painted magenta to find any
+  const gaps = () => page.evaluate(() => { const t = window.__terra, gl = t.gl, W = gl.drawingBufferWidth, h = Math.round(gl.drawingBufferHeight * .42);
+    delete t._draw; const keep = [t.sky, t._fog]; t._fog = t._fog || t.sky.horizon; t.sky = { top: [1, 0, 1], horizon: [1, 0, 1] }; t._mat = null; t._draw();
+    const b = new Uint8Array(W * h * 4); gl.readPixels(0, 0, W, h, gl.RGBA, gl.UNSIGNED_BYTE, b); [t.sky, t._fog] = keep;
+    let sky = 0, m = 0, s2 = 0; for (let i = 0; i < b.length; i += 4) { if (b[i] > 240 && b[i + 1] < 15 && b[i + 2] > 240) sky++; m += b[i]; s2 += b[i] * b[i]; }
+    const n = b.length / 4; m /= n; return { sky, sd: Math.sqrt(s2 / n - m * m) }; });
+  const g1 = await gaps();
+  H.check(g1.sd > 4 && g1.sky === 0, `the lower part of the screen is all ground (${g1.sky} sky pixels, spread ${g1.sd.toFixed(1)})`);
+  const g2 = await page.evaluate(() => { const t = window.__terra, z = Math.max(...t._patches().map((p) => p.z)), r = t._rings[z]; let k = 0;
+    for (let i = 0; i < 25; i += 3) if (r.cellXY[i * 2] >= 0) { r.cells[i] = null; r.cellXY[i * 2] = r.cellXY[i * 2 + 1] = -1; k++; }
+    if (t._extra[z]) t._extra[z].full = false; return k; }).then(async (k) => ({ k, ...(await gaps()) }));
+  H.check(g2.k > 0 && g2.sky === 0, `also with ${g2.k} tiles of the finest patch gone (${g2.sky} sky pixels)`);
+
+  await go([79.97, 30.2], 12.6, 87);
+  const far = await off([30, 40, 50, 60]);
+  H.check(far < 120, `far mountains are the real ones (${far} m off in the middle of 12 spots 30-60 km ahead, limit 120)`);
+
+  // sliding: a patch moves in whole cells of its mesh, so a ridge is read at the same spots and doesn't crawl
+  const slip = await page.evaluate(() => { const t = window.__terra; let worst = 0;
+    for (let i = 0; i < 5; i++) { t.s.lat = t.t.lat += .00137; for (const p of t._patches()) { const c = p.u / (2 * p.h / t._dg), d = p.v / (2 * p.h / t._dg); worst = Math.max(worst, Math.abs(c - Math.round(c)), Math.abs(d - Math.round(d))); } }
+    return { worst, n: t._patches().length }; });
+  H.check(slip.n >= 3 && slip.worst < 1e-3, `${slip.n} patches slide in whole mesh cells`);
+
+  // looking down from high up nothing extra is loaded or drawn
+  await go([79.97, 30.2], 11, 20);
+  const down = await page.evaluate(() => window.__terra._patches().length);
+  H.check(down === 1, `looking down, one patch (${down})`);
+  H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+  return browser;
+});

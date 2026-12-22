@@ -33,3 +33,8 @@ iPhone, iOS 18.7, Safari 27.2, 393×852 @3x. The build was PR 135's preview (`24
 
 - Two PASS reports from one page load: first draw 1.4 s, engine start 1.3 s, **ground 2.2 s** (was 3.6 s; its picture finished downloading at 2.2 s), worst frame in the first dive 22 and 23 ms, one 125 ms frame in the second run's ride.
 - All the waiting left is the 1.1 MB picture, so a small one comes first next. On a simulated phone (5 Mbps, 60 ms, headless, median of 4) the ground comes at about 1.6 s instead of 2.7 s; the sharp picture has downloaded at about 3.4 s instead of 2.6 s.
+
+## Live site after PR 148 (e4fddec, GitHub Pages, 22:49-22:52 UTC)
+
+- Two scripted runs (the second in a private tab, 146 tiles from the network) and free play, all PASS: first draw 1.0 s, **ground 1.5 and 1.4 s** (was 2.2 s), sharp at 2.5 and 3.0 s, longest freeze while moving 22 and 27 ms, GPU peak 84 MB.
+- Free play: 60 fps, one 143 ms frame, GPU peak 101 MB.
