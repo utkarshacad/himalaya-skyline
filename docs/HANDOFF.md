@@ -14,6 +14,14 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - `src/early.js` asks only for the soft picture. The sharp one is asked for when Terra starts and the surround after that, so they don't slow the code down.
 - If only the sharp picture fails, the soft ground stays and it is asked for again without a message.
 - Also fixed: after a lost WebGL context Terra reused a texture of the old one (`hTexF`), so the slopes were shaded from nothing. Test for all of it: `tests/soft-ground.test.js`.
+## 2026-12-22, owner's agent: the window and the map are one flight (waits for the owner's iPhone test)
+
+- The cabin window shows our own painting of Everest instead of the photo (photo and credit are gone), and one camera flies from it to the whole range and back: `src/descent.js`, pictures from `tools/window/bake.py`. How it works: "The window and the flight" in `docs/technical-design.md`.
+- The visitor's scroll drives the flight both ways, and it stays where they stop. The name on the map leads back to the landing (a window icon beside it was tried and turned down).
+- The window plays on a visitor's first visit only; later visits open on the map. `?intro` shows it again.
+- The clouds stay as the fallback (MapLibre, reduced motion, pictures that will not download).
+- The phone kit's run ends with "Window to map" and "Map to window". Test: `tests/descent.test.js` (replaces `window-photo.test.js`).
+- The speed branch (PR 132) is merged in. This does not go live before the owner has tried it on the iPhone and said "merge".
 
 ## 2026-12-22, owner's agent: the ground downloads first
 
