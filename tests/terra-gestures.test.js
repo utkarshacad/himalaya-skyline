@@ -28,7 +28,7 @@ H.run('terra: gestures (pinch, twist, two-finger tilt, taps, back to the whole r
     ev('pointerdown', 1, 150, 300); ev('pointerdown', 2, 250, 302);
     for (let k = 1; k <= 12; k++){ ev('pointermove', 1, 150 + (k % 2), 300 - k * 9); ev('pointermove', 2, 251, 302 - Math.max(0, k - 2) * 9); }
     ev('pointerup', 1, 150, 192); ev('pointerup', 2, 251, 212); });
-  await page.waitForTimeout(600);
+  await H.terraIdle(page);
   const b2 = await st();
   H.check(b2.p < b1.p - 15 && Math.abs(b2.z - b1.z) < 0.08, `uneven two-finger slide up still tilts (${b1.p.toFixed(1)}° -> ${b2.p.toFixed(1)}°, zoom ${b1.z.toFixed(2)} -> ${b2.z.toFixed(2)})`);
   await page.evaluate(() => window.__terra.jumpTo({ pitch: 77 })); await page.waitForTimeout(300);
@@ -41,7 +41,7 @@ H.run('terra: gestures (pinch, twist, two-finger tilt, taps, back to the whole r
     ev('pointerdown', mk, 11, x0, y0); ev('pointerdown', el, 12, x1, y0 + 2);
     for (let k = 1; k <= 10; k++){ ev('pointermove', mk, 11, x0, y0 - k * 9); ev('pointermove', el, 12, x1, y0 + 2 - k * 9); }
     ev('pointerup', mk, 11, x0, y0 - 90); ev('pointerup', el, 12, x1, y0 - 88); return true; });
-  await page.waitForTimeout(600);
+  await H.terraIdle(page);
   const m1 = await st();
   H.check(ok && m1.p < m0.p - 15 && Math.abs(m1.z - m0.z) < 0.08, `two-finger tilt works with one finger on a map mark (${m0.p.toFixed(1)}° -> ${m1.p.toFixed(1)}°${ok ? '' : ', no mark on screen'})`);
   await page.evaluate(() => window.__terra.jumpTo({ center: [84, 28.5], zoom: 9, pitch: 77, bearing: 0 })); await page.waitForTimeout(300);
@@ -62,21 +62,21 @@ H.run('terra: gestures (pinch, twist, two-finger tilt, taps, back to the whole r
   const d3 = await st(), db = ((d3.b - d2.b + 540) % 360) - 180;
   H.check(Math.abs(db) > 15 && Math.abs(d3.z - d2.z) < 0.15, `twist turns the map (${db.toFixed(1)}°, zoom ~kept)`);
   await page.evaluate(() => { const el = window.__terra.canvas, ev = (t) => el.dispatchEvent(new PointerEvent(t, { pointerId: 5, clientX: 196, clientY: 420, bubbles: true, isPrimary: true, pointerType: 'touch' })); ev('pointerdown'); ev('pointerup'); ev('pointerdown'); ev('pointerup'); });
-  await page.waitForTimeout(600);
+  await H.terraIdle(page);
   const e = await st();
   H.check(e.z > d3.z + 0.8, `double tap zooms in (${d3.z.toFixed(2)} -> ${e.z.toFixed(2)})`);
-  await gesture([[[150, 400], [250, 400]], [[150, 400], [250, 400]]]); await page.waitForTimeout(700);
+  await gesture([[[150, 400], [250, 400]], [[150, 400], [250, 400]]]); await H.terraIdle(page);
   const f = await st();
   H.check(f.z < e.z - 0.8, `two-finger tap zooms out (${e.z.toFixed(2)} -> ${f.z.toFixed(2)})`);
   // a drag along the top of a steeply tilted view stays bounded
-  await page.evaluate(() => window.__terra.jumpTo({ center: [86.9, 27.9], zoom: 10, pitch: 80, bearing: 0 })); await page.waitForTimeout(500);
+  await page.evaluate(() => window.__terra.jumpTo({ center: [86.9, 27.9], zoom: 10, pitch: 80, bearing: 0 })); await H.terraIdle(page);
   const g0 = await st();
   await page.evaluate(() => { const el = window.__terra.canvas, ev = (t, y) => el.dispatchEvent(new PointerEvent(t, { pointerId: 7, clientX: 196, clientY: y, bubbles: true, isPrimary: true, pointerType: 'touch' }));
     ev('pointerdown', 120); for (let k = 1; k <= 8; k++) ev('pointermove', 120 + k * 5); });   // finger still down: no coast (synthetic events have no real timing)
   const g1 = await st(), km = Math.hypot((g1.lon - g0.lon) * 111 * Math.cos(g0.lat * Math.PI / 180), (g1.lat - g0.lat) * 111);
   H.check(km < 12, `40 px drag near the horizon moves the camera ${km.toFixed(1)} km (bounded)`);
   await page.evaluate(() => window.__terra.canvas.dispatchEvent(new PointerEvent('pointerup', { pointerId: 7, clientX: 196, clientY: 160, bubbles: true, pointerType: 'touch' })));
-  await page.click('#map-reset'); await page.waitForTimeout(2200);
+  await page.click('#map-reset'); await H.terraIdle(page);
   const h = await st();
   H.check(Math.abs(h.z - 4.7) < 0.3 && Math.abs(h.p - 20) < 1 && Math.abs(((h.b + 540) % 360) - 180) < 0.5, `the round button flies back to the opening view of the range (zoom ${h.z.toFixed(2)}, pitch ${h.p.toFixed(1)}°)`);
   // fully flat (pitch 0) still draws the map: the camera's up vector used to be parallel to the view there

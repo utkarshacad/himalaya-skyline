@@ -20,7 +20,7 @@ H.run('flow-cache: trace once, store, reuse', async (keep) => {
   const PK = 'pangarchulla@' + (await page.evaluate(() => window.__game.FLOW.ALGO)), KK = PK.replace('pangarchulla', 'kausani');
   H.check((await keys(page)).includes(PK), 'stored under ' + PK);
 
-  await page.evaluate(() => window.__game.goHome()); await page.waitForTimeout(1200);
+  await page.evaluate(() => window.__game.goHome()); await H.homeSettled(page);
   await page.evaluate(() => { window.__game.flowLog.length = 0; });
   await H.enter(page, 'pangarchulla'); await waitDone(page, 30000);
   L = await log(page); const st2 = await page.evaluate(() => window.__game.stats());
@@ -30,7 +30,7 @@ H.run('flow-cache: trace once, store, reuse', async (keep) => {
 
   // switch viewpoint while the first is still tracing: nothing of kausani leaks into pangarchulla or the store
   await page.evaluate(() => { window.__game.goHome(); window.__game.flowLog.length = 0; });
-  await page.waitForTimeout(1200);
+  await H.homeSettled(page);
   await H.enter(page, 'kausani');
   await page.waitForFunction(() => window.__game.Flow.state().done >= 1 || !window.__game.Flow.state().tracing, null, { timeout: 120000, polling: 50 });
   // clear the log and switch in the same task, so only deliveries after the switch are counted
@@ -43,7 +43,7 @@ H.run('flow-cache: trace once, store, reuse', async (keep) => {
 
   // a damaged record is ignored and replaced
   await page.evaluate((k) => window.__game.FlowStore.put(k, { sectors: [new ArrayBuffer(7)] }), PK);
-  await page.evaluate(() => { window.__game.goHome(); window.__game.flowLog.length = 0; }); await page.waitForTimeout(1200);
+  await page.evaluate(() => { window.__game.goHome(); window.__game.flowLog.length = 0; }); await H.homeSettled(page);
   const t0 = (await page.evaluate(() => window.__game.stats())).flowTraces;
   await H.enter(page, 'pangarchulla'); await waitDone(page);
   L = await log(page);
@@ -51,7 +51,7 @@ H.run('flow-cache: trace once, store, reuse', async (keep) => {
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 
   // a revisit with the network gone: terrain from the tile cache, lines from the store, no tile request reaches the network
-  await page.evaluate(() => { window.__game.goHome(); window.__game.flowLog.length = 0; }); await page.waitForTimeout(1200);
+  await page.evaluate(() => { window.__game.goHome(); window.__game.flowLog.length = 0; }); await H.homeSettled(page);
   const before = requests.length; let reached = 0;
   await page.route(/terrarium/, (route) => { reached++; route.abort(); });
   await H.enter(page, 'pangarchulla'); await waitDone(page, 30000);
