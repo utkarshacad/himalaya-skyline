@@ -334,7 +334,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       this.pSky = this._prog(this._src('glsl-terra-sky-vs'), this._src('glsl-terra-sky-fs'));
       this._kpc = gl.getExtension('KHR_parallel_shader_compile');
       this.pDetail = null; this._detP = this._progStart(this._src('glsl-terra-detail-vs'), this._src('glsl-terra-detail-fs'));   // see _detailReady
-      this.uG = {}; for (const n of ['uHeight', 'uHF', 'uHFOn', 'uPixN', 'uPatchR', 'uPanoLit', 'uPanoLitK', 'uSur', 'uSurR', 'uSurOn', 'uTopoR', 'uTopoAmt', 'uTopoCol', 'uDpr', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
+      this.uG = {}; for (const n of ['uHeight', 'uHF', 'uHFOn', 'uPixN', 'uPatchR', 'uPanoLit', 'uPanoLitK', 'uSur', 'uSurR', 'uSurOn', 'uTopoR', 'uTopoAmt', 'uTopoCol', 'uInk', 'uDpr', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief']) this.uG[n] = gl.getUniformLocation(this.pGround, n);
       this.uD = {};   // filled by _detailReady
       this.uS = {}; for (const n of ['uRes', 'uTop', 'uHorizon']) this.uS[n] = gl.getUniformLocation(this.pSky, n);
       // fullscreen triangle for the sky
@@ -663,6 +663,9 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     _applyTod(){ if (!this._light) return; const d = new Date(), p = this._todPalette(d.getHours() + d.getMinutes() / 60);
       this.sky.top = p.top; this.sky.horizon = p.low; this.hill.lit = p.lit; this.hill.shade = p.shade; this.hill.sun = p.sun; this._mistCol = p.mist;
       this._needDraw = true; this._wake(); }
+    // Ink settling: the contour lines round a place darken outwards, then dry. One uniform on the ground that is drawn anyway.
+    // The map redraws until it is dry (Terra.INK_S), then sleeps again. A second call starts over at the new place.
+    inkAt(ll){ this._ink = { u: mercX(ll[0]) / (2 * Math.PI * R) + 0.5, v: 0.5 - mercY(ll[1]) / (2 * Math.PI * R), t0: performance.now() }; this._needDraw = true; this._wake(); return this; }
     setGrade(k){ this.grade = k; this._needDraw = true; return this; }
     // §13 / owner rule: during Dive in, fade the streamed detail patch + its mist out so the pull is one clean swoop
     // over the finished overview — no detail "popping" from rough to sharp, no "loading" mist. GLPano brings the close detail.
@@ -752,12 +755,13 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         this._mistAmt = (this._mistAmt || 0) + (mistT - (this._mistAmt || 0)) * ke;
         if (Math.abs(this._detailMix - mixT) <= 0.004 && Math.abs(this._mistAmt - mistT) <= 0.004){ this._detailMix = mixT; this._mistAmt = mistT; }
         else { moving = true; this._needDraw = true; } }
+      if (this._ink){ if (performance.now() - this._ink.t0 > Terra.INK_S * 1000) this._ink = null; this._needDraw = true; }   // the last draw is without ink
       if (this._needDraw && this.ready){ if (this._firstDrawReady === undefined) this._firstDrawReady = true; this._mat = null; this._draw(); this._drawOverlay(); this._needDraw = !!this._lblFading;
         if (!this._warmed){ this._warmed = true; setTimeout(() => this._warmDetail(), 50); } }
       else if (this._needDraw && this.gl && this.pSky && !this.ready){ if (this._firstDrawReady === undefined) this._firstDrawReady = false; this._drawSky(); this._needDraw = false; }   // first picture: show the sky at once while the mosaic decodes, instead of a blank wait
       if (this._bands) this._stepBands();
       for (const mk of this._markers) this._place(mk);
-      if (moving || this.anim || this.coasting || this._needDraw || this._bands) this._raf = requestAnimationFrame(this._frame.bind(this));
+      if (moving || this.anim || this.coasting || this._needDraw || this._bands || this._ink) this._raf = requestAnimationFrame(this._frame.bind(this));
       else this._running = false;
     }
 
@@ -820,6 +824,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         const fade = z <= 3.5 ? 1 : z <= 6.5 ? 1 - 0.25 * (z - 3.5) / 3 : z <= 8.2 ? 0.75 * (1 - (z - 6.5) / 1.7) : 0;
         gl.uniform1f(this.uG.uTopoAmt, on ? fade : 0); gl.uniform1f(this.uG.uDpr, this._dpr || 1);
         if (on){ const c = this._ev(tl.paint['line-color'], z); gl.uniform3fv(this.uG.uTopoCol, hex(typeof c === 'string' ? c : '#544840')); gl.uniform4fv(this.uG.uTopoR, tb); } }
+      { const k = this._ink, a = k ? Terra.inkLevel((performance.now() - k.t0) / 1000) : null;
+        gl.uniform4f(this.uG.uInk, k ? (k.u - this.mosU0) / this.mosUspan : 0, k ? (k.v - this.mosV0) / this.mosVspan : 0, a ? Terra.INK_R * a.spread : 1, a ? a.wet : 0); }
       gl.uniform2f(this.uG.uStep, 1 / this._gw, 1 / this._gh);
       gl.uniform4f(this.uG.uMos, this.mosU0, this.mosV0, this.mosUspan, this.mosVspan);
       gl.uniform2f(this.uG.uOrigin, mt.origin[0], mt.origin[1]);
@@ -1076,6 +1082,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
   // gestures can tilt at most 35° when zoomed out, opening up to 89° by zoom 7.5 (scripted flights are not limited)
   Terra.pitchCap = (z) => 35 + 54 * clamp((z - 5.5) / 2, 0, 1);
   Terra.closeLook = () => { const m = /[?&]close=(ink|paper|dawn)/.exec(location.search); return m ? m[1] : Terra.CLOSE_LOOK; };
+  Terra.INK_S = 7; Terra.INK_R = 0.0042;   // seconds until dry; reach as a share of the world's width (about 145 km here)
+  Terra.inkLevel = (t) => { const ss = (a, b) => { const k = clamp((t - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }; return { spread: 0.12 + 0.88 * ss(0.1, 2.8), wet: ss(0, 0.5) * (1 - ss(3, Terra.INK_S)) }; };
   Terra.DETAIL_UNIFORMS = ['uHeight', 'uHF', 'uHFOn', 'uPanoLit', 'uPanoLitK', 'uDetail', 'uMos', 'uDetN', 'uCell', 'uPatchC', 'uPatchH', 'uStep', 'uOrigin', 'uView', 'uProj', 'uExag', 'uDetailMix', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uMistCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uMistAmt', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief'];
   Terra.NIGHT_SUN = [-0.6, 0.35, 0.72];   // the fixed hillshade sun (dark theme, and before the light theme's hour palette)
   Terra.CLOSE_LOOK = 'dawn';  // light-theme close-up look (round 12, owner's pick 13 Dec: Dawn); 'ink' (ink-wash, until round 11) and 'paper' stay for &close=

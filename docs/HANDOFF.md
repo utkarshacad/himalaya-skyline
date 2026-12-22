@@ -7,6 +7,12 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-22, owner's agent: ink settles round a picked place
+
+- Pick a place on the light map and the contour lines round it darken outwards like wet ink, then dry in about 7 s (owner: "i love this. this is the type of things i want to add"). Dark has no contour lines, so nothing shows there.
+- `Terra.inkAt([lon, lat])`, one uniform (`uInk`) in the ground shader; with no ink the picture is the same to the pixel. It keeps the map drawing until it is dry, then the map sleeps. Called from `GameHooks.selectVp` in `src/landing.js`.
+- Off with reduced motion, on the MapLibre fallback, and in tests unless the address has `?ink`. Test: `tests/terra-ink.test.js`.
+
 ## 2026-12-22, owner's agent: the ground downloads first
 
 - `src/early.js` is the page's first script: it asks for the terrain picture before the style sheets and the other code. `_loadMosaic` takes it over with `takeEarlyGround()`; retries ask again. Test: `tests/early-ground.test.js`.
