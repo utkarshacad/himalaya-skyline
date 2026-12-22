@@ -961,7 +961,7 @@ function mapWaiting(on) {
   const old = $('map').querySelector('.map-wait'); if (!on) { if (old) old.remove(); return; }
   if (old) return;
   const p = document.createElement('p'); p.className = 'map-wait'; p.setAttribute('role', 'status');
-  p.textContent = 'The mountains are taking a while. Check your connection; the map keeps trying.'; $('map').append(p);
+  p.textContent = 'The mountains haven\'t loaded yet. The map keeps trying.'; $('map').append(p);
 }
 function canvasHas(type) { try { return !!document.createElement('canvas').getContext(type); } catch (e) { return false; } }
 function startMap() {
