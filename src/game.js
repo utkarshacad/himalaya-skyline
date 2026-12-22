@@ -90,7 +90,7 @@ $('g-close').onclick = closeGuess;
 function solve(p, pts) {
   for (const f of GameHooks.beforeSolve) f(p, pts);
   const s = vpSolved(CUR.def.id);
-  if (!s[p.name]) { s[p.name] = pts; SAVE.score += pts; persist(); }
+  saveSolved(CUR.def.id, p.name, pts);
   closeGuess();
   showPeakInfo(p, pts === 3 ? 'First try · ' : pts === 2 ? 'Got it · ' : pts === 1 ? 'There it is · ' : '', pts);
   updateProgress(); requestDraw();
@@ -200,7 +200,7 @@ function warmMapTiles(def) {
 const warmLive = (job) => { if (Warm.job !== job) throw new Error('warm build replaced'); };
 async function buildViewpoint(def, job, loud) {
   const say = loud ? showLoader : () => {};
-  Flow.cancel(); GLPano.grid = null; if (GLPano.ok) GLPano.clearLines();
+  Flow.cancel(); GLPano.forgetGrid(); if (GLPano.ok) GLPano.clearLines();
   const { vp, levels } = await prepareViewpoint(def, loud);
   warmLive(job);
   // posting the terrain to the workers copies it on this thread: never in the middle of a map flight
@@ -291,7 +291,7 @@ function goHome(selectNext) {
   closeGuess(); closeTune(); hideInfo();
   if (map && map.isTerra) map.suppressDetail(false);   // back on the map: let the streamed detail patch stream again
   if (scopeOn) $('scope-btn').click();
-  cancelMoves(); GLPano.sweep = null; Flow.cancel(); GLPano.grid = null;
+  cancelMoves(); GLPano.showAll(); Flow.cancel(); GLPano.forgetGrid();
   const home = $('home'), play = $('play'), back = map && CUR && !reduced, mist = back && GLPano.ok && GLPano.handoff === 'mist';
   if (back) {
     // put the map exactly where the panorama is looking (grey in the old look), then let the panorama go into it
@@ -315,7 +315,7 @@ function goHome(selectNext) {
       endReveal(); const t0 = performance.now();
       const thin = (now) => { const k = Math.min(1, (now - t0) / DIVE_BACK.THIN_MS);
         if (play.classList.contains('intro')) GLPano.veil(1 - easeIO(k));
-        if (k < 1) requestAnimationFrame(thin); else { play.classList.add('fade'); play.classList.remove('intro'); GLPano.veil(-1); GLPano.sweep = null; } };
+        if (k < 1) requestAnimationFrame(thin); else { play.classList.add('fade'); play.classList.remove('intro'); GLPano.veil(-1); GLPano.showAll(); } };
       requestAnimationFrame(thin);
     }
     if (map && v) map.flyTo({ center: [v.lon, v.lat], zoom: 6.4, pitch: 30, bearing: 0, duration: reduced ? 0 : 3600, curve: 1.3, easing: glideIO });
@@ -388,7 +388,7 @@ const Cam = (() => {
     const h = wrap(base.heading + cal.dh), pt = clampPitch(base.pitch + cal.dp), EPS = 4e-4;   // ~0.02°: sensor noise
     const roll = sensor ? sensor.roll : 0, cam = GLPano.cam;
     const moved = !cam || Math.abs(angD(h, view.heading)) > EPS || Math.abs(pt - view.pitch) > EPS || Math.abs(roll - cam.roll) > EPS || cam.focal !== focal;
-    GLPano.cam = { video, focal, roll: moved || !cam ? roll : cam.roll };
+    GLPano.setCam({ video, focal, roll: moved || !cam ? roll : cam.roll });
     if (moved) { PanoCam.look(h, pt); viewMoved(); }
     else if (vidNew && !needDraw) drawGL();
     vidNew = !video.requestVideoFrameCallback;          // without the callback, assume every frame is new
@@ -430,7 +430,7 @@ const Cam = (() => {
     if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(onVid);
     C.on = true; sensor = null; iosOff = null; locked = false; paintLock();
     prevStyle = GLPano.style; prevFov = view.hfov; prevHeading = view.heading; prevPitch = view.pitch;
-    GLPano.style = 'outline';
+    GLPano.setStyle('outline');
     closeTune(); hideInfo(); if (scopeOn) $('scope-btn').click();
     setEyeOffset(0);
     $('play').classList.add('cam'); $('play').classList.remove('nostencil');
@@ -447,8 +447,8 @@ const Cam = (() => {
     C.on = false;
     removeEventListener('deviceorientationabsolute', onAbs); gotAbs = false; removeEventListener('deviceorientation', onOrientMaybe);
     if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null;
-    GLPano.cam = null; GLPano.style = prevStyle || PREFS.style;
-    $('play').classList.remove('cam', 'nostencil'); msg(''); GLPano.art.edges = true; $('cam-stencil').classList.remove('on');
+    GLPano.setCam(null); GLPano.setStyle(prevStyle || PREFS.style);
+    $('play').classList.remove('cam', 'nostencil'); msg(''); GLPano.setArt({ edges: true }); $('cam-stencil').classList.remove('on');
     PanoCam.lens(prevFov || view.hfov); PanoCam.look(view.heading, clampPitch(view.pitch));
     viewMoved();
   };
@@ -519,7 +519,7 @@ const Cam = (() => {
   $('cam-btn').onclick = (e) => { e.stopPropagation(); C.start(); };
   $('cam-exit').onclick = () => C.stop();
   $('cam-lock').onclick = () => { locked = !locked; paintLock(); saveCal(); msg(locked ? 'Alignment locked.' : 'Drag the outline onto the real ridge; pinch to fix its size.'); };
-  $('cam-stencil').onclick = () => { const off = $('play').classList.toggle('nostencil'); GLPano.art.edges = !off; $('cam-stencil').classList.toggle('on', off); };
+  $('cam-stencil').onclick = () => { const off = $('play').classList.toggle('nostencil'); GLPano.setArt({ edges: !off }); $('cam-stencil').classList.toggle('on', off); };
   $('cam-shot').onclick = () => shoot();
   return C;
 })();
@@ -973,8 +973,8 @@ const GameTest = { VIEWPOINTS, exploded: () => Exploded.state(), motion: () => M
   diveStats: () => window.__diveStats && window.__diveStats.last, warmState: () => (Warm.job ? { id: Warm.job.def.id, ready: !!Warm.job.S, ms: Warm.job.tReady ? Math.round(Warm.job.tReady - Warm.job.t0) : null } : null),
   ready: () => !!(CUR && (GLPano.ok ? GLPano.ready : (G && visibleReady(G)))),
   glActive: () => GLPano.ok && !!GLPano.mesh,
-  glSetEdges: (on) => { GLPano.art.edges = !!on; },
-  setArt: (o) => { Object.assign(GLPano.art, o); requestDraw(); },
+  glSetEdges: (on) => { GLPano.setArt({ edges: !!on }); },
+  setArt: (o) => { GLPano.setArt(o); requestDraw(); },
   project,
   // terrain cells of the depth grid: css x, y, distance, height and azimuth
   gridInfo: () => { const g = GLPano.readDepthGrid(4), v = g.view, out = [];
