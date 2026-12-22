@@ -27,8 +27,11 @@ H.run('a11y: axe finds no violations on the map, panorama and exploded view', as
     await page.waitForFunction(() => document.getElementById('lp-card') !== null, null, { timeout: 30000, polling: 100 });
     await scan(page, name + ' home map');
     await H.enter(page, 'pangarchulla');
+    H.check(await page.evaluate(() => document.querySelectorAll('button, [role=button], a[href]').length > 5), name + ': the panorama has real controls to scan');
     await scan(page, name + ' panorama');
-    if (await page.evaluate(() => { const b = document.getElementById('ex-btn'); if (b) b.click(); return !!b; })) {
+    const opened = await page.evaluate(() => { const b = document.getElementById('ex-btn'); if (b) b.click(); return !!b; });
+    H.check(opened, name + ': the exploded view button exists in the panorama');
+    if (opened) {
       await page.waitForFunction(() => { const e = document.getElementById('exploded'); return e && !e.hidden && !e.classList.contains('loading'); }, null, { timeout: 90000, polling: 200 });
       await scan(page, name + ' exploded view');
     }
