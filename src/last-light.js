@@ -2,7 +2,7 @@
 // dark and the sun goes down first. A warm glow comes onto the high ground, climbs it, stays longest on the place's main
 // peak, and the night palette settles in underneath. About 20 seconds; pressing the button again goes straight to night.
 //   The glow is one height and one strength in the terrain shader, and the palette is a blend of two that exist already
-//   (GLPano.setDusk in pano.js), so nothing is loaded and nothing is built. It draws 30 frames a second.
+//   (GLPano.setDusk in pano.js), so nothing is loaded and nothing is built. It draws 20 frames a second.
 //   The buttons and names stay light until the picture is about half dark, then change over (setAppTheme) while they fade.
 // Only in the panorama, with WebGL. Off with "reduce motion", in the outline and camera views, and in tests unless the address has ?dusk.
 const LastLight = (() => {
@@ -11,11 +11,10 @@ const LastLight = (() => {
   const ss = (a, b, t) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
   // t seconds in: how much night, how strong the glow, and how far up the lit line has climbed (all 0..1)
   const at = (t) => ({ night: ss(3.5, 19.5, t), glow: ss(0, 3.5, t) * (1 - ss(17, DUR, t)), climb: 1 - (1 - ss(1.5, 21, t)) ** 1.35 });
-  let run = null, lastDraw = 0;
+  let run = null, lastDraw = 0, turning = false;
 
   // true if it took over the switch to dark
   function start() {
-    if (run) { end(); return true; }                         // pressed again: straight to night
     if (OFF || !CUR || !GLPano.ok || !GLPano.ready || GLPano.style === 'outline' || intro || flying || Cam.on || PREFS.theme === 'dark' || playEl.classList.contains('fade') || (typeof Exploded !== 'undefined' && Exploded.isOpen())) return false;
     // paced on the place's own main peak, so it keeps the light last (anything taller keeps it as long)
     const seen = CUR.peaks.filter((p) => p.visible), main = seen.find((p) => p.name === CUR.def.main) || seen.sort((a, b) => b.h - a.h)[0];
@@ -24,7 +23,7 @@ const LastLight = (() => {
     GLPano.setDusk({ night: 0, glow: 0, level: run.lo }); lastDraw = 0; playEl.classList.add('dusk'); requestDraw();
     return true;
   }
-  function flip() { if (!run.flipped) { run.flipped = true; setAppTheme('dark'); } }
+  function flip() { if (!run.flipped) { run.flipped = turning = true; try { setAppTheme('dark'); } finally { turning = false; } } }
   // finish at once: the night look is complete and nothing of the dusk is left
   function end() {
     if (!run) return;
@@ -35,12 +34,12 @@ const LastLight = (() => {
   function frame(now) {
     if (!run) return;
     const t = (performance.now() - run.t0) / 1000;
-    if (t >= DUR || CUR !== run.cur || !GLPano.ready || GLPano.style === 'outline' || flying || Cam.on || playEl.classList.contains('fade')) return end();
-    if (now - lastDraw < 32) return;                         // a slow fade: 30 a second is plenty (a drag still draws every frame)
+    if (t >= DUR || CUR !== run.cur || !GLPano.ready || GLPano.style === 'outline' || flying || Cam.on || playEl.classList.contains('fade') || (typeof Exploded !== 'undefined' && Exploded.isOpen())) return end();
+    if (now - lastDraw < 48) return;                         // a fade this slow looks the same at 20 a second (a drag still draws every frame)
     lastDraw = now;
     if (t >= FLIP) flip();
     const a = at(t); GLPano.setDusk({ night: a.night, glow: a.glow, level: run.lo + (run.top - run.lo) * a.climb }); requestDraw();
   }
   GameHooks.goHome.push(end);
-  return { start, end, stop, frame, at, on: () => !!run, night: () => (run ? at((performance.now() - run.t0) / 1000).night : PREFS.theme === 'dark' ? 1 : 0), flipping: () => !!run && run.flipped, test: { seek: (t) => { run.t0 = performance.now() - t * 1000; lastDraw = 0; } } };
+  return { start, end, stop, frame, at, on: () => !!run, night: () => (run ? at((performance.now() - run.t0) / 1000).night : PREFS.theme === 'dark' ? 1 : 0), flipping: () => turning, test: { seek: (t) => { run.t0 = performance.now() - t * 1000; lastDraw = 0; } } };
 })();
