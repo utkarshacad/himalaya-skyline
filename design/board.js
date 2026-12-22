@@ -26,7 +26,7 @@ const WALL = [
 
 // ---------- the draft ----------
 // tokens: { 'color:copper': '#…', 'color:light.ink': '#…', 'font:display': 'Cinzel', 'track': '0.1em', 'ease': 'cubic-bezier(…)' }
-// rules: { 'css/landing.css|<media>|<selector>|<property>': { from, to } }
+// rules: { 'css/landing.css|<media>|<selector>|<n>|<property>': { from, to } }   n: 0 for the first rule with that selector, 1 for the second
 const KEY = 'hs-board-draft', EMPTY = '{"tokens":{},"rules":{}}';
 let draft = JSON.parse(EMPTY), past = [], comparing = false;
 try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.tokens && d.rules) draft = d; } catch (e) { /* no storage: the draft lives until the page closes */ }
@@ -72,20 +72,16 @@ function tokenCss() {
   const was = build(TOKENS), now = build(tokensNow());
   return [':root', '[data-theme=dark]'].map((sel, i) => { const d = [...now[i]].filter(([k, v]) => was[i].get(k) !== v); return d.length ? `${sel} { ${d.map(([k, v]) => `${k}: ${v};`).join(' ')} }` : ''; }).join('\n');
 }
-function ruleCss() {
-  return Object.entries(draft.rules).map(([k, { to, important }]) => { const [, media, sel, prop] = k.split('|'), r = `${sel} { ${prop}: ${to}${important ? ' !important' : ''}; }`; return media ? `@media ${media} { ${r} }` : r; }).join('\n');
-}
-
 // ---------- the frames ----------
 let theme = 'both', size = innerWidth < 900 ? 'phone' : 'desk', frames = [], watcher = null;
 const STAGE = `#map, #play, #exploded { background: none !important; }
   .board-still { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  [data-board-pick] { outline: 2px dashed #b8734a !important; outline-offset: 3px !important; }
-  body.board-hold *, body.board-hold *::before, body.board-hold *::after { animation: none !important; }`;
+  body.board-hold * { transition: none !important; }
+  [data-board-pick] { outline: 2px dashed #b8734a !important; outline-offset: 3px !important; }`;
 function frameDoc(spec, th) {
   const p = PARTS[spec.part][size], html = p[th] || p.light;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="${new URL('..', location.href).href}"><link rel="stylesheet" href="css/fonts.css"><link rel="stylesheet" href="css/app.css"><link rel="stylesheet" href="css/landing.css">
-<style>${STAGE}</style><style id="b-tokens"></style><style id="b-rules"></style></head><body data-theme="${th}"><img class="board-still" alt="" src="design/stills/${spec.back}-${spec.once ? 'light' : th}-${size}.jpg">${document.getElementById('b-svg').outerHTML}${html}</body></html>`;
+<style>${STAGE}</style><style id="b-tokens"></style></head><body data-theme="${th}"><img class="board-still" alt="" src="design/stills/${spec.back}-${spec.once ? 'light' : th}-${size}.jpg">${document.getElementById('b-svg').outerHTML}${html}</body></html>`;
 }
 function buildWall() {
   if (watcher) watcher.disconnect();
@@ -113,7 +109,7 @@ function figure(spec, th) {
   frames.push(f); watcher.observe(pane);
   return fig;
 }
-const docOf = (f) => f.el && f.el.contentDocument && f.el.contentDocument.getElementById('b-rules') ? f.el.contentDocument : null;
+const docOf = (f) => f.el && f.el.contentDocument && f.el.contentDocument.getElementById('b-tokens') ? f.el.contentDocument : null;
 // a cropped part: the pane frames it with a little of the scene around it
 function fit(f) {
   const d = docOf(f), t = d && f.spec.crop && d.querySelector(f.spec.crop); if (!t) return;
@@ -124,12 +120,38 @@ function fit(f) {
   Object.assign(f.pane.style, { width: (x1 - x0) * k + 'px', height: (y1 - y0) * k + 'px' });
   f.el.style.transform = `translate(${-x0 * k}px, ${-y0 * k}px) scale(${k})`;
 }
-let css = ['', ''];
-function paintFrame(f) {
-  const d = docOf(f); if (!d) return;
-  for (const [id, text] of [['b-tokens', comparing ? '' : css[0]], ['b-rules', comparing ? '' : css[1]]]) { const s = d.getElementById(id); if (s.textContent !== text) s.textContent = text; }
+// Every rule of the game's two style sheets in a frame, by the key a tweak is kept under. A tweak goes in right after its own
+// rule, so whatever beat that rule before (a phone rule, a stronger one) still does, exactly as once it is applied to the file.
+function rulesIn(f) {
+  if (f.rules) return f.rules;
+  const all = [], seen = {}; f.added = [];
+  const walk = (rules, file, media) => { for (const rule of rules) {
+    if (rule.type === CSSRule.MEDIA_RULE) walk(rule.cssRules, file, rule.conditionText);
+    else if (rule.selectorText) { const k = [file, media, rule.selectorText].join('|'), n = seen[k] = k in seen ? seen[k] + 1 : 0; all.push({ key: k + '|' + n, media, rule }); } } };
+  for (const s of docOf(f).styleSheets) if (/css\/(app|landing)\.css/.test(s.href || '')) walk(s.cssRules, 'css/' + s.href.split('/').pop(), '');
+  f.byKey = new Map(all.map((r) => [r.key, r.rule]));
+  return (f.rules = all);
 }
-function paint() { css = [tokenCss(), ruleCss()]; for (const f of frames) { paintFrame(f); if (f.spec.crop) fit(f); } }
+const homeSheet = (rule) => rule.parentRule || rule.parentStyleSheet, place = (rule) => [...homeSheet(rule).cssRules].indexOf(rule);
+function applyRules(f, tweaks) {
+  rulesIn(f); for (const r of f.added) homeSheet(r).deleteRule(place(r)); f.added = [];
+  for (const [k, { to, important }] of Object.entries(tweaks)) {
+    const i = k.lastIndexOf('|'), rule = f.byKey.get(k.slice(0, i)); if (!rule) continue;   // the game no longer has this rule
+    const at = place(rule) + 1, sheet = homeSheet(rule); sheet.insertRule(`${rule.selectorText} { ${k.slice(i + 1)}: ${to}${important ? ' !important' : ''}; }`, at); f.added.push(sheet.cssRules[at]);
+  }
+}
+let css = '';
+function paintFrame(f, as = comparing ? { css: '', rules: {} } : { css, rules: draft.rules }) {
+  const d = docOf(f); if (!d) return;
+  const s = d.getElementById('b-tokens'); if (s.textContent !== as.css) s.textContent = as.css;
+  applyRules(f, as.rules);
+}
+// what `read` finds in a frame painted another way for a moment, with nothing still gliding to its new value
+function peek(f, as, read) {
+  const b = docOf(f).body; b.classList.add('board-hold'); paintFrame(f, as);
+  try { return read(); } finally { paintFrame(f); void b.offsetWidth; b.classList.remove('board-hold'); }
+}
+function paint() { css = tokenCss(); for (const f of frames) { paintFrame(f); if (f.spec.crop) fit(f); } }
 function compare(on) { comparing = on; $('compare').setAttribute('aria-pressed', on); paint(); }
 
 // ---------- picking a part ----------
@@ -157,30 +179,24 @@ const WORDS = [['#lp-card', 'Postcard'], ['.lp-photo', 'Photo'], ['.lp-stamp', '
 const named = (el) => { const w = WORDS.find(([s]) => el.matches(s)); return w && w[1]; };
 
 // the style rules of the game that dress `el`, strongest last. A rule under the pointer (:hover) is not its resting look.
-function rulesFor(el, d) {
-  const out = []; let order = 0;
-  const walk = (rules, file, media) => {
-    for (const r of rules) {
-      if (r.type === CSSRule.MEDIA_RULE) { if (d.defaultView.matchMedia(r.conditionText).matches) walk(r.cssRules, file, r.conditionText); continue; }
-      if (!r.selectorText) continue;
-      for (const sel of splitSel(r.selectorText)) {
-        if (/:(hover|active|focus|before|after)|::/.test(sel) || !el.matches(sel)) continue;
-        out.push({ file, media, sel, style: r.style, weight: weigh(sel), order: order++ });
-      }
-    }
-  };
-  for (const s of d.styleSheets) if (/css\/(app|landing)\.css/.test(s.href || '')) walk(s.cssRules, 'css/' + s.href.split('/').pop(), '');
+function rulesFor(el, f) {
+  const w = docOf(f).defaultView, out = [];
+  rulesIn(f).forEach(({ key, media, rule }, order) => {
+    if (media && !w.matchMedia(media).matches) return;
+    const weights = splitSel(rule.selectorText).filter((s) => !/:(hover|active|focus|before|after)|::/.test(s) && el.matches(s)).map(weigh);
+    if (weights.length) out.push({ key, sel: rule.selectorText, style: rule.style, weight: Math.max(...weights), order });
+  });
   return out.sort((a, b) => a.weight - b.weight || a.order - b.order);
 }
 const splitSel = (s) => { const out = ['']; let depth = 0; for (const c of s) { if (c === '(') depth++; if (c === ')') depth--; if (c === ',' && !depth) out.push(''); else out[out.length - 1] += c; } return out.map((x) => x.trim()); };
 const weigh = (sel) => { const s = sel.replace(/:not\(([^)]*)\)/g, ' $1'); const n = (re) => (s.match(re) || []).length; return n(/#[\w-]+/g) * 1e4 + n(/\.[\w-]+|\[[^\]]+\]|:[\w-]+/g) * 100 + n(/(^|[\s>+~])[a-z][\w-]*/gi); };
-const SHORT = { 'font-size': 'font', 'line-height': 'font', 'background-color': 'background', 'padding-top': 'padding', 'padding-left': 'padding', 'column-gap': 'gap' };
-const sets = (st, p) => !!(st.getPropertyValue(p) || (SHORT[p] && st.getPropertyValue(SHORT[p])) || new RegExp(`(^|[; ])${SHORT[p] || p}:`).test(st.cssText));
+// a style lists every single property it sets, also those inside a shorthand
+const sets = (style, prop) => [...style].includes(prop === 'border-radius' ? 'border-top-left-radius' : prop);
 // where a tweak of `prop` belongs: the rule that sets it today, else the part's own strongest rule
-function homeOf(el, d, prop) {
-  const rs = rulesFor(el, d), own = rs.filter((r) => sets(r.style, prop));
-  const imp = own.filter((r) => r.style.getPropertyPriority(prop) === 'important'), r = imp.pop() || own.pop() || rs.filter((x) => x.weight >= 100).pop() || rs.pop();
-  return r && { key: [r.file, r.media, r.sel].join('|'), sel: r.sel, important: r.style.getPropertyPriority(prop) === 'important' };
+function homeOf(el, f, prop) {
+  const rs = rulesFor(el, f), own = rs.filter((r) => sets(r.style, prop)), top = (list) => list[list.length - 1];
+  const r = top(own.filter((x) => x.style.getPropertyPriority(prop) === 'important')) || top(own) || top(rs.filter((x) => x.weight >= 100)) || top(rs);
+  return r && { key: r.key + '|' + prop, sel: r.sel, important: r.style.getPropertyPriority(prop) === 'important' };
 }
 const SLIDERS = [
   { name: 'Letter size', props: ['font-size'], min: 8, max: 72, step: .5, text: true }, { name: 'Letter spacing', props: ['letter-spacing'], min: -1, max: 12, step: .1, text: true },
@@ -189,33 +205,41 @@ const SLIDERS = [
   { name: 'Width', props: ['width'], min: 4, max: 700, step: 1, box: true }, { name: 'Height', props: ['height'], min: 4, max: 400, step: 1, box: true }, { name: 'How solid', props: ['opacity'], min: 0, max: 1, step: .05, unit: '' }];
 const hex = (c) => { const m = c.match(/[\d.]+/g); return m ? '#' + m.slice(0, 3).map((v) => Math.round(+v).toString(16).padStart(2, '0')).join('') : '#000000'; };
 
+// The look of a part for one control: in the saved game, now, and where a tweak would go. Null when a tweak would do nothing:
+// a style on the part itself (put there by the game's code) or its layout decides instead.
+function control(f, el, props, probe) {
+  const homes = props.map((p) => homeOf(el, f, p)); if (homes.some((h) => !h) || props.some((p) => sets(el.style, p))) return null;
+  const cs = docOf(f).defaultView.getComputedStyle(el), read = () => props.map((p) => cs.getPropertyValue(p));
+  const live = { css, rules: draft.rules }, now = peek(f, live, read), saved = peek(f, { css: '', rules: {} }, read), value = probe(now[now.length - 1]);
+  const tried = peek(f, { css, rules: { ...draft.rules, ...Object.fromEntries(homes.map((h) => [h.key, { to: value, important: h.important }])) } }, read);
+  return tried.every((v, i) => v !== now[i]) ? { homes, saved, now: now[now.length - 1], on: homes.some((h) => h.key in draft.rules) } : null;
+}
 function showPick() {
+  if (comparing) compare(false);
   const { f, el } = picked, d = docOf(f), cs = d.defaultView.getComputedStyle(el), body = $('pick-body');
   $('pick-hint').hidden = true; body.hidden = false; body.replaceChildren();
   const chain = []; for (let e = el; e && e !== d.body; e = e.parentElement) if (named(e)) chain.unshift(e);
   body.append(make('div', { className: 'crumbs' }, ...chain.slice(-4).map((e) => { const b = make('button', { type: 'button', textContent: named(e), onclick: () => pick(f, e) }); b.setAttribute('aria-current', e === el); return b; })));
-  const main = homeOf(el, d, 'color'); if (!main) return;
-  const same = frames.reduce((n, x) => { const dd = docOf(x); return n + (dd ? dd.querySelectorAll(main.sel).length : 0); }, 0);
+  const main = homeOf(el, f, 'color');
+  const same = main ? frames.reduce((n, x) => { const dd = docOf(x); return n + (dd ? dd.querySelectorAll(main.sel).length : 0); }, 0) : 0;
   if (same > 1) body.append(make('p', { className: 'hint', textContent: `The game uses this style in more than one place: ${same} on this page.` }));
   const words = [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) || el.matches('input');
-  const set = (props, value, shown) => edit(props[0] + shown, (dr) => {
-    for (const p of props) { const h = homeOf(el, d, p), k = h.key + '|' + p, was = dr.rules[k]; dr.rules[k] = { from: was ? was.from : cs.getPropertyValue(p), to: value, name: named(el), what: shown, important: h.important }; }
-  });
+  const set = (c, value, what) => edit(c.homes[0].key + what, (dr) => c.homes.forEach((h, i) => { dr.rules[h.key] = { from: c.saved[i], to: value, name: named(el), what, important: h.important }; }));
   for (const s of SLIDERS) {
-    const now = parseFloat(cs.getPropertyValue(s.props[s.props.length - 1])), unit = s.unit === undefined ? 'px' : s.unit;
     if (s.text && !words || s.gap && !/flex|grid/.test(cs.display) || s.box && cs.display === 'inline') continue;
-    const v = Number.isFinite(now) ? now : 0, out = make('output', { textContent: +v.toFixed(2) + unit });
+    const unit = s.unit === undefined ? 'px' : s.unit, num = (v) => parseFloat(v) || 0, c = control(f, el, s.props, (v) => (num(v) >= s.max / 2 ? num(v) * .7 : num(v) + s.max / 10) + unit); if (!c) continue;
+    const v = num(c.now), out = make('output', { textContent: +v.toFixed(2) + unit });
     const r = make('input', { type: 'range', min: s.min, max: Math.max(s.max, Math.ceil(v)), step: s.step }); r.value = v; r.setAttribute('aria-label', s.name);
-    const row = make('label', { className: 'ctl' + (isSet(s.props[0]) ? ' on' : '') }, make('span', { textContent: s.name }), out, r);
-    r.oninput = () => { out.textContent = r.value + unit; row.classList.add('on'); set(s.props, r.value + unit, s.name); };
+    const row = make('label', { className: 'ctl' + (c.on ? ' on' : '') }, make('span', { textContent: s.name }), out, r);
+    r.oninput = () => { out.textContent = r.value + unit; row.classList.add('on'); set(c, r.value + unit, s.name); };
     body.append(row);
   }
   for (const [name, p] of [['Letter colour', 'color'], ['Background', 'background-color']]) {
     if (p === 'color' && !words && !el.querySelector('svg')) continue;
-    const row = swatch(name, hex(cs.getPropertyValue(p)), (v) => { row.classList.add('on'); set([p], v, name); }); if (isSet(p)) row.classList.add('on');
+    const c = control(f, el, [p], () => 'rgb(1, 2, 3)'); if (!c) continue;
+    const row = swatch(name, hex(c.now), (v) => { row.classList.add('on'); set(c, v, name); }); if (c.on) row.classList.add('on');
     body.append(row);
   }
-  function isSet(p) { const h = homeOf(el, d, p); return !!h && (h.key + '|' + p) in draft.rules; }
 }
 function swatch(name, value, onChange) {
   const out = make('output', { textContent: value }), i = make('input', { type: 'color', value }); i.setAttribute('aria-label', name);
@@ -266,7 +290,7 @@ function changeList() {
     if (k === 'track') return { name: 'Space between title letters', from: TOKENS.font.display.tracking, to: v, where: 'design/tokens.json font.display.tracking' };
     return { name: 'How things arrive', from: CURVES[TOKENS.motion.ease.glide.value] || TOKENS.motion.ease.glide.value, to: CURVES[v] || v, value: v, where: 'design/tokens.json motion.ease.glide' };
   });
-  for (const [k, r] of Object.entries(draft.rules)) { const [file, media, sel, prop] = k.split('|'); rows.push({ name: `${r.name}: ${r.what.toLowerCase()}`, from: r.from, to: r.to, where: `${file} ${media ? `@media ${media} ` : ''}${sel} { ${prop} }` }); }
+  for (const [k, r] of Object.entries(draft.rules)) { const [file, media, sel, n, prop] = k.split('|'); rows.push({ name: `${r.name}: ${r.what.toLowerCase()}`, from: r.from, to: r.to, where: `${file} ${media ? `@media ${media} ` : ''}${sel} { ${prop} }${+n ? ` (number ${+n + 1} with this selector)` : ''}` }); }
   return rows;
 }
 function listChanges() {
@@ -298,6 +322,6 @@ async function start() {
   $('replay').onclick = replay; $('compare').onclick = () => compare(!comparing); $('copy').onclick = copyChanges;
   $('undo').onclick = () => { if (past.length) restore(past.pop()); };
   $('reset').onclick = () => { past.push(JSON.stringify(draft)); restore(EMPTY); };
-  segs(); buildRail(); css = [tokenCss(), ruleCss()]; listChanges(); buildWall();
+  segs(); buildRail(); css = tokenCss(); listChanges(); buildWall();
 }
 start();

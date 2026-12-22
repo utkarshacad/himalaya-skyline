@@ -8,9 +8,11 @@ H.run('board: every part shows, colours and sizes can be tweaked, nothing leaks'
   const url = await H.serve(), context = await browser.newContext({ viewport: { width: 1500, height: 900 } }), page = await context.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error' && !/favicon/.test(m.location().url)) errors.push(m.text()); });
   page.on('response', (r) => { if (r.status() >= 400 && !/favicon/.test(r.url())) errors.push(r.status() + ' ' + r.url()); });
-  const open = async () => { await page.goto(url + 'design/board.html'); await page.waitForFunction(() => frames.length > 30);
+  const open = async () => { await page.goto(url + 'design/board.html'); await load(); };
+  const load = async () => { await page.waitForFunction(() => frames.length > 30);
     await page.evaluate(() => frames.forEach((f) => { if (!f.el) { watcher.unobserve(f.pane); f.pane.start(); } }));
-    await page.waitForFunction(() => frames.every((f) => docOf(f) && docOf(f).readyState === 'complete'), null, { timeout: 60000 }); await page.waitForTimeout(600); };
+    await page.waitForFunction(() => frames.every((f) => docOf(f) && docOf(f).readyState === 'complete'), null, { timeout: 60000 });
+    await page.evaluate(async () => { await Promise.all(frames.map((f) => docOf(f).fonts.ready)); frames.forEach(fit); }); };
   const look = (part, sel, prop, th = 'light') => page.evaluate(([part, sel, prop, th]) => { const d = docOf(frames.find((f) => f.spec.part === part && f.th === th)); return d.defaultView.getComputedStyle(d.querySelector(sel))[prop]; }, [part, sel, prop, th]);
   const slide = (name, v) => page.evaluate(([name, v]) => { const i = document.querySelector(`#rail input[aria-label="${name}"]`); i.value = v; i.dispatchEvent(new Event('input')); }, [name, v]);
 
@@ -38,7 +40,7 @@ H.run('board: every part shows, colours and sizes can be tweaked, nothing leaks'
   await slide('Round corners', '7');
   H.check(await look('card', '#lp-dive-btn', 'borderTopLeftRadius') === '7px' && await look('card-won', '#lp-card-close', 'borderTopLeftRadius', 'dark') === '7px', 'rounding one button rounds every button that shares its style');
   await H.shot(page, 'board-tweaked');
-  await page.evaluate(() => navigator.clipboard && (navigator.clipboard.writeText = () => Promise.resolve())); await page.click('#copy'); await page.waitForTimeout(100);
+  await page.evaluate(() => navigator.clipboard && (navigator.clipboard.writeText = () => Promise.resolve())); await page.click('#copy'); await page.waitForFunction(() => /^Copied/.test(document.getElementById('draft-hint').textContent));
   const text = await page.evaluate(() => document.getElementById('copied').value);
   H.check(/Copper: #b8734a -> #336699 +\[design\/tokens\.json color copper\]/.test(text) && /999px -> 7px +\[css\/landing\.css \.lp-btn \{ border-radius \}\]/.test(text), 'the copied list says what changed and where it belongs:\n' + text);
 
@@ -49,6 +51,34 @@ H.run('board: every part shows, colours and sizes can be tweaked, nothing leaks'
   await page.click('#compare'); await page.click('#reset');
   H.check(await look('card', '#lp-dive-btn', 'borderTopLeftRadius') === '999px' && await page.evaluate(() => localStorage.getItem('hs-board-draft') === EMPTY), '"Start over" clears the draft');
   await page.click('#undo'); H.check(await look('card', '#lp-dive-btn', 'borderTopLeftRadius') === '7px', '"Undo" brings it back');
+
+  // Every control sits on the rule that really decides: a slider moves its part, also where the size hides in a shorthand
+  // with var() or env(), where another file wins, or where the game's code styled the part itself
+  await page.click('#reset');
+  const pick = (part, sel, th = 'light') => page.evaluate(([part, sel, th]) => { const f = frames.find((x) => x.spec.part === part && x.th === th); pick(f, docOf(f).querySelector(sel)); }, [part, sel, th]);
+  const where = () => page.evaluate(() => Object.keys(draft.rules)), offers = (name) => page.evaluate((n) => !!document.querySelector(`#pick-body input[aria-label="${n}"]`), name);
+  await pick('map', '.vp-marker .nm'); await slide('Letter size', '30');
+  H.check(await look('map', '.vp-marker .nm', 'fontSize') === '30px' && (await where()).every((k) => k.startsWith('css/landing.css|')), `a pin's name grows, in the file that decides (${await where()})`);
+  await page.click('#reset'); await pick('map', '#home .bar'); await slide('Room above and below', '30');
+  H.check(new Set((await where()).map((k) => k.replace(/[^|]*$/, ''))).size === 1, `room above and below goes to one rule (${await where()})`);
+  await page.click('#reset'); await pick('guess', '#g-close');
+  H.check(!await offers('Room at the sides') && await offers('Round corners'), 'no slider where the part\'s own style attribute decides');
+  await slide('Copper', '#336699'); await pick('card', '.lp-stamp b'); await slide('Letter colour', '#00ff00');
+  H.check(await page.evaluate(() => Object.values(draft.rules)[0].from) === 'rgb(184, 115, 74)', '"from" is the saved game\'s value, not an earlier tweak');
+  await page.click('#reset');
+  const dead = await page.evaluate(() => { const out = [], seen = new Set(); let n = 0;
+    for (const f of frames) for (const el of docOf(f).body.querySelectorAll('*')) { const id = named(el) && !el.closest('svg, .board-still') && [f.th, named(el), el.className].join('|'); if (!id || seen.has(id)) continue; seen.add(id);
+      pick(f, el); for (const i of [...document.querySelectorAll('#pick-body input[type=range]')]) { const s = SLIDERS.find((x) => x.name === i.getAttribute('aria-label')), was = i.value; i.value = +was > (+i.max) / 2 ? +was * .6 : +was + (+i.max) / 8; if (i.value === was) continue; i.dispatchEvent(new Event('input')); n++;
+        const live = { css, rules: draft.rules }, now = peek(f, live, () => s.props.map((p) => parseFloat(docOf(f).defaultView.getComputedStyle(el).getPropertyValue(p))));
+        if (!now.some((v) => Math.abs(v - i.value) < 2 || s.box && Math.abs(v - was) > .5)) out.push(`${id}: ${s.name} ${was}->${i.value} shows ${now}`); draft = JSON.parse(EMPTY); frames.forEach((x) => paintFrame(x)); } }
+    return { out, n }; });
+  H.check(dead.n > 300 && !dead.out.length, `all ${dead.n} sliders move their part ${dead.out.slice(0, 5).join(' ; ')}`);
+
+  // a phone rule that beats the tweaked one in the game beats it on the board too
+  await page.evaluate(() => { past = []; restore(EMPTY); }); await pick('pano', '.pk .txt'); await slide('Letter size', '24');
+  H.check(await look('pano', '.pk .txt', 'fontSize') === '24px', 'computer: the peak name grows');
+  await page.click('#seg-size [data-v=phone]'); await load();
+  H.check(await look('pano', '.pk .txt', 'fontSize') === '12px', 'phone: its own rule still decides, as it will in the game');
 
   // the tweaked variables are the ones the real build writes for the same colour
   const T = JSON.parse(JSON.stringify(require('../design/tokens.json'))), B = require('../design/tokens-build.js'); T.color.copper.value = '#336699';
