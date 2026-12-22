@@ -715,6 +715,7 @@ function initMap() {
   const fontsIn = () => (document.fonts ? Promise.race([
     Promise.all([document.fonts.load('600 12px "Cormorant Garamond"'), document.fonts.load('italic 500 12px "Cormorant Garamond"')]).catch(() => {}),
     new Promise((res) => setTimeout(res, 4000))]) : Promise.resolve());
+  map.on('groundwait', () => mapWaiting(true)); map.on('ground', () => mapWaiting(false));   // Terra only
   map.once('load', () => { fontsIn().then(addPlaceLabels); setTimeout(lateStart, 300); });
   for (const [name, lat, lon] of RIVERS_ON ? MAJOR_RIVERS : []) {
     const el = document.createElement('div'); el.className = 'river-lbl'; el.textContent = name;
@@ -954,6 +955,13 @@ function mapUnavailable(why) {
   box.className = 'card map-off'; box.setAttribute('role', 'status'); tag.className = 'tag';
   tag.textContent = 'Map unavailable'; p.textContent = MAP_OFF_TEXT[why] || MAP_OFF_TEXT.error;
   box.append(tag, p); $('map').replaceChildren(box);
+}
+// Terra's terrain picture failed to arrive and is being asked for again: say so instead of showing an empty sky
+function mapWaiting(on) {
+  const old = $('map').querySelector('.map-wait'); if (!on) { if (old) old.remove(); return; }
+  if (old) return;
+  const p = document.createElement('p'); p.className = 'map-wait'; p.setAttribute('role', 'status');
+  p.textContent = 'The mountains are taking a while. Check your connection; the map keeps trying.'; $('map').append(p);
 }
 function canvasHas(type) { try { return !!document.createElement('canvas').getContext(type); } catch (e) { return false; } }
 function startMap() {

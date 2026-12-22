@@ -178,10 +178,16 @@
   let run = null, running = false, aborted = false;
   async function moveDone(ms) { await sleep(ms + 120); const m = getMap(), t = now(); while (m && m.isEasing && m.isEasing() && now() - t < 4000) await sleep(60); }
   async function waitMap(timeout = 30000) { const t = now(); while (now() - t < timeout) { const m = getMap(); if (m && S.firstMapDraw != null && (!m.isStyleLoaded || m.isStyleLoaded())) return m; await sleep(150); } return getMap(); }
+  // Terra draws an empty sky until its terrain picture arrives. Never score that: it is one cheap draw call, so it always
+  // looks smooth (22 Dec, iPhone: a run with no ground read 60 fps). MapLibre has no such state.
+  const groundMissing = (m) => !!(m && m.isTerra && !m.ready);
+  const noGround = (m) => UI.status('No score: the ground never arrived' + (m.groundError ? ' (' + m.groundError + ')' : '') + '. Check the connection, reload and run again.');
+  async function waitGround(m, timeout = 30000) { const t = now(); while (groundMissing(m) && now() - t < timeout) await sleep(150); return !groundMissing(m); }
   function overviewCam(m) { const z = Math.max(4.4, (m.getMinZoom ? m.getMinZoom() : 4) + 0.35); return { center: [84.2, 29.6], zoom: z, pitch: 35, bearing: 0 }; }
   async function scripted(opts = {}) {
     if (running) return; running = true; aborted = false; UI.status('Starting… hands off the screen for about 50 s');
     const m = await waitMap(); if (!m) { UI.status('No map found'); running = false; return; }
+    if (!(await waitGround(m))) { running = false; noGround(m); return; }
     hookMap(m);
     run = { kind: 'scripted', started: Date.now(), segs: [], engine: engineName() };
     const step = async (name, kind, fn) => { if (aborted) return; UI.status(name + '…'); begin(name, kind); await fn(); end(); };
@@ -206,7 +212,7 @@
     } catch (e) { console.warn('[perf] run stopped:', e); }
     end(); running = false; finish(aborted ? 'Stopped early' : 'Done');
   }
-  function freeStart() { if (running) return; run = { kind: 'free', started: Date.now(), segs: [], engine: engineName() }; running = true; aborted = false;
+  function freeStart() { if (running) return; const m0 = getMap(); if (groundMissing(m0)) { noGround(m0); return; } run = { kind: 'free', started: Date.now(), segs: [], engine: engineName() }; running = true; aborted = false;
     begin('Free play (your fingers)', 'motion'); UI.status('Recording… move the map around, then tap Stop'); UI.mode('recording'); }
   function stopAny() { if (!running) return; aborted = true; if (run && run.kind === 'free') { end(); running = false; finish('Done'); } else UI.status('Stopping after this step…'); }
 
@@ -346,7 +352,7 @@
     // the engine's GPU setup (shader build + meshes). The rest of "parsed" is the page's own scripts and the network.
     const kitE = (performance.getEntriesByType('resource') || []).find(e => /perf\/perf\.js/.test(e.name));
     const m = getMap(), eng = m && m.setupMs != null ? `, engine start ${fmt(m.startedAt, 'ms')}, GPU setup ${fmt(m.setupMs, 'ms')}` : '';
-    return `Page load: document ${fmt(n.responseEnd, 'ms')}, kit script ${fmt(kitE ? kitE.responseEnd : S.t0, 'ms')}${eng}, parsed ${fmt(n.domInteractive, 'ms')}, first map picture ${fmt(S.firstMapDraw, 'ms')}`; }
+    return `Page load: document ${fmt(n.responseEnd, 'ms')}, kit script ${fmt(kitE ? kitE.responseEnd : S.t0, 'ms')}${eng}, parsed ${fmt(n.domInteractive, 'ms')}, first map picture ${fmt(S.firstMapDraw, 'ms')}${m && m.readyAt != null ? `, ground ${fmt(m.readyAt, 'ms')}${m.groundTries ? ` (after ${m.groundTries} failed tries)` : ''}` : ''}`; }
   function shareText(res, dev, label, eye, note) {
     const L = [`Himalaya Skyline phone test: ${run.engine}, ${res.verdict.toUpperCase()}${res.fails ? ` (${res.fails} to fix)` : ''}`,
       `${label} · bar: ${BAR.label} · ${new Date(run.started).toISOString().slice(0, 16).replace('T', ' ')} UTC`,

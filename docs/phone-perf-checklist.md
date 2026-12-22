@@ -53,6 +53,7 @@ Each line scores ✓✓ great, ✓ pass or ✗ fix. A build passes when nothing 
 ## How the numbers are measured
 
 - **Frame times** come from the kit's own `requestAnimationFrame` loop. A stall in JavaScript or on the GPU shows up as a long gap between frames. Only the moving steps count toward the smoothness lines.
+- **No ground, no score**: if Terra's terrain picture has not arrived after 30 s, the kit stops and says why. An empty sky is one cheap draw call and always looks smooth. The page-load line shows when the ground arrived and how many tries failed.
 - **Draw calls and GPU memory**: the kit wraps the WebGL functions before the page creates any context. It counts draws on canvases inside `#map`. It adds up texture, buffer and renderbuffer sizes, plus the canvas buffers. That is an estimate (drivers add overhead), but it is good for comparing builds.
 - **Tile requests**: the browser's resource timeline (Terra fetches on the page) and MapLibre's `dataloading` events (MapLibre fetches in workers). Byte counts are often hidden by the tile server, so the report counts requests instead.
 - **Detail finished**: after the dive, the time until no tile is in flight (Terra's `tiles.inflight`, MapLibre's `areTilesLoaded()`) and no new request has started for 0.7 s.

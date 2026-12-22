@@ -82,7 +82,22 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
   // are slow, so the page only ever does a texSubImage2D from bytes. The same worker decodes the overview mosaics.
   // Without OffscreenCanvas in workers (Safari < 16.4) the worker sends the ImageBitmap instead; no worker at all
   // falls back to the old page-thread path.
+  // One terrain file, whole or not at all: an error page is an error, and a connection that goes silent for 10 s is
+  // given up so the caller can ask again (22 Dec, iPhone: one failed download left the map as empty sky for good).
+  // Its source is also pasted into the worker below, so it may use nothing from outside itself.
+  async function fetchWhole(url) {
+    const ac = new AbortController(); let quiet = 0;
+    const beat = () => { clearTimeout(quiet); quiet = setTimeout(() => ac.abort(), 10000); };
+    try {
+      beat(); const r = await fetch(url, { signal: ac.signal });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const parts = [], rd = r.body.getReader();
+      for (;;) { beat(); const { done, value } = await rd.read(); if (done) break; parts.push(value); }
+      return new Blob(parts, { type: /\.webp$/.test(url) ? 'image/webp' : 'application/json' });
+    } catch (e) { throw ac.signal.aborted ? new Error('no answer for 10 s') : e; } finally { clearTimeout(quiet); }
+  }
   const TERRA_WORKER_SRC = `
+    ${fetchWhole}
     let urls = [], db = null, dbReady = null, puts = [], putT = 0;
     const canPx = typeof OffscreenCanvas !== 'undefined';
     const openDB = () => new Promise((res) => { let done = false; const fin = () => { if (!done) { done = true; res(); } };
@@ -111,7 +126,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         if (out.px) postMessage({ key, src, px: out.px }, [out.px]); else postMessage({ key, src, bmp: out.bmp }, [out.bmp]);
         return; }
       if (m.mosaic) { const { id, url, heights } = m.mosaic;   // a whole overview mosaic: RGBA bytes + (optionally) the decoded height array
-        try { const blob = await (await fetch(url)).blob(); const out = await decode(blob);
+        try { const out = await decode(await fetchWhole(url));
           if (!out.px) return postMessage({ mosaic: id, bmp: out.bmp }, [out.bmp]);
           let hs = null; if (heights) { const p = new Uint8Array(out.px), n = out.w * out.h; hs = new Float32Array(n);
             for (let i = 0; i < n; i++) hs[i] = p[i * 4] * 256 + p[i * 4 + 1] + p[i * 4 + 2] / 256 - 32768; }
@@ -387,7 +402,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     // builds the CPU height array. The full-size mosaic and the coarse surround (backdrop) follow once the map is up,
     // and the full one goes up to the GPU in bands over several frames, then swaps in. All textures are RGBA8.
     _mosaicPixels(url, heights){ const w = getTerraWorker();
-      if (!w) return (async () => ({ bmp: await createImageBitmap(await (await fetch(url)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) }))();
+      if (!w) return (async () => ({ bmp: await createImageBitmap(await fetchWhole(url), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) }))();
       const id = (this._mid = (this._mid || 0) + 1) + ':' + url;
       return new Promise((res, rej) => { const on = (e) => { const m = e.data; if (!m || m.mosaic !== id) return; w.removeEventListener('message', on);
         if (m.fail) rej(new Error(m.fail)); else res(m); }; w.addEventListener('message', on); w.postMessage({ mosaic: { id, url: new URL(url, location.href).href, heights } }); }); }   // a blob worker can't resolve page-relative URLs
@@ -413,21 +428,24 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       const px = cx.getImageData(0, 0, bmp.width, bmp.height).data, hs = new Float32Array(bmp.width * bmp.height);
       for (let i = 0; i < hs.length; i++) hs[i] = px[i * 4] * 256 + px[i * 4 + 1] + px[i * 4 + 2] / 256 - 32768;
       return { hs, w: bmp.width, h: bmp.height }; }
+    // without this picture there is no ground, so a failure is tried again (1, 2, 4, 8, then every 15 s, and at once
+    // when the phone is back online) until it is there. 'groundwait' tells the page to say so (src/game.js)
     async _loadMosaic(restore){
+      const run = this._mosRun = (this._mosRun || 0) + 1; clearTimeout(this._mosRetry);
       try {
-        const metaP = fetch('assets/terrain/overview-z7-half.json').then(r => r.json());
-        const imgP = this._mosaicPixels('assets/terrain/overview-z7-half.webp', true);
+        const metaP = fetchWhole('assets/terrain/overview-z7-half.json').then(b => b.text()).then(JSON.parse); metaP.catch(() => {});
+        const imgP = this._mosaicPixels('assets/terrain/overview-z7-half.webp', true); imgP.catch(() => {});   // both are awaited below: no 'unhandled' report if the other fails first
         const meta = await metaP;
         this.mos = meta; if (meta.lon && meta.lat){ this.art = [[meta.lon[0], meta.lat[0]], [meta.lon[1], meta.lat[1]]]; this._fitLimits(); }
         const z2 = 1 << meta.z;
         this.mosU0 = meta.x0 / z2; this.mosV0 = meta.y0 / z2; this.mosUspan = (meta.x1 + 1 - meta.x0) / z2; this.mosVspan = (meta.y1 + 1 - meta.y0) / z2;
-        const img = await imgP; if (this.gl.isContextLost()) return;
+        const img = await imgP; if (run !== this._mosRun || this.gl.isContextLost()) return;
         this._texFrom(img, this.heightTex, this.gl.LINEAR);
         if (!this.heights || !this._fullMos){ const H = this._heightsFrom(img); this.heights = H.hs; this._hw = H.w; this._hh = H.h; this._vhC = null; }
         this._heightFTex();
         if (img.bmp && img.bmp.close) img.bmp.close();
-        this.ready = true; if (this.readyAt == null) this.readyAt = performance.now(); this._needDraw = true; this._wake();
-        if (!restore){ this._emit('style.load'); this._emit('load'); }
+        this.ready = true; this.groundError = null; if (this.readyAt == null) this.readyAt = performance.now(); this._needDraw = true; this._wake();
+        this._emit('ground'); if (!restore){ this._emit('style.load'); this._emit('load'); }
         this._settleCam(this.t); this._needDraw = true; this._wake();   // now the camera target can sit on the ground
         this._fullMos = false;
         if (!this._surP) this._surP = this._loadSurround();   // straight after the first picture (was 300 ms later), retried if it fails
@@ -436,7 +454,11 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         // likeliest cause of the 3.1 s freeze in round 4 ("Ride along the range")
         const phone = (navigator.maxTouchPoints || 0) > 0 && Math.min(screen.width, screen.height) < 900;
         if (!phone && !/[?&]nofullmos/.test(location.search)) this._idleUpgrade();
-      } catch (e) { console.error('Terra mosaic load failed', e); }
+      } catch (e) { if (run !== this._mosRun || this.ready) return;
+        this.groundError = String(e && e.message || e); this.groundTries = (this.groundTries || 0) + 1;
+        console.warn('Terra: the terrain picture did not load, trying again:', this.groundError); this._emit('groundwait');
+        const again = () => { clearTimeout(this._mosRetry); removeEventListener('online', again); if (run === this._mosRun) this._loadMosaic(restore); };
+        this._mosRetry = setTimeout(again, Math.min(15000, 500 * 2 ** this.groundTries)); addEventListener('online', again); }
     }
     async _loadSurround(){ try {
         const [meta, img] = await Promise.all([fetch('assets/terrain/surround-z4.json').then(r => r.json()), this._mosaicPixels('assets/terrain/surround-z4.webp', false)]);
@@ -690,7 +712,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     updateImage(id, img){ return this.addImage(id, img); } hasImage(id){ return !!this._images[id]; }
     addControl(){ return this; } removeControl(){ return this; }
     setPixelRatio(){ return this; }
-    remove(){ cancelAnimationFrame(this._raf); clearInterval(this._todTimer); this._ro.disconnect(); this.canvas.remove(); this.overlay.remove(); this._markerLayer.remove(); }
+    remove(){ cancelAnimationFrame(this._raf); this._mosRun = -1; clearTimeout(this._mosRetry); clearInterval(this._todTimer); this._ro.disconnect(); this.canvas.remove(); this.overlay.remove(); this._markerLayer.remove(); }
     _place(mk){ const p = this.project(mk.ll); const off = mk.anchor === 'bottom' ? 'translate(-50%,-100%)' : 'translate(-50%,-50%)';
       if (p.x < -1e4) { mk.wrap.style.visibility = 'hidden'; } else { mk.wrap.style.visibility = 'visible'; mk.wrap.style.transform = `translate(${p.x}px,${p.y}px) ${off}`; } }
 
