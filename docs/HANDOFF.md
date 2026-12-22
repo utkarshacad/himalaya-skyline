@@ -13,6 +13,11 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - **Do not type a palette colour into `css/`.** About 120 hand-typed copies now read the tokens: `var(--light-ink)`, `rgb(var(--light-ink-rgb) / .14)` and so on. `tests/tokens.test.js` fails on a new one. Open branches that add CSS may need this when they merge `main`. The look is unchanged.
 - After changing the HTML of a part, run `node tools/board-parts.js`; `tests/board-parts.test.js` (full suite) says when the board is behind.
 
+## 2026-12-22, owner's agent: two tests no longer depend on the machine's speed
+
+- Main's full run on 366c8f7 was red for two tests, not for the site. `terra-camera` lost a race against the map's own swap to the finer picture (now `&nofullmos`); `terra-closeup-contrast` painted every step of the detail fade and ran out of its 40 s (now unpainted until the picture it checks).
+- The full run now takes 17 minutes instead of 45, 4,480 s of tests instead of 6,052.
+
 ## 2026-12-22, owner's agent: the cabin and the dive have their own files
 
 - `Cabin` (the window and clouds) moved from `landing.js` to `src/cabin.js`, the dive to `src/dive.js` (`Dive.into(v, main)`, `Dive.stats`). In `landing.js`, `diveInto(v)` closes the postcard and calls it. Nothing looks or moves differently.
