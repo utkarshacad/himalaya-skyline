@@ -245,7 +245,7 @@ A window seat over the range, then a scroll down through the clouds onto the map
 - **Postcards:** photos in `assets/postcards/` (Wikimedia Commons, credited on the card) drawn through the SVG filter `#lp-inkwash` (greyscale, posterised washes mapped onto warm ink and paper, grain) and a pastel multiply wash. "Dive in" swoops straight from the map into the panorama (see "Warm builds and Dive in" above); the photo overlay is gone.
 - **Summit badges:** earned when the viewpoint's `main` peak is solved, so they are derived from `SAVE.solved` and need no new storage.
 - **Sound:** synthesised with Web Audio, no files: brown-noise wind with gusts, inharmonic prayer-flag chimes (D major pentatonic), a singing bowl, a slow open-fifth swell with an original horn call, and a bansuri-like flute playing raga Bhupali phrases far away (panned, valley echo, long reverb). On by default from the first tap or key (browsers allow audio only after one); the speaker button turns it off for the session; suspended while the tab is hidden.
-- **Lettering:** the Aa button switches `html[data-font]` between Royal (Cinzel; the default), Poster (Alfa Slab One), Summit (Big Shoulders Display), Roadside (Bowlby One) and Classic (Fraunces), saved as `himalaya-skyline-font`.
+- **Lettering:** titles are Forum (`--f-display`, weight 400, tracking .12em), for everyone. The Aa button that tried other faces is gone (owner, 22 Dec 2026).
 - **Theme:** light by default; the moon/sun button (`.lp-theme`, top right on the map and in the panorama) calls `setAppTheme`, which saves `PREFS.themePicked` and themes the map atlas, contours, chrome and panorama together.
 - Fonts come from Google Fonts; the system fonts take over offline.
 - **Tests:** automated browsers skip the intro unless the URL has `?intro` (`?nointro` skips it anywhere). `tests/landing.test.js` walks the whole flow.
@@ -272,7 +272,7 @@ A window seat over the range, then a scroll down through the clouds onto the map
 
 ## Persistence
 
-Progress (solved peaks with points, total score, and marks) is kept in `localStorage` under the key `himalaya-skyline`. Display preferences (theme, visibility, label mode, contours) are under `himalaya-skyline-prefs`; the lettering choice is `himalaya-skyline-font` and the coach marks flag `himalaya-skyline-coached`. The sound choice lasts for the browser session (`sessionStorage`). Reads and writes are wrapped in try/catch.
+Progress (solved peaks with points, total score, and marks) is kept in `localStorage` under the key `himalaya-skyline`. Display preferences (theme, visibility, label mode, contours) are under `himalaya-skyline-prefs`; the coach marks flag is `himalaya-skyline-coached`. The sound choice lasts for the browser session (`sessionStorage`). Reads and writes are wrapped in try/catch.
 
 ## Testing
 
