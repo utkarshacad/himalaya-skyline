@@ -7,7 +7,7 @@ const H = require('./harness');
 H.run('terra: big-peak labels fade in near the giants and never spoil the quiz', async (keep) => {
   const { page, browser, errors } = await H.open({ query: '?engine=terra', theme: 'light' });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
   // the tier-1 set streams in from peaks.json
   const n = await page.waitForFunction(() => window.__terra._bigPeaks && window.__terra._bigPeaks.length >= 15, null, { timeout: 15000 }).then(() => page.evaluate(() => window.__terra._bigPeaks.length)).catch(() => 0);
   H.check(n >= 15, `tier-1 giants loaded from peaks.json (${n})`);

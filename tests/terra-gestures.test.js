@@ -5,7 +5,7 @@ const H = require('./harness');
 H.run('terra: gestures (pinch, twist, two-finger tilt, taps, back to the whole range)', async (keep) => {
   const { page, browser, errors } = await H.open({ query: '?engine=terra&nointro', theme: 'light', viewport: { width: 393, height: 852 }, drawSwitch: true });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
   await H.drawing(page, false);                            // every check here reads the camera
   await page.evaluate(() => window.__terra.jumpTo({ center: [84, 28.5], zoom: 9, pitch: 50, bearing: 0 }));
   await H.terraDrawn(page);

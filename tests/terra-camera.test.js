@@ -6,7 +6,7 @@ const H = require('./harness');
 H.run('terra: free camera to ground — soft floor + auto-tilt, never underground', async (keep) => {
   const { page, browser, errors } = await H.open({ query: '?engine=terra', theme: 'light' });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
 
   // aim at Everest and request a descent far past the old zoom-16 cap
   await page.evaluate(() => window.__terra.jumpTo({ center: [86.925, 27.98], zoom: 11, pitch: 45, bearing: 0 }));
@@ -42,7 +42,7 @@ H.run('terra: free camera to ground — soft floor + auto-tilt, never undergroun
   // eyes (here by ~3 m): the camera must lift at the swap itself, or a read before the next frame sees it underground.
   // A fresh page, with the idle swap switched off (nofullmos) so this test (not the clock) decides when it happens.
   const b2 = await H.open({ query: '?engine=terra&nofullmos', theme: 'light' }); keep(b2.browser);
-  await b2.page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
+  await b2.page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
   const swapAgl = await b2.page.evaluate(async () => {
     const t = window.__terra; if (t._fullMos || t._bands) return 'already swapped';
     t.jumpTo({ center: [87.0, 27.98], zoom: 19, pitch: 80, bearing: 0 });

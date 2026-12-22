@@ -10,7 +10,7 @@ H.run('terra: overview renders, no maplibre, camera + project work', async (keep
   H.check(await page.evaluate(() => window.ENGINE_TERRA === true), 'ENGINE_TERRA flag is on');
   H.check(await page.evaluate(() => typeof maplibregl === 'undefined'), 'MapLibre was not loaded');
 
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
   H.check(true, 'Terra mosaic ready');
 
   // one finished picture from the bundle: the overview needs no terrarium tile requests

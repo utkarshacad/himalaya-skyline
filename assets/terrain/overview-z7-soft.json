@@ -1,0 +1,21 @@
+{
+  "z": 7,
+  "x0": 88,
+  "x1": 98,
+  "y0": 49,
+  "y1": 54,
+  "width": 704,
+  "height": 384,
+  "lon": [
+    70,
+    98
+  ],
+  "lat": [
+    25,
+    38
+  ],
+  "encoding": "terrarium",
+  "generated": "2026-12-22",
+  "scale": 0.25,
+  "rgbSha256": "9815b9e983b57a23af37bf1d9858643cf63d3cef5ce4f764bc043d019d181f21"
+}

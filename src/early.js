@@ -15,8 +15,10 @@ async function fetchWhole(url) {
   } catch (e) { throw ac.signal.aborted ? new Error('no answer for 10 s') : e; } finally { clearTimeout(quiet); }
 }
 var GROUND_URL = 'assets/terrain/overview-z7-half';
-// { meta, pic } promises, handed over once: Terra's _loadMosaic takes them, and a retry asks again. The MapLibre fallback
+var GROUND_SOFT = 'assets/terrain/overview-z7-soft.webp';   // the same ground at a quarter of the size: shown until the sharp picture is there (Terra._sharpen)
+// Only the small picture goes this early: the sharp one (1.1 MB) would share the line with the code, and is asked for
+// when Terra starts. { meta, soft } promises, handed over once: Terra's _loadMosaic takes them, and a retry asks again. The MapLibre fallback
 // (asked for, or no WebGL2) has no use for them
-var earlyGround = /[?&]engine=maplibre\b/.test(location.search) || typeof WebGL2RenderingContext === 'undefined' ? null : { meta: fetchWhole(GROUND_URL + '.json'), pic: fetchWhole(GROUND_URL + '.webp') };
-if (earlyGround) { earlyGround.meta.catch(() => {}); earlyGround.pic.catch(() => {}); }   // _loadMosaic handles a failure
+var earlyGround = /[?&]engine=maplibre\b/.test(location.search) || typeof WebGL2RenderingContext === 'undefined' ? null : { meta: fetchWhole(GROUND_URL + '.json'), soft: fetchWhole(GROUND_SOFT) };
+if (earlyGround) { earlyGround.meta.catch(() => {}); earlyGround.soft.catch(() => {}); }   // _loadMosaic handles a failure
 function takeEarlyGround() { const g = earlyGround; earlyGround = null; return g; }
