@@ -12,7 +12,7 @@ const Calm = (() => {
   const noise = (t, k) => { const i = Math.floor(t), f = t - i, u = f * f * (3 - 2 * f); return rnd(i + k * 57) * (1 - u) + rnd(i + 1 + k * 57) * u; };
 
   // ---------- night sky and headlamps: one 2D canvas between the terrain and the names ----------
-  const cv = $('calm'), g = cv.getContext('2d'), AZ_N = 720, NEAR_M = 6000;
+  const cv = $('calm'), playEl = $('play'), g = cv.getContext('2d'), AZ_N = 720, NEAR_M = 6000;
   // a soft point of light, painted once and stamped
   const stamp = (rgb) => {
     const o = document.createElement('canvas'); o.width = o.height = 48; const q = o.getContext('2d'), r = q.createRadialGradient(24, 24, 0, 24, 24, 24);
@@ -22,7 +22,7 @@ const Calm = (() => {
   const WARM = stamp('255,190,120'), WHITE = stamp('235,240,250'), RED = stamp('255,110,90');
   const STARS = Array.from({ length: 420 }, (_, i) => ({ az: rnd(i + 1) * TAU, alt: (1.5 + rnd(i + 900) ** 1.2 * 50) * RAD, m: .25 + rnd(i + 1800) ** 3 * .75, s: .25 + rnd(i + 2700) * .5 }));
   const CLIMB_S = 170, REST_S = 80, PLANE_S = 62;
-  let cur = null, land = null, path = null, plane = null, planeAt = 0, t0 = 0, lastT = 0, lastView = '', shown = false, drawn = 0, asked = false;
+  let cur = null, land = null, path = null, plane = null, planeAt = 0, planeXY = null, t0 = 0, lastT = 0, lastView = '', shown = false, drawn = 0, asked = false;
 
   // ask the terrain worker for the skyline and the near crest, once per viewpoint
   async function survey(c) {
@@ -30,7 +30,7 @@ const Calm = (() => {
       const m = await ask(workers[0], { cmd: 'calm', n: AZ_N, eye: c.eye, maxD: 150000, nearD: NEAR_M });
       if (CUR !== c) return;
       land = m.h; path = climbLine(land, c.eye, view.heading);
-    } catch (e) { land = path = null; }                     // no survey: no lights, the panorama is untouched
+    } catch (e) { if (CUR === c) land = path = null; }       // no survey: no lights, the panorama is untouched. A late failure from a place already left changes nothing
   }
   // the best stretch of near crest for a rope party: it rises steadily, has no gaps, and lies close to where the view opens
   function climbLine(L, eye, heading) {
@@ -75,7 +75,7 @@ const Calm = (() => {
     }
     if (!plane && t > planeAt) plane = { t, az: view.heading + view.hfov * .6, w: -view.hfov * 1.2 / PLANE_S, alt: view.pitch + H / p * .36 };
     if (plane) {
-      const e = t - plane.t, az = plane.az + plane.w * e, b = e % 1.6, x = X(az), y = Y(plane.alt - e * .008 * RAD);
+      const e = t - plane.t, az = plane.az + plane.w * e, b = e % 1.6, x = X(az), y = Y(plane.alt - e * .008 * RAD); planeXY = [x, y];
       if (e > PLANE_S) { plane = null; planeAt = t + 240 + Math.random() * 120; }
       else if (plane.alt - skyAt(az) > .5 * RAD) { light(WHITE, x, y, 4, .5); if (b < .12) light(RED, x, y, 9, 1); if (b > .8 && b < .88) light(WHITE, x + 1, y, 10, .9); }
     }
@@ -95,11 +95,11 @@ const Calm = (() => {
   function frame(ms) {
     if (OFF) return;
     if (CUR !== cur) { cur = CUR; asked = false; land = path = plane = null; t0 = ms + 1500; planeAt = 45; kick = 0; kickAt = 9; needle = 0; }
-    const t = (ms - t0) / 1000, busy = intro || flying || Cam.on;
+    const t = (ms - t0) / 1000, busy = intro || flying || Cam.on || playEl.classList.contains('intro') || Exploded.isOpen();   // the class outlives `intro` while the mist thins
     if (t < 0) return;
     if (t > 3 && !land && cur && !asked && PREFS.theme === 'dark' && !busy) { asked = true; survey(cur); }
-    if (!busy) stepNeedle(t);
-    const on = PREFS.theme === 'dark' && !!land && !busy;
+    if (!busy || needle) stepNeedle(t);                    // a tremble that has begun always settles
+    const on = PREFS.theme === 'dark' && !!land && !busy && (!GLPano.ok || GLPano.ready);   // not over an empty scene after a lost graphics context
     if (on !== shown) { shown = on; cv.classList.toggle('on', on); lastView = ''; }
     if (!on) return;
     const { W, H } = cssSize(), v = `${view.heading},${view.pitch},${view.hfov},${curEye()},${W},${H}`;
@@ -155,7 +155,7 @@ const Calm = (() => {
     if (card.hidden || document.hidden || PREFS.theme === 'dark' || card.getAnimations().some((a) => a.playState === 'running')) { if (!card.hidden) later(20); return; }
     strips = build(); if (!strips) return;
     const s = performance.now();
-    const step = (ms) => { const t = Math.max(0, ms - s) / 1000; if (t > 4.95) { flat(); later(45 + Math.random() * 30); return; } pose(liftAt(t)); raf = requestAnimationFrame(step); };
+    const step = (ms) => { const t = Math.max(0, ms - s) / 1000; if (t > 4.95) { flat(); later(45 + Math.random() * 30); return; } if (PREFS.theme === 'dark') { flat(); later(20); return; } pose(liftAt(t)); raf = requestAnimationFrame(step); };
     pose(0); raf = requestAnimationFrame(step);
   }
   if (!OFF) {
@@ -165,5 +165,5 @@ const Calm = (() => {
   }
   return { frame, needle: () => needle, climbLine,
     state: () => ({ off: OFF, shown, stars: drawn, path: path && path.length, plane: !!plane, lifted: !!strips }),
-    test: { plane: () => { planeAt = 0; }, lift, climb: () => path, hold: (l) => { flat(); strips = build(); if (strips) pose(l); return !!strips; } } };
+    test: { plane: () => { planeAt = 0; }, planeOn: (s) => { plane.t -= s; }, planeXY: () => planeXY, lift, climb: () => path, hold: (l) => { flat(); strips = build(); if (strips) pose(l); return !!strips; } } };
 })();

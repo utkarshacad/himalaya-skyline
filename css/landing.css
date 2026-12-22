@@ -270,7 +270,7 @@ body[data-theme=dark] #lp-card::after { background: radial-gradient(80% 54% at -
 #lp-curl { position: fixed; z-index: 236; pointer-events: none; }
 #lp-curl[hidden] { display: none; }
 #lp-curl > * { position: absolute; left: 0; overflow: hidden; }
-#lp-curl .st { will-change: transform; }
+#lp-curl .st { will-change: transform; pointer-events: auto; }   /* the lifted paper still catches a tap, so nothing behind the card is pressed */
 #lp-curl .st > i { position: absolute; inset: 0; background: #2f3540; opacity: 0; }
 #lp-curl .sh { overflow: visible; background: linear-gradient(45deg, rgba(47,53,64,.42), rgba(47,53,64,.2) 46%, transparent 52%); filter: blur(5px); opacity: 0; }
 #lp-card.pop { animation: lpPop .75s var(--ease-glide); }
