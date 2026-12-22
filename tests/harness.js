@@ -89,6 +89,16 @@ async function enter(page, id, timeout = 90000) {
   if (!page.__lines) await page.evaluate(() => window.__game.setArt({ flow: false }));
 }
 
+// after game.goHome(): wait until the panorama has faded out and its frame loop sleeps (tickAsleep), not for a fixed time
+async function homeSettled(page, timeout = 30000) {
+  await page.waitForFunction(() => window.__game.tickAsleep(), null, { timeout, polling: 50 });
+}
+
+// Terra camera at rest: no fly animation, no coasting after a swipe, and the spring has reached its target
+async function terraIdle(page, timeout = 30000) {
+  await page.waitForFunction(() => { const t = window.__terra; return !!t && !t.anim && !t.coasting && !t.drag && ['lon', 'lat', 'zoom', 'pitch', 'bearing'].every((p) => Math.abs(t.s[p] - t.t[p]) < 1e-3); }, null, { timeout, polling: 50 });
+}
+
 // a screenshot waits for the next drawn frame; on a CI runner one software-WebGL frame of the landing can take
 // longer than Playwright's 30 s default, which failed landing.test.js on main (c5a2d34) with no real bug
 const SHOT_MS = 180000;
@@ -140,4 +150,4 @@ async function run(name, fn) {
   await done(browser);
 }
 
-module.exports = { open, enter, shot, pixels, check, run, serve, pauseClock, stepFrames, LAUNCH_ARGS, OUT };
+module.exports = { open, enter, homeSettled, terraIdle, shot, pixels, check, run, serve, pauseClock, stepFrames, LAUNCH_ARGS, OUT };
