@@ -5,21 +5,21 @@ in vec3 aPos;             // east, north, height (m)
 in vec4 aAttr;            // int16: nx·32767, ny·32767, conv·2000, rel m  (rel = −32768 marks a hole)
 in vec2 aFloor;           // int16: valley floor m, baked light (shadow·127 high byte, openness·255 low byte)
 uniform float uHeading, uPitch, uPpr, uEye, uW, uH, uCurv, uFar;
-out float vD, vH, vBehind, vFloor;
+out float vD, vH, vBehind, vFloor, vAlt;
 out vec4 vAttr; out vec2 vBake;
 const float PI = 3.14159265358979, TAU = 6.28318530717959;
 void main() {
   float d = length(aPos.xy);
   float dx = mod(atan(aPos.x, aPos.y) - uHeading + PI, TAU) - PI;
   float alt = atan(aPos.z - d * d * uCurv - uEye, max(d, 1.0));
-  vD = d; vH = aPos.z; vAttr = vec4(aAttr.xy / 32767.0, aAttr.z / 2000.0, aAttr.w); vFloor = aFloor.x;
+  vD = d; vH = aPos.z; vAlt = alt; vAttr = vec4(aAttr.xy / 32767.0, aAttr.z / 2000.0, aAttr.w); vFloor = aFloor.x;
   { float b = aFloor.y < 0.0 ? aFloor.y + 65536.0 : aFloor.y; vBake = vec2(floor(b / 256.0) / 127.0, mod(b, 256.0) / 255.0); }
   vBehind = abs(dx) > 2.2 ? 1.0 : 0.0;          // triangles across the seam behind the viewer are dropped
   gl_Position = vec4(dx * uPpr / (uW * 0.5), (alt - uPitch) * uPpr / (uH * 0.5), clamp(d / uFar, 0.0, 1.0) * 2.0 - 1.0, 1.0);
 }`;
 window.GLSL['glsl-terrain-fs'] = `#version 300 es
 precision highp float;
-in float vD, vH, vBehind, vFloor;
+in float vD, vH, vBehind, vFloor, vAlt;
 in vec4 vAttr; in vec2 vBake;
 uniform float uMaxD, uFar;
 uniform vec3 uNear, uFarC, uGlow, uDeep, uMist, uHor, uSnow;
@@ -30,6 +30,7 @@ uniform float uBake, uShadowK, uAoK, uWarm;                       // baked light
 layout(location = 0) out vec4 oCol;
 layout(location = 1) out vec4 oDep;
 // #include dither-lib
+// #include dusk-lib
 vec4 encDepth(float d) {
   float v = floor(clamp(d / uFar, 0.0, 1.0) * 16777214.0);
   return vec4(floor(v / 65536.0), mod(floor(v / 256.0), 256.0), mod(v, 256.0), 255.0) / 255.0;
@@ -84,6 +85,7 @@ void main() {
     float line = (1.0 - smoothstep(0.0, 1.1, abs(fract(q - 0.5) - 0.5) / max(w, 1e-4))) * smoothstep(0.7, 0.2, w);
     c = mix(c, uSliceCol, clamp(line * uSliceA * (1.0 - 0.5 * fd) * (1.0 - min(0.8, mist * uMistK)), 0.0, 1.0));
   }
+  c = dusk(c, vAlt - 0.1 * (1.0 - sqrt(fd)), 0.5 + 0.5 * L * (1.0 - fd));   // near ground first, the far ranges last, then the sky
   oCol = vec4(dither8(c), L);                           // alpha carries the light value for the line composite
   oDep = encDepth(vD);
 }`;
@@ -99,11 +101,12 @@ uniform vec3 uSkyTop, uSkyHor, uNear, uSunC;
 layout(location = 0) out vec4 oCol;
 layout(location = 1) out vec4 oDep;
 // #include dither-lib
+// #include dusk-lib
 void main() {
   float alt = uPitch + (vUv.y - 0.5) * uH / uPpr;
   if (alt < uGroundAlt) {                               // the ground right under the viewer, inside the first ring
     float v = floor(12.0 / uFar * 16777214.0);
-    oCol = vec4(uNear, 1.0);
+    oCol = vec4(dusk(uNear, alt - 0.1, 0.75), 1.0);   // as the terrain shader does right in front of the viewer
     oDep = vec4(floor(v / 65536.0), mod(floor(v / 256.0), 256.0), mod(v, 256.0), 255.0) / 255.0;
     return;
   }
@@ -113,6 +116,7 @@ void main() {
     float az = uHeading + (vUv.x - 0.5) * uW / uPpr, el = max(alt, 0.0);
     c = mix(c, uSunC, uSunK * exp(-el * 9.0) * (0.3 + 0.7 * pow(max(cos(az - uSunAz), 0.0), 5.0)));
   }
+  c = dusk(c, alt, 0.5 * exp(-5.0 * max(alt, 0.0)));   // in the sky it thins out as it rises
   oCol = vec4(dither8(c), 1.0);
   oDep = vec4(1.0);                                     // sky: the largest encoded distance
 }`;
@@ -210,6 +214,17 @@ void main() {
   // fly-in sweep: ranges appear nearest first out to uSweepR, the sky last (uSweepR < 0: no sweep)
   float d = dist(p), al = d > 1e8 ? uSkyAlpha : (uSweepR < 0.0 ? 1.0 : 1.0 - smoothstep(0.75 * uSweepR, uSweepR + 1.0, d));
   o = vec4(c * al, al);                                 // c is already dithered (terrain and sky write it so)
+}`;
+window.GLSL['glsl-dusk-lib'] = `// last light (src/last-light.js): a soft band of warm light rises from the bottom of the picture; behind it the colour drains
+// to grey. It goes by the angle above the horizon, not by the height of the ground, so it has no edge that follows the terrain mesh.
+uniform vec4 uDusk;                        // middle of the band and its half depth (radians), how strong the light, how strong the grey
+uniform vec3 uDuskC;
+vec3 dusk(vec3 c, float a, float k) {
+  if (uDusk.z + uDusk.w <= 0.0) return c;
+  const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
+  float e = (a - uDusk.x) / uDusk.y;
+  c = mix(c, (0.05 + 0.72 * dot(c, LUM)) * vec3(0.96, 0.99, 1.04), uDusk.w * (1.0 - smoothstep(-1.6, 1.2, e)));
+  return mix(c, uDuskC * (0.42 + 0.68 * dot(c, LUM)), uDusk.z * k * exp(-e * e));
 }`;
 window.GLSL['glsl-dither-lib'] = `// anti-banding (Swarm study): about one step of an 8-bit channel of triangular noise, fixed to the pixel so it
 // never shimmers. Soft gradients (dawn sky, haze, mist) break into grain too fine to see instead of visible bands.
@@ -348,6 +363,7 @@ precision highp float;
 in float vH; in float vV; in vec3 vN; in float vDist; in vec2 vT;
 uniform vec4 uMos; uniform float uSurOn;      // same uniforms as the VS
 uniform vec4 uTopoR;                        // the loader-contour overlay's box (mercator u0,v0,u1,v1): the canvas draws the lines inside it
+uniform int uInkN; uniform vec4 uInk[4];   // wet places: centre and reach (shares of the world), strength 0..1
 uniform float uTopoAmt, uDpr; uniform vec3 uTopoCol;
 float cline(float h, float fw, float lv, float wpx){ return clamp(wpx * 0.5 + 0.5 - abs(h - lv) / fw, 0.0, 1.0); }
 uniform sampler2D uHeight; uniform sampler2D uSur; uniform vec4 uSurR;
@@ -444,13 +460,18 @@ void main(){
   // 400/1800/3600/5000 at .75 px .5, dotted 800/2400/4200 at .8 px .5, the coast faint; lines fade where they crowd.
   if (uTopoAmt > 0.0) {
     float h = topoH(vT), fw = max(fwidth(h), 1e-3), a = 0.0;
+    // ink settling (owner, 22 Dec): the lines round a freshly picked place run dark like wet ink, then dry (see inkAt in terra.js)
+    float ink = 0.0;
+    for (int i = 0; i < uInkN; i++) { if (uInk[i].w <= 0.0) continue; vec2 q = (uMos.xy + vT * uMos.zw - uInk[i].xy) / uInk[i].z; ink = max(ink, uInk[i].w * (1.0 - smoothstep(0.35, 1.0, length(q) + 0.09 * sin(q.x * 21.8 + 2.0 * sin(q.y * 13.0))))); }
+    float wd = uDpr * (1.0 + 0.2 * ink);
     float dots = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / (3.4 * uDpr)));
-    a = max(a, cline(h, fw, 1.0, 0.9 * uDpr) * 0.45);
-    a = max(a, max(cline(h, fw, 1200.0, 1.4 * uDpr), max(cline(h, fw, 3000.0, 1.4 * uDpr), cline(h, fw, 5700.0, 1.4 * uDpr))) * 0.85);
-    a = max(a, max(max(cline(h, fw, 400.0, 0.75 * uDpr), cline(h, fw, 1800.0, 0.75 * uDpr)), max(cline(h, fw, 3600.0, 0.75 * uDpr), cline(h, fw, 5000.0, 0.75 * uDpr))) * 0.5);
-    a = max(a, max(cline(h, fw, 800.0, 0.8 * uDpr), max(cline(h, fw, 2400.0, 0.8 * uDpr), cline(h, fw, 4200.0, 0.8 * uDpr))) * 0.5 * dots);
-    a = max(a, cline(h, fw, 200.0, 0.8 * uDpr) * 0.3 * dots);   // a faint dotted 200 m line, so the flat plains get a shape too
-    col = mix(col, uTopoCol, a * uTopoAmt * (1.0 - smoothstep(400.0, 1200.0, fw)));   // only where lines would fuse into a solid fill
+    a = max(a, cline(h, fw, 1.0, 0.9 * wd) * 0.45);
+    a = max(a, max(cline(h, fw, 1200.0, 1.4 * wd), max(cline(h, fw, 3000.0, 1.4 * wd), cline(h, fw, 5700.0, 1.4 * wd))) * 0.85);
+    a = max(a, max(max(cline(h, fw, 400.0, 0.75 * wd), cline(h, fw, 1800.0, 0.75 * wd)), max(cline(h, fw, 3600.0, 0.75 * wd), cline(h, fw, 5000.0, 0.75 * wd))) * 0.5);
+    a = max(a, max(cline(h, fw, 800.0, 0.8 * wd), max(cline(h, fw, 2400.0, 0.8 * wd), cline(h, fw, 4200.0, 0.8 * wd))) * 0.5 * dots);
+    a = max(a, cline(h, fw, 200.0, 0.8 * wd) * 0.3 * dots);   // a faint dotted 200 m line, so the flat plains get a shape too
+    a = min(1.0, a * (1.0 + 0.3 * ink));
+    col = mix(col, uTopoCol * (1.0 - 0.55 * ink), a * mix(uTopoAmt, max(uTopoAmt, 0.8 * smoothstep(0.0, 0.3, uTopoAmt)), ink) * (1.0 - smoothstep(400.0, 1200.0, fw)));   // only where lines would fuse into a solid fill
   }
   float fog = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
   col = mix(col, uFog, fog * uFogAmt);

@@ -13,6 +13,37 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - `_patches()` is the list of what is drawn, coarse to fine. Looking down from high up it is one patch, as before. `_det`, `_mixLvl` and `_detailMix` still describe that main patch only.
 - `drawnHeightAt` knows all patches. Test: `tests/terra-near-ground.test.js`.
 
+## 2026-12-23, owner's agent: the treks have their own file (`src/treks.js`)
+
+- `Treks` (list, trails, flight into the film) moved out of `landing.js` as it was. The postcard stays in `landing.js` and is handed over once: `Treks.start({ open, close, dismiss })`. A new trek is one entry in `TREKS` at the top of `treks.js`.
+- `fmtM` (metres as text) moved to `src/util.js`, both files use it. Nothing looks or behaves differently.
+
+## 2026-12-22, owner's agent: ink settles round a peak
+
+- When the mouse passes over a peak (or a finger rests on one, or a place is picked) the contour lines round it darken outwards like wet ink, then dry in about 7 s. Owner: "it should happen even if i hover over it". It shows no name, so it gives the quiz nothing. Dark has no contour lines, so nothing shows there.
+- **No bulge:** the ground also swelled a little at first, at the owner's wish; on seeing it, "the bulge looks very bad, remove the bulge just keep the ink flow animation".
+- `Terra.inkAt([lon, lat], { px })` keeps up to four wet places (`_inks`), sent as `uInkN` and `uInk`; with none the picture is the same to the pixel. The map draws until the last one is dry, then sleeps. Which peak the pointer is on: the block after `GameHooks.selectVp` in `src/landing.js` (at most one new start every 350 ms, none while dragging or flying).
+- Off with reduced motion, on the MapLibre fallback, and in tests unless the address has `?ink`. Test: `tests/terra-ink.test.js`.
+## 2026-12-22, owner's agent: prayer flags on won postcards (`src/flags.js`)
+
+- Owner, 22 Dec: a string of flags over the photo, only on cards whose summit badge is won; the rest stay plain. Not on map pins (200 places are planned).
+- `Flags.show(on)` is called from `trekCardMode()` for every card. One small canvas, 30 frames a second at most, only while a won card is open. Still with reduced motion, and in tests unless the address has `?flags`. Test: `tests/flags.test.js`.
+## 2026-12-22, owner's agent: last light, the slow switch to dark (`src/last-light.js`)
+
+- In the panorama, the button that switches to dark now plays a sunset of about 20 s (owner: "keep it the slow slow fade that was calming"; a 4 s version felt too quick). A soft band of warm light rises from the bottom of the picture, the colour behind it drains to grey, and night settles in. A second press goes straight to night.
+- **The band goes by the angle above the horizon, not by the height of the ground.** The first version lit the ground above a height; its edge followed the terrain mesh and the owner found it "very jagged and squareish". They asked for a start "at the bottom" that dissolves "slowly into a grey".
+- `GLPano.setDusk({ night, light, grey, level, band })` blends the look on screen with the dark one and places the band (`dusk()` in `glsl-dusk-lib`, shared by the terrain and sky shaders). `level` and `band` are radians, set from the shape of the screen. `setDusk(null)` is off, and then nothing changes.
+- **`PREFS.theme` stays light for the first 11 s**, then `setAppTheme('dark')` runs and the controls change over. Any other `setAppTheme`, leaving the panorama, or a lost graphics context ends it at once.
+- Off with reduced motion, without WebGL2, on the map, and in tests unless the address has `?dusk`. Test: `tests/last-light.test.js`.
+
+## 2026-12-22, owner's agent: calm movements (`src/calm.js`)
+- Shooting stars (owner, 22 Dec: "yup looks good"): one short streak every 3 to 6 minutes in the dark panorama, the first a minute or two after arriving. Place, slant, length and brightness are random each time; never across a peak (`shoot()` in `src/calm.js`).
+
+- **What the owner asked for:** tiny, quiet movements ("little subtle changes go a long way"), with speed first. In: stars that breathe and a rare far plane (dark panorama), a compass needle that trembles, the postcard's corner lifting in a draught (light), butter lamp light on the postcard (dark, CSS only in `css/landing.css`). Built and dropped on the owner's word (23 Dec): a rope party's headlamps on the near crest.
+- **How it stays cheap:** `Calm.frame(t)` runs inside `tick`, draws one small 2D canvas (`#calm`) 15 times a second while the view is still (30 while the plane crosses), and never asks the terrain to redraw. The worker surveys the horizon once per viewpoint (`calmSurvey` in `mesh.js`), so no light sits on a mountain.
+- **Off** with reduced motion, and in tests unless the address has `?calm`, so reference pictures do not change. Test: `tests/calm.test.js`.
+- **After the owner's first try (22 Dec):** stars are pin-points over the whole sky (the panorama is a flat strip, so a tall phone sees past "straight up"), about as many at any zoom, and come out one after another; the lamp light is half as strong; the paper corner is a third of the card wide on every screen.
+- The paper corner swaps a triangle of the card for strips in `#lp-curl` that show a copy of the rows under it (`mirror()`). A press on the paper goes to the button it shows. If you change the postcard's bottom rows, run the test.
 ## 2026-12-22, owner's agent: a soft ground first, then the sharp one
 
 - The map opens on `overview-z7-soft.webp` (704x384, 214 KB) and blends to `overview-z7-half.webp` (1.1 MB) over half a second. Rebuild it with `node tools/make-mosaic.js soft`, then `tools/pack-terrain.py`.

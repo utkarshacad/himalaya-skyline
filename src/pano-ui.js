@@ -258,7 +258,7 @@ $('mini-btn').onclick = () => {
 $('rose').onclick = () => { if (CUR && !flying) animateTo(0, view.pitch, 1300); };
 function drawRose() {
   const deg = wrap(view.heading) * 180 / Math.PI;
-  $('rose-needle').setAttribute('transform', `rotate(${-deg})`);
+  $('rose-needle').setAttribute('transform', `rotate(${(Calm.needle() - deg).toFixed(2)})`);
   $('rose-deg').textContent = Math.round(deg) % 360 + '°';
 }
 // the degree strip along the bottom (owner, 15 Dec: taller and easier to read, and its ends turn the view)
@@ -837,7 +837,7 @@ function loadExploded() {
 $('ex-btn').onclick = (e) => {
   e.stopPropagation(); if (!CUR) return;
   const d = CUR.def, solved = vpSolved(d.id), quiz = PREFS.labels === 'quiz';
-  const tk = GameHooks.treks.find((t) => t.vp === d.id);   // the landing script owns the trek list
+  const tk = GameHooks.treks.find((t) => t.vp === d.id);   // treks.js owns the trek list
   loadExploded().then(() => { if (!CUR || CUR.def !== d || $('play').classList.contains('fade')) return; Exploded.open({ host: $('play'), lat: d.lat, lon: d.lon, name: d.short || d.name,
     peaks: d.peaks.filter(([n]) => !quiz || solved[n] !== undefined).map(([name, lat, lon]) => ({ name, lat, lon })), trek: tk ? tk.dir : null,
     secret: quiz ? d.peaks.map(([n]) => n).filter((n) => solved[n] === undefined) : [] }); }, () => {});   // offline: the next tap tries again
@@ -849,6 +849,7 @@ $('tune-btn').hidden = !LAB;   // the settings button: lab mode only (see LAB in
 segInit('seg-contours', contoursOn() ? 'on' : 'off', (v) => { setPrefs({ ct: { ...PREFS.ct, [PREFS.theme]: v === 'on' } }); GLPano.setArt({ contours: contoursOn() }); applyMapContours(); requestDraw(); if (CUR && !flying) newGen(); });
 // the moon / sun button: one switch for the map, the panorama and the chrome
 function setAppTheme(v) {
+  if (!LastLight.flipping()) LastLight.stop();   // a choice made while the last light plays wins at once
   document.documentElement.setAttribute('data-pre', v === 'dark' ? 'dark' : 'light');
   setPrefs({ theme: v, themePicked: true });
   $('seg-theme')._paint && $('seg-theme')._paint(v);
@@ -865,6 +866,8 @@ const MOON_SVG = '<svg viewBox="0 0 24 24"><path d="M20 14.2A8 8 0 0 1 9.8 4a8 8
 const panoLook = () => PREFS.theme === 'dark' ? 'dark' : panoLightLook();
 function cyclePanoLook() {
   const next = { paper: 'dawn', dawn: 'dark', dark: 'paper' }[panoLook()];
+  if (LastLight.on()) { LastLight.end(); return; }    // pressed while the sun goes down: straight to night
+  if (next === 'dark' && LastLight.start()) return;   // the sun goes down first, and sets the theme on its way
   if (next !== 'dark') setPanoLightLook(next);
   setAppTheme(next === 'dark' ? 'dark' : 'light');
 }
