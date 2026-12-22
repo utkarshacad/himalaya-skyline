@@ -223,6 +223,7 @@ const contoursOn = () => !!(PREFS.ct || {})[PREFS.theme];
 const mapContoursOn = () => PREFS.theme !== 'dark';
 function applyMapContours() { if (!map || !map.getLayer) return; const vis = mapContoursOn() ? 'visible' : 'none';
   for (const id of ['lp-topo', 'lp-topo-dots']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
+  if (vis === 'none' && map.inkOff) map.inkOff();   // no lines, nothing for the ink to darken
   if (map.triggerRepaint) map.triggerRepaint(); }
 function setPrefs(o) { Object.assign(PREFS, o); savePrefs(); }   // the one way to change a setting
 function savePrefs() { try { localStorage.setItem('himalaya-skyline-prefs', JSON.stringify(PREFS)); } catch (e) {} }

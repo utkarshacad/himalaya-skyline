@@ -7,6 +7,12 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-22, owner's agent: ink settles round a peak
+
+- When the mouse passes over a peak (or a finger rests on one, or a place is picked) the contour lines round it darken outwards like wet ink, then dry in about 7 s. Owner: "it should happen even if i hover over it". It shows no name, so it gives the quiz nothing. Dark has no contour lines, so nothing shows there.
+- **No bulge:** the ground also swelled a little at first, at the owner's wish; on seeing it, "the bulge looks very bad, remove the bulge just keep the ink flow animation".
+- `Terra.inkAt([lon, lat], { px })` keeps up to four wet places (`_inks`), sent as `uInkN` and `uInk`; with none the picture is the same to the pixel. The map draws until the last one is dry, then sleeps. Which peak the pointer is on: the block after `GameHooks.selectVp` in `src/landing.js` (at most one new start every 350 ms, none while dragging or flying).
+- Off with reduced motion, on the MapLibre fallback, and in tests unless the address has `?ink`. Test: `tests/terra-ink.test.js`.
 ## 2026-12-22, owner's agent: prayer flags on won postcards (`src/flags.js`)
 
 - Owner, 22 Dec: a string of flags over the photo, only on cards whose summit badge is won; the rest stay plain. Not on map pins (200 places are planned).

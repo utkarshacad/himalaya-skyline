@@ -244,13 +244,36 @@ document.addEventListener('keydown', (e) => {
 
 // hooks into the game: a postcard replaces the viewpoint card, badges follow solved peaks
 GameHooks.refreshHome.push(() => { for (const v of VIEWPOINTS) if (vpMarkerEls[v.id]) vpMarkerEls[v.id].classList.toggle('earned', earned(v)); paintRoute(); });
+const INK_ON = !reduced && (!TEST_HOOKS || /[?&]ink(=|&|$)/.test(location.search));   // off with "reduce motion"; tests ask for it
 GameHooks.selectVp = function (v) {
   if (innerWidth < 640) setGrid(false);
   markSelected(v);
   if (map) map.flyTo({ center: [v.lon, v.lat], zoom: 7.2, pitch: 45, bearing: 0, duration: reduced ? 0 : 2400, curve: 1.25, minZoom: 5.2, easing: glideIO, essential: true,
     offset: innerWidth > 640 ? [-Math.min(220, innerWidth * .16), 0] : [0, -Math.round(innerHeight * .22)] });
+  if (map && map.inkAt && INK_ON && mapContoursOn()) map.inkAt([v.lon, v.lat]);   // the lines round the picked place darken like wet ink, then dry (Terra only)
   openCard(v); Sound.chime();
 };
+// The same, by itself, when the mouse passes over a peak or a finger lands on one: every peak the panoramas name, and the viewpoints.
+// It shows no name, so it gives nothing away to the quiz.
+if (INK_ON) (() => {
+  const spots = new Map(); for (const v of VIEWPOINTS) { spots.set(v.id, [v.lon, v.lat]); for (const p of v.peaks) spots.set(p[0], [p[2], p[1]]); }
+  const REACH = 24, GAP = 350, home = $l('home'); let over = null, at = -1e9, ev = null, again = 0, press = 0, from = null;   // px round a peak; ms between two starts
+  const look = () => { const e = ev; ev = null; if (!e || !map || !map.inkAt || !map.ready || !mapContoursOn() || map.anim || map._flight || map.getZoom() > 8.2) return;   // no contour lines in the dark or closer in, so no ink
+    const b = map.canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let hit = null, near = REACH;
+    for (const [id, ll] of spots) { const p = map.project(ll), d = Math.hypot(p.x - x, p.y - y); if (d < near) { near = d; hit = id; } }
+    // peaks a few pixels apart count as one: nothing new until the pointer has left the last one
+    if (hit === over) return;
+    if (hit && over) { const p = map.project(spots.get(over)); if (Math.hypot(p.x - x, p.y - y) < REACH) return; }
+    if (!hit) { over = null; return; }
+    const now = performance.now(); if (now - at < GAP) { clearTimeout(again); again = setTimeout(() => { if (!ev) { ev = e; look(); } }, GAP - now + at + 10); return; }   // a fast sweep starts one now and then, and the peak it ends on
+    over = hit; at = now; map.inkAt(spots.get(hit), { px: 95 }); };
+  const see = (e) => { clearTimeout(again); if (!map || !map.canvas || !(e.target === map.canvas || e.target.closest && e.target.closest('.vp-marker'))) return; if (!ev) requestAnimationFrame(look); ev = e; };
+  home.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !e.buttons) see(e); }, { passive: true });
+  // a finger: a tap or a short rest on a peak, not the start of a drag or a pinch
+  home.addEventListener('pointerdown', (e) => { clearTimeout(press); clearTimeout(again); if (e.pointerType === 'mouse' || !e.isPrimary) return; from = e; press = setTimeout(() => { over = null; see(e); }, 140); }, { passive: true });
+  home.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' && from && Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) > 8) clearTimeout(press); }, { passive: true });
+  GameHooks.enterVp.push(() => { clearTimeout(press); clearTimeout(again); if (map && map.inkOff) map.inkOff(); });   // the panorama is on top now
+})();
 // ---------- treks: a Treks button, an optional trail layer, and a trek postcard that flies into the 3D film ----------
 // Owner, 13 Dec: a labelled Treks button plus trails on the map; trails sit behind a switch that is OFF by default.
 // A trek's postcard always shows its own trail (in copper) while it is open. "Fly-In" glides down to the

@@ -363,6 +363,7 @@ precision highp float;
 in float vH; in float vV; in vec3 vN; in float vDist; in vec2 vT;
 uniform vec4 uMos; uniform float uSurOn;      // same uniforms as the VS
 uniform vec4 uTopoR;                        // the loader-contour overlay's box (mercator u0,v0,u1,v1): the canvas draws the lines inside it
+uniform int uInkN; uniform vec4 uInk[4];   // wet places: centre and reach (shares of the world), strength 0..1
 uniform float uTopoAmt, uDpr; uniform vec3 uTopoCol;
 float cline(float h, float fw, float lv, float wpx){ return clamp(wpx * 0.5 + 0.5 - abs(h - lv) / fw, 0.0, 1.0); }
 uniform sampler2D uHeight; uniform sampler2D uSur; uniform vec4 uSurR;
@@ -457,13 +458,18 @@ void main(){
   // 400/1800/3600/5000 at .75 px .5, dotted 800/2400/4200 at .8 px .5, the coast faint; lines fade where they crowd.
   if (uTopoAmt > 0.0) {
     float h = topoH(vT), fw = max(fwidth(h), 1e-3), a = 0.0;
+    // ink settling (owner, 22 Dec): the lines round a freshly picked place run dark like wet ink, then dry (see inkAt in terra.js)
+    float ink = 0.0;
+    for (int i = 0; i < uInkN; i++) { if (uInk[i].w <= 0.0) continue; vec2 q = (uMos.xy + vT * uMos.zw - uInk[i].xy) / uInk[i].z; ink = max(ink, uInk[i].w * (1.0 - smoothstep(0.35, 1.0, length(q) + 0.09 * sin(q.x * 21.8 + 2.0 * sin(q.y * 13.0))))); }
+    float wd = uDpr * (1.0 + 0.2 * ink);
     float dots = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / (3.4 * uDpr)));
-    a = max(a, cline(h, fw, 1.0, 0.9 * uDpr) * 0.45);
-    a = max(a, max(cline(h, fw, 1200.0, 1.4 * uDpr), max(cline(h, fw, 3000.0, 1.4 * uDpr), cline(h, fw, 5700.0, 1.4 * uDpr))) * 0.85);
-    a = max(a, max(max(cline(h, fw, 400.0, 0.75 * uDpr), cline(h, fw, 1800.0, 0.75 * uDpr)), max(cline(h, fw, 3600.0, 0.75 * uDpr), cline(h, fw, 5000.0, 0.75 * uDpr))) * 0.5);
-    a = max(a, max(cline(h, fw, 800.0, 0.8 * uDpr), max(cline(h, fw, 2400.0, 0.8 * uDpr), cline(h, fw, 4200.0, 0.8 * uDpr))) * 0.5 * dots);
-    a = max(a, cline(h, fw, 200.0, 0.8 * uDpr) * 0.3 * dots);   // a faint dotted 200 m line, so the flat plains get a shape too
-    col = mix(col, uTopoCol, a * uTopoAmt * (1.0 - smoothstep(400.0, 1200.0, fw)));   // only where lines would fuse into a solid fill
+    a = max(a, cline(h, fw, 1.0, 0.9 * wd) * 0.45);
+    a = max(a, max(cline(h, fw, 1200.0, 1.4 * wd), max(cline(h, fw, 3000.0, 1.4 * wd), cline(h, fw, 5700.0, 1.4 * wd))) * 0.85);
+    a = max(a, max(max(cline(h, fw, 400.0, 0.75 * wd), cline(h, fw, 1800.0, 0.75 * wd)), max(cline(h, fw, 3600.0, 0.75 * wd), cline(h, fw, 5000.0, 0.75 * wd))) * 0.5);
+    a = max(a, max(cline(h, fw, 800.0, 0.8 * wd), max(cline(h, fw, 2400.0, 0.8 * wd), cline(h, fw, 4200.0, 0.8 * wd))) * 0.5 * dots);
+    a = max(a, cline(h, fw, 200.0, 0.8 * wd) * 0.3 * dots);   // a faint dotted 200 m line, so the flat plains get a shape too
+    a = min(1.0, a * (1.0 + 0.3 * ink));
+    col = mix(col, uTopoCol * (1.0 - 0.55 * ink), a * mix(uTopoAmt, max(uTopoAmt, 0.8 * smoothstep(0.0, 0.3, uTopoAmt)), ink) * (1.0 - smoothstep(400.0, 1200.0, fw)));   // only where lines would fuse into a solid fill
   }
   float fog = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
   col = mix(col, uFog, fog * uFogAmt);
