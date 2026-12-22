@@ -76,7 +76,7 @@ async function terraShots(theme) {
     await page.evaluate((c) => { if (window.Glide && Glide.stop) Glide.stop(); window.__terra.jumpTo(c); }, cam);
     // settled: detail streamed in for close views, nothing left to draw
     await page.waitForFunction((k) => { const t = window.__terra; if (t.anim) return false;
-      if (k !== 'overview' && !(t._det && t._det.loaded >= 16 && t._detailMix > 0.99)) return false; return !t._needDraw; }, k, { timeout: 120000, polling: 250 });
+      if (k !== 'overview' && !(t._det && t._det.loaded === t._det.total && t._detailMix > 0.99)) return false; return !t._needDraw; }, k, { timeout: 120000, polling: 250 });
     await H.terraDrawn(page);
     compare(`terra-${theme}-${k}`, await page.locator('#map canvas').first().screenshot({ timeout: 180000 }));
   }

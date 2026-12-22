@@ -125,10 +125,11 @@ async function panoDrawn(page, timeout = 60000) {
   await frames(page);
 }
 
-// the same for Terra's map: the camera is at rest and the last change is drawn
+// the same for Terra's map: its frame loop sleeps, so the camera, the close-up detail and the mist have all stopped easing.
+// _needDraw alone is not enough: it is off between two frames of an ease
 async function terraDrawn(page, timeout = 60000) {
   await terraIdle(page, timeout);
-  await page.waitForFunction(() => window.__terra.ready && !window.__terra._needDraw, null, { timeout, polling: 50 });
+  await page.waitForFunction(() => window.__terra.ready && !window.__terra._running, null, { timeout, polling: 50 });
   await frames(page);
 }
 
