@@ -29,8 +29,8 @@ H.run('early ground: the terrain picture does not wait for the code', async (kee
   await page.goto((await H.serve()) + 'index.html?test&nointro&engine=terra', { waitUntil: 'commit' });
   await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 5500 });
   H.check(await page.evaluate(() => document.readyState === 'loading'), 'the ground is on screen before the last script has arrived');
-  await page.waitForFunction(() => window.__terra.getLayer && window.__terra.getLayer('lp-topo') && window.__terra._loadSent, null, { timeout: 20000 });
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => window.__terra.getLayer && window.__terra.getLayer('lp-topo') && document.readyState === 'complete', null, { timeout: 60000 });   // every script has run and DOMContentLoaded has fired
+  await page.waitForFunction(() => window.__terra._loadSent, null, { timeout: 20000 });
   const got = await page.evaluate(() => ({ line: window.__terra.getLayer('lp-topo').paint['line-color'] }));
   H.check(!/544840/i.test(JSON.stringify(got.line)), `dark theme: contour lines have the dark theme's colour (${JSON.stringify(got.line)})`);
   const errors = [...t.errors, ...m.errors];
