@@ -181,7 +181,7 @@ function snapHigh(levels, lat, lon, radius, hMax = Infinity, refine = false) {
 // sight lines, rivers, the polar mesh (uploaded to the GPU once the map is still) and the flow lines. Dive in then only
 // commits the finished build, so it never waits behind a loading screen. One warm build is kept at a time.
 const Warm = { job: null, parked: false, seq: 0, diving: false };
-function setDiving(on) { Warm.diving = on; }              // the dive (landing.js) says when it starts and ends
+function setDiving(on) { Warm.diving = on; }              // the dive (dive.js) says when it starts and ends
 function warmViewpoint(def, opts = {}) {
   const j = Warm.job;
   if (j && j.def === def && !j.failed) return j.p;
