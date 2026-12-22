@@ -22,12 +22,18 @@ H.run('terra: a still map redraws when a layer or the theme changes', async (kee
   }
   // low over a slope that stands between the eye and its target, the ground lifted the camera as fast as the spring pulled
   // it down: the loop never slept (found 22 Dec). Nothing is painted here, so the ease does not depend on the machine
-  const stuck = await page.evaluate(async () => { const t = window.__terra; t._draw = () => {}; const out = [];
+  const { out: stuck, wheels } = await page.evaluate(async () => { const t = window.__terra; t._draw = () => {}; const out = [], wheels = [];
     for (const [lon, lat] of [[86.95, 28.0], [87.0, 27.98], [86.92, 28.05]]) { t.jumpTo({ center: [lon, lat], zoom: 19, pitch: 80, bearing: 0 });
       const t0 = performance.now(); while (t._running && performance.now() - t0 < 20000) await new Promise((r) => setTimeout(r, 100));
       if (t._running || t._eyeInfo(t.s).agl < 0) out.push([lon, lat, t.s.zoom.toFixed(2), t.t.zoom.toFixed(2)].join(' ')); }
-    delete t._draw; return out; });
-  H.check(!stuck.length, 'a camera held up by a slope comes to rest, above the ground' + (stuck.length ? ': still moving at ' + stuck.join('; ') : ''));
+    // the same on the way down by wheel: there only the tilt toward the horizon is held up
+    const wheel = () => t.canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -400, clientX: 400, clientY: 250, bubbles: true, cancelable: true }));
+    for (const [lon, lat] of [[86.925, 27.98], [86.9, 27.95]]) { t.jumpTo({ center: [lon, lat], zoom: 13, pitch: 35, bearing: 0 });
+      for (let i = 0; i < 5; i++) { wheel(); await new Promise((r) => setTimeout(r, 150)); }
+      const t0 = performance.now(); while (t._running && performance.now() - t0 < 20000) await new Promise((r) => setTimeout(r, 100));
+      if (t._running || t._eyeInfo(t.s).agl < 0) out.push(['wheel', lon, lat, t.s.pitch.toFixed(1), t.t.pitch.toFixed(1)].join(' ')); wheels.push([t.s.zoom.toFixed(1), t.s.pitch.toFixed(0)].join('/')); }
+    delete t._draw; return { out, wheels }; });
+  H.check(!stuck.length, 'a camera held up by a slope comes to rest, above the ground' + (stuck.length ? ': still moving at ' + stuck.join('; ') : ` (wheel: zoom/tilt ${wheels.join(', ')})`));
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   return browser;
 });
