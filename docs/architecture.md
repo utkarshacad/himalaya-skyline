@@ -31,7 +31,7 @@ Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `p
 
 ## How files talk to each other
 
-- **Every piece of state has one owner: the file that declares it.** Other files may read it, but change it only by calling the owner. `tests/cross-writes.test.js` counts every change that breaks this, and the count may only go down (what is left is `selected` and `Warm`, set by `landing.js`). Do not add new globals; put new state inside the module that owns it.
+- **Every piece of state has one owner: the file that declares it.** Other files may read it, but change it only by calling the owner. `tests/cross-writes.test.js` counts the changes that break this (it cannot see one made through another name), and the count may only go down (what is left is `selected` and `Warm`, set by `landing.js`). Do not add new globals; put new state inside the module that owns it.
 
   | To change | Call | In |
   |---|---|---|

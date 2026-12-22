@@ -15,6 +15,10 @@ const ALLOWED = {
 // not state: canvases, their drawing pens and a DOM box are output that several files draw into; GameHooks exists to be filled
 const NOT_STATE = ['pano.js fctx', 'pano.js pctx', 'pano.js labelsEl', 'pano.js compassC', 'pano.js mini', 'game.js GameHooks'];
 
+const CHANGERS = new Set(['push', 'pop', 'shift', 'unshift', 'splice', 'sort', 'reverse', 'fill', 'clear', 'delete', 'set', 'add']);
+
+// It reads names, not meaning, so it cannot see a change made through another name (const p = PREFS; p.x = 1) or through a
+// function's result (vpSolved(id)[name] = 1). Reviews still have to look for those.
 // files: [{ name, src }] in load order -> { 'owner name': ['file:line', ...] }
 function crossWrites(files) {
   const own = new Map(), scopes = [];
@@ -38,6 +42,9 @@ function crossWrites(files) {
       if (Array.isArray(n)) { n.forEach(walk); return; }
       if (n.type === 'AssignmentExpression') target(n.left);
       if (n.type === 'UpdateExpression' || (n.type === 'UnaryExpression' && n.operator === 'delete')) target(n.argument);
+      if ((n.type === 'ForOfStatement' || n.type === 'ForInStatement') && n.left.type !== 'VariableDeclaration') target(n.left);
+      // list.push(x), cache.clear(): changes made by calling the thing's own method
+      if (n.type === 'CallExpression' && n.callee.type === 'MemberExpression' && n.callee.object.type === 'Identifier' && !n.callee.computed && CHANGERS.has(n.callee.property.name)) roots.add(n.callee.object);
       if (n.type === 'CallExpression' && n.callee.type === 'MemberExpression' && n.callee.object.name === 'Object' && n.callee.property.name === 'assign') { const a = n.arguments[0]; if (a && a.type === 'Identifier') roots.add(a); else target(a); }
       for (const k in n) if (k !== 'loc' && k !== 'range') walk(n[k]);
     })(ast);
@@ -52,9 +59,9 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAI
 console.log('cross-writes: files change only their own state');
 
 // the counter itself: it must see each kind of change, and must not count reads or a local with the same name
-const demo = crossWrites([{ name: 'a.js', src: 'let n = 0, o = { p: 1, q: {} }, seen = 1;' },
-  { name: 'b.js', src: 'n = 1; n++; o.p = 2; o.q.r = 3; Object.assign(o, {}); delete o.p; [n] = [4]; const x = seen + o.p; function f() { let n = 5; n = 6; const o = {}; o.p = 1; }' }]);
-check((demo['a.js n'] || []).length === 3 && (demo['a.js o'] || []).length === 4 && !demo['a.js seen'], 'the counter sees direct, nested, assign, delete and destructured changes, and skips reads and locals');
+const demo = crossWrites([{ name: 'a.js', src: 'let n = 0, o = { p: 1, q: {} }, seen = 1, list = [];' },
+  { name: 'b.js', src: 'n = 1; n++; o.p = 2; o.q.r = 3; Object.assign(o, {}); delete o.p; [n] = [4]; const x = seen + o.p; function f() { let n = 5; n = 6; const o = {}; o.p = 1; } list.push(1); for (o.p of [1]) ; list.slice();' }]);
+check((demo['a.js n'] || []).length === 3 && (demo['a.js o'] || []).length === 5 && (demo['a.js list'] || []).length === 1 && !demo['a.js seen'], 'the counter sees direct, nested, assign, delete, destructured, loop and method changes, and skips reads and locals');
 
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const files = [...html.matchAll(/<script src="(src\/[\w-]+\.js)"/g)].map((m) => ({ name: path.basename(m[1]), src: fs.readFileSync(path.join(ROOT, m[1]), 'utf8') }));
