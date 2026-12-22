@@ -66,7 +66,7 @@ Only peaks with a clear line of sight from the viewpoint become questions.
 - **Peak positions:** approximate coordinates from public sources, snapped to the highest nearby terrain cell. Heights shown are the published heights.
 - **Trails:** OpenStreetMap contributors, ODbL (trek fly-through data in `assets/treks/`).
 - **Postcard photos:** Wikimedia Commons, each credited on its card with its own licence.
-- **Cabin window photo (Everest):** “Everest desde el aire” by Manuel Velazquez, via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:EVEREST_DESDE_EL_AIRE_-_panoramio.jpg), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/); retouched (dust spot removed, resized, grain and grade in the shader). Credited in the cabin.
+- **Cabin window view (Everest):** our own painting, rendered from the elevation data above (`tools/window/bake.py`).
 - **Visual reference:** [PeakFinder](https://www.peakfinder.com/) by Fabio Soldati. This project is an independent re-implementation of the visual idea and uses no PeakFinder code or data.
 
 ## Licence

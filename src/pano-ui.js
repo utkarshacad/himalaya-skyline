@@ -866,8 +866,8 @@ const MOON_SVG = '<svg viewBox="0 0 24 24"><path d="M20 14.2A8 8 0 0 1 9.8 4a8 8
 const panoLook = () => PREFS.theme === 'dark' ? 'dark' : panoLightLook();
 function cyclePanoLook() {
   const next = { paper: 'dawn', dawn: 'dark', dark: 'paper' }[panoLook()];
+  if (LastLight.on()) { LastLight.end(); return; }    // pressed while the sun goes down: straight to night
   if (next === 'dark' && LastLight.start()) return;   // the sun goes down first, and sets the theme on its way
-  if (LastLight.on()) LastLight.stop();
   if (next !== 'dark') setPanoLightLook(next);
   setAppTheme(next === 'dark' ? 'dark' : 'light');
 }

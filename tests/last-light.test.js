@@ -44,6 +44,9 @@ H.run('last light: the slow switch from light to dark', async (keep) => {
   await page.evaluate(() => { setPanoLightLook('dawn'); setAppTheme('light'); }); await press();
   H.check((await state()).on, 'it plays again next time');
   await press(); H.check(!(await state()).on && (await state()).theme === 'dark', 'a second press goes straight to night');
+  await page.evaluate(() => setAppTheme('light')); await press(); await page.evaluate(() => LastLight.test.seek(12.5));
+  await page.waitForFunction(() => PREFS.theme === 'dark', null, { timeout: 10000 });
+  await press(); H.check(!(await state()).on && (await state()).theme === 'dark', 'also once the buttons have changed over (it used to jump back to paper)');
   await page.evaluate(() => setAppTheme('light')); await press(); await page.evaluate(() => setAppTheme('light'));
   H.check(!(await state()).on && (await state()).theme === 'light', 'choosing light while it plays wins at once');
   await press(); await page.evaluate(() => goHome());
