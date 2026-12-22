@@ -80,6 +80,12 @@ H.run('board: every part shows, colours and sizes can be tweaked, nothing leaks'
   await page.click('#seg-size [data-v=phone]'); await load();
   H.check(await look('pano', '.pk .txt', 'fontSize') === '12px', 'phone: its own rule still decides, as it will in the game');
 
+  // a tweak made while the style sheets are still on their way shows once they are in
+  await page.click('#reset'); await page.route(/css\/(app|landing)\.css/, async (r) => { await new Promise((ok) => setTimeout(ok, 1200)); r.continue(); });
+  await page.click('#seg-size [data-v=desk]'); await slide('Copper', '#336699'); await load();
+  await pick('map', '.vp-marker .nm');
+  H.check(await offers('Letter size') && await look('card', '.lp-stamp b', 'color') === 'rgb(51, 102, 153)', 'slow style sheets: the early tweak shows and the parts can be picked');
+
   // the tweaked variables are the ones the real build writes for the same colour
   const T = JSON.parse(JSON.stringify(require('../design/tokens.json'))), B = require('../design/tokens-build.js'); T.color.copper.value = '#336699';
   H.check(/--copper: #336699; --copper-rgb: 51 102 153;/.test(B.css(B.resolve(T))), 'the real build gives the game the same colour');

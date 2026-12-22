@@ -103,13 +103,13 @@ function figure(spec, th) {
   pane.start = () => {
     f.el = make('iframe', { title: spec.name, srcdoc: frameDoc(spec, th) });
     Object.assign(f.el.style, { width: W + 'px', height: H + 'px', transform: f.scale === 1 ? '' : `scale(${f.scale})` });
-    f.el.onload = () => { wire(f); paintFrame(f); fit(f); f.el.contentDocument.fonts.ready.then(() => fit(f)); };
+    f.el.onload = () => { f.ready = true; wire(f); paintFrame(f); fit(f); f.el.contentDocument.fonts.ready.then(() => fit(f)); };
     pane.append(f.el);
   };
   frames.push(f); watcher.observe(pane);
   return fig;
 }
-const docOf = (f) => f.el && f.el.contentDocument && f.el.contentDocument.getElementById('b-tokens') ? f.el.contentDocument : null;
+const docOf = (f) => (f.ready ? f.el.contentDocument : null);   // null until its style sheets are in, so no tweak meets half of them
 // a cropped part: the pane frames it with a little of the scene around it
 function fit(f) {
   const d = docOf(f), t = d && f.spec.crop && d.querySelector(f.spec.crop); if (!t) return;
