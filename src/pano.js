@@ -176,7 +176,13 @@ const compassC = $('compass-c'), cctx = compassC.getContext('2d');
 
 const SW = 256;                         // strip width in render pixels
 let workers = [];
-let CUR = null;                         // current viewpoint runtime object
+let CUR = null;                         // current viewpoint runtime object; set by openViewpoint()
+// a new viewpoint is on stage: its terrain, its rivers, and the camera facing the main peak from the ground
+function openViewpoint(cur, riv, cam) {
+  CUR = cur;
+  rivers = { verts: riv.verts, lines: riv.lines, ang: null, nv: 0, vis: null, buckets: null, anchors: [], tagEls: [] };
+  PanoCam.resetEye(); PanoCam.lens(cam.hfov); PanoCam.look(cam.heading, cur.startPitch);
+}
 // Where the panorama looks from: heading, pitch and lens (radians), and the eye's height above the viewpoint (metres).
 // Anyone may read these; only PanoCam, below, changes them.
 const view = { heading: 0, pitch: 0.03, hfov: 60 * Math.PI / 180 };
@@ -186,12 +192,11 @@ let G = null, Gprev = null, genId = 0;  // current and fallback panorama generat
 // set RIVERS_ON (tests set window.HS_RIVERS) to bring them back.
 const RIVERS_ON = window.HS_RIVERS === true;
 let rivers = { verts: null, lines: null, ang: null, nv: 0, vis: null, buckets: null, anchors: [], tagEls: [] };
-let intro = null;
 // One picture per frame, and only when something changed: anyone may ask for one, the frame loop (tick) takes the request.
 let needDraw = false;
 function requestDraw() { needDraw = true; }
 function takeDraw() { const n = needDraw; needDraw = false; return n; }
-let settleT = null, miniOn = false, scopeOn = false, tuneOn = false;
+let settleT = null;
 
 let PREFS = { theme: 'light', style: 'shaded', vis: 150, labels: 'all', ct: { dark: false, light: false } };
 try { Object.assign(PREFS, JSON.parse(localStorage.getItem('himalaya-skyline-prefs') || '{}')); } catch (e) {}
@@ -220,7 +225,6 @@ SAVE.marks = SAVE.marks || {};
 
 // Fly-up: raise the eye above the viewpoint, PeakFinder's "elevation offset"
 const FLY = [0, 300, 800, 1600, 3000, 5000];
-let flyIdx = 0, flying = null;
 let eyeOff = 0, eyeTarget = 0;                            // v3: the eye eases toward eyeTarget (drag-to-fly)
 const EYE_MAX = 5000;
 const FOV_MIN = 2.5 * Math.PI / 180, FOV_MAX = 120 * Math.PI / 180;
@@ -411,6 +415,7 @@ const Flow = (() => {
 })();
 const flowLog = [];
 let flowKeep = null;                                     // tests only: keep the CPU copies of the line buffers
+function keepFlowCopies() { flowKeep = []; }
 Flow.onSector = (s, buf, fromCache, key) => {
   flowLog.push({ sector: s, verts: buf.byteLength / FLOW_BYTES, fromCache, key });
   if (flowKeep) flowKeep[s] = buf;

@@ -1,3 +1,13 @@
+// State this file owns. Other files may read it, and change it only through the functions here.
+let miniOn = false, scopeOn = false, tuneOn = false;      // mini map, telescope and settings showing
+let flyIdx = 0, flying = null;                            // fly-up: the height step (FLY), and the climb being played
+let intro = null;                                         // the reveal between map and panorama, either way: { stage: 'wait' | 'sweep', ... }
+function resetPanoUi() { flyIdx = 0; flying = null; selPeak = null; infoPeak = null; }   // a new viewpoint starts clean
+function cancelMoves() { flying = null; intro = null; }                                  // leaving: drop a climb or reveal in progress
+function beginReveal(o) { intro = o; }
+function sweepReveal(dur, t0 = performance.now()) { intro.stage = 'sweep'; intro.t0 = t0; intro.dur = dur; }
+function endReveal() { intro = null; }
+
 // =====================================================================================
 //  Rivers: traced segments, tested against each strip's depth as it arrives
 // =====================================================================================
@@ -730,7 +740,7 @@ const Ripple = (() => {
 })();
 async function playIntroGL() {
   const play = $('play'), home = $('home');
-  intro = { stage: 'wait', gl: true };
+  beginReveal({ stage: 'wait', gl: true });
   GLPano.sweep = 0; GLPano.skyAlpha = 0;                  // fully transparent until the sweep starts
   play.classList.add('intro'); play.classList.remove('fade');
   resizeCanvases();
@@ -743,18 +753,18 @@ async function playIntroGL() {
     await new Promise((res) => { map.once('moveend', res); map.easeTo({ ...eyeCamera(view.heading, view.pitch), duration: 2700, easing: easeIO }); });
   }
   if (!intro) return;
-  intro.stage = 'sweep'; intro.t0 = performance.now(); intro.dur = reduced ? 0 : 2000;
+  sweepReveal(reduced ? 0 : 2000);
   await waitFor(() => !intro || intro.done, 6000);
   if (!intro) return;
   home.classList.add('fade');
-  GLPano.sweep = null; intro = null; play.classList.remove('intro'); Ripple.play(play); requestDraw(); viewMoved();
+  GLPano.sweep = null; endReveal(); play.classList.remove('intro'); Ripple.play(play); requestDraw(); viewMoved();
   setTimeout(() => { home.classList.remove('grade'); home.classList.add('gone'); }, 800);
   animateTo(view.heading, CUR.startPitch, 1600);
 }
 async function playIntro() {
   if (GLPano.ok) return playIntroGL();
   const play = $('play'), home = $('home');
-  intro = { stage: 'wait' };
+  beginReveal({ stage: 'wait' });
   play.classList.add('intro'); play.classList.remove('fade');
   resizeCanvases();
   PanoCam.look(view.heading, -0.035); // land looking just below the horizon, like the map can
@@ -766,13 +776,13 @@ async function playIntro() {
     await new Promise((res) => { map.once('moveend', res); map.easeTo({ ...eyeCamera(view.heading, view.pitch), duration: 2700, easing: easeIO }); });
   }
   intro.frames = await buildRevealFrames(9);
-  intro.stage = 'sweep'; intro.t0 = performance.now(); intro.dur = reduced ? 0 : 2000;
+  sweepReveal(reduced ? 0 : 2000);
   requestDraw();
   await waitFor(() => !intro || intro.done, 6000);
   if (!intro) return;
   home.classList.add('fade');
   for (const b of intro.frames) b.close && b.close();
-  intro = null; play.classList.remove('intro'); Ripple.play(play); requestDraw();
+  endReveal(); play.classList.remove('intro'); Ripple.play(play); requestDraw();
   setTimeout(() => { home.classList.remove('grade'); home.classList.add('gone'); }, 800);
   animateTo(view.heading, CUR.startPitch, 1600);
 }

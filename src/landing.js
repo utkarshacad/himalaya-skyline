@@ -681,7 +681,7 @@ async function diveInto(v) {
   build.then((ok) => {
     if (!ok || !CUR || CUR.def !== v) return;
     // the panorama, set up for its sweep (transparent until then); the path's end becomes the exact eye-level camera
-    intro = { stage: 'wait', gl: true, look: DIVE.LOOK }; GLPano.sweep = 0; GLPano.skyAlpha = 0;
+    beginReveal({ stage: 'wait', gl: true, look: DIVE.LOOK }); GLPano.sweep = 0; GLPano.skyAlpha = 0;
     play.classList.add('intro'); play.classList.remove('fade'); resizeCanvases();
     PanoCam.look(view.heading, pitch0); PanoCam.lens(hfov); requestDraw();
     endReal = camOf(eyeCamera(view.heading, view.pitch)); tReal = performance.now();
@@ -709,7 +709,7 @@ async function diveInto(v) {
       if (routeK > 0) routeFade(1 - smoother(Math.min(1, u / .3)));
       if (intro && DIVE.LOOK === 'mist' && !sweepOn) GLPano.veil(smoother(Math.max(0, Math.min(1, (u - DIVE.VEIL_U[0]) / (DIVE.VEIL_U[1] - DIVE.VEIL_U[0])))));
       if (ready && !graded && u > 0) { graded = true; home.classList.add('grade', 'native'); mapGradeTo(DIVE.LOOK === 'grey' ? 1 : 0, RMd ? 0 : 2400); diveEvent('swoop', v, endReal); }
-      if (!sweepOn && intro && u >= DIVE.SWEEP_U) { sweepOn = true; intro.stage = 'sweep'; intro.t0 = now; intro.dur = RMd ? 0 : DIVE.SWEEP_MS; }
+      if (!sweepOn && intro && u >= DIVE.SWEEP_U) { sweepOn = true; sweepReveal(RMd ? 0 : DIVE.SWEEP_MS, now); }
       if (u >= 1 && (!intro || intro.done || !sweepOn)) return resolve();
       requestAnimationFrame(frame);
     };
@@ -721,7 +721,7 @@ async function diveInto(v) {
   if (!intro) return;
   diveEvent('land', v, endReal);
   home.classList.add('fade');
-  GLPano.sweep = null; intro = null; GLPano.veil(-1); GLPano.canvas.style.opacity = ''; play.classList.remove('intro'); Ripple.play(play); requestDraw(); viewMoved();
+  GLPano.sweep = null; endReveal(); GLPano.veil(-1); GLPano.canvas.style.opacity = ''; play.classList.remove('intro'); Ripple.play(play); requestDraw(); viewMoved();
   setTimeout(() => { home.classList.remove('grade', 'native'); home.classList.add('gone'); mapGradeTo(0, 0); routeFade(1); }, 800);
   animateTo(view.heading, CUR.startPitch, 1800);
 }

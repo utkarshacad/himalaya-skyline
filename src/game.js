@@ -249,19 +249,16 @@ async function enterViewpoint(def) {
 }
 function commitViewpoint(S) {
   const { def, vp, rv, main } = S;
-  CUR = { def, ...vp, riverT: 450 };
   const lineArr = new Int32Array(rv.lines), verts = new Float32Array(rv.verts), lines = [];
   for (let i = 0; i < lineArr.length; i += 2) { let a = 0; for (let j = 0; j < lineArr[i + 1]; j++) a = Math.max(a, verts[(lineArr[i] + j) * 4 + 3]); lines.push({ o: lineArr[i], n: lineArr[i + 1], acc: a }); }
-  rivers = { verts: RIVERS_ON ? verts : null, lines, ang: null, nv: 0, vis: null, buckets: null, anchors: [], tagEls: [] };
+  // initial view: face the main peak
+  const W = stage.clientWidth || innerWidth;
+  const startPitch = Math.max(0.0, Math.min(0.25, Math.atan2(main.hs - main.d * main.d * CURV - vp.eye, main.d) * 0.6));
+  resetPanoUi();
+  openViewpoint({ def, ...vp, riverT: 450, startPitch }, { verts: RIVERS_ON ? verts : null, lines }, { heading: main.az, hfov: (W < 640 ? 50 : 62) * Math.PI / 180 });
   addDetailedRiversToMap(def.id, rivers);
   if (GLPano.ok) GLPano.setTheme(PREFS.theme);
   Warm.parked = false;
-  flyIdx = 0; PanoCam.resetEye(); flying = null; selPeak = null; infoPeak = null;
-  // initial view: face the main peak
-  const W = stage.clientWidth || innerWidth;
-  PanoCam.lens((W < 640 ? 50 : 62) * Math.PI / 180);
-  PanoCam.look(main.az, Math.max(0.0, Math.min(0.25, Math.atan2(main.hs - main.d * main.d * CURV - vp.eye, main.d) * 0.6)));
-  CUR.startPitch = view.pitch;
   $('pl-name').textContent = def.name;
   buildLabelEls(); updateProgress(); updateFlyUI();
   for (const f of GameHooks.enterVp) f(def);
@@ -294,7 +291,7 @@ function goHome(selectNext) {
   closeGuess(); closeTune(); hideInfo();
   if (map && map.isTerra) map.suppressDetail(false);   // back on the map: let the streamed detail patch stream again
   if (scopeOn) $('scope-btn').click();
-  flying = null; intro = null; GLPano.sweep = null; Flow.cancel(); GLPano.grid = null;
+  cancelMoves(); GLPano.sweep = null; Flow.cancel(); GLPano.grid = null;
   const home = $('home'), play = $('play'), back = map && CUR && !reduced, mist = back && GLPano.ok && GLPano.handoff === 'mist';
   if (back) {
     // put the map exactly where the panorama is looking (grey in the old look), then let the panorama go into it
@@ -303,7 +300,7 @@ function goHome(selectNext) {
     void home.offsetWidth; home.classList.remove('instant');
   } else { home.classList.remove('gone'); home.classList.remove('fade'); }
   // mist (the dive in reverse): the panorama sinks into its mist, far ranges first; then the mist thins off the map as it rises
-  if (mist) { play.classList.add('intro'); GLPano.veil(1); intro = { stage: 'sweep', gl: true, look: 'mist', back: true, t0: performance.now(), dur: DIVE_BACK.SINK_MS }; }
+  if (mist) { play.classList.add('intro'); GLPano.veil(1); beginReveal({ stage: 'sweep', gl: true, look: 'mist', back: true, t0: performance.now(), dur: DIVE_BACK.SINK_MS }); }
   else play.classList.add('fade');
   refreshHome();
   const v = CUR && CUR.def;
@@ -315,7 +312,7 @@ function goHome(selectNext) {
     }
     home.classList.remove('grade'); if (back && !mist) mapGradeTo(0, reduced ? 0 : 2400);   // colour returns with the flight, drawn by the map itself
     if (mist) {                                            // the veil thins as the camera rises, then the panorama layer goes
-      intro = null; const t0 = performance.now();
+      endReveal(); const t0 = performance.now();
       const thin = (now) => { const k = Math.min(1, (now - t0) / DIVE_BACK.THIN_MS);
         if (play.classList.contains('intro')) GLPano.veil(1 - easeIO(k));
         if (k < 1) requestAnimationFrame(thin); else { play.classList.add('fade'); play.classList.remove('intro'); GLPano.veil(-1); GLPano.sweep = null; } };
@@ -1020,7 +1017,7 @@ const GameTest = { VIEWPOINTS, exploded: () => Exploded.state(), motion: () => M
   flowSettled: () => { const s = Flow.state(); return s.done === FLOW_SECTORS && !s.tracing && !GLPano.fading && !needDraw; },
   flowMode: () => GLPano.flowMode,
   setFov,
-  keepFlow: () => { flowKeep = []; },
+  keepFlow: keepFlowCopies,
   // a synthetic flow-line sector: 10 identical bright lines across the azimuth at a point; returns its css position
   synthLine: (k, az, d, h) => {
     const n = 8, reps = 10, buf = new ArrayBuffer(n * reps * FLOW_BYTES), F = new Float32Array(buf), B = new Uint8Array(buf);
