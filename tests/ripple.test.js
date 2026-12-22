@@ -51,6 +51,7 @@ H.run('ripple: the panorama opens in a wave from where you came in', async (keep
   await H.shot(page, 'ripple-settled');
   // a visual check that fails on a blank screen: the corner buttons are really drawn
   const box = await page.evaluate(() => { const r = document.querySelector('#play .c-tl').getBoundingClientRect(); return { x: r.x, y: r.y, width: Math.max(1, r.width), height: Math.max(1, r.height) }; });
+  await page.waitForFunction(() => GLPano.still && !needDraw, null, { timeout: 60000, polling: 50 });   // the two pictures may differ only in the buttons
   const shown = await page.screenshot({ clip: box });
   await page.evaluate(() => { document.querySelector('#play .c-tl').style.visibility = 'hidden'; });
   const hidden = await page.screenshot({ clip: box });

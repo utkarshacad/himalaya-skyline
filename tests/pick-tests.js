@@ -2,7 +2,7 @@
 //   node pick-tests.js <changed file> ...     (paths from the repo root, e.g. from `git diff --name-only`)
 // Prints JSON {"mode": "some" | "none" | "full", "tests": [...], "wide": bool}.
 // Pull requests stay fast (owner, 14 Dec: small merges must not wait 20 minutes). The whole 3D suite runs only after
-// a merge, on every push to main. On a pull request:
+// a merge, on every push to main, or when a pull request edits dozens of tests (MANY). On a pull request:
 //   - docs and notes (*.md, docs/, LICENSE)                      -> nothing
 //   - trek data and its tools (assets/treks/, tools/trek/)     -> the trek tests (trek*.test.js)
 //   - a test file itself (tests/<name>.test.js)                -> that test
