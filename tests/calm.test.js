@@ -44,9 +44,12 @@ H.run('calm movements: night lights, compass, paper corner', async (keep) => {
     for (let i = 0; i < W * H; i++) { if (seen[i] || d[i * 4 + 3] < 24) continue; const st = [i]; seen[i] = 1; let n = 0, y0 = H;
       while (st.length) { const q = st.pop(), x = q % W, y = q / W | 0; n++; y0 = Math.min(y0, y); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b, k = Y * W + X; if (X >= 0 && X < W && Y >= 0 && Y < H && !seen[k] && d[k * 4 + 3] >= 24) { seen[k] = 1; st.push(k); } } }
       dots.push([n, y0 / H]); }
-    const small = dots.filter((q) => q[0] <= 12); return { n: small.length, big: dots.length - small.length, top: small.filter((q) => q[1] < .15).length }; });
+    const small = dots.filter((q) => q[0] <= 12); return { n: small.length, big: dots.length - small.length }; });
   H.check(sky.n >= 12 && sky.n < 170 && sky.big <= 5, `stars are pin-points, not blurs, and not a crowd (${sky.n} points, ${sky.big} larger lights)`);
-  H.check(sky.top >= 3, `stars go right up to the top of the picture (${sky.top} in the top 15 %)`);
+  // each star fades in and out, so one glance can miss some: count the different ones seen over a few breaths
+  const top = await C(page, async () => { const cv = document.getElementById('calm'), g = cv.getContext('2d'), W = cv.width, h = cv.height * .15 | 0, seen = new Set();
+    for (let n = 0; n < 12; n++) { const d = g.getImageData(0, 0, W, h).data; for (let i = 0; i < W * h; i++) if (d[i * 4 + 3] >= 24) seen.add((i % W >> 4) + ',' + ((i / W | 0) >> 4)); await new Promise((r) => setTimeout(r, 500)); } return seen.size; });
+  H.check(top >= 3, `stars go right up to the top of the picture (${top} seen in the top 15 %)`);
   const zoom = await C(page, async () => { const o = view.hfov, r = []; for (const f of [2.1, 1.2, .7]) { PanoCam.lens(f); view.hfov = f; await new Promise((q) => setTimeout(q, 700)); r.push(Calm.state().stars); } PanoCam.lens(o); view.hfov = o; return r; });
   H.check(Math.min(...zoom) >= 20 && Math.max(...zoom) < 180, `wide or narrow, there are about as many (${zoom})`);
   const turns = await C(page, async () => { const n = document.getElementById('rose-needle'), S = new Set(); const t = performance.now(); while (performance.now() - t < 34000 && S.size < 5) { S.add(n.getAttribute('transform')); await new Promise((r) => setTimeout(r, 60)); } return S.size; });
@@ -75,6 +78,11 @@ H.run('calm movements: night lights, compass, paper corner', async (keep) => {
     const k = document.elementFromPoint(c.left + a * .42, c.bottom - a * .42); return { same, all: s.length, big: a / w, hit: !!k && !!k.closest('#lp-curl') }; });
   H.check(paper.big > .3, `the corner is large enough to notice (${Math.round(paper.big * 100)} % of the card)`);
   H.check(paper.all > 10 && paper.same === paper.all, `the corner is made of the card's paper (${paper.same} of ${paper.all} strips)`);
+  // every row under the corner is on the paper too, also on a short card (a won one has a one-line goal)
+  const rows = await C(B.page, () => { const g = document.getElementById('lp-card-goal'), was = g.innerHTML; g.textContent = 'Won'; document.getElementById('lp-card-blurb').hidden = true; Calm.test.hold(1);
+    const c = document.getElementById('lp-card'), a = parseFloat(document.querySelector('#lp-curl .sh').style.width), under = [...document.querySelectorAll('.lp-card-body > *')].filter((r) => r.offsetHeight && r.offsetTop + r.offsetHeight - r.offsetLeft > c.offsetHeight - a + 4).map((r) => r.className || r.tagName);
+    const miss = under.filter((n) => ![...document.querySelectorAll('#lp-curl .st > *')].some((m) => (m.className || m.tagName) === n)); g.innerHTML = was; document.getElementById('lp-card-blurb').hidden = false; Calm.test.hold(1); return { under: under.length, miss }; });
+  H.check(rows.under >= 3 && !rows.miss.length, `every row the corner covers is drawn on it (${rows.under} rows, missing: ${rows.miss})`);
   H.check(paper.hit, 'a tap on the lifted paper does not reach what is behind the card');
   // the lifted corner covers part of Dive in: a press there still works, and nothing in the copy can be focused
   await C(B.page, () => { window.pressed = 0; document.getElementById('lp-dive-btn').onclick = () => { window.pressed++; }; });
