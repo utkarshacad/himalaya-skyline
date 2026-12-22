@@ -9,10 +9,18 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ## 2026-12-22, owner's agent: ink settles, and the ground swells, round a peak
 
-- When the mouse passes over a peak (or a finger lands on one, or a place is picked) the ground there swells a little and the contour lines round it darken outwards like wet ink, then dry in about 7 s. Owner: "it should happen even if i hover over it". It shows no name, so it gives the quiz nothing. Dark has no contour lines, so there only the ground swells.
+- When the mouse passes over a peak (or a finger rests on one, or a place is picked) the ground there swells a little and the contour lines round it darken outwards like wet ink, then dry in about 7 s. Owner: "it should happen even if i hover over it". It shows no name, so it gives the quiz nothing. Dark has no contour lines, so there only the ground swells.
 - `Terra.inkAt([lon, lat], { px, ink })` keeps up to four wet places (`_inks`), sent as `uInkN`, `uInk`, `uSwell`; with none the picture is the same to the pixel. `_swell` in `src/terra.js` does the vertex shader's sum again for `project()`, so pins, names and rivers move with the ground: **change both together**.
-- The map draws until the last place is dry, then sleeps. Which peak the pointer is on: the block after `GameHooks.selectVp` in `src/landing.js` (at most one new start every 350 ms, none while dragging or flying, none closer than zoom 8.2).
+- The map draws until the last place is dry, then sleeps. Which peak the pointer is on: the block after `GameHooks.selectVp` in `src/landing.js` (at most one new start every 350 ms, none while dragging or flying, none closer than zoom 7.4: the detailed ground does not swell).
 - Off with reduced motion, on the MapLibre fallback, and in tests unless the address has `?ink`. Test: `tests/terra-ink.test.js`.
+## 2026-12-22, owner's agent: the window and the map are one flight (waits for the owner's iPhone test)
+
+- The cabin window shows our own painting of Everest instead of the photo (photo and credit are gone), and one camera flies from it to the whole range and back: `src/descent.js`, pictures from `tools/window/bake.py`. How it works: "The window and the flight" in `docs/technical-design.md`.
+- The visitor's scroll drives the flight both ways, and it stays where they stop. The name on the map leads back to the landing (a window icon beside it was tried and turned down).
+- The window plays on a visitor's first visit only; later visits open on the map. `?intro` shows it again.
+- The clouds stay as the fallback (MapLibre, reduced motion, pictures that will not download).
+- The phone kit's run ends with "Window to map" and "Map to window". Test: `tests/descent.test.js` (replaces `window-photo.test.js`).
+- The speed branch (PR 132) is merged in. This does not go live before the owner has tried it on the iPhone and said "merge".
 
 ## 2026-12-22, owner's agent: the ground downloads first
 
