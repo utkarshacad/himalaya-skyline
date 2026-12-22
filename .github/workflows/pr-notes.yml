@@ -1,0 +1,28 @@
+# A few seconds per pull request: has someone else reviewed it, is it a sensible size, are the full tests on main healthy?
+# The rules and the lines it looks for are in tests/pr-notes.js. Editing the description runs it again.
+name: PR notes
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: pr-notes-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  notes:
+    name: PR notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tests/pr-notes.js
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}

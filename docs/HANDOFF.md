@@ -7,6 +7,13 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-22, owner's agent: a "PR notes" check on every pull request
+
+- **Every code PR now needs a line in its description:** `Reviewed: <commit> by <who>. <what they found>`, from a fresh session that did not write the code. Over 400 changed lines it also needs `Large because: <reason>`; while the last full test run on `main` is red, `Main red: <what this PR does about it>`. Docs-only PRs need nothing. Editing the description re-runs the check in seconds.
+- PRs already open meet it on their next push or edit. It does not block the merge button (owner's choice); never merge red all the same.
+- **Put the HANDOFF entry in the same PR** as the change, not in a second one.
+- Code: `tests/pr-notes.js`, `.github/workflows/pr-notes.yml`, form in `.github/pull_request_template.md`, test `tests/pr-notes.test.js` (quick set).
+
 ## 2026-12-22, owner's agent: each piece of panorama state has one owner (PRs 122-130)
 
 - **Read freely, change through the owner.** The table is in `docs/architecture.md` ("How files talk to each other"). Instead of `needDraw = true` call `requestDraw()`; instead of setting `view`, `fovTarget` or `eyeOff` use `PanoCam`; settings go through `setPrefs()`, the panorama's look through `GLPano.setArt()` and friends, the reveal through `beginReveal()` / `sweepReveal()` / `endReveal()`.
