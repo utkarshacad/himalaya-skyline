@@ -67,21 +67,24 @@ H.run('trek data: annapurna-base-camp', async (keep) => {
 
   const fly = await browser.newPage({ viewport: { width: 1100, height: 680 } });
   const ferr = []; fly.on('pageerror', (e) => ferr.push(e.message)); fly.on('console', (m) => m.type() === 'error' && ferr.push(m.text()));
+  await fly.addInitScript(H.DRAW_SWITCH);
   await fly.goto(base + 'assets/treks/annapurna-base-camp/flythrough.html?capture&still');
   await fly.waitForFunction(() => window.__fly && window.__fly.ready, { timeout: 90000 });
   H.check(/Annapurna Base Camp/.test(await fly.title()), 'fly-through page is titled for this trek');
   H.check(/Copernicus/.test(await fly.textContent('#note')), 'fly-through credits the Copernicus heights');
-  await fly.evaluate(() => { const s = __fly.tl.find((s) => s.type === 'hold' && s.h.at === 'abc'); __fly.seek(s.t0 + 1, true); for (let i = 0; i < 30; i++) __fly.tick(0.1); });
+  await fly.evaluate(() => { const s = __fly.tl.find((s) => s.type === 'hold' && s.h.at === 'abc'); __fly.seek(s.t0 + 1, true); for (let i = 0; i < 30; i++) { window.__draw = i === 29; __fly.tick(0.1); } });   // 3 s for the names to come up; only the last frame is drawn
   H.check(ferr.length === 0, 'fly-through renders without errors' + (ferr.length ? ': ' + ferr[0] : ''));
   const shown = await fly.evaluate(() => [...document.querySelectorAll('.pk.on span')].map((e) => e.textContent));
   H.check(shown.length >= 2, `ABC stop names peaks (${shown.join(', ')})`);
   // the camera stands above the ground at every stop (a camp on a steep slope used to put it inside the hill)
+  await H.drawing(fly, false);
   const under = await fly.evaluate(() => __fly.tl.filter((s) => s.type === 'hold').map((s) => { __fly.seek(s.t0 + s.dur / 2, true); __fly.tick(1 / 30);
     const c = __fly.cam(); return c.eye[1] - __fly.groundW(c.eye) < 20 ? s.h.at : null; }).filter(Boolean));
   H.check(under.length === 0, 'camera is above the ground at every stop' + (under.length ? ': ' + under.join(', ') : ''));
   const total = await fly.evaluate(() => __fly.tAll);
   H.check(total >= 60 && total <= 100, `film runs ${Math.round(total)} s`);
   fs.mkdirSync(H.OUT, { recursive: true });
+  await H.drawing(fly, true); await fly.evaluate(() => __fly.tick(1 / 30));
   await fly.screenshot({ path: path.join(H.OUT, 'trek-abc-flythrough.png') });
   return browser;
 });
