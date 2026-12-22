@@ -447,11 +447,11 @@ function stepFly(t) {
   if (!f.endT) {
     const rate = f.dur ? f.nF / f.dur : Infinity;
     f.pos = Math.min(f.ready, f.nF, f.pos + dt * rate);
-    eyeOff = f.from + (f.to - f.from) * (f.pos / f.nF >= 1 ? 1 : easeIO(f.pos / f.nF));
+    PanoCam.eye(f.from + (f.to - f.from) * (f.pos / f.nF >= 1 ? 1 : easeIO(f.pos / f.nF)));
     if (f.pos >= f.nF && G && (visibleReady(G) || (f.wait = (f.wait || 0) + dt) > 2500)) f.endT = t;
   } else if (t - f.endT > 320) {
     for (const b of f.frames) b && b.close && b.close();
-    eyeOff = f.to; flying = null; updateFlyUI();
+    PanoCam.eye(f.to); flying = null; updateFlyUI();
   }
   requestDraw();
   $('pl-elev').textContent = `${fmt(curEye())} m`;
@@ -611,9 +611,9 @@ function stepWarp(t) {
   // the climb only waits for the target frame at the gate, so it never stalls at the start
   if (f.hasB || f.clock < f.dur * 0.35) f.clock += dt;
   const u = f.dur ? Math.min(1, f.clock / f.dur) : 1;
-  eyeOff = f.from + (f.to - f.from) * easeIO(u);
+  PanoCam.eye(f.from + (f.to - f.from) * easeIO(u));
   flyGL.draw(CUR.eye + eyeOff, f.hasB ? easeIO(Math.max(0, Math.min(1, (u - 0.3) / 0.6))) : 0);
-  if (u >= 1 && !f.endT && f.hasB && G && (visibleReady(G) || (f.wait = (f.wait || 0) + dt) > 2500)) { f.endT = t; eyeOff = f.to; requestDraw(); flyGL.hide(); }
+  if (u >= 1 && !f.endT && f.hasB && G && (visibleReady(G) || (f.wait = (f.wait || 0) + dt) > 2500)) { f.endT = t; PanoCam.eye(f.to); requestDraw(); flyGL.hide(); }
   if (f.endT && t - f.endT > 320) { flying = null; updateFlyUI(); }
   requestDraw();
   $('pl-elev').textContent = `${fmt(curEye())} m`;
@@ -734,8 +734,8 @@ async function playIntroGL() {
   GLPano.sweep = 0; GLPano.skyAlpha = 0;                  // fully transparent until the sweep starts
   play.classList.add('intro'); play.classList.remove('fade');
   resizeCanvases();
-  view.pitch = -0.035;
-  view.hfov = fovTarget = Math.max(0.7, Math.min(1.75, mapHfov()));
+  PanoCam.look(view.heading, -0.035);
+  PanoCam.lens(Math.max(0.7, Math.min(1.75, mapHfov())));
   requestDraw();
   await waitFor(() => GLPano.ready, 6000);
   if (!reduced) {
@@ -757,8 +757,8 @@ async function playIntro() {
   intro = { stage: 'wait' };
   play.classList.add('intro'); play.classList.remove('fade');
   resizeCanvases();
-  view.pitch = -0.035;                                    // land looking just below the horizon, like the map can
-  view.hfov = fovTarget = Math.max(0.7, Math.min(1.75, mapHfov()));
+  PanoCam.look(view.heading, -0.035); // land looking just below the horizon, like the map can
+  PanoCam.lens(Math.max(0.7, Math.min(1.75, mapHfov())));
   newGen();
   await waitFor(() => G && visibleReady(G), 6000);
   if (!reduced) {
@@ -810,8 +810,7 @@ stage.addEventListener('pointermove', (e) => {
   if (Math.abs(dxp) + Math.abs(dyp) > 4) dragStart.moved = true;
   const now = performance.now(), dt = Math.max(6, now - lastMoveT); lastMoveT = now;
   const v = -(e.clientX - prev.x) / p / dt; vel = vel * 0.5 + v * 0.5;   // smoothed release velocity
-  view.heading = wrap(dragStart.h - dxp / p);
-  view.pitch = clampPitch(dragStart.p + dyp / p);
+  PanoCam.look(wrap(dragStart.h - dxp / p), clampPitch(dragStart.p + dyp / p));
   viewMoved();
 });
 function endPointer(e) {
@@ -831,17 +830,22 @@ stage.addEventListener('pointercancel', endPointer);
 stage.addEventListener('wheel', (e) => { e.preventDefault(); if (Cam.on) return Cam.zoom(Math.exp(-e.deltaY * 0.0015)); if (!flying) setFov(fovTarget * Math.exp(e.deltaY * 0.0015)); }, { passive: false });
 $('z-in').onclick = () => setFov(fovTarget / 1.6);
 $('z-out').onclick = () => setFov(fovTarget * 1.6);
-const FOV_MIN = 2.5 * Math.PI / 180, FOV_MAX = 120 * Math.PI / 180;
-function clampPitch(p) { return Math.max(-0.45, Math.min(0.75, p)); }
+// after a flick the view glides on and slows down; true while it still moves
+function stepCoast(dt) {
+  if (!coasting || dragStart) return false;
+  PanoCam.look(wrap(view.heading + vel * dt), view.pitch); vel *= Math.exp(-dt / 260);
+  if (Math.abs(vel) < 0.00003) coasting = false;
+  return true;
+}
 function setFov(f, immediate) {
-  fovTarget = Math.max(FOV_MIN, Math.min(FOV_MAX, f));
-  if (immediate || reduced) { view.hfov = fovTarget; viewMoved(); }
+  PanoCam.zoomTo(f);
+  if (immediate || reduced) { PanoCam.lens(fovTarget); viewMoved(); }
 }
 function animateTo(heading, pitch, dur = 1100) {
   const h0 = view.heading, p0 = view.pitch, dh = angDiff(heading, h0), t0 = performance.now();
-  if (reduced) { view.heading = heading; view.pitch = pitch; viewMoved(); return; }
+  if (reduced) { PanoCam.look(heading, pitch); viewMoved(); return; }
   const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = easeIO(k);
-    view.heading = wrap(h0 + dh * e); view.pitch = p0 + (pitch - p0) * e; viewMoved(); if (k < 1) requestAnimationFrame(step); };
+    PanoCam.look(wrap(h0 + dh * e), p0 + (pitch - p0) * e); viewMoved(); if (k < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
 function onViewChanged() { viewMoved(); }
@@ -973,7 +977,7 @@ GLPano.onRestore = (had) => {
 };
 // the context never came back: the v2.4 strip renderer takes over for the rest of the session
 GLPano.onGiveUp = () => {
-  $('play').classList.remove('gl'); eyeOff = eyeTarget = 0; flyIdx = 0; GLPano.sweep = null;
+  $('play').classList.remove('gl'); PanoCam.resetEye(); flyIdx = 0; GLPano.sweep = null;
   if (CUR && workers.length) { resizeCanvases(); newGen(); viewMoved(); }
   updateFlyUI();
 };

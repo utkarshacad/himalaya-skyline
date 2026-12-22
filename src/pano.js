@@ -177,8 +177,10 @@ const compassC = $('compass-c'), cctx = compassC.getContext('2d');
 const SW = 256;                         // strip width in render pixels
 let workers = [];
 let CUR = null;                         // current viewpoint runtime object
-let view = { heading: 0, pitch: 0.03, hfov: 60 * Math.PI / 180 };
-let fovTarget = view.hfov;
+// Where the panorama looks from: heading, pitch and lens (radians), and the eye's height above the viewpoint (metres).
+// Anyone may read these; only PanoCam, below, changes them.
+const view = { heading: 0, pitch: 0.03, hfov: 60 * Math.PI / 180 };
+let fovTarget = view.hfov;              // the lens eases toward this (zoom)
 let G = null, Gprev = null, genId = 0;  // current and fallback panorama generations
 // Rivers are switched off for now (owner, 10 December 2026: "it doesn't look good"). Tracing and drawing are kept;
 // set RIVERS_ON (tests set window.HS_RIVERS) to bring them back.
@@ -218,13 +220,34 @@ SAVE.marks = SAVE.marks || {};
 
 // Fly-up: raise the eye above the viewpoint, PeakFinder's "elevation offset"
 const FLY = [0, 300, 800, 1600, 3000, 5000];
-let flyIdx = 0, eyeOff = 0, flying = null;
-let eyeTarget = 0;                                        // v3: the eye eases toward this (drag-to-fly)
+let flyIdx = 0, flying = null;
+let eyeOff = 0, eyeTarget = 0;                            // v3: the eye eases toward eyeTarget (drag-to-fly)
 const EYE_MAX = 5000;
-function setEyeOffset(m) {
-  eyeTarget = Math.max(0, Math.min(EYE_MAX, m));
-  requestDraw();
-}
+const FOV_MIN = 2.5 * Math.PI / 180, FOV_MAX = 120 * Math.PI / 180;
+function clampPitch(p) { return Math.max(-0.45, Math.min(0.75, p)); }
+// The one place that changes the panorama's camera. look, lens and eye set it at once and leave the redraw to the caller
+// (viewMoved after a move, newGen after a fresh start); zoomTo and flyTo set a target that step() eases to, frame by frame.
+const PanoCam = {
+  look(heading, pitch) { view.heading = heading; view.pitch = pitch; },
+  lens(hfov) { view.hfov = fovTarget = hfov; },
+  eye(m) { eyeOff = m; },
+  resetEye() { eyeOff = eyeTarget = 0; },
+  zoomTo(hfov) { fovTarget = Math.max(FOV_MIN, Math.min(FOV_MAX, hfov)); },
+  flyTo(m) { eyeTarget = Math.max(0, Math.min(EYE_MAX, m)); },
+  stepZoom(dt) {                                          // true while the lens is still moving
+    if (Math.abs(fovTarget - view.hfov) <= 1e-6) return false;
+    view.hfov += (fovTarget - view.hfov) * (1 - Math.exp(-dt / 90));
+    if (Math.abs(fovTarget - view.hfov) < 1e-5) view.hfov = fovTarget;
+    return true;
+  },
+  stepEye(dt) {                                           // true while the eye is still rising or sinking
+    if (eyeOff === eyeTarget) return false;
+    eyeOff += (eyeTarget - eyeOff) * (1 - Math.exp(-dt / 120));
+    if (Math.abs(eyeTarget - eyeOff) < 0.5) eyeOff = eyeTarget;
+    return true;
+  },
+};
+function setEyeOffset(m) { PanoCam.flyTo(m); requestDraw(); }
 const curEye = () => CUR.eye + eyeOff;
 
 const THEMES = {

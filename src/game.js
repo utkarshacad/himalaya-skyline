@@ -256,12 +256,11 @@ function commitViewpoint(S) {
   addDetailedRiversToMap(def.id, rivers);
   if (GLPano.ok) GLPano.setTheme(PREFS.theme);
   Warm.parked = false;
-  flyIdx = 0; eyeOff = 0; eyeTarget = 0; flying = null; selPeak = null; infoPeak = null;
+  flyIdx = 0; PanoCam.resetEye(); flying = null; selPeak = null; infoPeak = null;
   // initial view: face the main peak
   const W = stage.clientWidth || innerWidth;
-  view.hfov = fovTarget = (W < 640 ? 50 : 62) * Math.PI / 180;
-  view.heading = main.az;
-  view.pitch = Math.max(0.0, Math.min(0.25, Math.atan2(main.hs - main.d * main.d * CURV - vp.eye, main.d) * 0.6));
+  PanoCam.lens((W < 640 ? 50 : 62) * Math.PI / 180);
+  PanoCam.look(main.az, Math.max(0.0, Math.min(0.25, Math.atan2(main.hs - main.d * main.d * CURV - vp.eye, main.d) * 0.6)));
   CUR.startPitch = view.pitch;
   $('pl-name').textContent = def.name;
   buildLabelEls(); updateProgress(); updateFlyUI();
@@ -380,7 +379,7 @@ const Cam = (() => {
     const vw = video.videoWidth, vh = video.videoHeight; if (!vw || !vh) return null;
     const focal = (Math.max(vw, vh) / 2) / Math.tan(cal.fov / 2), { W, H } = cssSize();
     const h = Math.min(2 * Math.atan(vw / 2 / focal), 2 * Math.atan(vh / 2 / focal) * W / H);
-    view.hfov = fovTarget = h;
+    PanoCam.lens(h);
     return focal;
   }
   // every animation frame: a pose change moves the view (a full redraw); a new camera frame alone only re-composes
@@ -393,7 +392,7 @@ const Cam = (() => {
     const roll = sensor ? sensor.roll : 0, cam = GLPano.cam;
     const moved = !cam || Math.abs(angD(h, view.heading)) > EPS || Math.abs(pt - view.pitch) > EPS || Math.abs(roll - cam.roll) > EPS || cam.focal !== focal;
     GLPano.cam = { video, focal, roll: moved || !cam ? roll : cam.roll };
-    if (moved) { view.heading = h; view.pitch = pt; viewMoved(); }
+    if (moved) { PanoCam.look(h, pt); viewMoved(); }
     else if (vidNew && !needDraw) drawGL();
     vidNew = !video.requestVideoFrameCallback;          // without the callback, assume every frame is new
   };
@@ -453,7 +452,7 @@ const Cam = (() => {
     if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null;
     GLPano.cam = null; GLPano.style = prevStyle || PREFS.style;
     $('play').classList.remove('cam', 'nostencil'); msg(''); GLPano.art.edges = true; $('cam-stencil').classList.remove('on');
-    view.hfov = fovTarget = prevFov || view.hfov; view.pitch = clampPitch(view.pitch);
+    PanoCam.lens(prevFov || view.hfov); PanoCam.look(view.heading, clampPitch(view.pitch));
     viewMoved();
   };
   function paintLock() {
@@ -534,22 +533,10 @@ let lastT = performance.now(), tickOn = true;
 function tick(t) {
   const dt = Math.min(64, t - lastT); lastT = t;
   if (CUR && !$('play').classList.contains('fade')) try {
-    if (Math.abs(fovTarget - view.hfov) > 1e-6) {
-      view.hfov += (fovTarget - view.hfov) * (1 - Math.exp(-dt / 90));
-      if (Math.abs(fovTarget - view.hfov) < 1e-5) view.hfov = fovTarget;
-      viewMoved();
-    }
-    if (coasting && !dragStart) {
-      view.heading = wrap(view.heading + vel * dt); vel *= Math.exp(-dt / 260);
-      if (Math.abs(vel) < 0.00003) coasting = false;
-      viewMoved();
-    }
+    if (PanoCam.stepZoom(dt)) viewMoved();
+    if (stepCoast(dt)) viewMoved();
     if (flying) stepFly(t);
-    if (GLPano.ok && eyeOff !== eyeTarget) {
-      eyeOff += (eyeTarget - eyeOff) * (1 - Math.exp(-dt / 120));
-      if (Math.abs(eyeTarget - eyeOff) < 0.5) eyeOff = eyeTarget;
-      updateFlyUIGL(); viewMoved();
-    }
+    if (GLPano.ok && PanoCam.stepEye(dt)) { updateFlyUIGL(); viewMoved(); }
     if (intro && intro.gl) stepIntroGL(t);
     if (intro && intro.stage === 'sweep') requestDraw();
     if (Cam.on) Cam.frame();
