@@ -20,10 +20,10 @@ H.run('speed: a light opening, late panorama code, no live blur', async (keep) =
 
   // ---- the panorama's programs ----
   await page.waitForFunction(() => window.__terra && window.__terra.readyAt > 0, null, { timeout: 30000 });
-  await page.waitForFunction(() => window.__links.filter((l) => l.canvas === 'gl').length >= 6, null, { timeout: 20000 })
+  await page.waitForFunction(() => window.__links.filter((l) => l.canvas === 'gl').length >= 5, null, { timeout: 20000 })
     .catch(() => {});
   const r = await page.evaluate(() => ({ ready: window.__terra.readyAt, gl: window.__links.filter((l) => l.canvas === 'gl') }));
-  H.check(r.gl.length === 6, `the panorama's 6 programs are built without opening one (${r.gl.length})`);
+  H.check(r.gl.length === 5, `the panorama's 5 programs are built without opening one (${r.gl.length})`);
   H.check(r.gl.every((l) => l.t > r.ready), `and only after the map's ground is up (map ${r.ready | 0} ms, first program ${Math.min(...r.gl.map((l) => l.t)) | 0} ms)`);
   const drew = await page.waitForFunction(() => { const g = window.__links.filter((l) => l.canvas === 'gl'); return g.length && g.every((l) => l.drew); }, null, { timeout: 15000 }).then(() => true, () => false);
   H.check(drew, 'each has drawn once while the map is still, before any dive');
