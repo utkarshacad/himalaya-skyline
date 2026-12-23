@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path');
 const { pick, shards, QUICK, INSTANT, BROWSER, RELATED, SLOW, TYPICAL } = require('./pick-tests');
 
-const ALL = ['copper.test.js', 'gl-lines.test.js', 'landing.test.js', 'peaks-data.test.js', 'smoke.test.js', 'terra.test.js', 'tokens.test.js', 'trek-abc.test.js', 'trek-data.test.js'];
+const ALL = ['copper.test.js', 'golden.test.js', 'landing.test.js', 'peaks-data.test.js', 'smoke.test.js', 'terra.test.js', 'tokens.test.js', 'trek-abc.test.js', 'trek-data.test.js'];
 let failures = 0;
 function check(ok, msg) { console.log((ok ? '  ok   ' : '  FAIL ') + msg); if (!ok) failures++; }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -12,7 +12,7 @@ const quickHere = QUICK.filter((t) => ALL.includes(t)).sort();
 console.log('pick-tests');
 const app = pick(['index.html'], ALL);
 check(app.mode === 'some' && app.wide && same(app.tests, quickHere), 'an app change runs the quick set: ' + app.tests.join(', '));
-check(!app.tests.includes('landing.test.js') && !app.tests.includes('gl-lines.test.js'), 'the slow 3D tests (landing, gl-lines) never run on a pull request');
+check(!app.tests.includes('landing.test.js') && !app.tests.includes('golden.test.js'), 'the slow 3D tests (landing, golden) never run on a pull request');
 check(pick(['tests/harness.js'], ALL).wide, 'the shared harness counts as an app change');
 check(pick(['.github/workflows/tests.yml'], ALL).wide, 'a CI change counts as an app change');
 check(BROWSER.length <= 5, 'the quick set stays quick: at most 5 browser tests');

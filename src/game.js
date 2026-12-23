@@ -178,7 +178,7 @@ function snapHigh(levels, lat, lon, radius, hMax = Infinity, refine = false) {
 }
 
 // Pre-building a viewpoint ("warming"). Everything heavy happens while the postcard is open: terrain tiles, the workers,
-// sight lines, rivers, the polar mesh (uploaded to the GPU once the map is still) and the flow lines. Dive in then only
+// sight lines, rivers and the polar mesh (uploaded to the GPU once the map is still). Dive in then only
 // commits the finished build, so it never waits behind a loading screen. One warm build is kept at a time.
 const Warm = { job: null, parked: false, seq: 0, diving: false };
 function setDiving(on) { Warm.diving = on; }              // the dive (dive.js) says when it starts and ends
@@ -201,7 +201,7 @@ function warmMapTiles(def) {
 const warmLive = (job) => { if (Warm.job !== job) throw new Error('warm build replaced'); };
 async function buildViewpoint(def, job, loud) {
   const say = loud ? showLoader : () => {};
-  Flow.cancel(); GLPano.forgetGrid(); if (GLPano.ok) GLPano.clearLines();
+  GLPano.forgetGrid();
   const { vp, levels } = await prepareViewpoint(def, loud);
   warmLive(job);
   // posting the terrain to the workers copies it on this thread: never in the middle of a map flight
@@ -230,7 +230,6 @@ async function buildViewpoint(def, job, loud) {
     warmLive(job);
     // up to the GPU now (one upload, while the map stands still), kept out of sight until Dive in commits it
     Warm.parked = true; GLPano.setTheme(PREFS.theme); GLPano.setMesh(mesh); mesh = true; relight();
-    if (!def.here && GLPano.hasFlow()) Flow.start({ def, tilesMissing: vp.tilesMissing }, main ? main.az : 0);
   }
   return { def, vp, rv, main, mesh };
 }
@@ -292,7 +291,7 @@ function goHome(selectNext) {
   closeGuess(); closeTune(); hideInfo();
   if (map && map.isTerra) map.suppressDetail(false);   // back on the map: let the streamed detail patch stream again
   if (scopeOn) $('scope-btn').click();
-  cancelMoves(); GLPano.showAll(); Flow.cancel(); GLPano.forgetGrid();
+  cancelMoves(); GLPano.showAll(); GLPano.forgetGrid();
   const home = $('home'), play = $('play'), back = map && CUR && !reduced, mist = back && GLPano.ok && GLPano.handoff === 'mist';
   if (back) {
     // put the map exactly where the panorama is looking (grey in the old look), then let the panorama go into it
@@ -309,7 +308,7 @@ function goHome(selectNext) {
   setTimeout(() => {
     if (!Warm.job) {                                       // unless a postcard has already started warming the next one
       stopWorkers();
-      if (GLPano.ok) { GLPano.clearMesh(); GLPano.clearLines(); }
+      if (GLPano.ok) GLPano.clearMesh();
     }
     home.classList.remove('grade'); if (back && !mist) mapGradeTo(0, reduced ? 0 : 2400);   // colour returns with the flight, drawn by the map itself
     if (mist) {                                            // the veil thins as the camera rises, then the panorama layer goes

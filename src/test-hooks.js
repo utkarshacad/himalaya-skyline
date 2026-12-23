@@ -43,45 +43,8 @@ const GameTest = { VIEWPOINTS, exploded: () => (typeof Exploded === 'undefined' 
     return alts.map(a => (a === -Infinity ? null : H / 2 - (a - view.pitch) * p));
   },
   stats: () => ({ ...stats }),
-  Flow, FlowStore, flowLog, GLPano,
-  flowSettled: () => { const s = Flow.state(); return s.done === FLOW_SECTORS && !s.tracing && !GLPano.fading && !needDraw; },
-  flowMode: () => GLPano.flowMode,
+  GLPano,
   setFov,
-  keepFlow: keepFlowCopies,
-  // a synthetic flow-line sector: 10 identical bright lines across the azimuth at a point; returns its css position
-  synthLine: (k, az, d, h) => {
-    const n = 8, reps = 10, buf = new ArrayBuffer(n * reps * FLOW_BYTES), F = new Float32Array(buf), B = new Uint8Array(buf);
-    for (let r = 0; r < reps; r++) for (let j = 0; j < n; j++) { const i = r * n + j, a = az + (j - (n - 1) / 2) * 0.0015;
-      F[i * 4] = d * Math.sin(a); F[i * 4 + 1] = d * Math.cos(a); F[i * 4 + 2] = h;
-      B[i * 16 + 12] = j === n - 1 ? 255 : Math.round(j / (n - 1) * 254); B[i * 16 + 13] = 255; B[i * 16 + 14] = 255; B[i * 16 + 15] = j === n - 1 ? 2 : 0; }
-    GLPano.setFlowSector(k, buf, false); requestDraw();
-    return project(az, d, h);
-  },
-  // the most concave terrain on screen between 3 and 40 km (gully bottoms): css positions
-  concaveCells: async (n) => {
-    const g = GameTest.gridInfo().filter(c => c.d > 3000 && c.d < 40000 && c.x > 12 && c.x < cssSize().W - 12 && c.y > 4);
-    const pick = g.filter((_, k) => k % Math.max(1, Math.floor(g.length / 2500)) === 0), q = [];
-    for (const c of pick) { const e2 = (c.d < 7000 ? 70 : c.d < 20000 ? 140 : 280) * 2.5, x = c.d * Math.sin(c.az), y = c.d * Math.cos(c.az);
-      for (const [dx, dy] of [[0, 0], [e2, 0], [-e2, 0], [0, e2], [0, -e2]]) q.push([Math.atan2(x + dx, y + dy), Math.hypot(x + dx, y + dy)]); }
-    const h = (await ask(workers[0], { cmd: 'elev', pts: q })).h;
-    const cv = pick.map((c, k) => ({ x: c.x, y: c.y, conv: (4 * h[k * 5] - h[k * 5 + 1] - h[k * 5 + 2] - h[k * 5 + 3] - h[k * 5 + 4]) / ((c.d < 7000 ? 70 : c.d < 20000 ? 140 : 280) * 2.5) }));
-    return cv.filter(c => c.conv === c.conv).sort((a, b) => a.conv - b.conv).slice(0, n);
-  },
-  // line vertices (kept with keepFlow, or re-read from the store) that sit behind nearer terrain: css positions
-  hiddenLinePoints: async (n) => {
-    let bufs = flowKeep && flowKeep.length ? flowKeep : null;
-    if (!bufs) { const r = await FlowStore.get(CUR.def.id + '@' + FLOW_ALGO); bufs = r ? r.sectors : []; }
-    const g = GLPano.readDepthGrid(4), v = g.view, out = [];
-    for (const b of bufs) { if (!b) continue; const F = new Float32Array(b);
-      for (let i = 0; i < F.length / 4 && out.length < n; i += 7) {
-        const e = F[i * 4], no = F[i * 4 + 1], h = F[i * 4 + 2], d = Math.hypot(e, no); if (d > v.maxD * 0.8 || d < 2000) continue;
-        const p = project(wrap(Math.atan2(e, no)), d, h); if (p.x < 8 || p.y < 8 || p.x > v.W - 8 || p.y > v.H - 8) continue;
-        let near = Infinity; for (let j = -2; j <= 2; j++) for (let k = -2; k <= 2; k++) { const gi = Math.floor((p.x + k * 2) * g.s * g.sx), gj = Math.floor((p.y + j * 2) * g.s * g.sy); if (gi >= 0 && gj >= 0 && gi < g.w && gj < g.h) near = Math.max(near === Infinity ? 0 : near, g.data[gj * g.w + gi]); }
-        if (near < d * 0.8) out.push({ x: p.x, y: p.y }); } }
-    return out;
-  },
-  FLOW: { PPR: FLOW_PPR, D0: FLOW_D0, SECTORS: FLOW_SECTORS, ALGO: FLOW_ALGO },
-  traceForTest: (o = {}) => ask(workers[0], { cmd: 'flow', sector: 0, az0: view.heading, tiers: o.tiers || 2, budget: o.budget, occ: null }, [], 240000),
   askBrokenWorker: () => { const w = wireWorker(new Worker(URL.createObjectURL(new Blob(['onmessage = () => { throw new Error("boom"); };'], { type: 'text/javascript' }))));
     return ask(w, { cmd: 'x' }, [], 30000).then(() => 'answered', (e) => (/failed/.test(e.message) ? 'rejected' : e.message)).finally(() => w.terminate()); },
   askSilentWorker: (ms) => { const w = wireWorker(new Worker(URL.createObjectURL(new Blob(['onmessage = () => {};'], { type: 'text/javascript' }))));

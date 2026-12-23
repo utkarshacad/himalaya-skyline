@@ -278,7 +278,7 @@ const TH = () => THEMES[PREFS.theme];
 function makeWorker() {
   // Build the render worker from the same modules the page uses, via importScripts (no eval, no inline concat).
   const base = new URL('.', location.href).href;
-  const files = ['src/shared.js', 'src/worker.js', 'src/mesh.js', 'src/flow.js'];
+  const files = ['src/shared.js', 'src/worker.js', 'src/mesh.js'];
   const boot = 'importScripts(' + files.map(f => JSON.stringify(base + f)).join(', ') + ');';
   const url = URL.createObjectURL(new Blob([boot], { type: 'text/javascript' }));
   const w = new Worker(url);
@@ -366,85 +366,9 @@ async function relight() {
   if (light !== meshLight()) return relight();           // switched back in the meantime: the shadows on screen may already be the right ones
   GLPano.setLight(done); requestDraw(); viewMoved();
 }
-const stats = { meshBuilds: 0, newGen: 0, glFrames: 0, flowTraces: 0 };
-// =====================================================================================
-//  Flow lines: traced once per viewpoint in the workers, sector by sector nearest the heading,
-//  and kept in IndexedDB (hs-v3 / flow, key viewpointId@FLOW_ALGO). Every storage failure is quiet.
-// =====================================================================================
-const FlowStore = (() => {
-  let dbp = null;
-  const open = () => dbp || (dbp = new Promise((res) => {
-    try {
-      const rq = indexedDB.open('hs-v3', 1);
-      rq.onupgradeneeded = () => { try { rq.result.createObjectStore('flow'); } catch (e) {} };
-      rq.onsuccess = () => res(rq.result); rq.onerror = () => res(null); rq.onblocked = () => res(null);
-    } catch (e) { res(null); }
-  }));
-  const tx = async (mode, fn) => {
-    const db = await open(); if (!db) return null;
-    return new Promise((res) => {
-      try { const t = db.transaction('flow', mode), rq = fn(t.objectStore('flow')); t.oncomplete = () => res(rq ? rq.result : true); t.onerror = t.onabort = () => res(null); }
-      catch (e) { res(null); }
-    });
-  };
-  const valid = (r) => r && Array.isArray(r.sectors) && r.sectors.length === FLOW_SECTORS &&
-    r.sectors.every(b => b instanceof ArrayBuffer && b.byteLength % FLOW_BYTES === 0);
-  return {
-    get: async (key) => { const r = await tx('readonly', (s) => s.get(key)); return valid(r) ? r : null; },
-    put: (key, rec) => tx('readwrite', (s) => s.put(rec, key)).then(() => {}),
-    keys: async () => (await tx('readonly', (s) => s.getAllKeys())) || [],
-    clear: () => tx('readwrite', (s) => s.clear()).then(() => {}),
-  };
-})();
-const Flow = (() => {
-  let epoch = 0, st = { done: 0, total: FLOW_SECTORS, fromCache: false, tracing: false };
-  const F = { onSector: null };
-  F.state = () => ({ ...st });
-  F.cancel = () => { epoch++; st = { done: 0, total: FLOW_SECTORS, fromCache: false, tracing: false }; };
-  F.start = async (cur, heading) => {
-    F.cancel();
-    const my = epoch, key = cur.def.id + '@' + FLOW_ALGO, sectors = new Array(FLOW_SECTORS);
-    st.tracing = true;
-    const deliver = (s, buf, fromCache) => {
-      if (my !== epoch) return;
-      sectors[s] = buf; st.done++;
-      F.onSector && F.onSector(s, buf, fromCache, key);
-    };
-    const hit = await FlowStore.get(key);
-    if (my !== epoch) return;
-    if (hit) { st.fromCache = true; hit.sectors.forEach((b, s) => deliver(s, b, true)); st.tracing = false; return; }
-    // sector 0 is centred on the opening view; even sectors first, then odd ones with their neighbours' edge cells,
-    // so two neighbours never trace at once. Within a wave, nearest the heading first.
-    const dist = (s) => Math.min(s, FLOW_SECTORS - s), edges = new Array(FLOW_SECTORS);
-    const wave = (list) => { const q = list.slice().sort((a, b) => dist(a) - dist(b));
-      return Promise.all(workers.map(async (w) => {
-        while (q.length && my === epoch) {
-          const s = q.shift(), nb = [edges[(s + FLOW_SECTORS - 1) % FLOW_SECTORS], edges[(s + 1) % FLOW_SECTORS]].filter(Boolean);
-          let occ = null; if (nb.length) { const n = nb.reduce((k, e) => k + e.length, 0); occ = new Int32Array(n); let o = 0; for (const e of nb) { occ.set(e, o); o += e.length; } }
-          stats.flowTraces = (stats.flowTraces || 0) + 1;
-          const r = await ask(w, { cmd: 'flow', sector: s, az0: heading, tiers: 2, occ }, occ ? [occ.buffer] : [], 120000);
-          if (my !== epoch) return;
-          edges[s] = new Int32Array(r.edge); deliver(s, r.verts, false);
-        }
-      })); };
-    try {
-      const all = Array.from({ length: FLOW_SECTORS }, (_, s) => s);
-      await wave(all.filter(s => s % 2 === 0)); if (my !== epoch) return;
-      await wave(all.filter(s => s % 2 === 1)); if (my !== epoch) return;
-      st.tracing = false;
-      if (!cur.tilesMissing) FlowStore.put(key, { sectors });
-    } catch (e) { if (my === epoch) { st.tracing = false; console.warn('flow lines: ' + e.message); } }
-  };
-  return F;
-})();
-const flowLog = [];
-let flowKeep = null;                                     // tests only: keep the CPU copies of the line buffers
-function keepFlowCopies() { flowKeep = []; }
-Flow.onSector = (s, buf, fromCache, key) => {
-  flowLog.push({ sector: s, verts: buf.byteLength / FLOW_BYTES, fromCache, key });
-  if (flowKeep) flowKeep[s] = buf;
-  if (GLPano.ok) { GLPano.setFlowSector(s, buf, true); requestDraw(); }
-};
+const stats = { meshBuilds: 0, newGen: 0, glFrames: 0 };
+// the silver flow lines (until 22 Dec 2026) were kept in a database of their own: give that space back
+try { indexedDB.deleteDatabase('hs-v3'); } catch (e) {}
 
 async function startWorkers(levels, vpMsg) {
   stopWorkers();
@@ -452,7 +376,7 @@ async function startWorkers(levels, vpMsg) {
   workers = Array.from({ length: n }, makeWorker);
   await Promise.all(workers.map(w => new Promise((res) => { w._ready = res; w.postMessage({ cmd: 'init', levels, vp: vpMsg }); })));
 }
-function stopWorkers() { Flow.cancel(); for (const w of workers) w.terminate(); workers = []; dropGen(G); dropGen(Gprev); G = Gprev = null; }
+function stopWorkers() { for (const w of workers) w.terminate(); workers = []; dropGen(G); dropGen(Gprev); G = Gprev = null; }
 
 // ---------- generations ----------
 function cssSize() { return { W: stage.clientWidth, H: stage.clientHeight }; }
@@ -623,7 +547,7 @@ const NOIR = DESIGN.themes.dark, SNOWSTONE = NOIR.snowStone;
 const GL_THEMES = {
   // Moonlit snow on stone (owner, 22 Dec: "A Moonlit, no lines"), the same ground as the dark map's. Colours: design/tokens.json
   // noir.snowStone. near/far/glow/snow only colour the ground at the viewer's feet and the parts the snow and stone replace.
-  // The silver flow lines (13 Dec) and the white ridge lines went with this pick; a look asks for flow lines with flowCol.
+  // The silver flow lines (13 Dec) and the white ridge lines went with this pick.
   dark: { near: NOIR.groundNear, far: NOIR.groundFar, glow: SNOWSTONE.panorama.stoneLit, deep: NOIR.groundDeep, snow: NOIR.snow,
           skyTop: SNOWSTONE.panorama.skyTop, skyHor: SNOWSTONE.panorama.skyHorizon, mist: SNOWSTONE.panorama.mist, line: SNOWSTONE.panorama.line,
           glowK: .18, deepK: .3, sun: 1, curvK: .55, haze: 0, mistK: .3, mistLo: 120, mistHi: 1100, skyA: .1, ridgeA: .04,
@@ -669,7 +593,7 @@ function glTheme(name) {
   return Object.assign({}, t, { skyTop: hexMix(t.skyTop, tod.skyTop, r.sky * .85), skyHor: hexMix(t.skyHor, tod.skyLow, r.sky), mist: hexMix(t.mist, tod.mist, r.mist) });
 }
 const GLPano = (() => {
-  const P = { ok: false, ready: false, canvas: null, gl: null, style: 'shaded', fillA: 1, flowOn: true, flowMode: 'off', sectors: [], fading: false, art: { edges: true, snow: true, flow: true, fine: true, rivers: true } };
+  const P = { ok: false, ready: false, canvas: null, gl: null, style: 'shaded', fading: false, art: { edges: true, snow: true, rivers: true } };
   // the look: other files change it through these, then ask for a redraw
   P.reveal = (sweep, skyAlpha) => { P.sweep = sweep; P.skyAlpha = skyAlpha; };   // ranges drawn out to sweep x the far distance, and the sky's opacity
   P.showAll = () => { P.sweep = null; };                                         // no reveal running: everything is drawn
@@ -679,7 +603,7 @@ const GLPano = (() => {
   P.setCam = (c) => { P.cam = c; };                                              // the camera overlay's picture, or null
   P.whenContext = (o) => { P.onRestore = o.restored; P.onGiveUp = o.lostForGood; };   // what the page does when the graphics context returns, or never does
   P.forgetGrid = () => { P.grid = null; };                                       // the depth grid belongs to a view that is gone
-  let gl, progT, progSky, progEdge, progLine, progCrest, progOutl, crestFbo = null, texCrest = null, accFbo = null, texAcc = null, vao = null, nIdx = 0, fbo = null, texCol = null, texDep = null, rbDepth = null, fw = 0, fh = 0;
+  let gl, progT, progSky, progEdge, progCrest, progOutl, crestFbo = null, texCrest = null, vao = null, nIdx = 0, fbo = null, texCol = null, texDep = null, rbDepth = null, fw = 0, fh = 0;
   const LIGHT_MS = 600;
   let litAt = 0, theme = null, last = null, depthCache = null, lastKey = '';
   const U = {};
@@ -711,17 +635,17 @@ const GLPano = (() => {
     return (job.done = { p, u });
   }
   const PROGRAMS = [['glsl-terrain-vs', 'glsl-terrain-fs'], ['glsl-screen-vs', 'glsl-sky-fs'], ['glsl-screen-vs', 'glsl-edge-fs'],
-    ['glsl-screen-vs', 'glsl-crest-fs'], ['glsl-screen-vs', 'glsl-outline-fs'], ['glsl-line-vs', 'glsl-line-fs']];
+    ['glsl-screen-vs', 'glsl-crest-fs'], ['glsl-screen-vs', 'glsl-outline-fs']];
   let jobs = null, built = false, kpc = null, grounds = [];
   const rockLook = () => (P.style !== 'outline' && (theme ? !!theme.rock : PREFS.theme === 'dark') ? 1 : 0);
   const startGround = (k) => (grounds[k] = grounds[k] || start(PROGRAMS[0], !!k));
   const startAll = () => PROGRAMS.map((p, i) => (i ? start(p) : startGround(rockLook())));
-  // every program, now: true once all six are usable. If one can't be built the page switches to the v2.4 renderer
+  // every program, now: true once all five are usable. If one can't be built the page switches to the v2.4 renderer
   function build() {
     if (built) return true;
     try {
       jobs = jobs || startAll();
-      [progT, progSky, progEdge, progCrest, progOutl, progLine] = jobs.map(finish);
+      [progT, progSky, progEdge, progCrest, progOutl] = jobs.map(finish);
       jobs = null; return (built = true);
     } catch (e) {
       if (gl.isContextLost()) return false;                   // the restore starts again
@@ -751,7 +675,7 @@ const GLPano = (() => {
   // through each program, into the same kinds of target the real frame uses, at 4 x 4 px; nothing reaches the screen.
   // Each step leaves the drawing state as a real frame expects it.
   function warmSteps() {
-    const draw = (prog, to, inst) => { gl.bindFramebuffer(gl.FRAMEBUFFER, to); gl.viewport(0, 0, 4, 4); gl.useProgram(prog.p); if (inst) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1); else gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); };
+    const draw = (prog, to) => { gl.bindFramebuffer(gl.FRAMEBUFFER, to); gl.viewport(0, 0, 4, 4); gl.useProgram(prog.p); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); };
     const filled = (layout, f) => {
       const va = gl.createVertexArray(), b = gl.createBuffer();
       gl.bindVertexArray(va); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, 256, gl.STATIC_DRAW); layout(b);
@@ -767,24 +691,18 @@ const GLPano = (() => {
     return [
       () => { gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); draw(progSky, fbo); },
       () => filled((b) => meshAttribs(b, b), () => { gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LESS); draw(progT, fbo); }),
-      () => { if (accFbo) filled(lineAttribs, () => { gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); draw(progLine, accFbo, true); gl.disable(gl.BLEND); gl.depthMask(true); }); },
       () => flat(progCrest, crestFbo), () => flat(progEdge, null), () => flat(progOutl, null),
     ];
   }
-  // how the mesh's and the flow lines' numbers are laid out, for the vertex array being filled
+  // how the mesh's numbers are laid out, for the vertex array being filled
   function meshAttribs(posBuf, attrBuf) {
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, attrBuf); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.SHORT, false, 12, 0);
     gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.SHORT, false, 12, 8);
   }
-  function lineAttribs(buf) {
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    for (const [loc, off] of [[4, 0], [6, FLOW_BYTES]]) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, FLOW_BYTES, off); gl.vertexAttribDivisor(loc, 1); }
-    for (const [loc, off] of [[5, 12], [7, FLOW_BYTES + 12]]) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 4, gl.UNSIGNED_BYTE, true, FLOW_BYTES, off); gl.vertexAttribDivisor(loc, 1); }
-  }
   function setup() {
     jobs = null; built = false; grounds = []; kpc = gl.getExtension('KHR_parallel_shader_compile');
-    vao = null; nIdx = 0; fbo = null; crestFbo = null; texCrest = null; P.texCam = null; accFbo = null; texAcc = null; lastKey = ''; fw = fh = 0; P.halved = false; P.flowMode = 'off'; P.sectors = [];
+    vao = null; nIdx = 0; fbo = null; crestFbo = null; texCrest = null; P.texCam = null; lastKey = ''; fw = fh = 0; P.halved = false;
   }
   P.init = (canvas) => {
     P.canvas = canvas;
@@ -830,7 +748,6 @@ const GLPano = (() => {
   // the dark look's light stands where the mesh's shadows were cast from
   const aimMoon = (o = theme) => { if (!o || !o.rock || !P.mesh) return; const a = P.mesh.moonAz, c = Math.cos(o.sunEl * Math.PI / 180);
     o.sunDir[0] = Math.sin(a) * c; o.sunDir[1] = Math.cos(a) * c; };
-  P.hasFlow = () => !!(theme && theme.flowCol);
   const prepare = (name) => {
     const t = glTheme(name), o = { name: GL_THEMES[name] ? name : 'dark' };
     for (const k in t) o[k] = typeof t[k] === 'string' ? new Float32Array(rgb(t[k])) : Array.isArray(t[k]) ? new Float32Array(t[k].flatMap(rgb)) : t[k];
@@ -945,40 +862,9 @@ const GLPano = (() => {
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
     fw = w; fh = h;
     if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); fbo = null; fw = fh = 0; return false; }
-    // flow-line accumulation: one channel, sharing the terrain's depth buffer. Half float where the GPU can
-    // render to it, else 8 bits at a quarter strength (the composite scales back), else no lines.
-    if (accFbo) { gl.deleteFramebuffer(accFbo); gl.deleteTexture(texAcc); accFbo = null; texAcc = null; }
-    const half = gl.getExtension('EXT_color_buffer_half_float') || gl.getExtension('EXT_color_buffer_float');
-    P.flowMode = 'off';
-    for (const [mode, fmt] of half ? [['half', gl.R16F], ['byte', gl.R8]] : [['byte', gl.R8]]) {
-      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, fmt, w, h);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-      const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
-      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rbDepth);
-      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) { accFbo = f; texAcc = t; P.flowMode = mode; break; }
-      gl.deleteFramebuffer(f); gl.deleteTexture(t);
-    }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     return true;
   }
-  // flow-line sectors: one buffer + VAO each, drawn instanced (segment i = vertices i and i+1).
-  // A 64-bin azimuth mask, made once at upload, says which sectors can reach the view.
-  P.setFlowSector = (k, verts, fadeIn) => {
-    if (!P.ok || !gl || gl.isContextLost()) return;
-    P.clearFlowSector(k);
-    const n = verts.byteLength / FLOW_BYTES; if (n < 2) return;
-    const F = new Float32Array(verts); let m0 = 0, m1 = 0;
-    for (let i = 0; i < n; i += 4) { const b = Math.floor(wrap(Math.atan2(F[i * 4], F[i * 4 + 1])) / TAU * 64) & 63; if (b < 32) m0 |= 1 << b; else m1 |= 1 << (b - 32); }
-    const va = gl.createVertexArray(); gl.bindVertexArray(va);
-    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
-    lineAttribs(b);
-    gl.bindVertexArray(null);
-    P.sectors[k] = { va, b, n, m0, m1, t0: fadeIn ? performance.now() : -1e9 };
-    stats.lineUploads = (stats.lineUploads || 0) + 1;
-  };
-  P.clearFlowSector = (k) => { const S = P.sectors[k]; if (S && gl) { gl.deleteVertexArray(S.va); gl.deleteBuffer(S.b); } P.sectors[k] = null; };
-  P.clearLines = () => { for (let k = 0; k < P.sectors.length; k++) P.clearFlowSector(k); P.sectors = []; };
   // render({ heading, pitch, hfov, eye, maxD, W, H, dpr }) — W/H in css pixels
   // Outline look: pass 1 classifies every pixel (skyline / inner crest / range focus), pass 2 widens and colours it
   function composeOutline(v, s, ppr, T, bw, bh, crest) {
@@ -1098,36 +984,7 @@ const GLPano = (() => {
       gl.bindVertexArray(null);
       gl.disable(gl.DEPTH_TEST);
     }
-    // flow lines: additive into the accumulation target, depth-tested against the terrain, no depth writes
-    const flowK = !outl && accFbo && P.flowOn && P.art.flow && T.flowCol && vao ? (P.flowMode === 'half' ? 1 : 0.25) : 0;
-    stats.lineDraws = 0; P.fading = lit < 1;
-    if (accFbo) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, accFbo); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    }
-    if (flowK) {
-      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false);
-      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
-      gl.useProgram(progLine.p); const ul = progLine.u, z = ppr / FLOW_PPR, px = 1 / s;
-      gl.uniform1f(ul.uHeading, v.heading); gl.uniform1f(ul.uPitch, v.pitch); gl.uniform1f(ul.uPpr, ppr); gl.uniform1f(ul.uEye, v.eye);
-      gl.uniform1f(ul.uW, v.W); gl.uniform1f(ul.uH, v.H); gl.uniform1f(ul.uCurv, CURV); gl.uniform1f(ul.uFar, GL_FAR); gl.uniform1f(ul.uMaxD, v.maxD);
-      gl.uniform1f(ul.uCore, 1.0); gl.uniform1f(ul.uPx, px); gl.uniform1f(ul.uHalfW, 0.5 + px); gl.uniform1f(ul.uWMax, FLOW_WMAX);
-      gl.uniform1f(ul.uGullyK, T.gullyK); gl.uniform1f(ul.uAccK, flowK);
-      gl.uniform1f(ul.uTier0, Math.max(0.45, Math.min(1, z)));
-      const t1 = P.art.fine ? Math.max(0, Math.min(1, (z - 1.3) / 0.6)) : 0; gl.uniform1f(ul.uTier1, t1 * t1 * (3 - 2 * t1));
-      // sectors whose azimuth mask meets the view (± a bin)
-      const b0 = Math.floor(wrap(v.heading - v.hfov / 2) / TAU * 64) - 1, nb = Math.ceil(v.hfov / TAU * 64) + 3;
-      let w0 = 0, w1 = 0; for (let i = 0; i < Math.min(64, nb); i++) { const b = ((b0 + i) % 64 + 64) % 64; if (b < 32) w0 |= 1 << b; else w1 |= 1 << (b - 32); }
-      const now = performance.now();
-      for (let k = 0; k < P.sectors.length; k++) {
-        const S = P.sectors[k];
-        if (!S || (P.art.only != null && k !== P.art.only) || !((S.m0 & w0) | (S.m1 & w1))) continue;
-        const f = Math.min(1, (now - S.t0) / 600); if (f < 1) P.fading = true;
-        gl.uniform1f(ul.uFade, f * f * (3 - 2 * f));
-        gl.bindVertexArray(S.va); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, S.n - 1); stats.lineDraws++;
-      }
-      gl.bindVertexArray(null);
-      gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(true);
-    }
+    P.fading = lit < 1;
     // compose to the canvas
     if (outl) composeOutline(v, s, ppr, T, bw, bh, true);
     else {
@@ -1135,11 +992,7 @@ const GLPano = (() => {
       gl.useProgram(progEdge.p); const ue = progEdge.u;
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texCol); gl.uniform1i(ue.uCol, 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texDep); gl.uniform1i(ue.uDep, 1);
-      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, texAcc || texCol); gl.uniform1i(ue.uAcc, 2); gl.activeTexture(gl.TEXTURE0);
-      gl.uniform1f(ue.uAccK, flowK ? 1 / flowK : 0); gl.uniform1f(ue.uFlowGain, T.flowGain || 0); gl.uniform1f(ue.uFlowMax, T.flowMax || 0);
-      if (T.flowCol) gl.uniform3fv(ue.uFlowCol, T.flowCol);
-      gl.uniform1f(ue.uFlowBlur, P.art.icy === false ? 0 : (T.flowBlur || 0) * s); gl.uniform1f(ue.uFlowSoft, T.flowSoft || 0); gl.uniform1f(ue.uFlowGlow, T.flowGlow || 0);
-      gl.uniform3fv(ue.uGlowCol, T.glowCol || T.flowCol || T.line);
+      gl.activeTexture(gl.TEXTURE0);
       gl.uniform1f(ue.uMaxC, T.maxC || 1);
       gl.uniform1f(ue.uFar, GL_FAR); gl.uniform1f(ue.uMaxD, v.maxD); gl.uniform1f(ue.uEdgeK, P.art.edges ? 1 : 0);
       gl.uniform1f(ue.uSkyA, T.skyA); gl.uniform1f(ue.uRidgeA, T.ridgeA); gl.uniform3fv(ue.uLine, T.line);

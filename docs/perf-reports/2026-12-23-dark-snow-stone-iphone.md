@@ -29,3 +29,10 @@ Build `e604a25` (PR 151 before the dark ground got its own shader programs), Saf
 - ✗ Ground at 3.5 s, 3.4 s of it the download from the preview host. This build does not have the soft first ground (PR 148) yet.
 - Two pauses that the first run did not have. This build made the other theme's shaders in the background a few seconds after the start; that is the likely cause, not a proven one. They are now built at a theme switch instead, while the last picture stays up. The next run should show it.
 - GPU memory 79 MB in the run, 222 MB at most in free play.
+
+## Third run, build `8a4c63c` (the one that was merged), 414x896 @3x
+
+- ✓ Every line of the scripted run passed: 60 fps, median 17 ms, p95 18 ms.
+- ✓ Longest freeze 34 ms, in the ride (glide 19 ms, dive 23 ms). The 136 and 151 ms pauses are gone now that the other theme's shaders are no longer built in the background.
+- ✓ Ground at 2.7 s, 2.6 s of it the download from the preview host; sharp at 4.7 s. GPU setup 396 ms, 0.8 redraws/s at rest, 79 MB.
+- Free play: 59.5 fps, one 178 ms frame, cause not known. GPU memory 173 MB at most.

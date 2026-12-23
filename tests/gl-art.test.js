@@ -21,7 +21,7 @@ H.run('gl-art: snow, valley mist', async (keep) => {
   let { page, browser, errors } = await H.open({ theme: 'dark', noMap: true });
   keep(browser);
   await H.enter(page, 'pangarchulla'); await quiet(page);
-  await art(page, { edges: false, flow: false, rivers: false });
+  await art(page, { edges: false, rivers: false });
   let img = await H.pixels(page);
   const { pk, cap, flank } = await capAndFlank(page, 'Dunagiri');
   const lc = lum(box(img, cap.x, cap.y)), lf = lum(box(img, flank.x, flank.y));
@@ -36,7 +36,7 @@ H.run('gl-art: snow, valley mist', async (keep) => {
   ({ page, browser, errors } = await H.open(PAPER));
   keep(browser);
   await H.enter(page, 'pangarchulla'); await quiet(page); await face(page, PANG_VIEW);
-  await art(page, { edges: false, flow: false, rivers: false }); img = await H.pixels(page);
+  await art(page, { edges: false, rivers: false }); img = await H.pixels(page);
 
   // the snowline dips on lit ground: snow adds more to sun-facing slopes than to shaded ones at the same height
   const g = await grid(page);
@@ -69,7 +69,7 @@ H.run('gl-art: snow, valley mist', async (keep) => {
   ({ page, browser, errors } = await H.open(PAPER));
   keep(browser);
   await H.enter(page, 'kausani'); await quiet(page);
-  await art(page, { edges: false, flow: false, rivers: false });
+  await art(page, { edges: false, rivers: false });
   const im2 = await H.pixels(page), g2 = (await grid(page)).filter(c => c.h < 3200);
   const k = valleyAndRidge(g2, 18000, 45000);
   const kv = box(im2, k.valley.x, k.valley.y, 2), kr = box(im2, k.ridge.x, k.ridge.y, 2);
@@ -82,7 +82,7 @@ H.run('gl-art: snow, valley mist', async (keep) => {
   ({ page, browser, errors } = await H.open({ theme: 'light', noMap: true }));
   keep(browser);
   await H.enter(page, 'pangarchulla'); await quiet(page); await face(page, PANG_VIEW);
-  await art(page, { edges: true, flow: false, rivers: false });
+  await art(page, { edges: true, rivers: false });
   const li = await H.pixels(page), lg = await grid(page);
   const top = box(li, li.width / 2, 10, 8);
   // owner, 13 Dec: the light panorama is drawn in the Dawn look (the fly-through's palette); glTheme gives its sky

@@ -167,14 +167,12 @@ function sceneSVG(o, small) {
       <linearGradient id="${id}m${i}" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="${c.mist}" stop-opacity="0"/><stop offset="1" stop-color="${c.mist}" stop-opacity="${dark ? .5 : .85}"/></linearGradient>`;
   }).join('');
   const sun = c.sun ? `<circle cx="${c.sunPos[0] * 1600}" cy="${(1 - c.sunPos[1]) * 800 + 60}" r="${small ? 70 : 54}" fill="${c.sun}" opacity="${.55 + c.glow * .3}" filter="url(#${id}b)"/>` : '';
-  const flows = dark ? [0, 1, 2, 3, 4, 5].map((j) => `<path d="${line(R[1].slice(20 + j * 18, 34 + j * 18).map(([x, y], n) => [x, y + 8 + n * 9]))}" stroke="${c.flow}" stroke-width="2.2" fill="none" opacity=".55" filter="url(#${id}f)"/>`).join('') : '';
   const river = `M-20,790 C 300,760 420,735 620,742 S 980,770 1180,748 S 1500,720 1620,735`;
   return `<defs><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.skyTop}"/><stop offset=".75" stop-color="${c.skyHorizon}"/></linearGradient>${layers}
-     <filter id="${id}b"><feGaussianBlur stdDeviation="40"/></filter><filter id="${id}f"><feGaussianBlur stdDeviation="2.4"/></filter>
+     <filter id="${id}b"><feGaussianBlur stdDeviation="40"/></filter>
      <filter id="${id}n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .07 0"/></filter></defs>
     <rect width="1600" height="800" fill="url(#${id}s)"/>${sun}
     ${R.map((p, i) => `<path d="${path(p)}" fill="url(#${id}l${i})"/><path d="${path(p)}" fill="url(#${id}m${i})"/>` + (i >= 1 ? `<path d="${line(p)}" stroke="${c.ridgeLine}" stroke-width="${i === 3 ? 1.6 : 1}" fill="none" opacity="${dark ? .45 + i * .12 : .2 + i * .14}"/>` : '')).join('')}
-    ${flows}
     <path d="${river}" stroke="${c.river}" stroke-width="5" fill="none" opacity=".9"/><path d="${river}" stroke="${c.riverGlint}" stroke-width="1.4" fill="none" stroke-dasharray="4 90" opacity=".9"/>
     <rect width="1600" height="800" filter="url(#${id}n)"/>`;
 }
@@ -201,7 +199,7 @@ function choices() {
     `<button class="opt" data-k="${key}" data-v="${v}" aria-pressed="${S[key] === v}"><div class="mini">${mini}</div><strong>${esc(name)}${rec[key === 'tod' ? 'timeOfDay' : key] === v ? ' <span class="rec">· picked</span>' : ''}</strong><span>${esc(desc)}</span></button>`).join('')}</div>`;
   const m = (o) => `<svg viewBox="0 0 1600 800" preserveAspectRatio="xMidYMid slice">${sceneSVG(Object.assign({}, S, o), true)}</svg>`;
   $('#q-dark').innerHTML = block('dark', '1 · What dark mode is', 'Today the map is navy, the valley is charcoal and the cabin is near black.', [
-    ['charcoal', N.charcoal.label, 'Map, valley and landing all take the neutral charcoal of the approved Summit Noir art. White ridge lines, icy flow lines.', m({ theme: 'dark', dark: 'charcoal' })],
+    ['charcoal', N.charcoal.label, 'Map, valley and landing all take the neutral charcoal of the approved Summit Noir art. White ridge lines.', m({ theme: 'dark', dark: 'charcoal' })],
     ['moonlit', N.moonlit.label, 'Everything moves to a deep blue slate, the same hue as the light theme\'s night sky, so switching feels like the sun going down.', m({ theme: 'dark', dark: 'moonlit' })]]);
   $('#q-tod').innerHTML = block('tod', '2 · How far the time of day reaches', 'Shown at dawn. Buttons and panels stay paper in every case.', [
     ['landing', O.landing.label, 'Only the landing sky changes with your clock. Map and valley stay neutral paper.', m({ theme: 'light', hour: 8, tod: 'landing' })],
@@ -219,7 +217,7 @@ function palette() {
   const group = (title, o, keys) => `<div><h3>${title}</h3><div class="row">${keys.filter((k) => o[k]).map((k) => sw(k, o[k])).join('')}</div></div>`;
   const ramp = (title, stops, note) => `<div><h3>${title}</h3><div class="ramp">${stops.map(([e, c]) => `<div style="background:${c}" title="${e} m ${c}"></div>`).join('')}</div><small>${stops.map(([e]) => e).join(' · ')} m${note ? ' · ' + esc(note) : ''}</small></div>`;
   const A = T.color.alert, noir = th.noir.options[S.dark];
-  const keys = ['paper', 'paperDeep', 'ink', 'ink2', 'ink3', 'skyTop', 'skyHorizon', 'groundNear', 'groundFar', 'mist', 'snow', 'river', 'flow'];
+  const keys = ['paper', 'paperDeep', 'ink', 'ink2', 'ink3', 'skyTop', 'skyHorizon', 'groundNear', 'groundFar', 'mist', 'snow', 'river'];
   $('#pal').innerHTML = `<h2>Palette</h2>
     <div><h3>The accent</h3><div class="row">${sw('copper', T.color.copper.value)}${sw('on dark', T.color.copperLift.value)}${sw('thin line', T.color.copperDeep.value)}</div><small>One warm accent for the selected peak, the route and calls to action. Never pink, never yellow.</small></div>
     ${group('Ink &amp; Mist · light, the default', th.inkmist, keys)}

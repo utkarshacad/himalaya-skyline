@@ -7,21 +7,26 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-23, owner's agent: the flow-line code is gone
+
+- No look has drawn the silver flow lines since the moonlit dark look (PR 151, live since 23 Dec, iPhone run passed), so their code is removed: `src/flow.js`, `Flow`, `FlowStore`, the line shaders, the second render target, the `flow` and `flowGlow` tokens, `lines:` in `tests/harness.js` and three tests. Nothing on screen changes; the reference images are untouched.
+- The lines were kept on each visitor's device in a database of their own (`hs-v3`); `src/pano.js` deletes it.
+- `tests/gl-terrain.test.js` took over the check that a revisit without network still draws the terrain.
+
 ## 2026-12-23, owner's agent: the treks have their own file (`src/treks.js`)
 
 - `Treks` (list, trails, flight into the film) moved out of `landing.js` as it was. The postcard stays in `landing.js` and is handed over once: `Treks.start({ open, close, dismiss })`. A new trek is one entry in `TREKS` at the top of `treks.js`.
 - `fmtM` (metres as text) moved to `src/util.js`, both files use it. Nothing looks or behaves differently.
 
-## 2026-12-22, owner's agent: the dark look is moonlit snow and stone (waits for the owner's iPhone test)
+## 2026-12-22, owner's agent: the dark look is moonlit snow and stone
 
 - Owner picked "A Moonlit, no lines" for the panorama and Moonlit for the map. One shader draws both: `glsl-snowstone-lib` in `src/shaders.js`. Colours: `noir.snowStone` in `design/tokens.json`. Light is unchanged. How it works: "Snow and stone" in `docs/technical-design.md`.
 - The dark ground is a program of its own (`#ifdef ROCK` in the three ground shaders): put dark-only code there, so a light start never waits for it. The other theme's programs are built only at a theme switch (no background build: it probably caused pauses on the iPhone); the last picture stays up meanwhile.
 - The slow sunset (`GLPano.setDusk`) lays the night ground over the day ground, as see-through as night is far: two shaders can't be blended by numbers alone.
 - Each mesh remembers the light its shadows were baked for. After a light / dark switch `relight()` (`src/pano.js`) bakes the other one in the background and fades it in; do not bake with the current theme anywhere else.
-- **No look draws flow lines any more**, so they are no longer traced (`GLPano.hasFlow()`). The code and its tests stay until this is merged; then they can go in one PR (`src/flow.js`, `Flow`, `FlowStore`, the line shaders, `lines: 'silver'` in `tests/harness.js`).
 - Removed: Terra's dark close-up looks (`&dclose=`). Fixed in both themes: thin double lines along the edges of the close-up height tiles.
 - Software frame time against main (800 x 500): panorama 560 to 150 ms, dark map 111 to 201 (whole range), 195 to 235, 166 to 209 ms. The dark map costs more to draw; the owner's `?perf` run decides whether that is fine.
-- Tests: `tests/snow-stone.test.js`, `tests/tile-edges.test.js`; dark reference images re-taken. This does not go live before the owner has tried it.
+- Tests: `tests/snow-stone.test.js`, `tests/tile-edges.test.js`; dark reference images re-taken.
 
 ## 2026-12-22, owner's agent: ink settles round a peak
 
@@ -290,14 +295,6 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - Main's full suite went red after PR 81: `gl-fly` (the drag did nothing). Cause: the bottom-left column grew (exploded-view button, PR 92) and moved up 16 px for the taller compass (PR 81), so at 1330x640 the sliders button covered the fly handle; on a landscape phone the whole fly control sat on the column.
 - `css/app.css` `.c-ml`: centred but clamped between the top-left buttons and the column (`clamp(160px, 50%, 100% - 386px)`); under 560 px tall it sits beside the column, bottom-aligned. If the column gets a fifth button, raise 386 by ~58.
 - New `tests/fly-layout.test.js` (4 viewports: no overlap, the handle takes presses, on screen); fails on the old CSS at 1330x640 and 852x393.
-
-## 2026-12-18, owner's agent: split 2.6, Terra engine moved to src/terra.js
-
-- The friend has left the project; the owner's agent now finishes `docs/archive/terra-final-handoff.md` (split, M4, M5). Nobody else is working on Terra.
-- Move only: the whole Terra `<script>` (IIFE + `window.ENGINE_TERRA`) is now `src/terra.js`, loaded by a plain `<script src>` in the same place (after `src/exploded.js`, before `src/topo-data.js`). Byte-identical to the old block (`diff` clean). `index.html` is ~4,600 lines.
-- Flat `src/terra.js` (not `src/terra/engine.js`) so `copper.test.js`'s one-level `src/` scan covers it.
-- Pixel check before/after (Terra overview + z11, MapLibre, both themes): identical except 0.02-0.03% at z11 (tile arrival timing).
-- Next: game sections out (3 PRs), landing out, dead code, drop `'unsafe-eval'`, docs.
 
 ---
 
