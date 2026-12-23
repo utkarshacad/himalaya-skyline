@@ -2,42 +2,7 @@
 
 No build step and no bundler: GitHub Pages serves the repo as plain files. MapLibre GL JS 5.24.1 loads from unpkg, falling back to jsDelivr; it is the only outside library.
 
-### Files (split finished 18 Dec 2026)
-
-`index.html` (~270 lines) holds the CSP, the markup and the list of scripts. Classic `<script src>` files, in load order, share one global scope: code that runs **while a file loads** may use only earlier files; function bodies may use anything.
-
-| File | What |
-|---|---|
-| `css/fonts.css`, `css/app.css`, `css/landing.css` | self-hosted fonts; app layout and design-token variables; landing, trek and badge styles |
-| `src/early.js` | first script of the page: starts the download of the home map's small first ground before the other files (Terra swaps in the sharp one, `_sharpen`); `fetchWhole` (shared with Terra's worker) |
-| `src/tokens.js` | `DESIGN` (built from `design/tokens.json` by `tools/build-tokens.js`) |
-| `src/util.js` | `clamp`, `easeIO`, `glideIO`: the page's maths helpers, one copy each (not in the worker) |
-| `src/heights.js` | terrain tiles and the bundled height files decoded by our own code (`pngPixels`, `unpackHeights`); page and the tile worker. See "Heights never pass through a canvas" |
-| `src/shared.js`, `src/mesh.js` | code shared by the page and the render worker (`var` globals) |
-| `src/worker.js` | render worker only (`makeWorker()` builds a `blob:` that `importScripts` shared, worker, mesh) |
-| `src/shaders.js` | every GLSL program as `window.GLSL[id]` |
-| `src/exploded.js` | `Exploded`: terrain bands around a viewpoint (fetched after the map shows, `loadExploded()`) |
-| `src/tiles.js` | `Tiles`: the one downloader of terrain tiles (worker, device store, time limits). See "Tile cache" |
-| `src/terra.js` | `Terra`: the WebGL2 home-map engine, and `window.ENGINE_TERRA` |
-| `src/topo-data.js` | `VIEWPOINTS`, sections, rivers, tile URLs, contour data `TOPO` |
-| `src/pano.js` | helpers, `Motion`, terrain streaming, strip panorama, projection, `GLPano` |
-| `src/rivers.js` | rivers in the panorama (switched off for now) |
-| `src/calm.js` | small ambient movements over the panorama and the postcard's lifting corner |
-| `src/last-light.js` | the slow sunset when the panorama switches from light to dark (`GLPano.setDusk`) |
-| `src/pano-ui.js` | labels, info bar, mini map, fly-up, fly-in, `Ripple`, interaction |
-| `src/flags.js` | prayer flags across the photo of a postcard whose badge is won |
-| `src/sound.js` | `Sound`: every sound, made in code |
-| `src/game.js` | guessing, loading a viewpoint, `GameHooks`, the frame loop `tick` |
-| `src/camera-stencil.js` | `Cam`: the live camera behind the outline |
-| `src/home-map.js` | home map (`initMap`, `loadMapLibre`, markers, labels), and its start |
-| `src/test-hooks.js` | `window.__game`, for tests only |
-| `src/descent.js` | `Descent`: the flight between the cabin window and the map |
-| `src/dive.js` | `Dive`: the dive from the map into the panorama |
-| `src/cabin.js` | `Cabin`: the cabin window and its clouds |
-| `src/treks.js` | `Treks`: the trek list, the trails on the map, the flight into a trek's film |
-| `src/landing.js` | landing IIFE: opening, postcards, route strip, keys |
-| `src/skyscape.js` | dormant dive sound, not loaded by the page |
-
+Files, load order and who owns which state: [`docs/architecture.md`](architecture.md). What runs only without WebGL2 or without Terra: [`docs/fallbacks.md`](fallbacks.md).
 
 ## Data
 
@@ -70,7 +35,7 @@ No build step and no bundler: GitHub Pages serves the repo as plain files. MapLi
 
 ## Panorama renderer v3 (WebGL2, Stage 1, November 2026)
 
-Spec: `docs/superpowers/specs/2026-11-15-webgl-renderer-v3-design.md`. Plan: `docs/superpowers/plans/2026-11-15-webgl-renderer-v3-stage1.md`. Stage 1 ships the GPU core: terrain, Summit Noir shading (no snow yet), outlines, cached tiles, drag-to-fly. Without WebGL2 the v2 renderer below runs unchanged.
+Spec: `docs/superpowers/specs/2026-11-15-webgl-renderer-v3-design.md`. Plan: `docs/superpowers/plans/2026-11-15-webgl-renderer-v3-stage1.md`. Stage 1 ships the GPU core: terrain, Summit Noir shading (no snow yet), outlines, cached tiles, drag-to-fly. Without WebGL2 the older strip renderer runs (`docs/fallbacks.md`).
 
 ### Tile cache
 - Every terrain tile comes through `Tiles` (`src/tiles.js`, 23 Dec 2026), for Terra, the panorama (`loadTile`) and the exploded view. One worker downloads, keeps (IndexedDB `hs-tiles-v1`) and decodes; two that want the same tile share one download. A tile is kept only after it could be read. Without a worker the same function (`tileDesk`) runs on the page. If the device store refuses (private mode), tiles just stream.
@@ -102,66 +67,9 @@ Spec: `docs/superpowers/specs/2026-11-15-webgl-renderer-v3-design.md`. Plan: `do
 ### Context loss and fallback
 - On `webglcontextlost` the page stops drawing; on `webglcontextrestored` the programs are rebuilt and the mesh is rebuilt from the workers (they keep the terrain). If the context isn't back within 8 s the v2.4 strip renderer takes over for the session.
 
-### Tests
-- `tests/`: headless Chromium (SwiftShader) on real tiles. `smoke`, `cache` (zero tile requests on a revisit), `mesh` (geometry, heights vs `elevAt`, holes without NaN), `gl-terrain` (sky colour, GPU skyline within 3 px of a CPU ray march, resize, dpr-3 cap), `gl-edges`, `gl-play` (quiz, telescope, no processor renders while panning, visibility as a uniform), `gl-fly`, `fallback` (no WebGL2; context loss and restore).
+## Controls of the panorama
 
-## Panorama renderer (v2, November 2026; the fallback since v3)
-
-The goal is PeakFinder's feel: a monochrome line drawing, and panning with no lag.
-
-### Render once, pan by sliding images
-- The full 360° is cut into **vertical strips 256 render-pixels wide**. Each is rendered in a worker and kept as an `ImageBitmap` plus a `Uint16` depth buffer in decametres (65535 = sky).
-- Strips are queued nearest-to-the-view first and spread round-robin over the workers. A worker renders one strip per macrotask, so `cancel` messages get through between strips.
-- **Panning only draws finished strips** at new offsets (`drawGen`). No worker work happens while dragging.
-- A **generation** (`newGen`) is one full set of strips for a given zoom, pitch window, eye height, visibility range, theme and contour setting. A new one is started when:
-  - zoom changes by more than 1.3× or less than 0.62×;
-  - the view leaves the pitch window, which is 1.7× the screen height;
-  - the visibility, theme, contours or fly-up height change;
-  - the window is resized.
-- While a new generation fills in, the previous one stays on screen, scaled.
-- Render scale is `min(2, devicePixelRatio)`, lowered until the full 360° is at most 18 M pixels.
-- **Measured** in headless Chromium (software GL, 3 workers, 1330×640):
-  - Pangarchulla: the view was sharp **0.7 s** after the terrain arrived, and the whole 360° took **0.9 s**.
-  - A synthetic pan held **16.7 ms** per frame (60 fps), median and p95.
-
-### How a column is drawn (`renderStrip`)
-- March outward from 12 m with step `max(8 m, d·0.0042)`. Apply Earth curvature plus refraction, `d²·(1−0.13)/(2R)`.
-- Fill front to back. Each newly visible stretch gets a flat tone that combines:
-  - near → far colour;
-  - slope light (facing the viewer = lighter in dark, white in light);
-  - a little snow above 4,900 m;
-  - haze toward the horizon colour as distance approaches the visibility limit.
-- **Crest lines:** while the ray is hidden, track the lowest angle reached (`minHid`). When terrain becomes visible again, the crest it was hidden behind gets a line if `dip = angTop − minHid > 0.0006 rad` and `dip·d > 5 m`.
-  - Line weight is `0.2 + drop/110`, multiplied by a distance fade.
-  - The fade goes to zero between 55 % and 100 % of the visibility range.
-  - This replaces v1's rule (`d > lastD·1.1 + 250`), which drew nothing in the first 2–3 km and left a flat foreground wedge.
-- **Skyline:** the strongest line, fading only near the visibility limit.
-- **Sun hillshade:** each newly visible sample also reads the terrain gradient (2 extra height samples, spaced at the current level's resolution). Slopes facing a north-west sun 40° up get lighter; slopes facing away get darker. The effect fades with distance.
-- **Height contours (optional, v2.2):** the interval is **adaptive**: it doubles (50, 100, 200 … m) wherever lines would come closer than `contMinPx` pixels (8 in dark, 4.5 in light). Near slopes and far peaks get the same calm density, and the newest level fades in. Each line is **anti-aliased** across the two pixels it falls between. Contours fade over the last half of the visibility range.
-- (v2.1 note) Contours are drawn in a per-pixel pass after the march. Each terrain pixel's height is rebuilt from its depth, as `eye + d·tan(alt) + d²·CURV`. A contour pixel is marked where its 50 m band differs from the pixel below or to the right on the same surface, with a bold line every 250 m, out to 24 km. Where contours would crowd into one pixel they fade out, so distant slopes stay clean.
-
-### Themes
-`THEMES.dark` follows PeakFinder's dark theme and `THEMES.light` its light theme (white ground, ink lines). Colours go to the worker as RGB arrays. CSS custom properties on `body[data-theme]` theme the labels, the telescope and the home map (`applyMapTheme`).
-
-### Shading (v2.4): PeakFinder's curvature glow
-PeakFinder's look is not sunlight: ridges and spurs glow, faces and gullies sink. Each visible sample reads 4 extra heights at 2.5× the level spacing and computes `conv = (4h − ΣN,E,S,W) / spacing`. Then `tanh(conv·curvK)·curv` pulls the tone toward `glow` on convex ground and toward `shadow` in concave ground. The sun hillshade remains as a weaker layer (`shade` .32 in dark). Ridge lines get a one-pixel halo above them (`halo`). The dark palette is charcoal (`bg #1f1f21`). Contours are a per-theme preference: off in dark, on in light.
-
-### Fly-up (v2.4): WebGL depth warp
-- A WebGL2 canvas sits above the panorama during a climb. The current picture (texture A) and its distance at a mesh vertex every 3 px (R32F texture) are drawn as a grid mesh.
-- The vertex shader moves each point to `atan(d·tan(alt) − Δeye, d)`, so near ridges drop fast and far ranges barely move. That is true parallax at 60 fps from the first frame, with no wait. The depth test keeps nearer terrain in front.
-- One worker renders a single real frame at the target height (B, about 0.9 s here in software). B is warped back the other way and cross-faded in from 30 % to 90 % of the climb, so ground revealed behind ridges ends up exact. If B is late, the clock waits only at the 35 % mark.
-- At the end the canvas fades out over the full-quality strips. Without WebGL2 the older frame film (`flyStepFilm`) is used.
-- Headless Chromium in the sandbox uses a software rasterizer, so frames there are slow. On a real GPU the warp itself costs well under a millisecond.
-
-### Fly-up (v2.1, now the fallback)
-- PeakFinder's "elevation offset". Steps are 0, +300, +800, +1,600, +3,000 and +5,000 m.
-- On a step, the current picture is frozen as frame 0. Workers then render **20 frames at full screen resolution** (capped at 1,400 columns) at eased heights. v2.1 used 26 frames at 0.4×, which looked like the screen blurring between steps.
-  - The frames are queued before the full-quality strips and at top priority.
-  - The film starts when 4 frames are ready, about 0.25 s.
-- The **film clock only advances while the next frame exists**, so a slow frame pauses the climb instead of jumping it.
-- The frames cross-fade over about 2.4–3 s. The film ends with a 320 ms fade into the full-quality view.
-- While playing, the home map is fully hidden (`#home.gone`). Compositing it behind the film, with a CSS filter running, made frames take about 600 ms each.
-- Labels follow the animated eye height. Quiz visibility is still decided from the ground.
+CSS custom properties on `body[data-theme]` theme the labels, the telescope and the home map (`applyMapTheme`).
 
 ### Interaction
 - Dragging is 1:1, and momentum decays with τ = 260 ms, independent of frame rate.
@@ -212,21 +120,6 @@ On Kausani this gave **10,739 segments in about 445 ms**. They sit exactly in th
 
 **In the panorama:** segment angles are computed once per generation and bucketed by strip. As each strip arrives, its segments are tested against that strip's depth buffer and kept if not hidden. Each frame draws them in river blue, with width by catchment size and distance, plus a slow travelling glint (`sin(t - phase(lon, lat))`). Named rivers are labelled at the visible segment nearest a hand-placed anchor point.
 
-## Map home
-
-- MapLibre style: dark background, a `color-relief` ramp, multidirectional hillshade, Natural Earth rivers, and detailed traced rivers for visited viewpoints (zoom ≥ 7).
-- Terrain exaggeration 1.25. Sky and fog in PeakFinder night-blue.
-- Fly-in: `flyTo` at zoom 12.6 and pitch 76, facing the main peak, run while the tiles stream.
-- Loading without square patches (Dec 2026, research in project files `reports/Seamless smooth Himalaya map.md`):
-  - `assets/dem/{z}/{x}/{y}.webp` holds the Terrarium tiles for zoom 0-7 over lon 66-102, lat 20-41, as lossless WebP (same values). The `hdem://` protocol (`demProtocol`) serves them from the site and streams closer zooms from AWS.
-  - Terrain keeps source `dem`; relief and hillshade share `demArt`.
-  - The map opens on the cabin window's own view (owner's choice, until 18 Dec; now it opens on the whole range): each `WINDOW_VIEWS` entry carried `cam` (eye position, height, heading, tilt). `warmOpen` loads the drift's end and start under the clouds, and they part once it has settled (cap 30 s). `drift` then glides the camera forward 2.5 km over 75 s until the first input or until the tab is hidden.
-  - `DEM_WINDOW` lists the z8-12 tiles those two views need (recorded at 1440 and 1920 px), bundled in `assets/dem` too. A new window photo needs its tiles added.
-  - Known cost: these eye-level views make MapLibre draw 36-43 terrain tiles, more than its render-to-texture pool of 30, so the drape is redrawn every moving frame.
-  - `FOG_GROUND` / `FOG_HORIZON` pull the fog back at high zoom so far peaks stand clear.
-  - Style `transition` is 0: a paint fade left the terrain's render-to-texture drape stuck on the old theme. `applyMapTheme` also frees the drape.
-- Camera: wheel, trackpad and the zoom buttons move a target zoom that a critically damped spring follows (`Glide` in `smoothMap`); past zoom 7 the pitch lifts toward 68°. Spring omega 16 (light and quick); drag inertia deceleration 2600. MapLibre's own scroll zoom is off. Any other camera move stops the spring.
-
 ## Terra map engine (the default home map since 18 Dec 2026, WebGL2)
 
 An original, dependency-free WebGL2 terrain engine for the home map, in `src/terra.js` (one IIFE: the `Terra` class, `TerraMarker` and a small `mat4` kit `M`; its `glsl-terra-*` shaders are in `src/shaders.js`). Since 18 Dec 2026 it is **the default**; MapLibre is the fallback, loaded only with `?engine=maplibre`, without WebGL2, or when Terra throws while starting (then `startMapLibre()` clears `#map` and starts MapLibre), so the two never run together. Terra exposes the subset of MapLibre verbs the app uses (`getCenter/Zoom/Pitch/Bearing`, `project`, `jumpTo/easeTo/flyTo`, `on/once/off`, `setPaintProperty`, `setSky`, `addSource/addLayer/getLayer`, `addImage`, markers), so `initMap`, `smoothMap`, `mapGradeTo` and `applyMapTheme` change very little — each new branch is guarded by `window.ENGINE_TERRA` or `map.isTerra`.
@@ -257,7 +150,7 @@ An original, dependency-free WebGL2 terrain engine for the home map, in `src/ter
 
 ## Phone performance kit (`?perf`, December 2026)
 
-`perf/perf.js` loads only when the URL has `perf` (a one-line `document.write` loader in `<head>`, so it runs before any WebGL context exists). It watches from outside: it wraps the WebGL prototypes to count draw calls on `#map` canvases and estimate GPU memory (textures, buffers, renderbuffers, canvas buffers), runs its own `requestAnimationFrame` loop for frame times, and uses `PerformanceObserver` for tile requests and long tasks (MapLibre's tiles come from workers, so it counts `dataloading` events). A scripted camera run and a free-play recorder produce a report scored against `docs/phone-perf-checklist.md`. It runs the same on MapLibre and Terra. `perf/index.html` is the phone launcher. Test: `tests/perf-kit.test.js`.
+`perf/perf.js` loads only when the URL has `perf` (the first lines of `src/early.js` write it into the page, so it runs before any WebGL context exists). It watches from outside: it wraps the WebGL prototypes to count draw calls on `#map` canvases and estimate GPU memory (textures, buffers, renderbuffers, canvas buffers), runs its own `requestAnimationFrame` loop for frame times, and uses `PerformanceObserver` for tile requests and long tasks (MapLibre's tiles come from workers, so it counts `dataloading` events). A scripted camera run and a free-play recorder produce a report scored against `docs/phone-perf-checklist.md`. It runs the same on MapLibre and Terra. `perf/index.html` is the phone launcher. Test: `tests/perf-kit.test.js`.
 
 ## Landing: night cabin, clouds, postcards (December 2026)
 
@@ -308,7 +201,7 @@ Progress (solved peaks with points, total score, and marks) is kept in `localSto
 
 ## Testing
 
-- **Automated:** about 100 headless Chromium tests in `tests/` (software WebGL through SwiftShader, real Terrarium tiles). The browser of a test never leaves the machine: `tests/tile-host.js` plays the terrain host, downloads each tile once with retries and keeps it in `tests/.tiles`. No wait may give up before a minute or rest on a fixed time without a reason (`tests/no-blind-waits.test.js`). `cd tests && npm i && npm test` runs them all and prints a pass/fail table. CI (`.github/workflows/tests.yml`) runs every test on each PR in parallel shards and uploads the screenshots; `main` only accepts a merge when the **All tests** check is green. See `tests/README.md` and the test rules in `docs/engineering-principles.md`.
+- **Automated:** about 100 headless Chromium tests in `tests/` (software WebGL through SwiftShader, real Terrarium tiles). The browser of a test never leaves the machine: `tests/tile-host.js` plays the terrain host, downloads each tile once with retries and keeps it in `tests/.tiles`. No wait may give up before a minute or rest on a fixed time without a reason (`tests/no-blind-waits.test.js`). `cd tests && npm i && npm test` runs them all and prints a pass/fail table. CI (`.github/workflows/tests.yml`) runs a quick set on each PR (`tests/pick-tests.js`) and every test after a merge to `main`, and uploads the screenshots. See `tests/README.md` and the test rules in `docs/engineering-principles.md`.
 - **Timing:** software WebGL on a shared CI machine is 2-4x slower than a dev machine and varies run to run, so tests assert counts and states (draw calls, uploads, which code path ran), not times. Smoothness is judged on a real iPhone with the `?perf` kit.
 - **Real terrain checks** (November 2026, still valid):
   - Nanda Devi decodes at **7,798 m** at z11 (true 7,816 m).
