@@ -18,7 +18,7 @@ H.run('terra: tiles that get stuck are asked for again', async (keep) => {
     else if (what === 'slow') await page.context().route(/terrarium/, (r) => setTimeout(() => r.continue().catch(() => {}), 8000));   // a slow line: nothing for 8 s, then the tile
     else await page.context().route(/terrarium/, (r) => { if (held < 6) held++; else r.continue(); });   // the first six downloads hang for good
     await page.goto(base + 'index.html?engine=terra&nointro');
-    await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
+    await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 60000 });
     const N = what === 'slow' ? 6 : 20, r = await page.evaluate(async (N) => { const s = window.__terra.tiles, list = []; for (let x = 0; x < N; x++) list.push({ z: 12, x: 3030 + x % 5, y: 1715 + (x / 5 | 0) });
       const t0 = performance.now(); s.want(list); while (list.some((t) => !s.mem.has(`${t.z}/${t.x}/${t.y}`)) && performance.now() - t0 < 45000) await new Promise((r) => setTimeout(r, 50));
       return { got: list.filter((t) => s.mem.has(`${t.z}/${t.x}/${t.y}`)).length, ms: Math.round(performance.now() - t0), stuck: s.stats.stuck, failed: s.stats.fail }; }, N);

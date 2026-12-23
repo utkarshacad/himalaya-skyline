@@ -64,7 +64,7 @@ H.run('trek data: pangarchulla', async (keep) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && !/favicon/.test((m.location() || {}).url || '') && errors.push(m.text()));   // the test server has no favicon
   await page.goto(base + 'assets/treks/pangarchulla/preview.html');
-  await page.waitForFunction(() => document.querySelectorAll('#route path.leg').length > 0, null, { timeout: 20000 }).catch(() => {});
+  await page.waitForFunction(() => document.querySelectorAll('#route path.leg').length > 0, null, { timeout: 60000 }).catch(() => {});
   H.check(errors.length === 0, 'preview opens without errors' + (errors.length ? ': ' + errors[0] : ''));
   H.check(await page.evaluate(() => document.querySelectorAll('#route path.leg').length) === route.features.length, 'preview draws every leg');
   await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');

@@ -24,7 +24,7 @@ H.run('game-hooks: the landing page joins the game through hooks, not by overwri
   await page.waitForFunction(() => typeof map !== 'undefined' && map && map.isTerra && window.__game, null, { timeout: 90000, polling: 200 });
   await page.evaluate(() => { const c = document.getElementById('lp-coach'); if (c) c.remove(); });
   await page.evaluate(() => window.__game.selectVp(window.__game.VIEWPOINTS[0]));
-  await page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 15000, polling: 100 })
+  await page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 60000, polling: 100 })
     .catch(() => {});
   const st = await page.evaluate(() => ({ post: !document.getElementById('lp-card').hidden, legacy: !!document.getElementById('vp-card'),
     sel: !!document.querySelector('.sel') }));

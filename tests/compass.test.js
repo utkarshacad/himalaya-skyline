@@ -25,7 +25,7 @@ H.run('compass: a taller degree strip whose ends turn the view', async (keep) =>
 
     const h0 = await page.evaluate(() => window.__game.view.heading), fov = await page.evaluate(() => window.__game.view.hfov);
     // wait for the turn to land, not a fixed time: a CI runner draws software WebGL slowly
-    const landed = (want) => page.waitForFunction((w) => Math.abs(((window.__game.view.heading - w) * 180 / Math.PI % 360 + 540) % 360 - 180) < 0.5, want, { timeout: 30000, polling: 100 }).catch(() => {});
+    const landed = (want) => page.waitForFunction((w) => Math.abs(((window.__game.view.heading - w) * 180 / Math.PI % 360 + 540) % 360 - 180) < 0.5, want, { timeout: 60000, polling: 100 }).catch(() => {});
     await page.click('#cmp-right'); await landed(h0 + fov / 2);
     const h1 = await page.evaluate(() => window.__game.view.heading);
     H.check(Math.abs(dd(h1, h0) - deg(fov) / 2) < 1, `${theme}: the right end turns right by half the view (${dd(h1, h0).toFixed(1)}°, want ${(deg(fov) / 2).toFixed(1)}°)`);

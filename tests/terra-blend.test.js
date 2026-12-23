@@ -9,7 +9,7 @@ function band(pic) { const a = []; for (let y = 360; y < 600; y += 20) for (let 
 H.run('terra: ground dissolves into the panorama look as the eye nears the ground', async (keep) => {
   const { page, browser, errors } = await H.open({ query: '?engine=terra', theme: 'light' });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 60000 });
 
   // a fixed near-peak view so the same pixels are terrain in both draws; isolate the shader by forcing the altitude
   await page.evaluate(() => window.__terra.jumpTo({ center: [86.925, 27.98], zoom: 12, pitch: 70, bearing: 0 }));

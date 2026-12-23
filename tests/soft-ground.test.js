@@ -5,6 +5,7 @@ const SHARP = /overview-z7-half\.bin/, SOFT = /overview-z7-soft\.bin/;
 
 H.run('soft ground: a small picture first, then the sharp one, with no jump', async (keep) => {
   const { chromium } = require('playwright');
+  await H.serve();
   const browser = await chromium.launch({ args: H.LAUNCH_ARGS }); keep(browser);
   // 3D drawing is off except where the picture itself is checked (paint): a software frame takes seconds on a CI runner
   const off = () => { window.__draw = false; };

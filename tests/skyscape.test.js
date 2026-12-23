@@ -12,7 +12,7 @@ H.run('skyscape: altitude-aware sound', async (keep) => {
   const errors = []; page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error' && !/fonts/.test(m.text())) errors.push(m.text()); });
   await page.goto(url + 'prototypes/altitude-sound.html');
   await page.click('#gate');
-  await page.waitForFunction(() => window.__sky && window.__sky.on, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.__sky && window.__sky.on, null, { timeout: 60000 });
   H.check(true, 'the listening page loads the module from src/skyscape.js and starts');
 
   // the mix, as pure numbers
@@ -54,7 +54,7 @@ H.run('skyscape: altitude-aware sound', async (keep) => {
     await H.shot(page, 'skyscape-' + name);
   }
   H.check(await page.evaluate(() => window.__demo.alt < 3600), 'dragging to the bottom lands in the valley');
-  await page.evaluate(() => window.__demo.place('kala')); await page.waitForFunction(() => window.__demo.alt >= 5640, null, { timeout: 20000 }).catch(() => {});
+  await page.evaluate(() => window.__demo.place('kala')); await page.waitForFunction(() => window.__demo.alt >= 5640, null, { timeout: 60000 }).catch(() => {});
   H.check(await page.evaluate(() => window.__demo.alt >= 5640), 'choosing Kala Patthar moves the ground up');
   await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => window.__demo.setU(.6)); await H.frames(page, 10);
   await H.shot(page, 'skyscape-phone');

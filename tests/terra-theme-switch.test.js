@@ -44,7 +44,7 @@ H.run('terra: theme switch mid-flight leaves no stale colours', async (keep) => 
     await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 120000 });
     await H.drawing(page, false);   // the flight and the fade are not painted: slow frames let the 4 s flight end before the switch
     await page.evaluate((c) => { if (window.Glide && Glide.stop) Glide.stop(); window.__terra.flyTo({ ...c, duration: 4000 }); }, END);
-    await page.waitForFunction(() => !!window.__terra.anim, null, { timeout: 10000 });
+    await page.waitForFunction(() => !!window.__terra.anim, null, { timeout: 60000 });
     await H.hold(page, 800, 'some way into the flight');
     const midFlight = await page.evaluate((to) => { const flying = !!window.__terra.anim; setAppTheme(to); return flying; }, to);
     H.check(midFlight, `${from} -> ${to}: the switch happened while the camera was flying`);

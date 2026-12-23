@@ -23,14 +23,14 @@ H.run('treks: button, trails switch, trek postcard, ?trek= link, fly into the fi
     await H.shot(page, `treks-list-${eng}`);
     await press(page, '#lp-treks [role=switch]');
     await page.waitForFunction(() => { const s = map.getSource('hs-treks'); const L = map.getLayer('hs-treks');
-      const v = map.getLayoutProperty ? map.getLayoutProperty('hs-treks', 'visibility') : L.layout.visibility; return v === 'visible'; }, null, { timeout: 30000 });
+      const v = map.getLayoutProperty ? map.getLayoutProperty('hs-treks', 'visibility') : L.layout.visibility; return v === 'visible'; }, null, { timeout: 60000 });
     H.check(await page.evaluate(() => localStorage.getItem('hs-trails') === '1'
       && document.querySelector('#lp-treks [role=switch]').getAttribute('aria-checked') === 'true'), 'the switch shows the trails and is remembered');
     await press(page, '#lp-treks [role=switch]');
     H.check(await page.evaluate(() => localStorage.getItem('hs-trails') === '0' && (map.getLayoutProperty ? map.getLayoutProperty('hs-treks', 'visibility') : map.getLayer('hs-treks').layout.visibility) === 'none'), 'switching it off hides them again');
     // the trek postcard, from the list
     await press(page, '#lp-treks .tk');
-    await page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 30000 });
+    await page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 60000 });
     const card = await page.evaluate(() => ({ name: document.getElementById('lp-card-name').textContent, btn: document.getElementById('lp-dive-btn').textContent,
       trek: document.getElementById('lp-card').classList.contains('trek'), url: location.search,
       line: map.getLayoutProperty ? map.getLayoutProperty('hs-treks', 'visibility') : map.getLayer('hs-treks').layout.visibility }));
@@ -40,14 +40,14 @@ H.run('treks: button, trails switch, trek postcard, ?trek= link, fly into the fi
     H.check(card.line === 'visible', 'its trail shows while the postcard is open, even with trails off');
     H.check(/[?&]trek=pangarchulla/.test(card.url) && (eng !== 'terra' || /engine=terra/.test(card.url)), 'the address follows the postcard and keeps other parameters');
     await page.waitForFunction(() => { const i = document.getElementById('lp-img'); return i.complete && !document.getElementById('lp-card').getAnimations().some((a) => a.playState === 'running'); }, null, { timeout: 60000 }); await H.shot(page, `treks-card-${eng}`);
-    await press(page, '#lp-share'); await page.waitForFunction(() => window.__shared, null, { timeout: 30000 });
+    await press(page, '#lp-share'); await page.waitForFunction(() => window.__shared, null, { timeout: 60000 });
     H.check(/\?trek=pangarchulla$/.test(await page.evaluate(() => window.__shared.url)), 'Share sends a ?trek=pangarchulla link');
     await press(page, '#lp-card-close');
     H.check(await page.evaluate(() => !/trek=/.test(location.search) && (map.getLayoutProperty ? map.getLayoutProperty('hs-treks', 'visibility') : map.getLayer('hs-treks').layout.visibility) === 'none'),
       'closing the postcard hides the trail again and clears the address');
     // the viewpoint where the trek ends offers it, and a viewpoint postcard is back to "Dive in"
     await page.evaluate(() => selectVp(window.__game.VIEWPOINTS.find(v => v.id === 'pangarchulla')));
-    await page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 30000 });
+    await page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 60000 });
     H.check(await page.evaluate(() => { const a = document.getElementById('lp-alt-btn');
       return document.getElementById('lp-dive-btn').textContent === 'Dive in' && !document.getElementById('lp-card').classList.contains('trek') && !a.hidden && a.textContent.trim() === 'Fly-In'; }),
       'the Pangarchulla viewpoint postcard has "Dive in" and "Fly-In" side by side');
@@ -71,7 +71,7 @@ H.run('treks: button, trails switch, trek postcard, ?trek= link, fly into the fi
     await page.waitForURL(/flythrough\.html\?from=map/, { timeout: 60000 });
     H.check(true, 'then the film page opens (?from=map)');
     H.check(/poster-dawn-wide\.webp/.test(await page.evaluate(() => sessionStorage.getItem('veil') || '')), 'on the way, the film\'s own first frame (its poster) faded up over the map');
-    await page.waitForFunction(() => { const b = document.getElementById('back'); return b && getComputedStyle(b).display !== 'none'; }, null, { timeout: 20000 }).catch(() => {});
+    await page.waitForFunction(() => { const b = document.getElementById('back'); return b && getComputedStyle(b).display !== 'none'; }, null, { timeout: 60000 }).catch(() => {});
     H.check(await page.evaluate(() => getComputedStyle(document.getElementById('back')).display !== 'none'), 'the film page shows a round "back to the map" button');
     await H.shot(page, `treks-film-${eng}`);
     await press(page, '#back');

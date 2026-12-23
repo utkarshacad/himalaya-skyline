@@ -10,7 +10,7 @@ const lum = (p) => { const o = new Float32Array(p.width * p.height); for (let i 
 const grab = async (page, sel) => PNG.sync.read(await page.locator(sel).first().screenshot({ timeout: 180000 }));
 const share = (a, f) => a.reduce((n, v) => n + (f(v) ? 1 : 0), 0) / a.length;
 const settled = async (page) => { await page.waitForFunction(() => window.__game.glStill() && !GLPano.fading && GLPano.mesh.light === (PREFS.theme === 'dark' ? 'moon' : 'sun'), null, { timeout: 90000, polling: 200 });
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 30000, polling: 100 }); await H.panoDrawn(page); };
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 60000, polling: 100 }); await H.panoDrawn(page); };
 const shoot = async (page) => PNG.sync.read(await page.screenshot({ clip: CLIP, timeout: 180000 }));
 const differ = (a, b) => { let n = 0; for (let i = 0; i < a.data.length; i += 4) if (Math.max(Math.abs(a.data[i] - b.data[i]), Math.abs(a.data[i + 1] - b.data[i + 1]), Math.abs(a.data[i + 2] - b.data[i + 2])) > 12) n++; return n / (a.data.length / 4); };
 

@@ -34,12 +34,12 @@ H.run('share: link previews, viewpoint pages, ?vp= deep link, share button', asy
     init: () => { navigator.share = (d) => { window.__shared = d; return Promise.resolve(); }; } });
   keep(browser);
   await page.goto((await H.serve()) + 'v/kalapatthar/index.html');
-  await page.waitForFunction(() => /[?&]vp=kalapatthar/.test(location.search) && window.__game, null, { timeout: 30000 });
+  await page.waitForFunction(() => /[?&]vp=kalapatthar/.test(location.search) && window.__game, null, { timeout: 60000 });
   H.check(true, 'v/kalapatthar/ forwards to ?vp=kalapatthar');
   await page.waitForFunction(() => { const c = document.getElementById('lp-card'); return c && !c.hidden; }, null, { timeout: 120000 });
   H.check(await page.evaluate(() => document.getElementById('lp-card-name').textContent) === 'Kala Patthar', 'the Kala Patthar postcard opens');
   await page.click('#lp-share');
-  await page.waitForFunction(() => window.__shared, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__shared, null, { timeout: 60000 });
   const sh = await page.evaluate(() => window.__shared);
   H.check(/\/v\/kalapatthar\/$/.test(sh.url) && /Kala Patthar/.test(sh.title), `the share button shares ${sh.url}`);
   await H.shot(page, 'share-deep-link');

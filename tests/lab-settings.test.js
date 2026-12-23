@@ -20,7 +20,7 @@ H.run('lab-settings: the Visibility / Contours button only with ?lab', async (ke
   const b = await state(B.page);
   H.check(b.shown, '?lab shows the settings button');
   H.check(b.vis === 60 && b.contours, `and keeps the values saved in lab mode (${JSON.stringify(b)})`);
-  await B.page.evaluate(() => document.getElementById('tune-btn').click()); await B.page.waitForFunction(() => !document.getElementById('tune').classList.contains('off') && document.getElementById('tune').getAnimations().length === 0, null, { timeout: 20000 }).catch(() => {});
+  await B.page.evaluate(() => document.getElementById('tune-btn').click()); await B.page.waitForFunction(() => !document.getElementById('tune').classList.contains('off') && document.getElementById('tune').getAnimations().length === 0, null, { timeout: 60000 }).catch(() => {});
   H.check(await B.page.evaluate(() => !document.getElementById('tune').classList.contains('off')), 'the button opens Visibility and Contours');
   await H.shot(B.page, 'lab-settings-on');
 

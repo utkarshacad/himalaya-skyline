@@ -6,14 +6,14 @@ const H = require('./harness');
 H.run('terra: detail tiles stream and decode around the camera', async (keep) => {
   const { page, browser, errors } = await H.open({ query: '?engine=terra', theme: 'light' });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 60000 });
 
   // aim at Everest and a detail zoom, then request the covering tiles
   const req = await page.evaluate(() => { const t = window.__terra; t.s.lon = 86.925; t.s.lat = 27.98; t.s.zoom = 11; Object.assign(t.t, t.s);
     const list = t._detailTiles(); t.tiles.want(list); return { z: list[0].z, n: list.length }; });
   H.check(req.z >= 8 && req.z <= 12 && req.n > 0, `requested ${req.n} detail tiles at z${req.z}`);
 
-  const ok = await page.waitForFunction(() => window.__terra.tiles.mem.size >= 4, null, { timeout: 30000 }).then(() => true).catch(() => false);
+  const ok = await page.waitForFunction(() => window.__terra.tiles.mem.size >= 4, null, { timeout: 60000 }).then(() => true).catch(() => false);
   H.check(ok, 'detail tiles decoded into memory (' + (await page.evaluate(() => window.__terra.tiles.mem.size)) + ')');
 
   // a decoded tile is 256x256 RGBA bytes (decoded in the worker) whose Terrarium RGB yields a plausible Himalaya

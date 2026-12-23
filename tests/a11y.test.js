@@ -24,7 +24,7 @@ H.run('a11y: axe finds no violations on the map, panorama and exploded view', as
     const { page, browser } = await H.open({ theme: 'light', query: '?engine=terra', viewport: vp, dpr });
     keep(browser); last = browser;
     await page.waitForFunction(() => typeof map !== 'undefined' && map && map.isTerra, null, { timeout: 90000, polling: 200 });
-    await page.waitForFunction(() => document.getElementById('lp-card') !== null, null, { timeout: 30000, polling: 100 });
+    await page.waitForFunction(() => document.getElementById('lp-card') !== null, null, { timeout: 60000, polling: 100 });
     await scan(page, name + ' home map');
     await H.enter(page, 'pangarchulla');
     H.check(await page.evaluate(() => document.querySelectorAll('button, [role=button], a[href]').length > 5), name + ': the panorama has real controls to scan');

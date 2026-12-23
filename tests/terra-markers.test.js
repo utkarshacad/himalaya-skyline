@@ -7,7 +7,7 @@ const H = require('./harness');
 H.run('terra: icons stand on the drawn ground, peak names give way to icons', async (keep) => {
   const { page, browser, errors } = await H.open({ query: '?engine=terra&nointro&nofullmos', theme: 'light', viewport: { width: 393, height: 852 } });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.sharp && window.__terra._bigPeaks && window.__terra._bigPeaks.length, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp && window.__terra._bigPeaks && window.__terra._bigPeaks.length, null, { timeout: 60000 });
   // 1. ground
   const g = await page.evaluate(() => { const t = window.__terra; t.jumpTo({ center: [79.6, 30.3], zoom: 5.5, pitch: 50, bearing: 0 });
     const v = VIEWPOINTS.find(x => x.id === 'pangarchulla');

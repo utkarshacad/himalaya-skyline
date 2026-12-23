@@ -29,7 +29,7 @@ H.run('sharp-still: full resolution at rest, budget while moving', async (keep) 
 
   // phone at dpr 3: the still view is drawn at 3x, exactly the screen's pixels (was 2x)
   await H.enter(page, 'pangarchulla');
-  await page.waitForFunction(() => window.__game.glStill(), null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__game.glStill(), null, { timeout: 60000 });
   let b = await page.evaluate(() => ({ ...window.__game.glBufferSize(), cw: document.getElementById('gl').getBoundingClientRect().width }));
   H.check(b.w === Math.round(b.cw * 3), `phone @3: settled view drawn at ${b.w} px wide for ${b.cw} css px (3x)`);
   await H.shot(page, 'sharp-still-phone');

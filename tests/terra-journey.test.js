@@ -8,7 +8,7 @@ const H = require('./harness');
 async function journey(theme) {
   const { page, browser, errors } = await H.open({ query: '?engine=terra', theme, drawSwitch: true });
   console.log('  -- theme: ' + theme);
-  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 60000 });
 
   await H.drawing(page, false);                            // clicks, cards and the camera, no pixels
   const HOME = { center: [83.2, 30.4], zoom: 4.7, pitch: 20, bearing: 0 };
@@ -28,12 +28,12 @@ async function journey(theme) {
     }, v.short);
     if (!box) { H.check(false, `pin on screen for ${v.short}`); continue; }
     await page.mouse.click(box.x, box.y);
-    await page.waitForFunction((n) => !document.getElementById('lp-card').hidden && document.getElementById('lp-card-name').textContent === n, v.short, { timeout: 20000 }).catch(() => {});   // the check below reports a miss
+    await page.waitForFunction((n) => !document.getElementById('lp-card').hidden && document.getElementById('lp-card-name').textContent === n, v.short, { timeout: 60000 }).catch(() => {});   // the check below reports a miss
     // a pin click runs the wrapped selectVp → opens the postcard (#lp-card), titled with the viewpoint's short name
     const open = await page.evaluate(() => { const c = document.getElementById('lp-card'); return { shown: c && !c.hidden, name: (document.getElementById('lp-card-name') || {}).textContent }; });
     H.check(open.shown && open.name === v.short, `click pin "${v.short}" opened its postcard (${open.name || 'none'})`);
     await page.evaluate(() => { const b = document.getElementById('lp-card-close'); if (b) b.click(); });
-    await page.waitForFunction(() => document.getElementById('lp-card').hidden, null, { timeout: 20000 });
+    await page.waitForFunction(() => document.getElementById('lp-card').hidden, null, { timeout: 60000 });
   }
 
   // the route strip: clicking a pip selects its viewpoint (same selectVp path, different control)
@@ -42,7 +42,7 @@ async function journey(theme) {
     const li = document.querySelector('#lp-route li'); if (!li) return null; const b = li.querySelector('button'); if (!b) return null;
     const r = b.getBoundingClientRect(); return r.width ? { id: li.dataset.id, x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
   });
-  if (pip) { await page.mouse.click(pip.x, pip.y); await page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 20000 }).catch(() => {});
+  if (pip) { await page.mouse.click(pip.x, pip.y); await page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 60000 }).catch(() => {});
     const sel = await page.evaluate(() => { const c = document.getElementById('lp-card'); return c && !c.hidden; });
     H.check(sel, `route-strip pip opened a postcard`);
     await page.evaluate(() => { const b = document.getElementById('lp-card-close'); if (b) b.click(); });
@@ -53,7 +53,7 @@ async function journey(theme) {
   const z0 = await page.evaluate(() => window.__terra.s.zoom);
   await page.mouse.move(640, 320); await page.mouse.wheel(0, -600);
   // the drawn zoom eases toward the wheel's target; wait for it (a fixed 600 ms was too short at CI frame rates)
-  const zoomed = await page.waitForFunction((z0) => window.__terra.s.zoom > z0 + 0.3, z0, { timeout: 15000, polling: 50 }).then(() => true, () => false);
+  const zoomed = await page.waitForFunction((z0) => window.__terra.s.zoom > z0 + 0.3, z0, { timeout: 60000, polling: 50 }).then(() => true, () => false);
   const z1 = await page.evaluate(() => window.__terra.s.zoom);
   H.check(zoomed && z1 > z0 + 0.3, `wheel zoomed (${z0.toFixed(2)} -> ${z1.toFixed(2)})`);
   const lon0 = await page.evaluate(() => window.__terra.s.lon);
