@@ -11,7 +11,7 @@ async function quizOnce(page) {
     await b.click();
     const name = await page.evaluate(() => window.__game.guessTarget && window.__game.guessTarget.name);
     await page.fill('#g-input', name); await page.press('#g-input', 'Enter');
-    await page.waitForFunction(() => /Got it/.test(document.getElementById('info-nm').textContent), null, { timeout: 60000 }).catch(() => {});   // the check below reports a miss
+    await page.waitForFunction(() => /First try|Got it/.test(document.getElementById('info-nm').textContent), null, { timeout: 60000 }).catch(() => {});   // the check below reports a miss
     return { name, info: await page.textContent('#info-nm'), prog: await page.textContent('#pl-progress') };
   }
   return null;
