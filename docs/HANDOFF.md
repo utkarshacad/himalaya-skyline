@@ -7,6 +7,12 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-23, owner's agent: always and never rules
+
+- New `.claude/rules/always-never.md`: what should always and never happen, in the owner's terms. Claude Code loads it at the start of every session. `CLAUDE.md` points at it, and the lines it repeated there are gone.
+- When the owner changes their mind on one of these, change the line there. Rules about code stay in `docs/engineering-principles.md`, looks in the taste guide (project files, `taste/taste.md`), so nothing is written twice.
+- Docs only: no tests ran.
+
 ## 2026-12-23, owner's agent: an automatic code checker
 
 - `tests/lint.test.js` runs ESLint over `src/` in about a second, on every PR. It fails on mistakes (a value never used, a duplicate key, a case that falls through) and on any new function with more than 40 ways through it or a new line over 200 characters. What was too big already is counted at the top of that file; those numbers may only go down. Run `cd tests && npm i` once to get ESLint.
