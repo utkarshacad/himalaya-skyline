@@ -13,6 +13,22 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - The lines were kept on each visitor's device in a database of their own (`hs-v3`); `src/pano.js` deletes it.
 - `tests/gl-terrain.test.js` took over the check that a revisit without network still draws the terrain.
 
+## 2026-12-23, owner's agent: heights are never read through a canvas
+
+- Owner's iPhone, 23 Dec: needles and leopard spots all over the zoomed-in ground. Safari's fingerprinting protection adds noise to every `getImageData`, and our heights were read that way; one step of red is 256 m. Copying the noise into headless Chromium gives the same picture on the old code.
+- `src/heights.js` (`pngPixels`, `unpackHeights`) decodes tiles and bundled files itself, for Terra and the panorama. **Never read a height with `getImageData`.** Terra has no ImageBitmap path any more: a tile or mosaic is always bytes (`px`).
+- `assets/terrain/*.webp` became `*.bin` (same heights, same size; `tools/pack-terrain.py`). Without `DecompressionStream` the home map is MapLibre.
+- **Still open: the trek films** read heights through a canvas (`decodeRes` in `tools/trek/flythrough.template.html`), and there the errors add up. Next PR.
+- A tile that cannot be read is no longer kept in the cache.
+- Test: `tests/exact-heights.test.js`. The perf kit's report says whether the phone's canvas reads are noisy.
+
+## 2026-12-23, owner's agent: fine ground near the eye and far away
+
+- Low and tilted, the near slopes and the far peaks were smooth lumps with triangular outlines (owner's screenshots). The level of detail followed the zoom only. Terra now draws up to three extra detail patches along the view: one or two finer ones for the ground below the eye, and z10 and z8 toward the horizon. `_extraLevels`, `_extraC`, `_stepExtra`, `_patches` in `src/terra.js`; "Extra detail patches" in `docs/technical-design.md`.
+- `_patches()` is the list of what is drawn, coarse to fine. Looking down from high up it is one patch, as before. `_det`, `_mixLvl` and `_detailMix` still describe that main patch only.
+- A flight asks for its landing's far ground at the start (`_prefetch`, levels in `Terra.FAR_LEVELS`), after the near ground. A dive to Everest loads 49 tiles, 3.5 MB (25 tiles, 1.5 MB before this change).
+- `drawnHeightAt` knows all patches. Test: `tests/terra-near-ground.test.js`.
+
 ## 2026-12-23, owner's agent: the treks have their own file (`src/treks.js`)
 
 - `Treks` (list, trails, flight into the film) moved out of `landing.js` as it was. The postcard stays in `landing.js` and is handed over once: `Treks.start({ open, close, dismiss })`. A new trek is one entry in `TREKS` at the top of `treks.js`.
@@ -289,12 +305,6 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - **Load order rule:** they share one global scope, so code that runs while a file loads may use only earlier files. Function bodies (handlers, later calls) may use anything. Checked with a small acorn script (no load-time forward references); keep it that way when you add top-level calls.
 - `tests/csp-sri.test.js` reads the MapLibre hashes from `src/game.js`.
 - `tools/share/data.js` still reads `VIEWPOINTS` and the topo JSON out of `index.html`; it has been broken since split 2.4 (PR 66). Fix it when the share images are next rebuilt.
-
-## 2026-12-18, owner's agent: fly control no longer under the bottom-left buttons (main was red)
-
-- Main's full suite went red after PR 81: `gl-fly` (the drag did nothing). Cause: the bottom-left column grew (exploded-view button, PR 92) and moved up 16 px for the taller compass (PR 81), so at 1330x640 the sliders button covered the fly handle; on a landscape phone the whole fly control sat on the column.
-- `css/app.css` `.c-ml`: centred but clamped between the top-left buttons and the column (`clamp(160px, 50%, 100% - 386px)`); under 560 px tall it sits beside the column, bottom-aligned. If the column gets a fifth button, raise 386 by ~58.
-- New `tests/fly-layout.test.js` (4 viewports: no overlap, the handle takes presses, on screen); fails on the old CSS at 1330x640 and 852x393.
 
 ---
 

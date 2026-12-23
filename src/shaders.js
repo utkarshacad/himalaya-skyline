@@ -447,10 +447,12 @@ out vec4 o;
 // round 12 (owner: near hills dark and blobby): inside the close-up detail patch the coarse overview mesh rode above the
 // fine valleys and hid them, so the near ground showed big smooth lumps. There the overview is pushed to the back of the
 // depth range: the patch always wins, and the overview still fills any sliver the patch leaves (no holes).
+uniform vec4 uFineR;                        // the solid part of the finer patch around the eye, same form: nothing is drawn under it
 uniform vec2 uRkO;                          // where the mosaic's corner lies in the noise's square (m)
 uniform vec4 uPatchR;                       // detail patch core (mercator u0,v0,u1,v1); u1 <= u0 when there is none
 void main(){
   { vec2 wq = uMos.xy + vT * uMos.zw;
+    if (all(greaterThan(wq, uFineR.xy)) && all(lessThan(wq, uFineR.zw))) discard;
     gl_FragDepth = (uPatchR.z > uPatchR.x && all(greaterThan(wq, uPatchR.xy)) && all(lessThan(wq, uPatchR.zw))) ? 0.99999 : gl_FragCoord.z; }
   vec3 col;
 #ifdef ROCK
@@ -540,6 +542,7 @@ uniform vec2 uRkO; out vec2 vM;             // the patch centre in the noise's s
 uniform vec2 uTileC; out vec2 vTile;        // the patch centre, and this spot, in detail tiles counted from tile uTile0 (small numbers stay exact; world ones step by 2 m)
 uniform vec2 uStep;                        // normal sample step in patch space
 uniform vec2 uOrigin; uniform mat4 uView, uProj; uniform float uExag, uDetailMix;
+uniform vec2 uFade; out float vA;          // opacity, and how the patch ends: 0 = its heights morph to the overview, 1 = it keeps them and fades as a picture (vA) over a coarser patch
 out float vH; out vec3 vN; out float vDist; out float vDet; out vec2 vW; out float vRim;
 const float R = 6378137.0, PI = 3.141592653589793;
 float ov(vec2 w){ vec3 c = texture(uHeight, (w - uMos.xy) / uMos.zw).rgb * 255.0; return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0; }
@@ -561,6 +564,7 @@ vec3 world(vec2 w, float rim, out float hO, out float det){
 }
 void main(){
   float rim = smoothstep(1.0, 0.72, max(abs(aPatch.x), abs(aPatch.y)));   // fade detail to overview by the patch edge
+  vA = uFade.x * mix(1.0, rim, uFade.y); rim = mix(rim, 1.0, uFade.y);
   vec2 w = uPatchC + aPatch * uPatchH; vM = uRkO + aPatch * uPatchH * 40075016.0; vTile = uTileC + aPatch * uPatchH * uDetN;
   float h, det; vec3 p = world(w, rim, h, det);
   float a, b; vec3 e1 = world(w + vec2(uStep.x, 0.0), rim, a, b), n1 = world(w + vec2(0.0, uStep.y), rim, a, b);
@@ -574,6 +578,7 @@ window.GLSL['glsl-terra-detail-fs'] = `#version 300 es
 precision highp float; precision highp int;   // noise cells pass 16 bits
 
 in float vH; in vec3 vN; in float vDist; in float vDet; in vec2 vW, vM, vTile; in float vRim;
+in float vA; uniform vec2 uFade; uniform vec4 uFineR;   // see the vertex shader; uFineR: the solid part of the next finer patch, nothing is drawn under it
 uniform sampler2D uRamp; uniform vec2 uRampRange;
 // round 11 (owner: "zoomed-in mountains look like just triangles"): the slope for the shading is read per pixel from the
 // detail heights (one texel apart) instead of interpolated between mesh vertices ~200 m apart, so the light follows the
@@ -622,6 +627,8 @@ out vec4 o;
 // #include snowstone-lib
 #endif
 void main(){
+  if (all(greaterThan(vW, uFineR.xy)) && all(lessThan(vW, uFineR.zw))) discard;
+  if (uFade.y > 0.5) { ivec2 it = ivec2(floor(vW * uDetN)), cc = ivec2(it.x % 5, it.y % 5); if (vA <= 0.0 || uCell[cc.y * 5 + cc.x] != it) discard; }   // no tile yet: the coarser ground shows
   vec3 col;
 #ifdef ROCK
   {
@@ -656,7 +663,7 @@ void main(){
   // §13.8: detail still arriving reads as a soft mist that clears; strongest where detail has not landed yet
   col = mix(col, uMistCol, uMistAmt * (1.0 - 0.6 * vDet));
   col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), uGrade);
-  o = vec4(dither8(col), 1.0);
+  o = vec4(dither8(col), vA);
 }`;
 window.GLSL['glsl-terra-sky-vs'] = `#version 300 es
 in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`;

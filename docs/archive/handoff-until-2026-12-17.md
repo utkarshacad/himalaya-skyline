@@ -4,6 +4,12 @@ Moved out of `docs/HANDOFF.md` on 19 Dec 2026 to keep that file short. Newest fi
 
 ---
 
+## 2026-12-18, owner's agent: fly control no longer under the bottom-left buttons (main was red)
+
+- Main's full suite went red after PR 81: `gl-fly` (the drag did nothing). Cause: the bottom-left column grew (exploded-view button, PR 92) and moved up 16 px for the taller compass (PR 81), so at 1330x640 the sliders button covered the fly handle; on a landscape phone the whole fly control sat on the column.
+- `css/app.css` `.c-ml`: centred but clamped between the top-left buttons and the column (`clamp(160px, 50%, 100% - 386px)`); under 560 px tall it sits beside the column, bottom-aligned. If the column gets a fifth button, raise 386 by ~58.
+- New `tests/fly-layout.test.js` (4 viewports: no overlap, the handle takes presses, on screen); fails on the old CSS at 1330x640 and 852x393.
+
 ## 2026-12-18, owner's agent: split 2.6, Terra engine moved to src/terra.js
 
 - The friend has left the project; the owner's agent now finishes `docs/archive/terra-final-handoff.md` (split, M4, M5). Nobody else is working on Terra.

@@ -47,22 +47,20 @@ H.run('speed: a light opening, late panorama code, no live blur', async (keep) =
   H.check(blur.length === 0, 'no rule blurs what is behind it' + (blur.length ? ': ' + blur.join(' | ') : ''));
 
   // ---- pictures ----
-  const first = ['assets/landing/everest-small.webp', 'assets/terrain/overview-z7-half.webp', 'assets/terrain/surround-z4.webp'];
+  const first = ['assets/landing/everest-small.webp', 'assets/terrain/overview-z7-half.bin', 'assets/terrain/surround-z4.bin'];
   const kb = first.map((f) => (fs.existsSync(at(f)) ? fs.statSync(at(f)).size / 1024 : Infinity)), sum = kb.reduce((a, b) => a + b, 0);
-  H.check(sum < 2300, `the first open's three pictures weigh ${Math.round(sum)} KB (were 3444 KB, limit 2300)`);
-  const soft = fs.statSync(at('assets/terrain/overview-z7-soft.webp')).size / 1024;
+  H.check(sum < 2300, `the first open's three files weigh ${Math.round(sum)} KB (were 3444 KB, limit 2300)`);
+  const soft = fs.statSync(at('assets/terrain/overview-z7-soft.bin')).size / 1024;
   H.check(soft < 230, `the soft ground that comes before them is small (${Math.round(soft)} KB, limit 230)`);
   for (const n of ['overview-z7-soft', 'overview-z7-half', 'surround-z4', 'overview-z7']) {
     const got = await page.evaluate(async (n) => {
-      const meta = await (await fetch(`assets/terrain/${n}.json`)).json(), res = await fetch(`assets/terrain/${n}.webp`); if (!res.ok) return { ok: false, why: 'missing' };
-      const bmp = await createImageBitmap(await res.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-      const g = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0);
-      const px = g.getImageData(0, 0, bmp.width, bmp.height).data, rgb = new Uint8Array(px.length / 4 * 3);
+      const meta = await (await fetch(`assets/terrain/${n}.json`)).json(), res = await fetch(`assets/terrain/${n}.bin`); if (!res.ok) return { ok: false, why: 'missing' };
+      const { px, w, h: high } = await unpackHeights(await res.arrayBuffer()), rgb = new Uint8Array(px.length / 4 * 3);
       for (let i = 0, o = 0; i < px.length; i += 4) { rgb[o++] = px[i]; rgb[o++] = px[i + 1]; rgb[o++] = px[i + 2]; }
       const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', rgb))].map((b) => b.toString(16).padStart(2, '0')).join('');
-      return { ok: h === meta.rgbSha256 && bmp.width === meta.width && bmp.height === meta.height, why: h.slice(0, 12) + ' vs ' + String(meta.rgbSha256).slice(0, 12) };
+      return { ok: h === meta.rgbSha256 && w === meta.width && high === meta.height, why: h.slice(0, 12) + ' vs ' + String(meta.rgbSha256).slice(0, 12) };
     }, n);
-    H.check(got.ok, `${n}.webp decodes to exactly the heights it was made from (${got.why})`);
+    H.check(got.ok, `${n}.bin unpacks to exactly the heights it was made from (${got.why})`);
   }
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 4).join(' | ') : ''));
   return browser;

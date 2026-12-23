@@ -33,3 +33,20 @@ iPhone, iOS 18.7, Safari 27.2, 393×852 @3x. The build was PR 135's preview (`24
 
 - Two PASS reports from one page load: first draw 1.4 s, engine start 1.3 s, **ground 2.2 s** (was 3.6 s; its picture finished downloading at 2.2 s), worst frame in the first dive 22 and 23 ms, one 125 ms frame in the second run's ride.
 - All the waiting left is the 1.1 MB picture, so a small one comes first next. On a simulated phone (5 Mbps, 60 ms, headless, median of 4) the ground comes at about 1.6 s instead of 2.7 s; the sharp picture has downloaded at about 3.4 s instead of 2.6 s.
+
+## Live site after PR 148 (e4fddec, GitHub Pages, 22:49-22:52 UTC)
+
+- Two scripted runs (the second in a private tab, 146 tiles from the network) and free play, all PASS: first draw 1.0 s, **ground 1.5 and 1.4 s** (was 2.2 s), sharp at 2.5 and 3.0 s, longest freeze while moving 22 and 27 ms, GPU peak 84 MB.
+- Free play: 60 fps, one 143 ms frame, GPU peak 101 MB.
+
+## Preview of PR 154 (22250a1, preview host, 23 Dec, 05:02 UTC)
+
+- 60 fps, longest freeze while moving 30 ms, GPU peak 79 MB, 187 tiles. One FAIL: detail finished 5.4 s after the dive (target 5 s).
+- The owner's screenshot shows needles all over the ground: Safari's noise on canvas reads (see "Heights never pass through a canvas" in `docs/technical-design.md`).
+
+## Preview of PR 154 with the heights fix (c6cc870, preview host, 23 Dec, 05:36 UTC)
+
+- The owner: the jagged mountains are fixed. "Canvas reads: changed by the browser (up to 3 of 255)" confirms the cause on the phone.
+- 60 fps in every step, longest freeze 23 ms, GPU peak 79 MB, 170 tiles. Two FAILs:
+  - First map picture 13.4 s: the kit script was there at 1.6 s, the map engine started only at 13.0 s, so the wait was for the page's files from the preview host. Judge the opening on the live site.
+  - Detail after the dive 12 s (the kit's limit, so it had not finished). Partly ours: the far patches were asked for on arrival, 58 tiles and 4.3 MB instead of 25 and 1.5 MB. Now they are asked for when the flight starts, and fewer of them (49 tiles, 3.5 MB). Headless on a simulated 4 Mbps line the wait after landing went from 5.6 s to 0.05 s.

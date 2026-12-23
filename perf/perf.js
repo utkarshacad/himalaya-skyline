@@ -368,11 +368,16 @@
     const kitE = (performance.getEntriesByType('resource') || []).find(e => /perf\/perf\.js/.test(e.name));
     const m = getMap(), eng = m && m.setupMs != null ? `, engine start ${fmt(m.startedAt, 'ms')}, GPU setup ${fmt(m.setupMs, 'ms')}` : '';
     return `Page load: document ${fmt(n.responseEnd, 'ms')}, kit script ${fmt(kitE ? kitE.responseEnd : S.t0, 'ms')}${eng}, parsed ${fmt(n.domInteractive, 'ms')}, first draw ${fmt(S.firstMapDraw, 'ms')}${m && m.readyAt != null ? `, ground ${fmt(m.readyAt, 'ms')}${m.groundGotAt != null ? ` (its picture downloaded ${fmt(m.groundGotAt, 'ms')})` : ''}${m.groundTries ? ` (after ${m.groundTries} failed tries)` : ''}${m.sharpAt != null ? `, sharp ${fmt(m.sharpAt, 'ms')} (downloaded ${fmt(m.sharpGotAt, 'ms')})` : ''}` : ''}`; }
+  // does this browser change what a page reads back from a canvas (Safari's fingerprinting protection)? src/heights.js is why it matters
+  function canvasReads() { try { const N = 32, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), want = []; let off = 0;
+    for (let i = 0; i < N * N; i++) { const q = [100 + i % 90, (i * 37) % 256, (i * 91) % 256]; want.push(q); g.fillStyle = `rgb(${q})`; g.fillRect(i % N, i / N | 0, 1, 1); }
+    const d = g.getImageData(0, 0, N, N).data; want.forEach((q, i) => { for (let k = 0; k < 3; k++) off = Math.max(off, Math.abs(d[i * 4 + k] - q[k])); });
+    return off ? `Canvas reads: changed by the browser (up to ${off} of 255)` : 'Canvas reads: exact'; } catch (e) { return 'Canvas reads: n/a'; } }
   function shareText(res, dev, label, eye, note) {
     const L = [`Himalaya Skyline phone test: ${run.engine}, ${res.verdict.toUpperCase()}${res.fails ? ` (${res.fails} to fix)` : ''}`,
       `${label} · bar: ${BAR.label} · ${new Date(run.started).toISOString().slice(0, 16).replace('T', ' ')} UTC`,
       `Phone: ${dev.os} · ${dev.browser} · ${dev.screen} · ${dev.cores} cores · RAM ${dev.ram} · GPU ${dev.gpu}`,
-      `Page: ${location.href}`, pageLoad(), ''];
+      `Page: ${location.href}`, pageLoad(), canvasReads(), ''];
     for (const r of res.rows) L.push(`${MARK[r[3]].padEnd(2)} ${r[0]}: ${fmt(r[1], r[2])} (target ${r[4]})`);
     L.push('', 'Steps:'); for (const s of res.segs) L.push(`- ${s.name}: ` + (s.kind === 'settle' ? fmt(s.settle, 'ms') : `${fmt(s.fps, '')} fps, median ${fmt(s.median, 'ms')}, p95 ${fmt(s.p95, 'ms')}, worst ${fmt(s.worst, 'ms')}, ${s.tiles} tiles${s.cached ? ` (+${s.cached} from cache)` : ''}, ${fmt(s.drawsPerSec, '')} redraws/s`));
     L.push('', 'Eyes:'); for (const [k, v] of eye) L.push(`${v ? '✓' : '?'} ${EYE.find(x => x[0] === k)[1]}`);
@@ -393,5 +398,5 @@
   // ---------------- boot ----------------
   const boot = () => { UI.build(); if (qs.has('perfrun')) scripted(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-  window.HSPerf = { scripted, freeStart, stop: stopAny, summarise: () => run && summarise(), state: S, gpuMB, gpuPeakMB, targets: { bar: BAR, ...T }, isRunning: () => running, history: loadHistory };
+  window.HSPerf = { canvasReads, scripted, freeStart, stop: stopAny, summarise: () => run && summarise(), state: S, gpuMB, gpuPeakMB, targets: { bar: BAR, ...T }, isRunning: () => running, history: loadHistory };
 })();

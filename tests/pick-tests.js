@@ -19,7 +19,7 @@ const QUICK = [...INSTANT, ...BROWSER];
 
 // Short tests (under ~40 s on a runner) that look at one file's own work, so a break shows before the merge, not after it
 const RELATED = {
-  'src/exploded.js': ['exploded.test.js'], 'src/terra.js': ['terra-camera.test.js', 'terra-still-redraw.test.js'], 'src/pano.js': ['gl-terrain.test.js'],
+  'src/exploded.js': ['exploded.test.js'], 'src/heights.js': ['exact-heights.test.js'], 'src/terra.js': ['exact-heights.test.js', 'terra-camera.test.js', 'terra-still-redraw.test.js'], 'src/pano.js': ['exact-heights.test.js', 'gl-terrain.test.js'],
   'src/pano-ui.js': ['quiz-names.test.js'], 'src/landing.js': ['game-hooks.test.js'], 'src/dive.js': ['dive-hold.test.js'], 'src/home-map.js': ['csp-sri.test.js'], 'src/sound.js': ['sound-button.test.js'], 'src/mesh.js': ['mesh.test.js'], 'css/app.css': ['type.test.js'], 'index.html': ['csp-sri.test.js'],
 };
 
