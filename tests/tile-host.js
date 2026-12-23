@@ -41,7 +41,7 @@ async function start() {
     const m = TILE.exec(req.url.split('?')[0]), head = { 'access-control-allow-origin': '*' };
     if (/^fonts\./.test(req.headers.host)) { res.writeHead(200, { ...head, 'content-type': 'text/css' }); return res.end(); }
     try {
-      const b = m && await tile(m[1], m[2], m[3]); if (!b) { res.writeHead(404, head); return res.end(); }
+      const b = m && await tile(+m[1], +m[2], +m[3]); if (!b) { res.writeHead(404, head); return res.end(); }
       res.writeHead(200, { ...head, 'content-type': 'image/png', 'content-length': b.length }); res.end(b);
     } catch (e) { console.log(`  info the terrain host does not answer (${e.message}): ${req.url}`); res.writeHead(502, head); res.end(); }
   });
