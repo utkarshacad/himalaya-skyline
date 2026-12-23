@@ -11,7 +11,7 @@ async function visit(label, query, asVisitor) {
   const { page, browser, errors } = await H.open({ theme: 'light', query,
     visitor: asVisitor });
   await page.waitForFunction(() => typeof map !== 'undefined' && map && map.isTerra, null, { timeout: 90000, polling: 200 });
-  await page.waitForFunction(() => document.getElementById('lp-card') !== null, null, { timeout: 30000, polling: 100 });
+  await page.waitForFunction(() => document.getElementById('lp-card') !== null, null, { timeout: 60000, polling: 100 });
   return { page, browser, errors };
 }
 

@@ -11,9 +11,9 @@ H.run('a panorama program that will not build: the dive still lands, in the olde
     const e = G.getExtension; G.getExtension = function (n) { return this.canvas.id === 'gl' && n === 'KHR_parallel_shader_compile' ? { COMPLETION_STATUS_KHR: 0x91B1 } : e.call(this, n); };
   } });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 60000 });
   await page.evaluate(() => window.__game.selectVp(window.__game.VIEWPOINTS.find((v) => v.id === 'pangarchulla')));
-  await page.waitForSelector('#lp-card:not([hidden])', { timeout: 20000 });
+  await page.waitForSelector('#lp-card:not([hidden])', { timeout: 60000 });
   H.check(await page.evaluate(() => window.__game.glOn()), 'at the tap the GPU panorama still looks fine');
   await page.evaluate(() => document.getElementById('lp-dive-btn').click());
   const landed = await page.waitForFunction(() => { const s = window.__diveStats && window.__diveStats.last; return s && s.ok === true; }, null, { timeout: 150000, polling: 500 }).then(() => true, () => false);

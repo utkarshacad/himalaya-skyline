@@ -7,6 +7,13 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-23, owner's agent: steadier tests
+
+- 4 of 13 full runs were red with nothing wrong in the site. Causes: a download from the terrain host cut off, waits that gave up before a slow machine was done, and races.
+- `tests/tile-host.js` now plays the terrain host (and Google's font host) on the test machine: each real tile is downloaded once, with retries, and kept in `tests/.tiles`. The test browser reaches nothing else outside. If you launch a browser yourself, call `await H.serve()` first, then use `H.LAUNCH_ARGS`.
+- No wait gives up before 60 s (it costs nothing when a test passes), and "real time has to pass" is no longer a reason for a fixed wait. `tests/no-blind-waits.test.js` checks both limits.
+- To find weak spots: `node run-all.js --shard=1/6 --jobs=7` overloads the machine. All tests were run that way once; the seven that broke are fixed.
+
 ## 2026-12-23, owner's agent: an automatic code checker
 
 - `tests/lint.test.js` runs ESLint over `src/` in about a second, on every PR. It fails on mistakes (a value never used, a duplicate key, a case that falls through) and on any new function with more than 40 ways through it or a new line over 200 characters. What was too big already is counted at the top of that file; those numbers may only go down. Run `cd tests && npm i` once to get ESLint.

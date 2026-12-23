@@ -5,22 +5,23 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
+const tileHost = require('./tile-host');
 
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(__dirname, 'out');
 const ML = path.join(__dirname, 'node_modules', 'maplibre-gl', 'dist');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json' };
 
-let server = null, base = '';
-function serve() {
-  if (server) return Promise.resolve(base);
-  server = http.createServer((req, res) => {
+let serving = null;
+function serve() { return serving || (serving = Promise.all([servePage(), tileHost.start()]).then(([base, args]) => { LAUNCH_ARGS.push(...args); return base; })); }
+function servePage() {
+  const server = http.createServer((req, res) => {
     const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html');
     if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' });
     fs.createReadStream(p).pipe(res);
   });
-  return new Promise((res) => server.listen(0, '127.0.0.1', () => { base = `http://127.0.0.1:${server.address().port}/`; server.unref(); res(base); }));
+  return new Promise((res) => server.listen(0, '127.0.0.1', () => { server.unref(); res(`http://127.0.0.1:${server.address().port}/`); }));
 }
 
 const LAUNCH_ARGS = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'];
@@ -31,7 +32,7 @@ async function open(opts = {}) {
   const url = await serve();
   const browser = opts.browser || await chromium.launch({ args: LAUNCH_ARGS });
   const context = opts.context || await browser.newContext({ viewport: opts.viewport || { width: 1330, height: 640 }, deviceScaleFactor: opts.dpr || 1 });
-  const page = await context.newPage();
+  const page = await context.newPage(); page.setDefaultTimeout(60000);   // Playwright's own 30 s is short for a slow machine
   const errors = [], requests = [];
   // noMap serves an empty MapLibre with no CORS header, so the integrity-checked load is refused: expected there, so it isn't counted
   page.on('console', (m) => { if (m.type() === 'error' && !(opts.noMap && /integrity/.test(m.text()))) errors.push(m.text()); });
@@ -107,7 +108,7 @@ async function homeSettled(page, timeout = 180000) {   // the way back is a few 
 
 // Terra camera at rest (it cannot see a finger still held down): no fly animation, no coasting after a swipe, and the spring has reached its target
 // The frames on the way are not painted (see terraDrawn)
-async function terraIdle(page, timeout = 30000) {
+async function terraIdle(page, timeout = 60000) {
   await page.waitForFunction(() => !!window.__terra, null, { timeout, polling: 50 });
   await unpainted(page, () => page.waitForFunction(() => { const t = window.__terra; return !t.anim && !t.coasting && ['lon', 'lat', 'zoom', 'pitch', 'bearing'].every((p) => Math.abs(t.s[p] - t.t[p]) < 1e-3); }, null, { timeout, polling: 50 }));
 }
@@ -202,4 +203,6 @@ async function run(name, fn) {
   await done(browser);
 }
 
-module.exports = { open, enter, DRAW_SWITCH, drawing, homeSettled, terraIdle, frames, panoDrawn, terraDrawn, terraAsleep, hold, shot, pixels, check, run, serve, pauseClock, stepFrames, LAUNCH_ARGS, OUT };
+module.exports = { open, enter, DRAW_SWITCH, drawing, homeSettled, terraIdle, frames, panoDrawn, terraDrawn, terraAsleep, hold, shot, pixels, check, run, serve, pauseClock, stepFrames, OUT,
+  // a test that starts its own browser: the switches lead it to the tile host, which must be up first
+  get LAUNCH_ARGS() { if (LAUNCH_ARGS.length < 6) throw new Error('await H.serve() before H.LAUNCH_ARGS'); return LAUNCH_ARGS; } };

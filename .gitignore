@@ -2,3 +2,4 @@
 tests/out/
 tests/node_modules/
 __pycache__/
+tests/.tiles/

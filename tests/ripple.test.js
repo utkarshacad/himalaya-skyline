@@ -9,7 +9,7 @@ H.run('ripple: the panorama opens in a wave from where you came in', async (keep
   keep(browser);
   await page.waitForFunction(() => window.map && map.areTilesLoaded(), null, { timeout: 240000 });
   await page.evaluate(() => vpMarkerEls.kalapatthar.click());
-  await page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 20000 });
+  await page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 60000 });
   await page.waitForFunction(() => { const w = window.__game.warmState(); return w && w.id === 'kalapatthar' && w.ready; }, null, { timeout: 240000, polling: 200 });
 
   // watch from the page: the first frame the wave exists
@@ -39,7 +39,7 @@ H.run('ripple: the panorama opens in a wave from where you came in', async (keep
   H.check(ordered && far.delay - near.delay > 200, `ordered by distance: nearest starts at ${near.delay} ms, farthest at ${far.delay} ms`);
 
   // all of it settles: each piece ends on its own opacity, put-away panels stay away
-  await page.waitForFunction(() => !document.getAnimations().some((a) => a.effect && a.effect.getKeyframes()[0] && a.effect.getKeyframes()[0].filter === 'blur(6px)' && a.playState === 'running'), null, { timeout: 30000, polling: 200 });
+  await page.waitForFunction(() => !document.getAnimations().some((a) => a.effect && a.effect.getKeyframes()[0] && a.effect.getKeyframes()[0].filter === 'blur(6px)' && a.playState === 'running'), null, { timeout: 60000, polling: 200 });
   const end = await page.evaluate(() => ({
     btn: +getComputedStyle(document.querySelector('#play .c-tl > *')).opacity,
     mini: +getComputedStyle(document.getElementById('mini')).opacity,

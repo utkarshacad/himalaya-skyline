@@ -12,7 +12,7 @@ H.run('no-webgl: honest map notice, viewpoints still play', async (keep) => {
   for (const theme of ['light', 'dark']) {
     const { page, browser, errors } = await H.open({ theme, init: noWebGL });
     keep(browser);
-    await page.waitForSelector('#map .map-off', { timeout: 30000 });
+    await page.waitForSelector('#map .map-off', { timeout: 60000 });
     const box = await page.evaluate(() => {
       const el = document.querySelector('#map .map-off'), r = el.getBoundingClientRect(), p = el.querySelector('p');
       const cs = getComputedStyle(p), bg = getComputedStyle(el).backgroundColor;

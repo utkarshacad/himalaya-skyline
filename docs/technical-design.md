@@ -308,7 +308,7 @@ Progress (solved peaks with points, total score, and marks) is kept in `localSto
 
 ## Testing
 
-- **Automated:** about 100 headless Chromium tests in `tests/` (software WebGL through SwiftShader, real Terrarium tiles). `cd tests && npm i && npm test` runs them all and prints a pass/fail table. CI (`.github/workflows/tests.yml`) runs every test on each PR in parallel shards and uploads the screenshots; `main` only accepts a merge when the **All tests** check is green. See `tests/README.md` and the test rules in `docs/engineering-principles.md`.
+- **Automated:** about 100 headless Chromium tests in `tests/` (software WebGL through SwiftShader, real Terrarium tiles). The browser of a test never leaves the machine: `tests/tile-host.js` plays the terrain host, downloads each tile once with retries and keeps it in `tests/.tiles`. No wait may give up before a minute or rest on a fixed time without a reason (`tests/no-blind-waits.test.js`). `cd tests && npm i && npm test` runs them all and prints a pass/fail table. CI (`.github/workflows/tests.yml`) runs every test on each PR in parallel shards and uploads the screenshots; `main` only accepts a merge when the **All tests** check is green. See `tests/README.md` and the test rules in `docs/engineering-principles.md`.
 - **Timing:** software WebGL on a shared CI machine is 2-4x slower than a dev machine and varies run to run, so tests assert counts and states (draw calls, uploads, which code path ran), not times. Smoothness is judged on a real iPhone with the `?perf` kit.
 - **Real terrain checks** (November 2026, still valid):
   - Nanda Devi decodes at **7,798 m** at z11 (true 7,816 m).

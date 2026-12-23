@@ -21,7 +21,7 @@ async function shiftDrag(page, dx, dy) {
 // take longer than a fast laptop (the + / - checks failed on CI after 900 ms)
 async function key(page, k, ms = 300) {
   await page.keyboard.press(k); await settle(page, Math.min(ms, 300));
-  await page.waitForFunction(() => !Glide.raf && !(map.isEasing && map.isEasing()) && !(map.isMoving && map.isMoving()), null, { timeout: 30000, polling: 100 });
+  await page.waitForFunction(() => !Glide.raf && !(map.isEasing && map.isEasing()) && !(map.isMoving && map.isMoving()), null, { timeout: 60000, polling: 100 });
   await settle(page, 100);
 }
 

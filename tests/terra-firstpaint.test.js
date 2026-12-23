@@ -9,12 +9,12 @@ H.run('terra: first picture is the sky (before the mosaic) and the loop sleeps w
   const { page, browser, errors } = await H.open({ query: '?engine=terra', theme: 'light' });
   keep(browser);
   // the very first draw happened before ready (it was the sky), not after the whole mosaic chain
-  await page.waitForFunction(() => window.__terra && window.__terra._firstDrawReady !== undefined, null, { timeout: 15000 });
+  await page.waitForFunction(() => window.__terra && window.__terra._firstDrawReady !== undefined, null, { timeout: 60000 });
   const firstWasSky = await page.evaluate(() => window.__terra._firstDrawReady === false);
   H.check(firstWasSky, 'the first map picture is drawn before the mosaic is ready (sky-first, no blank wait)');
 
   // the ground still comes up
-  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 60000 });
   H.check(true, 'the ground (mosaic) becomes ready');
   // 19 Dec (iPhone: GPU setup 1.5 s held the first picture to 3.1 s): the close-up detail program is built after the
   // first whole-range picture, not before it (it is only needed once the camera nears the ground)
@@ -30,13 +30,13 @@ H.run('terra: first picture is the sky (before the mosaic) and the loop sleeps w
   await page.evaluate(() => window.__terra.jumpTo({ center: [82.5, 30.2], zoom: 6.6, pitch: 50, bearing: 0 }));
   // wait (up to 30 s) for the loop to park once the late tiles are in: a fixed 2.5 s was too short on a slow CI runner.
   // A loop that never parks times out here and fails the test
-  await page.waitForFunction(() => !window.__terra._running, null, { timeout: 30000, polling: 100 });
+  await page.waitForFunction(() => !window.__terra._running, null, { timeout: 60000, polling: 100 });
   const n0 = await page.evaluate(() => { window.__terra.__drawCount = 0; const d = window.__terra._draw.bind(window.__terra), s = window.__terra._drawSky.bind(window.__terra); window.__terra._draw = function(){ window.__terra.__drawCount++; return d(); }; window.__terra._drawSky = function(){ window.__terra.__drawCount++; return s(); }; return 0; });
   await H.hold(page, 1200, 'counts the draws of a map at rest');
   const draws = await page.evaluate(() => window.__terra.__drawCount);
   H.check(draws <= 4, `the loop sleeps when still (${draws} draws in 1.2 s on a still overview, want <= 4 ~ 2/s)`);
   // a late tile may wake the loop for a frame or two (counted above), so check it parks again rather than sampling one instant
-  const parked = await page.waitForFunction(() => !window.__terra._running, null, { timeout: 5000, polling: 50 }).then(() => true, () => false);
+  const parked = await page.waitForFunction(() => !window.__terra._running, null, { timeout: 60000, polling: 50 }).then(() => true, () => false);
   H.check(parked, 'the raf loop has parked itself (not running) while still');
 
   // and it is taken into use once the camera goes near the ground
@@ -65,7 +65,7 @@ H.run('terra: first picture is the sky (before the mosaic) and the loop sleeps w
   H.check(sw.held.n === 0 && sw.held.look === 0 && sw.held.running, `a switch waits for the new look without drawing or stopping (${JSON.stringify(sw.held)})`);
   H.check(sw.look === 1 && sw.n > 0, 'and takes it as soon as it is ready');
   await page.evaluate(() => { const t = window.__terra; t._light = true; t._needDraw = true; t._wake(); });
-  await page.waitForFunction(() => window.__terra._look === 0, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra._look === 0, null, { timeout: 60000 });
 
   // a dark ground that can't be built leaves the light one on the map, and the map keeps moving
   const bad = await page.evaluate(() => { const t = window.__terra, warn = console.warn; let n = 0; console.warn = () => { n++; };

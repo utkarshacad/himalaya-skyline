@@ -5,6 +5,7 @@ const PIC = /overview-z7-soft\.bin/, SHARP = /overview-z7-half\.bin/;
 
 H.run('early ground: the terrain picture does not wait for the code', async (keep) => {
   const { chromium } = require('playwright');
+  await H.serve();
   const browser = await chromium.launch({ args: H.LAUNCH_ARGS }); keep(browser);
   const visit = async (query, hold) => {
     const context = await browser.newContext({ viewport: { width: 414, height: 896 } }), seen = [];
@@ -15,7 +16,7 @@ H.run('early ground: the terrain picture does not wait for the code', async (kee
     return { ...(await H.open({ browser, context, theme: 'light', query })), seen, context };
   };
   const [t, m] = await Promise.all([visit('?engine=terra', true), visit('?engine=maplibre', false)]);
-  await t.page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 30000 });
+  await t.page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 60000 });
   H.check(t.seen[0] === 'picture', `the picture is asked for before the map engine's code has arrived (${t.seen.join(', ')})`);
   await H.hold(t.page, 1000, 'a second download would start within this time');
   H.check(t.seen.filter((s) => s === 'picture').length === 1 && t.seen.filter((s) => s === 'sharp').length === 1, 'it and the sharp one are downloaded once, not twice');
@@ -35,7 +36,7 @@ H.run('early ground: the terrain picture does not wait for the code', async (kee
   H.check(await page.evaluate(() => !window.__terra._warmedLv), 'the close-up is not warmed up while scripts are still arriving (its frames would hold them up)');
   send();
   await page.waitForFunction(() => window.__terra.getLayer && window.__terra.getLayer('lp-topo') && document.readyState === 'complete', null, { timeout: 60000 });   // every script has run and DOMContentLoaded has fired
-  await page.waitForFunction(() => window.__terra._loadSent, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.__terra._loadSent, null, { timeout: 60000 });
   const got = await page.evaluate(() => ({ line: window.__terra.getLayer('lp-topo').paint['line-color'] }));
   H.check(!/544840/i.test(JSON.stringify(got.line)), `dark theme: contour lines have the dark theme's colour (${JSON.stringify(got.line)})`);
   const errors = [...t.errors, ...m.errors];

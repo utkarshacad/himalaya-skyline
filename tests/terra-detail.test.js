@@ -9,7 +9,7 @@ function sig(pic, x0, x1, y0, y1, step) { const a = []; for (let y = y0; y < y1;
 H.run('terra: M2 detail patch sharpens the close-up as tiles land, off at overview', async (keep) => {
   const { page, browser, errors } = await H.open({ query: '?engine=terra', theme: 'light' });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 60000 });
 
   // fly to Everest at a detail zoom; snapshot the tile-less overview first
   await page.evaluate(() => window.__terra.jumpTo({ center: [86.925, 27.98], zoom: 11, pitch: 46, bearing: 0 }));
@@ -17,7 +17,7 @@ H.run('terra: M2 detail patch sharpens the close-up as tiles land, off at overvi
   const before = sig(await H.pixels(page), 200, 1130, 80, 560, 16);
 
   // wait for the atlas to take real tiles and the detail to ease in
-  const ok = await page.waitForFunction(() => { const t = window.__terra; return t._det && t._det.loaded >= 4 && t._detailMix > 0.6; }, null, { timeout: 40000 }).then(() => true).catch(() => false);
+  const ok = await page.waitForFunction(() => { const t = window.__terra; return t._det && t._det.loaded >= 4 && t._detailMix > 0.6; }, null, { timeout: 60000 }).then(() => true).catch(() => false);
   H.check(ok, 'detail tiles assembled into the atlas and eased in' + (await page.evaluate(() => { const t = window.__terra; return t._det ? ` (loaded ${t._det.loaded}/${t._det.total}, mix ${t._detailMix.toFixed(2)})` : ' (no atlas)'; })));
 
   await H.terraDrawn(page);

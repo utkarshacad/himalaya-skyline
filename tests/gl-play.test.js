@@ -20,7 +20,7 @@ H.run('gl-play: kausani', async (keep) => {
   await page.fill('#g-input', wrong); await page.press('#g-input', 'Enter');
   H.check(await page.evaluate(() => document.getElementById('guess').classList.contains('shake')), `wrong guess "${wrong}" shakes the box`);
   await page.fill('#g-input', opened); await page.press('#g-input', 'Enter');
-  await page.waitForFunction(() => /Got it/.test(document.getElementById('info-nm').textContent), null, { timeout: 20000 }).catch(() => {});   // the check below reports a miss
+  await page.waitForFunction(() => /Got it/.test(document.getElementById('info-nm').textContent), null, { timeout: 60000 }).catch(() => {});   // the check below reports a miss
   const nm = await page.textContent('#info-nm');
   H.check(nm.startsWith('Got it · ' + opened), `info bar after the right guess: "${nm}"`);
   const prog = await page.textContent('#pl-progress'), nVis = await page.evaluate(() => window.__game.CUR.peaks.filter(p => p.visible).length);

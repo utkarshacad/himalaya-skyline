@@ -34,7 +34,7 @@ H.run('last light: the slow switch from light to dark', async (keep) => {
   H.check(lum(day.sky) > lum(glow.sky) && lum(glow.sky) > lum(late.sky) && lum(late.sky) > lum(dusk.sky), `the sky goes down step by step (${[day, glow, late, last, dusk].map((q) => lum(q.sky).toFixed(0)).join(', ')})`);
   const mid = await state(); H.check(mid.theme === 'dark' && mid.body === 'dark', 'the controls have turned dark on the way');
   await page.evaluate(() => LastLight.test.seek(21));
-  await page.waitForFunction(() => !LastLight.on(), null, { timeout: 10000 });
+  await page.waitForFunction(() => !LastLight.on(), null, { timeout: 60000 });
   await page.waitForFunction(() => GLPano.mesh.light === 'moon' && !GLPano.fading, null, { timeout: 60000 });   // the night's own shadows are in
   const night = await look(null), end = await state();
   H.check(!end.cls && end.theme === 'dark', 'it ends in the dark look');
@@ -48,7 +48,7 @@ H.run('last light: the slow switch from light to dark', async (keep) => {
   H.check((await state()).on, 'it plays again next time');
   await press(); H.check(!(await state()).on && (await state()).theme === 'dark', 'a second press goes straight to night');
   await page.evaluate(() => setAppTheme('light')); await press(); await page.evaluate(() => LastLight.test.seek(12.5));
-  await page.waitForFunction(() => PREFS.theme === 'dark', null, { timeout: 10000 });
+  await page.waitForFunction(() => PREFS.theme === 'dark', null, { timeout: 60000 });
   await press(); H.check(!(await state()).on && (await state()).theme === 'dark', 'also once the buttons have changed over (it used to jump back to paper)');
   await page.evaluate(() => setAppTheme('light')); await press(); await page.evaluate(() => setAppTheme('light'));
   H.check(!(await state()).on && (await state()).theme === 'light', 'choosing light while it plays wins at once');

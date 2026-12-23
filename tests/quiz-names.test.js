@@ -3,6 +3,7 @@
 // the GPU contours in the dark theme (it did nothing in v3).
 const H = require('./harness');
 H.run('quiz-names: Quiz blanks names, Contours toggle works', async (keep) => {
+  await H.serve();
   const browser = await require('playwright').chromium.launch({ args: H.LAUNCH_ARGS });
   keep(browser);
   const { page, errors } = await H.open({ browser, theme: 'dark', noMap: true, viewport: { width: 1100, height: 560 },

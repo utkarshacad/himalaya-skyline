@@ -5,7 +5,7 @@ const H = require('./harness');
 H.run('terra: gestures (pinch, twist, two-finger tilt, taps, back to the whole range)', async (keep) => {
   const { page, browser, errors } = await H.open({ query: '?engine=terra&nointro', theme: 'light', viewport: { width: 393, height: 852 }, drawSwitch: true });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 60000 });
   await H.drawing(page, false);                            // every check here reads the camera
   await page.evaluate(() => window.__terra.jumpTo({ center: [84, 28.5], zoom: 9, pitch: 50, bearing: 0 }));
   await H.terraDrawn(page);
@@ -17,7 +17,7 @@ H.run('terra: gestures (pinch, twist, two-finger tilt, taps, back to the whole r
   // wait until the camera has stopped easing/coasting and the drawn camera has caught up with its target (pitch and
   // zoom springs take ~1 s, far longer at the few frames a second of software GL on a CI runner): a fixed 600 ms sleep
   // let the next gesture start mid-spring there
-  const settle = () => page.waitForFunction(() => { const T = window.__terra; return !T.isEasing() && Math.abs(T.s.pitch - T.t.pitch) < 0.05 && Math.abs(T.s.zoom - T.t.zoom) < 0.005 && Math.abs(((T.s.bearing - T.t.bearing + 540) % 360) - 180) < 0.05; }, null, { timeout: 30000, polling: 50 }).catch(async (e) => { throw new Error('camera never settled: ' + JSON.stringify(await page.evaluate(() => { const T = window.__terra; return { easing: T.isEasing(), s: [T.s.pitch, T.s.zoom, T.s.bearing], t: [T.t.pitch, T.t.zoom, T.t.bearing] }; }))); });
+  const settle = () => page.waitForFunction(() => { const T = window.__terra; return !T.isEasing() && Math.abs(T.s.pitch - T.t.pitch) < 0.05 && Math.abs(T.s.zoom - T.t.zoom) < 0.005 && Math.abs(((T.s.bearing - T.t.bearing + 540) % 360) - 180) < 0.05; }, null, { timeout: 60000, polling: 50 }).catch(async (e) => { throw new Error('camera never settled: ' + JSON.stringify(await page.evaluate(() => { const T = window.__terra; return { easing: T.isEasing(), s: [T.s.pitch, T.s.zoom, T.s.bearing], t: [T.t.pitch, T.t.zoom, T.t.bearing] }; }))); });
   const a = await st();
   const down = []; for (let k = 0; k <= 10; k++) down.push([[150, 400 + k * 10], [250, 400 + k * 10]]);
   await gesture(down); await settle();

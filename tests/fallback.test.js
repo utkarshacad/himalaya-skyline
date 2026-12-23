@@ -5,13 +5,13 @@ const H = require('./harness');
 async function quizOnce(page) {
   // names show by default since PR 45 (13 Dec); the corner ? button starts the quiz
   if (await page.evaluate(() => PREFS.labels !== 'quiz')) await page.evaluate(() => document.getElementById('quiz-btn').click());
-  await page.waitForSelector('#labels .q', { timeout: 10000 });
+  await page.waitForSelector('#labels .q', { timeout: 60000 });
   const clickable = (el) => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el; };
   for (const b of await page.$$('#labels .q')) if (await b.isVisible() && await b.evaluate(clickable)) {
     await b.click();
     const name = await page.evaluate(() => window.__game.guessTarget && window.__game.guessTarget.name);
     await page.fill('#g-input', name); await page.press('#g-input', 'Enter');
-    await page.waitForFunction(() => /Got it/.test(document.getElementById('info-nm').textContent), null, { timeout: 20000 }).catch(() => {});   // the check below reports a miss
+    await page.waitForFunction(() => /First try|Got it/.test(document.getElementById('info-nm').textContent), null, { timeout: 60000 }).catch(() => {});   // the check below reports a miss
     return { name, info: await page.textContent('#info-nm'), prog: await page.textContent('#pl-progress') };
   }
   return null;
@@ -35,7 +35,7 @@ H.run('fallback: no WebGL2, then context loss', async (keep) => {
   keep(browser);
   await H.enter(page, 'pangarchulla');
   await page.evaluate(() => { window.__lc = document.getElementById('gl').getContext('webgl2').getExtension('WEBGL_lose_context'); window.__lc.loseContext(); });
-  await page.waitForFunction(() => !window.__game.ready(), null, { timeout: 20000 }).catch(() => {});
+  await page.waitForFunction(() => !window.__game.ready(), null, { timeout: 60000 }).catch(() => {});
   H.check(!(await page.evaluate(() => window.__game.ready())), 'not ready while the context is lost');
   await page.evaluate(() => window.__lc.restoreContext());
   const t0 = Date.now();
@@ -65,7 +65,7 @@ H.run('fallback: no WebGL2, then context loss', async (keep) => {
 
   // lost and never restored while visible: v2.4 takes over and the game goes on
   await page.evaluate(() => window.__lc.loseContext());
-  await page.waitForFunction(() => !window.__game.glOn(), null, { timeout: 12000 });
+  await page.waitForFunction(() => !window.__game.glOn(), null, { timeout: 60000 });
   await page.waitForFunction(() => window.__game.stats().newGen >= 1 && window.__game.ready(), null, { timeout: 60000 });
   H.check(true, 'gave up after the context stayed lost: strip renderer drawing');
   const q2 = await quizOnce(page);
