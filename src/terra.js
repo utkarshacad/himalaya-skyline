@@ -72,108 +72,23 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     getElement(){ return this.el; }
   }
 
-  // ---- streamed detail tiles (M2): fetch Terrarium z8-z12 around the camera, decode off the main
-  // thread, keep an LRU in memory and a persistent IndexedDB cache (hs-tiles-v1).
+  // ---- streamed detail tiles (M2): the z8-z12 tiles around the camera, as raw RGBA bytes, so the page only ever does a
+  // texSubImage2D from bytes. Tiles (src/tiles.js) downloads, keeps and decodes them in its worker; this is the map's
+  // memory of them (the least recently used go first).
   // The renderer samples these on top of the always-present overview, so a missing tile is never a hole. ----
   const TKEY = (z, x, y) => z + '/' + x + '/' + y;
-  // The tile pipeline runs in a Worker (perf, 13 Dec diagnosis): fetch, the IndexedDB cache (one batched write per
-  // burst) and the PNG decode all happen off the page's thread, and each tile comes back as raw RGBA bytes
-  // (a transferred ArrayBuffer), so the page only ever does a texSubImage2D from bytes. The same worker unpacks the
-  // overview mosaics. The decoding is our own (src/heights.js), never a canvas: Safari adds noise to canvas reads.
-  // With no worker at all the page's thread does the same.
-  const TERRA_WORKER_SRC = `
-    ${[fetchWhole, inflateBytes, pngPixels, pngMetres, unpackHeights].join('\n')}
-    let urls = [], db = null, dbReady = null, puts = [], putT = 0;
-    // A tile that never answers is never asked for again, and its detail never comes (owner's iPhone, 23 Dec: 42 of a dive's
-    // 49 tiles). So every wait here ends. A device store that is silent for 1 s is left alone and opened again, once. A
-    // download without a byte is given up and started again, with more patience each time: on a slow line it may only be
-    // waiting in the browser's queue behind the panorama's tiles. 'stuck' tells the page (perf report).
-    const DB_QUIET = 1000, NET_QUIET = [5000, 12000, 30000], LINES = 6;   // six downloads at a time, as many as a browser gives one host
-    const within = (p, ms) => { let t = 0; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('no answer')), ms); })]).finally(() => clearTimeout(t)); };
-    let dbBeat = 0, reopened = false, lines = 0; const queue = [], stuck = (what) => postMessage({ stuck: what });
-    const dbSilent = () => { db = null; stuck('store'); if (!reopened) { reopened = true; openDB(); } };
-    const line = () => new Promise((go) => { if (lines < LINES) { lines++; go(); } else queue.push(go); });
-    const lineFree = () => { const next = queue.shift(); if (next) next(); else lines--; };
-    async function download(u, nth = 0) { await line(); const ac = new AbortController(); let quiet = 0, silent = false;
-      const gone = new Promise((_, no) => { ac.signal.onabort = () => no(new Error('silent')); }); gone.catch(() => {});
-      const beat = () => { clearTimeout(quiet); quiet = setTimeout(() => { silent = true; stuck('net'); ac.abort(); }, NET_QUIET[nth]); };
-      const load = async () => { beat(); const r = await fetch(u, { signal: ac.signal }); if (!r.ok) return null;
-        const parts = [], rd = r.body.getReader(); let n = 0; for (;;) { beat(); const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; }
-        const all = new Uint8Array(n); n = 0; for (const p of parts) { all.set(p, n); n += p.length; } return all.buffer; };
-      try { return await Promise.race([load(), gone]); } catch (e) { if (!silent) return null; } finally { clearTimeout(quiet); lineFree(); }
-      return nth + 1 < NET_QUIET.length ? download(u, nth + 1) : null; }
-    const openDB = () => new Promise((res) => { let done = false; const fin = () => { if (!done) { done = true; res(); } };
-      try { const r = indexedDB.open('hs-tiles-v1', 1); r.onupgradeneeded = () => { try { r.result.createObjectStore('tiles'); } catch (e) {} };
-        r.onsuccess = () => { db = r.result; fin(); }; r.onerror = fin; r.onblocked = fin; setTimeout(fin, 1500); } catch (e) { fin(); } });
-    const get = (k) => new Promise((ok) => { if (!db) return ok(null); const mine = db, t0 = performance.now(); let clock = 0;
-      const res = (v) => { clearTimeout(clock); ok(v); };
-      let due = 0;
-      const look = () => { const now = performance.now(); if (due && now - due > 200) dbBeat = now;   // this thread was busy: the answer may be waiting behind this timer
-        const left = DB_QUIET - (now - Math.max(t0, dbBeat)); if (left > 0) { due = now + left + 5; clock = setTimeout(look, left + 5); return; } if (db === mine) dbSilent(); res(null); };
-      try { const q = db.transaction('tiles', 'readonly').objectStore('tiles').get(k); look();
-        q.onsuccess = () => { dbBeat = performance.now(); res(q.result || null); }; q.onerror = () => res(null); } catch (e) { res(null); } });
-    const flush = () => { putT = 0; if (!db || !puts.length) { puts = []; return; } const batch = puts; puts = [];
-      try { const st = db.transaction('tiles', 'readwrite').objectStore('tiles'); for (const [k, b] of batch) st.put(b, k); } catch (e) {} };
-    const put = (k, b) => { puts.push([k, b]); if (!putT) putT = setTimeout(flush, 300); };
-    onmessage = async (e) => { const m = e.data;
-      if (m.init) { urls = m.init; dbReady = openDB(); return; }
-      if (m.tile) { const { key, z, x, y } = m.tile; let src = 'fail', out = null;
-        const read = async (buf) => { try { out = (await within(pngPixels(buf), 10000)).px.buffer; } catch (err) {} return !!out; };
-        try { await dbReady; const old = await get(key); if (old && await read(old)) src = 'cache';
-          // kept only once it could be read: a broken answer must not come back from the cache for good
-          for (const u of out ? [] : urls) { const buf = await download(u.replace('{z}', z).replace('{x}', x).replace('{y}', y)); if (buf && await read(buf)) { put(key, buf); src = 'net'; break; } }
-        } catch (err) {}
-        if (!out) return postMessage({ key, src: 'fail' });
-        postMessage({ key, src, px: out }, [out]); return; }
-      if (m.metres) { const { id, buf } = m.metres;   // a panorama tile
-        try { const h = await pngMetres(buf); postMessage({ metres: id, h }, [h.buffer]); } catch (err) { postMessage({ metres: id, fail: String(err) }); } return; }
-      if (m.mosaic) { const { id, url, blob } = m.mosaic;   // a whole overview mosaic: RGBA bytes + the height array
-        try { const o = await unpackHeights(await (blob || await fetchWhole(url)).arrayBuffer());
-          postMessage({ mosaic: id, ...o }, [o.px.buffer, o.heights.buffer]);
-        } catch (err) { postMessage({ mosaic: id, fail: String(err) }); } }
-    };`;
-  let terraWorker = null;
-  function getTerraWorker(){ if (terraWorker !== null) return terraWorker || null;
-    try { terraWorker = new Worker(URL.createObjectURL(new Blob([TERRA_WORKER_SRC], { type: 'text/javascript' }))); } catch (e) { terraWorker = false; }
-    return terraWorker || null; }
-  // a tile's heights in metres, decoded off the page's thread (src/pano.js loadTile)
-  let asked = 0; const waiting = new Map();
-  function tileMetres(buf){ const w = getTerraWorker(); if (!w) return pngMetres(buf);
-    if (!asked) w.addEventListener('message', ({ data: m }) => { const q = m && waiting.get(m.metres); if (!q) return; waiting.delete(m.metres); if (m.fail) q[1](new Error(m.fail)); else q[0](m.h); });
-    return new Promise((res, rej) => { waiting.set(++asked, [res, rej]); w.postMessage({ metres: { id: asked, buf } }, [buf]); }); }
 
   class TileStore {
-    constructor(urls, maxMem){ this.urls = urls || []; this.maxMem = maxMem || 160; this.mem = new Map(); this.inflight = new Map(); this.failed = new Map(); this.onready = null;
-      this.stats = { cache: 0, net: 0, fail: 0, stuck: { store: 0, net: 0 } };   // cache hits are invisible to the network counter: the perf kit can read these
-      this.db = null; this.w = getTerraWorker();
-      if (this.w){ this.w.addEventListener('message', (e) => this._msg(e.data)); this.w.postMessage({ init: this.urls.map(u => /^https?:/.test(u) ? u : new URL(u, location.href).href.replace(/%7B/g, '{').replace(/%7D/g, '}')) }); }
-      else this.dbReady = this._openDB(); }
-    _msg(m){ if (m && m.stuck) this.stats.stuck[m.stuck]++; if (!m || !m.key) return; this.inflight.delete(m.key);
-      if (m.src) this.stats[m.src] = (this.stats[m.src] || 0) + 1;
-      if (m.src === 'fail'){ this.failed.set(m.key, performance.now()); return; }
-      const [z, x, y] = m.key.split('/').map(Number);
-      this.mem.set(m.key, { z, x, y, px: new Uint8Array(m.px), t: performance.now() }); this._evict();
-      if (this.onready) this.onready(z, x, y); }
-    // page-thread fallback (no Worker): the original path
-    _openDB(){ return new Promise((res) => { let done = false; const fin = () => { if (!done){ done = true; res(); } };
-      try { const r = indexedDB.open('hs-tiles-v1', 1); r.onupgradeneeded = () => { try { r.result.createObjectStore('tiles'); } catch (e) {} };
-        r.onsuccess = () => { this.db = r.result; fin(); }; r.onerror = fin; r.onblocked = fin; setTimeout(fin, 1500); } catch (e) { fin(); } }); }
-    _cacheGet(key){ return new Promise((res) => { if (!this.db) return res(null); try { const q = this.db.transaction('tiles', 'readonly').objectStore('tiles').get(key);
-      q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { res(null); } }); }
-    _cachePut(key, buf){ if (!this.db) return; try { this.db.transaction('tiles', 'readwrite').objectStore('tiles').put(buf, key); } catch (e) {} }
+    constructor(maxMem){ this.maxMem = maxMem || 160; this.mem = new Map(); this.inflight = new Map(); this.failed = new Map(); this.onready = null;
+      this.stats = { cache: 0, net: 0, fail: 0, stuck: Tiles.stuck }; }   // cache hits are invisible to the network counter: the perf kit can read these
     get(z, x, y){ const t = this.mem.get(TKEY(z, x, y)); if (t) t.t = performance.now(); return t; }
     has(z, x, y){ const k = TKEY(z, x, y); return this.mem.has(k) || this.inflight.has(k); }
     request(z, x, y){ const key = TKEY(z, x, y); if (this.mem.has(key) || this.inflight.has(key)) return;
       const f = this.failed.get(key); if (f && performance.now() - f < 10000) return;   // a failed tile waits 10 s before a retry (no request storm)
-      if (this.w){ this.inflight.set(key, true); this.w.postMessage({ tile: { key, z, x, y } }); return; }
-      const p = (async () => { await this.dbReady;
-        let buf = await this._cacheGet(key); if (buf) this.stats.cache++;
-        if (!buf){ for (const u of this.urls){ try { const res = await fetch(u.replace('{z}', z).replace('{x}', x).replace('{y}', y));
-          if (res.ok){ buf = await res.arrayBuffer(); this._cachePut(key, buf); this.stats.net++; break; } } catch (e) {} } }
-        if (buf){ try { const { px } = await pngPixels(buf); this.mem.set(key, { z, x, y, px, t: performance.now() }); this._evict(); if (this.onready) this.onready(z, x, y); } catch (e) {} }
-        else { this.failed.set(key, performance.now()); this.stats.fail++; }
-        this.inflight.delete(key); })();
-      this.inflight.set(key, p); }
+      this.inflight.set(key, true);
+      Tiles.get(z, x, y, 'px').then(({ data, src }) => { this.inflight.delete(key); this.stats[src]++;
+        this.mem.set(key, { z, x, y, px: data, t: performance.now() }); this._evict(); if (this.onready) this.onready(z, x, y); },
+      () => { this.inflight.delete(key); this.stats.fail++; this.failed.set(key, performance.now()); }); }
     want(list){ for (const t of list) this.request(t.z, t.x, t.y); }
     _evict(){ if (this.mem.size <= this.maxMem) return; const arr = [...this.mem.entries()].sort((a, b) => a[1].t - b[1].t);
       while (arr.length && this.mem.size > this.maxMem){ this.mem.delete(arr.shift()[0]); } }
@@ -211,7 +126,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       host.appendChild(this.overlay);
       this.octx = this.overlay.getContext('2d');
       this._readStyle(opts.style);
-      this.tiles = new TileStore(this._demTiles, 160);
+      this.tiles = new TileStore(160);
       this.tiles.onready = () => { this._needDraw = true; this._wake(); };
       this._streamDetail = this._demTiles && this._demTiles.length > 0;
       this._buildAttrib(opts.attribution);
@@ -474,11 +389,6 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     // so the Terrarium bytes stay exact), fetched in parallel with its JSON and decoded in the worker, which also
     // builds the CPU height array. The full-size mosaic and the coarse surround (backdrop) follow once the map is up,
     // and the full one goes up to the GPU in bands over several frames, then swaps in. All textures are RGBA8.
-    _mosaicPixels(url, blob){ const w = getTerraWorker();
-      if (!w) return (async () => unpackHeights(await (blob || await fetchWhole(url)).arrayBuffer()))();
-      const id = (this._mid = (this._mid || 0) + 1) + ':' + url;
-      return new Promise((res, rej) => { const on = (e) => { const m = e.data; if (!m || m.mosaic !== id) return; w.removeEventListener('message', on);
-        if (m.fail) rej(new Error(m.fail)); else res(m); }; w.addEventListener('message', on); w.postMessage({ mosaic: { id, url: new URL(url, location.href).href, blob } }); }); }   // a blob worker can't resolve page-relative URLs
     _texFrom(img, tex, filter){ const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);   // raw Terrarium bytes — never sRGB-convert height data
@@ -503,8 +413,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       try {
         const early = takeEarlyGround();   // asked for before any of this code arrived (src/early.js); null on a retry
         const metaP = (early ? early.meta : fetchWhole(GROUND_URL + '.json')).then(b => b.text()).then(JSON.parse); metaP.catch(() => {});
-        const imgP = this._mosImg = this._mosImg || fetchWhole(GROUND_URL + '.bin').then(b => { this.sharpGotAt = performance.now(); if (this.groundGotAt == null) this.groundGotAt = this.sharpGotAt; return this._mosaicPixels(GROUND_URL + '.bin', b); }); imgP.catch(() => { if (this._mosImg === imgP) this._mosImg = null; });   // kept over a retry unless it was the one that failed
-        const softP = this.ready ? null : (early ? early.soft : fetchWhole(GROUND_SOFT)).then(b => { if (this.groundGotAt == null) this.groundGotAt = performance.now(); return this._mosaicPixels(GROUND_SOFT, b); }); if (softP) softP.catch(() => {});
+        const imgP = this._mosImg = this._mosImg || fetchWhole(GROUND_URL + '.bin').then(b => { this.sharpGotAt = performance.now(); if (this.groundGotAt == null) this.groundGotAt = this.sharpGotAt; return Tiles.unpack(GROUND_URL + '.bin', b); }); imgP.catch(() => { if (this._mosImg === imgP) this._mosImg = null; });   // kept over a retry unless it was the one that failed
+        const softP = this.ready ? null : (early ? early.soft : fetchWhole(GROUND_SOFT)).then(b => { if (this.groundGotAt == null) this.groundGotAt = performance.now(); return Tiles.unpack(GROUND_SOFT, b); }); if (softP) softP.catch(() => {});
         const meta = await metaP;
         if (!this.ready) this.mos = meta; if (meta.lon && meta.lat){ this.art = [[meta.lon[0], meta.lat[0]], [meta.lon[1], meta.lat[1]]]; this._fitLimits(); }
         const z2 = 1 << meta.z;
@@ -542,7 +452,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       const phone = (navigator.maxTouchPoints || 0) > 0 && Math.min(screen.width, screen.height) < 900;
       if (!phone && !/[?&]nofullmos/.test(location.search)) this._idleUpgrade(); }
     async _loadSurround(){ try {
-        const [meta, img] = await Promise.all([fetch('assets/terrain/surround-z4.json').then(r => r.json()), this._mosaicPixels('assets/terrain/surround-z4.bin')]);
+        const [meta, img] = await Promise.all([fetch('assets/terrain/surround-z4.json').then(r => r.json()), Tiles.unpack('assets/terrain/surround-z4.bin')]);
         if (!this.gl || this.gl.isContextLost()) return; const z2 = 1 << meta.z;
         this.surTex = this.surTex || this.gl.createTexture(); this._texFrom(img, this.surTex, this.gl.LINEAR);
         this._sur = [meta.x0 / z2, meta.y0 / z2, (meta.x1 + 1 - meta.x0) / z2, (meta.y1 + 1 - meta.y0) / z2];
@@ -554,7 +464,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       const still = performance.now() - (this._lastMove || 0) > 3000 && !this.anim;
       if (still) this._upgradeMosaic(); else setTimeout(() => this._idleUpgrade(run), 1000); }
     async _upgradeMosaic(){ const run = this._mosRun; try {
-        const img = await this._mosaicPixels('assets/terrain/overview-z7.bin');
+        const img = await Tiles.unpack('assets/terrain/overview-z7.bin');
         if (!this.gl || this.gl.isContextLost() || run !== this._mosRun || !this.sharp || this._bands) return;
         this._bands = { tex: this._bandTex(img), px: img.px, w: img.w, h: img.h, row: 0, heights: img.heights }; this._wake(); } catch (e) {} }
     _bandTex(img){ const gl = this.gl, tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, img.w, img.h);
@@ -1223,7 +1133,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       this._needDraw = true; this._emit('move'); this._wake();
     }
   }
-  Terra.Marker = TerraMarker; Terra.tileMetres = tileMetres;
+  Terra.Marker = TerraMarker;
   Terra.NORTH = 1.35;   // the tilted view sees farther past the top edge than the bottom, so keep more picture to the north
   // round 5 (owner): tilting the zoomed-out map showed the sky above the world's edge as an empty band. Hand
   // gestures can tilt at most 35° when zoomed out, opening up to 89° by zoom 7.5 (scripted flights are not limited)

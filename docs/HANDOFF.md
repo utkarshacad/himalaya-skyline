@@ -7,6 +7,14 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-23, owner's agent: one downloader for all terrain tiles
+
+- New file `src/tiles.js` (`Tiles.get(z, x, y, 'px' | 'metres' | 'png' | 'keep')`). Never `fetch` a terrain tile anywhere else. Terra's worker and `fetchTilePNG` are gone; both moved in there, with yesterday's time limits.
+- Fixed in the panorama: a lost download kept it waiting for ever, a broken answer stayed on the device for good, and each dive asked for 66 of 193 tiles twice (map and panorama had a store each). The panorama's old store (Cache API `hs-tiles-v1`) is deleted, so the first dive after this downloads its ground once more.
+- A worker that cannot start or breaks no longer means no ground: the page does its work.
+- `perf` report: "Silent and asked again" now counts the panorama's downloads too.
+- Test: `tests/tiles-shared.test.js`.
+
 ## 2026-12-23, owner's agent: a new README
 
 - Written for a visitor first, with pictures of the live look in `docs/readme/`. It no longer promises rivers (hidden since `RIVERS_ON` went off) or the visibility and contour settings (only with `?lab`).

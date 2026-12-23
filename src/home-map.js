@@ -85,7 +85,7 @@ function demProtocol() {
     const [z, x, y] = params.url.slice(7).split('/').map(Number);
     const local = demLocal(z, x, y), url = local ? `assets/dem/${z}/${x}/${y}.webp` : TILE_URLS[0].replace('{z}', z).replace('{x}', x).replace('{y}', y);
     // tiles the panorama's warm build already fetched sit in the device store: the dive's close-up ground comes from there, at once
-    if (!local) { const store = await openTileStore(); if (store) { try { const hit = await store.match(url); if (hit) return { data: await hit.arrayBuffer() }; } catch (e) {} } }
+    if (!local) { const data = await Tiles.stored(z, x, y); if (data) return { data }; }
     let r;
     try {
       r = await fetch(url, { signal: abort.signal });
