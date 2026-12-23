@@ -24,7 +24,7 @@ H.run('csp-sri: pinned MapLibre hashes, tampered copy refused, no policy violati
   H.check(!/'unsafe-eval'/.test((html.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/) || [])[1] || "'unsafe-eval'"), "the policy does not allow 'unsafe-eval' (nothing evaluates strings as code)");
 
   const scripts = (html.match(/script-src ([^;]*);/) || [])[1] || "'unsafe-inline'";
-  H.check(!/'unsafe-inline'/.test(scripts) && !/<script(?![^>]*\bsrc=)/.test(html.replace(/<!--[\s\S]*?-->/g, '')), 'no script in the page itself, and the policy allows none');
+  H.check(!/'unsafe-inline'/.test(scripts), 'the policy allows no script in the page itself');
 
   // 2. a normal load: MapLibre runs, the panorama builds, nothing is blocked
   let { page, browser, errors } = await H.open({ theme: 'light' });
@@ -37,6 +37,7 @@ H.run('csp-sri: pinned MapLibre hashes, tampered copy refused, no policy violati
   // what used to stand in the page itself (now the top of src/early.js)
   const start = await page.evaluate(() => { const e = new Event('gesturestart', { cancelable: true, bubbles: true }); document.body.dispatchEvent(e); return [document.documentElement.dataset.pre, e.defaultPrevented]; });
   H.check(start[0] === 'light' && start[1], `light paper while loading, and Safari's page pinch is stopped (${start})`);
+  H.check(await page.evaluate((h) => new DOMParser().parseFromString(h, 'text/html').querySelectorAll('script:not([src])').length, html) === 0, 'and there is none');
   // code smuggled into the page as text must not run
   const ran = await page.evaluate(async () => { const s = document.createElement('script'); s.textContent = 'window.__smuggled = 1'; document.body.append(s);
     const d = document.createElement('div'); d.innerHTML = '<img src="data:," onerror="window.__smuggled = 2">'; document.body.append(d); await new Promise((r) => setTimeout(r, 300)); return window.__smuggled; });
