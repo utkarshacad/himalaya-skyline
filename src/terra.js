@@ -259,7 +259,9 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     // a flight asks only for the tiles where it will land, at the tap (owner rule: prefetch at the tap, no streaming
     // of the levels the camera only passes through)
     _prefetch(end){ if (!this._streamDetail || !this.ready || end.zoom < 7.5) return;
-      const L = clamp(Math.round(end.zoom), 8, this._demMaxzoom || 12); this.tiles.want(this._detailTiles(end, L)); }
+      const L = clamp(Math.round(end.zoom), 8, this._demMaxzoom || 12); this.tiles.want(this._detailTiles(end, L));
+      // the far ground of the landing too, after the ground it lands on: asked for on arrival, a dive's detail came 12 s late on a slow line (owner's iPhone, 23 Dec)
+      if (end.pitch > 65 && !this._diveMode && !this._onePatch) for (const z of Terra.FAR_LEVELS) if (z < L) this.tiles.want(this._extraTiles(this._extraC(z, end, L), z, end)); }
     // M2 detail storage, rebuilt for the phone (13 Dec diagnosis): one "ring" texture per detail level, allocated
     // once (texStorage2D, RGBA8) and never reallocated. Tile (x,y) always lives in cell (x mod 5, y mod 5), so when the
     // camera moves one tile over only the new row/column is uploaded; everything already up stays. Uploads come from
@@ -285,17 +287,17 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       const e = this._eyeInfo(s), down = Math.min(Math.PI / 2, (90 - s.pitch) * D2R + FOVY / 2);
       const want = s.zoom + Math.log2(e.d * Math.sin(down) / (Math.max(e.agl, 30) * this._secAt(s.lat)));
       for (let z = this._demMaxzoom || 12; z > lvl && out.length < 2; z--) if (want >= z - (on[z] ? 0.4 : 0)) out.push(z);   // 0.4 and 3 degrees: a level at its limit doesn't come and go
-      for (const z of [10, 8]) if (z < lvl && s.pitch > (on[z] ? 62 : 65)) out.push(z);
+      for (const z of Terra.FAR_LEVELS) if (z < lvl && s.pitch > (on[z] ? 62 : 65)) out.push(z);
       return out.filter(z => !this._det || z !== this._det.z); }   // the main patch is loading that one
     // an extra patch starts just behind the eye and reaches ahead of it; a near one not past the point looked at
-    _extraC(z){ const s = this.s, e = this._eyeInfo(s), br = s.bearing * D2R, tile = 2 * Math.PI * R / (1 << z); let ahead = Terra.EXTRA_AHEAD * tile;
-      if (z > this._mixLvl) ahead = Math.min(ahead, e.d * Math.sin(s.pitch * D2R));
+    _extraC(z, s = this.s, lvl = this._mixLvl){ const e = this._eyeInfo(s), br = s.bearing * D2R, tile = 2 * Math.PI * R / (1 << z); let ahead = Terra.EXTRA_AHEAD * tile;
+      if (z > lvl) ahead = Math.min(ahead, e.d * Math.sin(s.pitch * D2R));
       const x = mercX(e.elon) + Math.sin(br) * ahead, y = mercY(e.elat) + Math.cos(br) * ahead;
       return { lon: lonOf(x), lat: latOf(y), ex: mercX(e.elon), ey: mercY(e.elat) }; }
     // the tiles of an extra patch that can be on screen: not those well to the side of the view or behind it (about half)
-    _extraTiles(c, z){ const n = 1 << z, W = 2 * Math.PI * R, br = this.s.bearing * D2R, half = Math.atan(Math.tan(FOVY / 2) * this._W / this._H) + 0.45;
+    _extraTiles(c, z, s = this.s){ const n = 1 << z, W = 2 * Math.PI * R, br = s.bearing * D2R, half = Math.atan(Math.tan(FOVY / 2) * this._W / this._H) + 0.25;
       return this._blockTiles(c, z).filter(t => { const dx = ((t.x + 0.5) / n - 0.5) * W - c.ex, dy = (0.5 - (t.y + 0.5) / n) * W - c.ey, dist = Math.hypot(dx, dy) * n / W;
-        if (dist < 1.3) return true; let a = Math.abs(Math.atan2(dx, dy) - br) % (2 * Math.PI); if (a > Math.PI) a = 2 * Math.PI - a; return a < half + Math.asin(Math.min(1, 0.71 / dist)); }); }
+        if (dist < 1) return true; let a = Math.abs(Math.atan2(dx, dy) - br) % (2 * Math.PI); if (a > Math.PI) a = 2 * Math.PI - a; return a < half + Math.asin(Math.min(1, 0.71 / dist)); }); }
     // load, fade in and fade out the extra patches; true while one still fades. this._extra: level -> { mix, up, full, c }
     _stepExtra(dt, ask){ const want = this._extraLevels(), k = 1 - Math.exp(-dt / 0.3); let busy = false;
       for (const z of want) if (!this._extra[z]) this._extra[z] = { mix: 0, up: false, full: false, c: null };
@@ -1217,6 +1219,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
   Terra.DETAIL_LEAN = 0.3;
   Terra.PATCH_CORE = 0.9;    // round 12: inside this fraction of the patch the overview mesh never hides the detail   // round 12: how far the detail patch leans from the look-at point toward the eye when tilted
   Terra.PATCH_R = 2.1;       // half the width of a detail patch, in its own tiles
+  Terra.FAR_LEVELS = [10, 8];   // the extra patches toward the horizon
   Terra.EXTRA_AHEAD = 1.4;   // how far ahead of the eye an extra patch is centred, in its own tiles
   Terra.PATCH_SOLID = 0.7;   // inside this fraction a patch is at full strength (the shader's rim starts at 0.72), so coarser ground can be left out there
   Terra.BACKDROP = 1.0; // §13 #5 + backdrop: the ground mesh extends this fraction of the mosaic past each side as a low misty field

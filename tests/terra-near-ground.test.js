@@ -71,6 +71,17 @@ H.run('terra: near and far mountains keep their shape in a low, tilted view', as
     return { worst, n: t._patches().length }; });
   H.check(slip.n >= 3 && slip.worst < 1e-3, `${slip.n} patches slide in whole mesh cells`);
 
+  // a flight asks for the far ground of its landing at the start, after the ground it lands on: asked for on arrival, it came
+  // 12 s late on a slow line (owner's iPhone, 23 Dec)
+  await go([84.2, 29.6], 5, 35);
+  const fly = await page.evaluate(async () => { const t = window.__terra, req = t.tiles.request, asked = new Map(); let landed = false; t.tiles.clearMem();
+    t.tiles.request = function (z, x, y) { const k = z + '/' + x + '/' + y; if (!asked.has(k)) asked.set(k, landed); return req.call(this, z, x, y); };
+    t.flyTo({ center: [86.925, 27.988], zoom: 12.4, pitch: 68, bearing: 15, duration: 1500 }); const first = [...asked.keys()].map((k) => +k.split('/')[0]);
+    while (t.anim) await new Promise(requestAnimationFrame); landed = true; await new Promise((r) => setTimeout(r, 1500)); t.tiles.request = req;
+    return { first, late: [...asked].filter((a) => a[1]).length }; });
+  H.check(fly.first.length > 25 && fly.first.slice(0, 25).every((z) => z === 12) && fly.first.includes(10) && fly.first.includes(8), `a flight asks for all its landing's ground at the start, the near ground first (${fly.first.length} tiles)`);
+  H.check(fly.late <= 2, `and next to nothing on arrival (${fly.late} tiles)`);
+
   // looking down from high up nothing extra is loaded or drawn
   await go([79.97, 30.2], 11, 20);
   const down = await page.evaluate(() => window.__terra._patches().length);

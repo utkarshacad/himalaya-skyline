@@ -20,6 +20,7 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 - Low and tilted, the near slopes and the far peaks were smooth lumps with triangular outlines (owner's screenshots). The level of detail followed the zoom only. Terra now draws up to three extra detail patches along the view: one or two finer ones for the ground below the eye, and z10 and z8 toward the horizon. `_extraLevels`, `_extraC`, `_stepExtra`, `_patches` in `src/terra.js`; "Extra detail patches" in `docs/technical-design.md`.
 - `_patches()` is the list of what is drawn, coarse to fine. Looking down from high up it is one patch, as before. `_det`, `_mixLvl` and `_detailMix` still describe that main patch only.
+- A flight asks for its landing's far ground at the start (`_prefetch`, levels in `Terra.FAR_LEVELS`), after the near ground. A dive to Everest loads 49 tiles, 3.5 MB (25 tiles, 1.5 MB before this change).
 - `drawnHeightAt` knows all patches. Test: `tests/terra-near-ground.test.js`.
 
 ## 2026-12-23, owner's agent: the treks have their own file (`src/treks.js`)
