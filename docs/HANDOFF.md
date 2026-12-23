@@ -7,6 +7,11 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-23, owner's agent: a new README
+
+- Written for a visitor first, with pictures of the live look in `docs/readme/`. It no longer promises rivers (hidden since `RIVERS_ON` went off) or the visibility and contour settings (only with `?lab`).
+- If you add a viewpoint, put a trek film on the map, or change the look, update the README and its picture in the same PR.
+
 ## 2026-12-23, owner's agent: trek films read their heights without a canvas too
 
 - `assets/treks/*/heights-*.webp` became `*.bin`: same heights, 7.6 MB to 7.4 MB for both films. `save_res` in `tools/trek/build.py` writes them, `unpackGrid` in `src/heights.js` reads them (the film page loads that file). `flythrough.html` of both treks was changed by the same edit as the template, not rebuilt. Before and after: `docs/decisions/trek-heights/before-after.jpg`.
