@@ -13,12 +13,17 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - The lines were kept on each visitor's device in a database of their own (`hs-v3`); `src/pano.js` deletes it.
 - `tests/gl-terrain.test.js` took over the check that a revisit without network still draws the terrain.
 
+## 2026-12-23, owner's agent: trek films read their heights without a canvas too
+
+- `assets/treks/*/heights-*.webp` became `*.bin`: same heights, 7.6 MB to 7.4 MB for both films. `save_res` in `tools/trek/build.py` writes them, `unpackGrid` in `src/heights.js` reads them (the film page loads that file). `flythrough.html` of both treks was changed by the same edit as the template, not rebuilt. Before and after: `docs/decisions/trek-heights/before-after.jpg`.
+- A browser without `DecompressionStream` (Safari before 16.4) now gets a plain message instead of the film.
+- Test: `tests/trek-heights.test.js`, with Safari's noise (`tests/noise.js`).
+
 ## 2026-12-23, owner's agent: heights are never read through a canvas
 
 - Owner's iPhone, 23 Dec: needles and leopard spots all over the zoomed-in ground. Safari's fingerprinting protection adds noise to every `getImageData`, and our heights were read that way; one step of red is 256 m. Copying the noise into headless Chromium gives the same picture on the old code.
 - `src/heights.js` (`pngPixels`, `unpackHeights`) decodes tiles and bundled files itself, for Terra and the panorama. **Never read a height with `getImageData`.** Terra has no ImageBitmap path any more: a tile or mosaic is always bytes (`px`).
 - `assets/terrain/*.webp` became `*.bin` (same heights, same size; `tools/pack-terrain.py`). Without `DecompressionStream` the home map is MapLibre.
-- **Still open: the trek films** read heights through a canvas (`decodeRes` in `tools/trek/flythrough.template.html`), and there the errors add up. Next PR.
 - A tile that cannot be read is no longer kept in the cache.
 - Test: `tests/exact-heights.test.js`. The perf kit's report says whether the phone's canvas reads are noisy.
 

@@ -54,7 +54,7 @@ const Treks = (() => {
   function warm(t) {
     const p = posterOf(t); const im = new Image(); im.src = p.src;
     let slow = false; try { slow = navigator.connection && navigator.connection.saveData; } catch (e) {}
-    if (!slow) for (const f of ['heights-near.webp', 'heights-far.webp', 'flythrough.html']) fetch(t.dir + f, { priority: 'low' }).catch(() => {});
+    if (!slow) for (const f of ['heights-near.bin', 'heights-far.bin', 'flythrough.html']) fetch(t.dir + f, { priority: 'low' }).catch(() => {});
   }
   function open(t) {
     for (const p of document.querySelectorAll('.lp-pop')) p.hidden = true;

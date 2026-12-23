@@ -14,14 +14,14 @@ assets/treks/pangarchulla/
   relief.jpg        review picture only (not for the app)
   preview.html      review page: open it in a browser (needs relief.jpg next to it)
   flythrough.html   standalone 3D film (WebGL2): chase camera along the trail, stops with peak names
-  heights-near.webp 25 m height grid around the trek (quarter metres; residual-coded lossless WebP, see save_res)
-  heights-ridges.webp HD only: 25 m patches (z13) on ridge tops within about 50 km; whole metres, blue = blend weight (16 levels)
-  heights-far.webp  90 m height grid (whole metres) (z11) for the outer ring
+  heights-near.bin  25 m height grid around the trek (quarter metres; our own deflated format, see save_res and src/heights.js)
+  heights-ridges.bin  HD only: 25 m patches (z13) on ridge tops within about 50 km; whole metres, extra byte = blend weight (16 levels)
+  heights-far.bin   90 m height grid (whole metres) (z11) for the outer ring
 tools/trek/
   pangarchulla.osm.json   bounding box + OSM way ids
   pangarchulla.trek.json  hand-written input: waypoints, days, story, peaks, film seconds
   fetch-osm.py            OSM ways -> osm-ways.geojson (needs pyarrow)
-  build.py                -> route.geojson, trek.json, relief.jpg, preview.html (needs numpy, Pillow)
+  build.py                -> route.geojson, trek.json, relief.jpg, preview.html (needs numpy, Pillow, zopfli)
   preview.template.html, flythrough.template.html
 ```
 
