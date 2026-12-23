@@ -3,25 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- Content Security Policy: only these hosts may serve code, styles, fonts, images and data. Inline scripts stay allowed
-     (the page still has inline <script> blocks). The render worker is built from a blob: URL that importScripts() the
-     same src/*.js modules the page loads, so nothing evaluates strings as code and 'unsafe-eval' is not allowed (split
-     Phase 2.9). The policy's job here is the host list. Add a host here before the app
-     uses it. tests/csp-sri.test.js fails on any violation. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; font-src 'self'; img-src 'self' data: blob: https://s3.amazonaws.com https://elevation-tiles-prod.s3.amazonaws.com; connect-src 'self' data: blob: https://s3.amazonaws.com https://elevation-tiles-prod.s3.amazonaws.com; worker-src 'self' blob:; child-src 'self' blob:; media-src 'self' blob: mediastream:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<!-- Content Security Policy: only these hosts may serve code, styles, fonts, images and data. Add a host here before the
+     app uses it. No inline scripts and no strings run as code ('unsafe-inline', 'unsafe-eval'): code goes in a file. The
+     render worker is a blob: URL that importScripts() the page's own src/*.js. tests/csp-sri.test.js checks all of it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; font-src 'self'; img-src 'self' data: blob: https://s3.amazonaws.com https://elevation-tiles-prod.s3.amazonaws.com; connect-src 'self' data: blob: https://s3.amazonaws.com https://elevation-tiles-prod.s3.amazonaws.com; worker-src 'self' blob:; child-src 'self' blob:; media-src 'self' blob: mediastream:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <style>html, body { touch-action: manipulation; }</style>
-<script>
-// round 11 (owner: the peak card was cut off on the iPhone): a pinch that started on a card or button zoomed the whole
-// page in Safari, so the app's own pinch/twist never got it and the page stayed zoomed with its left side off screen.
-// Safari ignores user-scalable=no, but cancelling its gesture events keeps the page at 1x; the map and panorama still
-// get the raw two-finger touches.
-['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false }); });
-</script>
 <title>Himalaya Skyline</title>
-<!-- round 7 (owner: the first open sat on a black screen): while the page loads, the light theme shows paper, not the dark ink -->
-<script>try { if ((JSON.parse(localStorage.getItem('himalaya-skyline-prefs') || '{}').theme || 'light') !== 'dark') document.documentElement.setAttribute('data-pre', 'light'); } catch (e) { document.documentElement.setAttribute('data-pre', 'light'); }</script>
 <style>html[data-pre=light], html[data-pre=light] body { background: #f6f3ec; }</style>
-<script>/* phone performance kit, only with ?perf (perf/perf.js, docs/phone-perf-checklist.md); must load before any WebGL context */ if (/[?&]perf(run|bar)?(=|&|$)/.test(location.search)) document.write('<script src="perf/perf.js"><\/script>');</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#232427">
 <!-- link previews (WhatsApp, Instagram, iMessage, X...): built by tools/share/make-share.js; each viewpoint has its own page in v/<id>/ -->
@@ -38,7 +26,7 @@
 <meta property="og:image:alt" content="HIMALAYAS, Where heaven rests its weight">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://utkarshacad.github.io/himalaya-skyline/assets/share/home.jpg">
-<script src="src/early.js"></script><!-- before the style sheets: a script after them would wait for them -->
+<script src="src/early.js"></script><!-- paper or ink while loading, the pinch guard, ?perf, the first ground. Before the style sheets: a script after them would wait for them -->
 <!-- self-hosted fonts (css/fonts.css): no third-party request; the two the first screen needs are preloaded -->
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/forum.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/cormorant-garamond.woff2" crossorigin>

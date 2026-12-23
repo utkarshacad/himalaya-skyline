@@ -4,11 +4,11 @@ Read this first, then `docs/technical-design.md` for the part you touch. Last ch
 
 ## The shape
 
-A plain-file site: no build step, no bundler. MapLibre is the only outside library, and it is only a fallback. `index.html` holds the page's HTML, a Content Security Policy and a list of `<script>` tags. Every script is a **classic script**, so all of them share one global scope, and a file may use only names from files loaded before it while it loads. Order matters.
+A plain-file site: no build step, no bundler. MapLibre is the only outside library, and it is only a fallback. `index.html` holds the page's HTML, a Content Security Policy and a list of `<script src>` tags; the policy lets no script in the page itself run. Every script is a **classic script**, so all of them share one global scope, and a file may use only names from files loaded before it while it loads. Order matters.
 
 | Order | File | What lives there |
 |---|---|---|
-| 0 | `src/early.js` | In the head, before the style sheets: starts the download of the home map's small first ground (`takeEarlyGround`), and `fetchWhole` |
+| 0 | `src/early.js` | In the head, before the style sheets: paper or ink while the page loads, the pinch guard, the `?perf` kit; starts the download of the home map's small first ground (`takeEarlyGround`), and `fetchWhole` |
 | 1 | `src/tokens.js` | `DESIGN`, built from `design/tokens.json` (`node tools/build-tokens.js`) |
 | 2 | `src/util.js` | `clamp`, `easeIO`, `glideIO`, `fmtM` (one copy each) and `TEST_HOOKS` |
 | 2 | `src/heights.js` | Reads heights from the terrain files itself (`pngPixels`, `unpackHeights`), never through a canvas; also pasted into the tile worker |
