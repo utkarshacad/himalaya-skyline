@@ -7,11 +7,10 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
-## 2026-12-23, owner's agent: the flow-line code is gone
+## 2026-12-23, owner's agent: a new README
 
-- No look has drawn the silver flow lines since the moonlit dark look (PR 151, live since 23 Dec, iPhone run passed), so their code is removed: `src/flow.js`, `Flow`, `FlowStore`, the line shaders, the second render target, the `flow` and `flowGlow` tokens, `lines:` in `tests/harness.js` and three tests. Nothing on screen changes; the reference images are untouched.
-- The lines were kept on each visitor's device in a database of their own (`hs-v3`); `src/pano.js` deletes it.
-- `tests/gl-terrain.test.js` took over the check that a revisit without network still draws the terrain.
+- Written for a visitor first, with pictures of the live look in `docs/readme/`. It no longer promises rivers (hidden since `RIVERS_ON` went off) or the visibility and contour settings (only with `?lab`).
+- If you add a viewpoint, put a trek film on the map, or change the look, update the README and its picture in the same PR.
 
 ## 2026-12-23, owner's agent: trek films read their heights without a canvas too
 
@@ -38,6 +37,12 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 - `Treks` (list, trails, flight into the film) moved out of `landing.js` as it was. The postcard stays in `landing.js` and is handed over once: `Treks.start({ open, close, dismiss })`. A new trek is one entry in `TREKS` at the top of `treks.js`.
 - `fmtM` (metres as text) moved to `src/util.js`, both files use it. Nothing looks or behaves differently.
+
+## 2026-12-23, owner's agent: the flow-line code is gone
+
+- No look has drawn the silver flow lines since the moonlit dark look (PR 151, live since 23 Dec, iPhone run passed), so their code is removed: `src/flow.js`, `Flow`, `FlowStore`, the line shaders, the second render target, the `flow` and `flowGlow` tokens, `lines:` in `tests/harness.js` and three tests. Nothing on screen changes; the reference images are untouched.
+- The lines were kept on each visitor's device in a database of their own (`hs-v3`); `src/pano.js` deletes it.
+- `tests/gl-terrain.test.js` took over the check that a revisit without network still draws the terrain.
 
 ## 2026-12-22, owner's agent: the dark look is moonlit snow and stone
 
