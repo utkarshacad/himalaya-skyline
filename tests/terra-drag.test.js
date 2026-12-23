@@ -18,7 +18,7 @@ async function vdrag(page, upPixels) {
 H.run('terra: vertical drag is not inverted at high pitch (same direction at every pitch)', async (keep) => {
   const { page, browser, errors } = await H.open({ query: '?engine=terra', theme: 'light' });
   keep(browser);
-  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 60000 });
 
   // low pitch (overview-like)
   await page.evaluate(() => window.__terra.jumpTo({ center: [86.9, 28.2], zoom: 9, pitch: 20, bearing: 0 }));

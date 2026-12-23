@@ -5,22 +5,23 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
+const tileHost = require('./tile-host');
 
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(__dirname, 'out');
 const ML = path.join(__dirname, 'node_modules', 'maplibre-gl', 'dist');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json' };
 
-let server = null, base = '';
-function serve() {
-  if (server) return Promise.resolve(base);
-  server = http.createServer((req, res) => {
+let serving = null;
+function serve() { return serving || (serving = Promise.all([servePage(), tileHost.start()]).then(([base, args]) => { LAUNCH_ARGS.push(...args); return base; })); }
+function servePage() {
+  const server = http.createServer((req, res) => {
     const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html');
     if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' });
     fs.createReadStream(p).pipe(res);
   });
-  return new Promise((res) => server.listen(0, '127.0.0.1', () => { base = `http://127.0.0.1:${server.address().port}/`; server.unref(); res(base); }));
+  return new Promise((res) => server.listen(0, '127.0.0.1', () => { server.unref(); res(`http://127.0.0.1:${server.address().port}/`); }));
 }
 
 const LAUNCH_ARGS = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'];
@@ -202,4 +203,6 @@ async function run(name, fn) {
   await done(browser);
 }
 
-module.exports = { open, enter, DRAW_SWITCH, drawing, homeSettled, terraIdle, frames, panoDrawn, terraDrawn, terraAsleep, hold, shot, pixels, check, run, serve, pauseClock, stepFrames, LAUNCH_ARGS, OUT };
+module.exports = { open, enter, DRAW_SWITCH, drawing, homeSettled, terraIdle, frames, panoDrawn, terraDrawn, terraAsleep, hold, shot, pixels, check, run, serve, pauseClock, stepFrames, OUT,
+  // a test that starts its own browser: the switches lead it to the tile host, which must be up first
+  get LAUNCH_ARGS() { if (LAUNCH_ARGS.length < 6) throw new Error('await H.serve() before H.LAUNCH_ARGS'); return LAUNCH_ARGS; } };

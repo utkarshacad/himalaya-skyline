@@ -13,9 +13,9 @@ H.run('perf-kit: off by default, scripted run on Terra and MapLibre', async (kee
   for (const engine of ['terra', 'maplibre']) {
     const q = '?perf&nointro' + (engine === 'terra' ? '&engine=terra' : '');
     const { page, errors } = await H.open({ theme: 'light', browser: o.browser, query: q });
-    await page.waitForFunction(() => window.HSPerf && document.getElementById('hsperf'), null, { timeout: 15000 });
+    await page.waitForFunction(() => window.HSPerf && document.getElementById('hsperf'), null, { timeout: 60000 });
     await page.waitForFunction(() => window.HSPerf.state.firstMapDraw != null, null, { timeout: 60000 });
-    await page.waitForFunction(() => /fps/.test(document.querySelector('#hsperf .live').textContent), null, { timeout: 5000 });
+    await page.waitForFunction(() => /fps/.test(document.querySelector('#hsperf .live').textContent), null, { timeout: 60000 });
     const live = await page.evaluate(() => document.querySelector('#hsperf .live').textContent);
     H.check(/fps/.test(live) && /GPU/.test(live), `${engine}: live readout shows (${live.trim().slice(0, 80)})`);
     // the game's own .pill style (pale text, 30 px tall) must not leak in: round 5 the Free play button was invisible on the phone

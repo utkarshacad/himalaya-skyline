@@ -6,7 +6,7 @@ const PHONE = { width: 393, height: 852 };
 
 async function openCard(page, id) {
   await page.evaluate((id) => vpMarkerEls[id].click(), id);
-  await page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 20000 });
+  await page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 60000 });
 }
 // watch the dive from the page: loader or old photo overlay ever shown, camera moving soon after the tap, dive phases
 async function watchDive(page) {

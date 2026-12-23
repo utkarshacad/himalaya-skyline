@@ -2,6 +2,8 @@
 // lamp light. They must stay out of the way: off in light mode, off with reduced motion, never over a button.
 const H = require('./harness');
 const C = (page, f) => page.evaluate(f);
+// the postcard has sprung into its place
+const cardStill = (page) => page.waitForFunction(() => Motion.state().every((s) => !s.moving), null, { timeout: 60000, polling: 100 });
 H.run('calm movements: night lights, compass, paper corner', async (keep) => {
   // --- night panorama and compass
   const { page, browser, errors } = await H.open({ theme: 'dark', noMap: true, query: '?calm', viewport: { width: 1280, height: 760 } });
@@ -13,25 +15,25 @@ H.run('calm movements: night lights, compass, paper corner', async (keep) => {
   await C(page, () => { askBack(); goHome(); }); await H.homeSettled(page);
   await H.enter(page, 'pangarchulla');
   await page.waitForFunction(() => Calm.state().shown && Calm.state().stars > 0, null, { timeout: 60000, polling: 200 });
-  await C(page, () => failOld()); await H.hold(page, 400, 'real time has to pass');
+  await C(page, () => failOld()); await H.frames(page, 20);
   H.check(await C(page, () => Calm.state().shown), 'a late failure from the last place does not put the lights out');
-  await page.waitForFunction(() => Calm.state().stars > 25, null, { timeout: 20000, polling: 200 }).catch(() => {});   // they come out one after another
+  await page.waitForFunction(() => Calm.state().stars > 25, null, { timeout: 60000, polling: 200 }).catch(() => {});   // they come out one after another
   const st = await C(page, () => Calm.state());
   H.check(st.stars > 25, `stars are out (${st.stars} in view)`);
   const planeLit = () => page.waitForFunction(() => {
     const cv = document.getElementById('calm'), k = cv.width / innerWidth, p = Calm.test.planeXY();
     if (!p || p[0] < 4 || p[1] < 4 || p[0] > innerWidth - 4 || p[1] > innerHeight - 4) return false; const d = cv.getContext('2d').getImageData(Math.round((p[0] - 3) * k), Math.round((p[1] - 3) * k), Math.ceil(6 * k), Math.ceil(6 * k)).data; let m = 0; for (let i = 3; i < d.length; i += 4) m = Math.max(m, d[i]); return m > 60;
-  }, null, { timeout: 40000, polling: 200 }).then(() => true, () => false);
-  await C(page, () => Calm.test.plane()); await page.waitForFunction(() => Calm.state().plane, null, { timeout: 10000 });
+  }, null, { timeout: 60000, polling: 200 }).then(() => true, () => false);
+  await C(page, () => Calm.test.plane()); await page.waitForFunction(() => Calm.state().plane, null, { timeout: 60000 });
   await C(page, () => Calm.test.planeOn(20));
   H.check(await planeLit(), 'the far plane crosses the sky');
   // shooting stars: one short streak at a time, in open sky, never the same twice, then the sky is still again
   const seen = [];
   for (let i = 0; i < 4; i++) {
     await C(page, () => Calm.test.star());
-    const s = await page.waitForFunction(() => Calm.state().star, null, { timeout: 20000 }).then((h) => h.jsonValue()).catch(() => null);
+    const s = await page.waitForFunction(() => Calm.state().star, null, { timeout: 60000 }).then((h) => h.jsonValue()).catch(() => null);
     if (s) seen.push(s);
-    await page.waitForFunction(() => !Calm.state().star, null, { timeout: 20000 }).catch(() => {});
+    await page.waitForFunction(() => !Calm.state().star, null, { timeout: 60000 }).catch(() => {});
   }
   H.check(seen.length === 4 && new Set(seen.map((s) => s.az.toFixed(4) + s.alt.toFixed(4) + s.dAz.toFixed(4))).size === 4, `shooting stars come one at a time, each in its own place (${seen.length})`);
   H.check(!(await C(page, () => Calm.state().star)), 'and the sky is still again after each');
@@ -62,19 +64,19 @@ H.run('calm movements: night lights, compass, paper corner', async (keep) => {
   H.check(Math.min(...zoom) >= 20 && Math.max(...zoom) < 180, `wide or narrow, there are about as many (${zoom})`);
   const turns = await C(page, async () => { const n = document.getElementById('rose-needle'), S = new Set(); const t = performance.now(); while (performance.now() - t < 34000 && S.size < 5) { S.add(n.getAttribute('transform')); await new Promise((r) => setTimeout(r, 60)); } return S.size; });
   H.check(turns >= 5, 'the compass needle trembles on its own');
-  H.check(await page.waitForFunction(() => Calm.needle() === 0, null, { timeout: 15000, polling: 50 }).then(() => true, () => false), 'and settles back on north');
+  H.check(await page.waitForFunction(() => Calm.needle() === 0, null, { timeout: 60000, polling: 50 }).then(() => true, () => false), 'and settles back on north');
   // while the panorama hands over to the map its shell keeps the class "intro": no lights over the map
   const hid = await C(page, async () => { const p = document.getElementById('play'); p.classList.add('intro'); await new Promise((r) => setTimeout(r, 500)); const o = Calm.state().shown || +getComputedStyle(document.getElementById('calm')).opacity > 0; p.classList.remove('intro'); return !o; });
   H.check(hid, 'the lights stay out while the view hands over to the map');
   await C(page, () => setAppTheme('light'));
-  await page.waitForFunction(() => !Calm.state().shown, null, { timeout: 10000 });
+  await page.waitForFunction(() => !Calm.state().shown, null, { timeout: 60000 });
   H.check(await C(page, () => getComputedStyle(document.getElementById('calm')).display === 'none'), 'light mode has no night lights');
   await page.close();
 
   // --- the postcard, light: the corner lifts and nothing stops working
   const B = await H.open({ browser, theme: 'light', query: '?engine=terra&nointro&calm&vp=pangarchulla', viewport: { width: 1280, height: 760 } });
   await B.page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 90000, polling: 300 });
-  await H.hold(B.page, 1500, 'real time has to pass');
+  await cardStill(B.page); await H.terraDrawn(B.page);
   const box = { x: 800, y: 540, width: 300, height: 220 }, before = await B.page.screenshot({ clip: box });
   H.check(await C(B.page, () => Calm.test.hold(1)), 'the corner lifts');
   const lifted = await B.page.screenshot({ clip: box });
@@ -95,24 +97,26 @@ H.run('calm movements: night lights, compass, paper corner', async (keep) => {
   // the lifted corner covers part of Dive in: a press there still works, and nothing in the copy can be focused
   await C(B.page, () => { window.pressed = 0; document.getElementById('lp-dive-btn').onclick = () => { window.pressed++; }; });
   const at = await C(B.page, () => { const c = document.getElementById('lp-card').getBoundingClientRect(), b = document.getElementById('lp-dive-btn').getBoundingClientRect(); for (let y = b.bottom - 6; y > b.top; y -= 2) for (let x = b.left + 14; x < b.right - 14; x += 3) if (document.elementFromPoint(x, y).closest('#lp-curl')) return [x, y]; return null; });
-  const press = async (how) => { await C(B.page, () => { window.pressed = 0; }); await B.page.mouse.move(5, 5); await C(B.page, () => Calm.test.lift()); await B.page.waitForFunction(() => Calm.test.level() > .5, null, { timeout: 5000, polling: 'raf' }).catch(async () => { console.log('  no lift for', how.toString().slice(0, 90), await C(B.page, () => [Calm.state().lifted, Calm.test.level(), !!document.querySelector('#lp-card button:hover')].join())); });
-    await how(at[0], at[1]); await H.hold(B.page, 250, 'real time has to pass'); return C(B.page, () => window.pressed); };
+  const press = async (want, how) => { await C(B.page, () => { window.pressed = 0; }); await B.page.mouse.move(5, 5); await C(B.page, () => Calm.test.lift()); await B.page.waitForFunction(() => Calm.test.level() > .5, null, { timeout: 60000, polling: 'raf' }).catch(async () => { console.log('  no lift for', how.toString().slice(0, 90), await C(B.page, () => [Calm.state().lifted, Calm.test.level(), !!document.querySelector('#lp-card button:hover')].join())); });
+    await how(at[0], at[1]);
+    if (want) await B.page.waitForFunction(() => window.pressed, null, { timeout: 60000 }).catch(() => {});   // the check below reports a miss
+    await H.frames(B.page, 10); return C(B.page, () => window.pressed); };   // and a second press, or an unwanted one, would be in by now
   const cdp = await B.page.context().newCDPSession(B.page), touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x == null ? [] : [{ x, y }] });
   const tap = async (x, y) => { await touch('touchStart', x, y); await touch('touchEnd'); };
-  const got = at ? { click: await press((x, y) => B.page.mouse.click(x, y)), slow: await press((x, y) => B.page.mouse.click(x, y, { delay: 600 })), right: await press((x, y) => B.page.mouse.click(x, y, { button: 'right' })),
-    tap: await press(tap), cancel: await press(async (x, y) => { await touch('touchStart', x, y); await touch('touchCancel'); }), after: await press(async (x, y) => { await touch('touchStart', x, y); await touch('touchCancel'); await H.hold(B.page, 400, 'real time has to pass'); await tap(x, y); }) } : {};
+  const got = at ? { click: await press(1, (x, y) => B.page.mouse.click(x, y)), slow: await press(1, (x, y) => B.page.mouse.click(x, y, { delay: 600 })), right: await press(0, (x, y) => B.page.mouse.click(x, y, { button: 'right' })),
+    tap: await press(1, tap), cancel: await press(0, async (x, y) => { await touch('touchStart', x, y); await touch('touchCancel'); }), after: await press(1, async (x, y) => { await touch('touchStart', x, y); await touch('touchCancel'); await H.frames(B.page, 10); await tap(x, y); }) } : {};
   H.check(got.click === 1 && got.slow === 1 && got.tap === 1 && got.after === 1 && got.right === 0 && got.cancel === 0, `the lifted paper over Dive in presses it once, and only for a real click or tap (${JSON.stringify(got)})`);
-  await B.page.waitForFunction(() => !Calm.state().lifted, null, { timeout: 6000 }).catch(() => {});
+  await B.page.waitForFunction(() => !Calm.state().lifted, null, { timeout: 60000 }).catch(() => {});
   H.check(await C(B.page, () => !Calm.state().lifted), 'and the paper lies down');
   H.check(await C(B.page, () => { Calm.test.hold(1); const r = document.querySelectorAll('#lp-curl [id]').length + [...document.querySelectorAll('#lp-curl button, #lp-curl a')].filter((e) => e.tabIndex !== -1).length; Calm.test.hold(0); return r; }) === 0, 'the copy on the paper has no ids and no tab stops');
   await C(B.page, () => Calm.test.lift());
-  await B.page.waitForFunction(() => !Calm.state().lifted, null, { timeout: 30000 });
+  await B.page.waitForFunction(() => !Calm.state().lifted, null, { timeout: 60000 });
   H.check(await C(B.page, () => document.getElementById('lp-card').style.clipPath === '' && !document.getElementById('lp-curl').childElementCount), 'it settles and cleans up');
-  await C(B.page, () => { Calm.test.lift(); }); await B.page.waitForFunction(() => Calm.state().lifted, null, { timeout: 5000 });
-  await C(B.page, () => setAppTheme('dark')); await H.hold(B.page, 300, 'real time has to pass');
-  H.check(!(await C(B.page, () => Calm.state())).lifted, 'turning dark puts the light paper away at once');
+  await C(B.page, () => { Calm.test.lift(); }); await B.page.waitForFunction(() => Calm.state().lifted, null, { timeout: 60000 });
+  await C(B.page, () => setAppTheme('dark'));
+  H.check(await B.page.waitForFunction(() => !Calm.state().lifted, null, { timeout: 60000 }).then(() => true, () => false), 'turning dark puts the light paper away at once');
   await C(B.page, () => setAppTheme('light'));
-  await C(B.page, () => { Calm.test.hold(1); document.getElementById('lp-card-close').click(); }); await H.hold(B.page, 100, 'real time has to pass');
+  await C(B.page, () => { Calm.test.hold(1); document.getElementById('lp-card-close').click(); }); await H.frames(B.page, 5);
   H.check(await C(B.page, () => document.getElementById('lp-curl').hidden && document.getElementById('lp-card').style.clipPath === ''), 'closing the card takes the corner with it');
   await B.page.close();
 

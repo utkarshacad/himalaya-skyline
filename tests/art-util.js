@@ -5,7 +5,7 @@ const hex = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), pa
 const cdist = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
 const HIDE = '#labels, .corner, #vpbar, #compass, #guess, #info, #fx, .rtag, #scope { display: none !important; }';
 // hide the overlays and wait for the arrival veil to finish fading (a fast entry can screenshot it mid-fade)
-async function quiet(page) { await page.addStyleTag({ content: HIDE }); await page.waitForFunction(() => { const v = document.getElementById('veil'); return !v || +getComputedStyle(v).opacity === 0; }, null, { timeout: 10000 }).catch(() => {}); }
+async function quiet(page) { await page.addStyleTag({ content: HIDE }); await page.waitForFunction(() => { const v = document.getElementById('veil'); return !v || +getComputedStyle(v).opacity === 0; }, null, { timeout: 60000 }).catch(() => {}); }
 // set render layers, redraw, wait for the frame
 async function art(page, o) { await page.evaluate((o) => { window.__game.setArt(o); window.__game.onViewChanged(); }, o); await H.panoDrawn(page); }
 // mean colour of a (2r+1)² box

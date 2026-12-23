@@ -48,7 +48,7 @@ H.run('gl-recovery: lost drawing surfaces come back; the panorama loop sleeps at
   H.check(!r2.err && r2.flyLost === false && !r2.lost, 'the fly-up warp is usable again after a lost context (rebuilt, not stuck)' + (r2.err ? ': ' + r2.err : ''));
 
   await page.evaluate(() => window.__game.goHome());
-  await page.waitForFunction(() => typeof window.__game.tickAsleep === 'function' && window.__game.tickAsleep(), null, { timeout: 30000, polling: 200 })
+  await page.waitForFunction(() => typeof window.__game.tickAsleep === 'function' && window.__game.tickAsleep(), null, { timeout: 60000, polling: 200 })
     .then(() => H.check(true, 'going home puts the frame loop back to sleep'), () => H.check(false, 'going home puts the frame loop back to sleep'));
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   return browser;

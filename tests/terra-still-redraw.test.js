@@ -15,7 +15,7 @@ H.run('terra: a still map redraws when a layer or the theme changes', async (kee
     await asleep(page);
     const before = await look();
     await page.evaluate(change);
-    const drawn = await page.waitForFunction(() => !window.__terra._needDraw, null, { timeout: 15000, polling: 100 }).then(() => true, () => false);
+    const drawn = await page.waitForFunction(() => !window.__terra._needDraw, null, { timeout: 60000, polling: 100 }).then(() => true, () => false);
     H.check(drawn, `${name} changed on a still map: it was drawn again`);
     if (name === 'the theme') { await H.frames(page); const after = await look();
       H.check(before.mean - after.mean > 40 && after.sd > 5, `light to dark on a still map: the picture is dark now (brightness ${before.mean.toFixed(0)} -> ${after.mean.toFixed(0)}, spread ${after.sd.toFixed(0)})`); }

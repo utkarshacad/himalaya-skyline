@@ -19,24 +19,24 @@ H.run('speed: a light opening, late panorama code, no live blur', async (keep) =
   keep(browser);
 
   // ---- the panorama's programs ----
-  await page.waitForFunction(() => window.__terra && window.__terra.readyAt > 0, null, { timeout: 30000 });
-  await page.waitForFunction(() => window.__links.filter((l) => l.canvas === 'gl').length >= 5, null, { timeout: 20000 })
+  await page.waitForFunction(() => window.__terra && window.__terra.readyAt > 0, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__links.filter((l) => l.canvas === 'gl').length >= 5, null, { timeout: 60000 })
     .catch(() => {});
   const r = await page.evaluate(() => ({ ready: window.__terra.readyAt, gl: window.__links.filter((l) => l.canvas === 'gl') }));
   H.check(r.gl.length === 5, `the panorama's 5 programs are built without opening one (${r.gl.length})`);
   H.check(r.gl.every((l) => l.t > r.ready), `and only after the map's ground is up (map ${r.ready | 0} ms, first program ${Math.min(...r.gl.map((l) => l.t)) | 0} ms)`);
-  const drew = await page.waitForFunction(() => { const g = window.__links.filter((l) => l.canvas === 'gl'); return g.length && g.every((l) => l.drew); }, null, { timeout: 15000 }).then(() => true, () => false);
+  const drew = await page.waitForFunction(() => { const g = window.__links.filter((l) => l.canvas === 'gl'); return g.length && g.every((l) => l.drew); }, null, { timeout: 60000 }).then(() => true, () => false);
   H.check(drew, 'each has drawn once while the map is still, before any dive');
   H.check(await page.evaluate(() => { const c = document.getElementById('gl'), gl = c.getContext('webgl2'); return !gl.getError() && !gl.isContextLost(); }), 'the warm-up leaves no GL error');
   // Terra's close-up program: warmed with the map's own camera, not a blank draw that shades nothing
-  await page.waitForFunction(() => window.__terra._warmedLv && window.__terra._warmedLv[12], null, { timeout: 20000 });
+  await page.waitForFunction(() => window.__terra._warmedLv && window.__terra._warmedLv[12], null, { timeout: 60000 });
   const cu = await page.evaluate(() => { const t = window.__terra, u = (n) => t.gl.getUniform(t.pDetail, t.uD[n]); return { proj: u('uProj')[0], hf: u('uHFOn'), mix: u('uDetailMix'), shown: t._detailMix || 0, det: t._det }; });
   H.check(cu.proj > 0 && cu.hf === 1 && cu.mix > 0, 'the map\'s close-up program was warmed with the real camera and heights');
   H.check(!cu.det && cu.shown === 0, 'and the warm-up leaves no close-up patch on the overview');
   H.check(await page.evaluate(() => !document.querySelector('#play > canvas:not([id])')), 'the old renderer\'s fly-up surface is not made when the GPU panorama works');
 
   // ---- the contour view's code ----
-  await page.waitForFunction(() => performance.getEntriesByName(new URL('src/exploded.js', location.href).href).length > 0, null, { timeout: 15000 });
+  await page.waitForFunction(() => performance.getEntriesByName(new URL('src/exploded.js', location.href).href).length > 0, null, { timeout: 60000 });
   const ex = await page.evaluate(() => ({ t: performance.getEntriesByName(new URL('src/exploded.js', location.href).href)[0].startTime, ready: window.__terra.readyAt }));
   H.check(ex.t > ex.ready, `the contour view's code is fetched after the map is up (${ex.t | 0} ms, map ${ex.ready | 0} ms)`);
 

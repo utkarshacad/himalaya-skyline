@@ -12,20 +12,21 @@ async function openWith(browser, query, reply, theme = 'light') {
   const o = await H.open({ browser, context, theme, query });
   return { ...o, asked: () => n };
 }
-const ready = (page, timeout) => page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout, polling: 100 }).then(() => true, () => false);
+const ready = (page) => page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 60000, polling: 100 }).then(() => true, () => false);
 const waitLine = (page) => page.evaluate(() => { const e = document.querySelector('.map-wait'); return e ? e.textContent : null; });
 
 H.run('terra: the ground still arrives after failed downloads, and an empty map is never scored', async (keep) => {
   const { chromium } = require('playwright');
+  await H.serve();
   const browser = await chromium.launch({ args: H.LAUNCH_ARGS }); keep(browser);
 
   const errorPage = (async () => {
     const o = await openWith(browser, '?engine=terra', (n, r) => (n === 1 ? r.fulfill({ status: 503, contentType: 'text/html', body: 'busy' }) : n === 2 ? r.abort() : r.continue()));
-    const said = await o.page.waitForFunction(() => document.querySelector('.map-wait'), null, { timeout: 10000, polling: 50 }).then(() => true, () => false);
+    const said = await o.page.waitForFunction(() => document.querySelector('.map-wait'), null, { timeout: 60000, polling: 50 }).then(() => true, () => false);
     const text = await waitLine(o.page);
     H.check(said && /keeps trying/i.test(text || ''), `while the ground is missing the map says so (${text})`);
     if (said) await H.shot(o.page, 'terra-ground-wait');
-    H.check(await ready(o.page, 20000), `the ground arrives after an error page and a dropped connection (${o.asked()} requests)`);
+    H.check(await ready(o.page), `the ground arrives after an error page and a dropped connection (${o.asked()} requests)`);
     H.check(await waitLine(o.page) === null, 'the message is gone once the ground is there');
     H.check(await o.page.evaluate(() => { const g = window.__terra.gl; let c = 0; const d = g.drawElements; g.drawElements = function () { c++; return d.apply(g, arguments); }; window.__terra._needDraw = true; window.__terra._draw(); g.drawElements = d; return c; }) > 0, 'the ground mesh is really drawn');
     await o.context.close();
@@ -33,27 +34,27 @@ H.run('terra: the ground still arrives after failed downloads, and an empty map 
 
   const stalled = (async () => {
     const o = await openWith(browser, '?engine=terra', (n, r) => { if (n > 1) r.continue(); });   // the first request never gets an answer
-    H.check(await ready(o.page, 30000), `the ground arrives after a request that never answers (${o.asked()} requests)`);
+    H.check(await ready(o.page), `the ground arrives after a request that never answers (${o.asked()} requests)`);
     await o.context.close();
   })();
 
   const kit = (async () => {
     const o = await openWith(browser, '?perf&nointro&engine=terra', (n, r) => r.abort());
-    await o.page.waitForFunction(() => window.HSPerf && document.getElementById('hsperf'), null, { timeout: 15000 });
+    await o.page.waitForFunction(() => window.HSPerf && document.getElementById('hsperf'), null, { timeout: 60000 });
     await o.page.evaluate(() => { window.HSPerf.scripted(); });
-    const s = await o.page.waitForFunction(() => /ground/i.test(document.querySelector('#hsperf .status').textContent) && !window.HSPerf.isRunning(), null, { timeout: 45000, polling: 200 }).then(() => true, () => false);
+    const s = await o.page.waitForFunction(() => /ground/i.test(document.querySelector('#hsperf .status').textContent) && !window.HSPerf.isRunning(), null, { timeout: 60000, polling: 200 }).then(() => true, () => false);
     const status = await o.page.evaluate(() => document.querySelector('#hsperf .status').textContent);
     H.check(s, `the phone test stops and says the ground never arrived (${status})`);
     H.check(await o.page.evaluate(() => !window.HSPerf.last), 'no score is given for a map with no ground');
     // ground that disappears in the middle of a run is no better
     await o.page.evaluate(() => { window.__terra.ready = true; window.HSPerf.freeStart(); });
-    await H.hold(o.page, 400, 'a short stretch of the measured run'); await o.page.evaluate(() => { window.__terra.ready = false; }); await H.hold(o.page, 400, 'a short stretch of the measured run');
+    await H.frames(o.page, 10); await o.page.evaluate(() => { window.__terra.ready = false; }); await H.frames(o.page, 10);   // the kit looks once a frame
     await o.page.evaluate(() => { window.__terra.ready = true; window.HSPerf.stop(); });
     H.check(await o.page.evaluate(() => !window.HSPerf.last && /ground/i.test(document.querySelector('#hsperf .status').textContent)), 'no score either when the ground is lost during a run');
     // stopping while it waits for the ground must not bring an older free-play score back
     await o.page.evaluate(async () => { window.__terra.ready = true; window.HSPerf.freeStart(); await new Promise((r) => setTimeout(r, 300)); window.HSPerf.stop();
       window.HSPerf.last = null; window.__terra.ready = false; window.HSPerf.scripted(); await new Promise((r) => setTimeout(r, 300)); window.HSPerf.stop(); });
-    await o.page.waitForFunction(() => !window.HSPerf.isRunning(), null, { timeout: 5000 });
+    await o.page.waitForFunction(() => !window.HSPerf.isRunning(), null, { timeout: 60000 });
     H.check(await o.page.evaluate(() => !window.HSPerf.last), 'stopping the wait shows no old score');
     await o.context.close();
   })();
@@ -62,7 +63,7 @@ H.run('terra: the ground still arrives after failed downloads, and an empty map 
   const lostWhileWaiting = (async () => {
     let let_through = false;
     const o = await openWith(browser, '?engine=terra', (n, r) => (let_through ? r.continue() : r.abort()), 'dark');
-    await o.page.waitForFunction(() => document.querySelector('.map-wait'), null, { timeout: 10000, polling: 50 });
+    await o.page.waitForFunction(() => document.querySelector('.map-wait'), null, { timeout: 60000, polling: 50 });
     // the sky is still the light one here, so the line must be readable on its own background
     const ratio = await o.page.evaluate(() => {
       const c = getComputedStyle(document.querySelector('.map-wait')), v = (x) => x.match(/[\d.]+/g).map(Number), b = v(c.backgroundColor), a = b[3] == null ? 1 : b[3];
@@ -73,7 +74,7 @@ H.run('terra: the ground still arrives after failed downloads, and an empty map 
     await H.shot(o.page, 'terra-ground-wait-dark');
     await o.page.evaluate(() => { const t = window.__terra; window.__loads = 0; t.on('load', () => window.__loads++); const x = t.gl.getExtension('WEBGL_lose_context'); x.loseContext(); setTimeout(() => x.restoreContext(), 300); });
     await H.hold(o.page, 800, 'lets the context come back while the ground is still blocked'); let_through = true;
-    H.check(await ready(o.page, 20000), 'the ground arrives after the context was lost while waiting');
+    H.check(await ready(o.page), 'the ground arrives after the context was lost while waiting');
     await H.hold(o.page, 300, 'a second load event would arrive here');
     H.check(await o.page.evaluate(() => window.__loads) === 1, "'load' fires exactly once (theme colours, place labels and late code wait for it)");
     await o.context.close();

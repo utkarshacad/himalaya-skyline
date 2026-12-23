@@ -3,6 +3,7 @@
 // whose distance matches the peak's.
 const H = require('./harness');
 H.run('peak-tags: leader lines touch their summits', async (keep) => {
+  await H.serve();
   const browser = await require('playwright').chromium.launch({ args: H.LAUNCH_ARGS });
   keep(browser);
   for (const vp of ['pangarchulla', 'kausani', 'abc', 'kalapatthar', 'tigerhill']) {

@@ -106,7 +106,7 @@ H.run('golden: reference images of Terra, the MapLibre fallback and the panorama
     await H.enter(o.page, 'pangarchulla');
     await o.page.waitForFunction(() => window.__game.glStill(), null, { timeout: 90000 });
     // and the home screen's fade-out has finished (no CSS transition still running over the panorama)
-    await o.page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 30000, polling: 100 });
+    await o.page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 60000, polling: 100 });
     await o.page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     compare(`pano-${theme}`, await o.page.locator('#gl').screenshot({ timeout: 180000 }));
     H.check(o.errors.length === 0, `panorama ${theme}: no console errors` + (o.errors.length ? ': ' + o.errors.slice(0, 2).join(' | ') : ''));

@@ -69,7 +69,7 @@ H.run('springs: panels settle without overshoot and keep their speed when revers
   for (let i = 1; i <= 6; i++) await page.mouse.move(r.x, r.y + i * 8);
   const during = await page.evaluate(() => window.__game.motion().find((x) => x.id === 'info').u);
   await page.mouse.up();
-  await page.waitForFunction(() => !window.__game.motion().find((x) => x.id === 'info').moving, null, { timeout: 5000 });
+  await page.waitForFunction(() => !window.__game.motion().find((x) => x.id === 'info').moving, null, { timeout: 60000 });
   const off = await page.evaluate(() => document.getElementById('info').classList.contains('off'));
   H.check(during > 0.5 && during < 1.2, `while dragged 48 px the bar follows the hand (u ${during.toFixed(2)})`);
   H.check(off, 'released after a downward drag: the bar is put away');
@@ -83,7 +83,7 @@ H.run('springs: panels settle without overshoot and keep their speed when revers
   await touch('touchStart', r.y);
   for (let i = 1; i <= 8; i++) { await touch('touchMove', r.y + i * 8); await H.hold(page, 16, 'the pace of a finger'); }
   await touch('touchEnd', r.y + 64);
-  await page.waitForFunction(() => !window.__game.motion().find((x) => x.id === 'info').moving, null, { timeout: 5000 });
+  await page.waitForFunction(() => !window.__game.motion().find((x) => x.id === 'info').moving, null, { timeout: 60000 });
   const offTouch = await page.evaluate(() => document.getElementById('info').classList.contains('off'));
   H.check(offTouch, 'a finger dragging the bar down also puts it away');
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });

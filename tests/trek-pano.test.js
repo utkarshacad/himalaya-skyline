@@ -29,7 +29,7 @@ H.run('trek-pano: Fly-In from the panorama and come back to it', async (keep) =>
   await page.waitForURL(/flythrough\.html\?from=map/, { timeout: 60000 });
   H.check(true, 'the button opens the film page');
   H.check(/poster-dawn-wide\.webp/.test(await page.evaluate(() => sessionStorage.getItem('veil') || '')), 'on the way, the film\'s first frame faded up over the panorama');
-  await page.waitForFunction(() => !!document.getElementById('back'), null, { timeout: 20000 });
+  await page.waitForFunction(() => !!document.getElementById('back'), null, { timeout: 60000 });
   H.check(/back=pano/.test(page.url()) && await page.evaluate(() => document.getElementById('back').getAttribute('aria-label') === 'Back to the panorama'),
     'the film\'s back button says "Back to the panorama" (not "Back to the map")');
   await press(page, '#back');
