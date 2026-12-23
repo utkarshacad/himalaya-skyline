@@ -37,8 +37,6 @@ function pinSVG(v, i) {
 }
 
 // ---------- contours (drawn on the map) ----------
-const topoXY = (lon, lat) => { const [w0, s0, e0, n0] = TOPO.bbox;
-  return [(lon - w0) / (e0 - w0) * TOPO.w, (mercN(n0) - mercN(lat)) / (mercN(n0) - mercN(s0)) * TOPO.h]; };
 function parseTopo() {
   const out = [];
   for (const L in TOPO.levels) for (const d of TOPO.levels[L]) {

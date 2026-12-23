@@ -585,7 +585,6 @@ const GLPano = (() => {
   let gl, progT, progSky, progEdge, progCrest, progOutl, crestFbo = null, texCrest = null, vao = null, nIdx = 0, fbo = null, texCol = null, texDep = null, rbDepth = null, fw = 0, fh = 0;
   const LIGHT_MS = 600;
   let litAt = 0, theme = null, last = null, depthCache = null, lastKey = '';
-  const U = {};
   const rgb = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
   const src = (id) => window.GLSL[id].replace('// #include depth-lib', window.GLSL['glsl-depth-lib']).replace('// #include dither-lib', window.GLSL['glsl-dither-lib']).replace('// #include snowstone-lib', window.GLSL['glsl-snowstone-lib']).replace('// #include dusk-lib', window.GLSL['glsl-dusk-lib']);
   // Programs are built in two steps, like Terra's: start() asks for the compile, finish() asks for the result. Asking

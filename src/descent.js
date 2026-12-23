@@ -74,7 +74,7 @@ var Descent = (() => {
     get covers() { return this.ready && this.map <= 0; }   // the pictures hide the whole map: it need not be drawn
     tint(own) { const k = this.map; return own.map((c, i) => HAZE[i] + (c - HAZE[i]) * k); }
     draw(mt) {
-      if (!this.ready) return; const gl = this.t.gl, g = this.g, n = this.now, la = Math.log(this.alt), t = this.t, bind = (unit, tex, u) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(u, unit); };
+      if (!this.ready) return; const gl = this.t.gl, g = this.g, n = this.now, la = Math.log(this.alt), bind = (unit, tex, u) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(u, unit); };
       const kMap = this.map, kSheet = this.u > .6 ? 0 : 1 - sst(Math.log(1.15e4), Math.log(3.4e4), la), melt = .3 * sst(.01, .16, this.u);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       const cold = !this.warm;   // at the map end nothing of this shows (all alphas are 0), but every program is drawn once
