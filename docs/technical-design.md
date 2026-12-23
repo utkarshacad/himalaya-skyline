@@ -13,13 +13,13 @@ No build step and no bundler: GitHub Pages serves the repo as plain files. MapLi
 | `src/tokens.js` | `DESIGN` (built from `design/tokens.json` by `tools/build-tokens.js`) |
 | `src/util.js` | `clamp`, `easeIO`, `glideIO`: the page's maths helpers, one copy each (not in the worker) |
 | `src/heights.js` | terrain tiles and the bundled height files decoded by our own code (`pngPixels`, `unpackHeights`); page and Terra's worker. See "Heights never pass through a canvas" |
-| `src/shared.js`, `src/mesh.js`, `src/flow.js` | code shared by the page and the render worker (`var` globals) |
-| `src/worker.js` | render worker only (`makeWorker()` builds a `blob:` that `importScripts` shared, worker, mesh, flow) |
+| `src/shared.js`, `src/mesh.js` | code shared by the page and the render worker (`var` globals) |
+| `src/worker.js` | render worker only (`makeWorker()` builds a `blob:` that `importScripts` shared, worker, mesh) |
 | `src/shaders.js` | every GLSL program as `window.GLSL[id]` |
 | `src/exploded.js` | `Exploded`: terrain bands around a viewpoint (fetched after the map shows, `loadExploded()`) |
 | `src/terra.js` | `Terra`: the WebGL2 home-map engine, and `window.ENGINE_TERRA` |
 | `src/topo-data.js` | `VIEWPOINTS`, sections, rivers, tile URLs, contour data `TOPO` |
-| `src/pano.js` | helpers, `Motion`, terrain streaming, strip panorama, flow lines, projection, `GLPano` |
+| `src/pano.js` | helpers, `Motion`, terrain streaming, strip panorama, projection, `GLPano` |
 | `src/rivers.js` | rivers in the panorama (switched off for now) |
 | `src/calm.js` | small ambient movements over the panorama and the postcard's lifting corner |
 | `src/last-light.js` | the slow sunset when the panorama switches from light to dark (`GLPano.setDusk`) |
@@ -61,7 +61,7 @@ No build step and no bundler: GitHub Pages serves the repo as plain files. MapLi
 
 ### Warm builds and Dive in without a loading screen (December 2026)
 
-- **Warm build:** opening a postcard calls `warmViewpoint(def)`, which runs the whole build (`buildViewpoint`: tiles, workers, sight lines, rivers, mesh, flow lines) in the background. It waits for the map to stand still before the two main-thread copies (posting the levels to the workers, uploading the mesh). The mesh goes to the GPU but stays hidden (`Warm.parked`, `drawGL` skips) until Dive in. One warm build is kept (`Warm.job`); `goHome` drops it.
+- **Warm build:** opening a postcard calls `warmViewpoint(def)`, which runs the whole build (`buildViewpoint`: tiles, workers, sight lines, rivers, mesh) in the background. It waits for the map to stand still before the two main-thread copies (posting the levels to the workers, uploading the mesh). The mesh goes to the GPU but stays hidden (`Warm.parked`, `drawGL` skips) until Dive in. One warm build is kept (`Warm.job`); `goHome` drops it.
 - **Commit:** `enterViewpoint(def)` awaits the warm build (or starts one, with the `#loader` for direct callers such as tests and the GPS view) and `commitViewpoint` sets `CUR`, the view and the labels. With a warm build this takes under 10 ms.
 - **The swoop (`Dive.into`, `src/dive.js`):** no overlay. The camera is driven frame by frame along one path, start camera to eye-level camera, with a smooth speed profile (accelerate, cruise, brake: `DIVE` constants). If the build isn't in, it brakes to a stop at `HOLD_U` (a gentle turn and lean, a calm finished frame) and carries on when it is. The path's end starts as an estimate from the postcard's own numbers and blends into the exact camera over 1.4 s. The panorama sweeps in from `SWEEP_U`. The copper route line fades out on the way down and back on landing.
 - **Map tiles:** the map's DEM protocol (`hdem://`) reads the device tile store first, so the close-up ground during the swoop comes from the tiles the warm build already fetched. `warmMapTiles` adds the z8 tiles around the viewpoint.
@@ -69,7 +69,7 @@ No build step and no bundler: GitHub Pages serves the repo as plain files. MapLi
 
 ## Panorama renderer v3 (WebGL2, Stage 1, November 2026)
 
-Spec: `docs/superpowers/specs/2026-11-15-webgl-renderer-v3-design.md`. Plan: `docs/superpowers/plans/2026-11-15-webgl-renderer-v3-stage1.md`. Stage 1 ships the GPU core: terrain, Summit Noir shading (no flow lines or snow yet), outlines, cached tiles, drag-to-fly. Without WebGL2 the v2 renderer below runs unchanged.
+Spec: `docs/superpowers/specs/2026-11-15-webgl-renderer-v3-design.md`. Plan: `docs/superpowers/plans/2026-11-15-webgl-renderer-v3-stage1.md`. Stage 1 ships the GPU core: terrain, Summit Noir shading (no snow yet), outlines, cached tiles, drag-to-fly. Without WebGL2 the v2 renderer below runs unchanged.
 
 ### Tile cache
 - `loadTile` first looks in the Cache API store `hs-tiles-v1` (keyed by the first tile URL) and stores every PNG it fetches. A revisit streams nothing. If the Cache API is missing or refuses (file://, private mode) tiles just stream.
@@ -296,7 +296,7 @@ A window seat over the range, then a scroll down through the clouds onto the map
 - **Outline look** (`GLPano.style = 'outline'`; since 13 Dec only the camera stencil uses it, the panorama itself is always Shaded and the settings no longer offer a Look switch). Two full-screen passes after the terrain pass. `glsl-crest-fs` classifies each pixel once from the distance target: R = skyline (terrain with sky above or beside it), G = inner crest strength (vertical and side depth jumps; ridges within a few px under the skyline dropped), B = range focus, `smoothstep(OUTLINE_FOCUS)` of the crest point's height. `glsl-outline-fs` widens that map to a soft ~1.5 css px line with at most 7×7 reads of one texture (the first version re-derived every crest per neighbour, about 4× slower: 659 → 157 ms a frame in software GL). Paper: copper skyline, ink ranges, foothills faded to `OUTLINE_LOW`. Camera: copper skyline and only the highest crests (focus > 0.75), foothills hidden. Flow lines and snow are off in this look.
 - **Camera stencil** (`Cam`, the camera button in the bottom-left corner). The camera stream is a texture the same compose pass samples: each buffer pixel's (azimuth, altitude) is turned into the rectilinear lens' tangent coordinates (pitched and rolled), so the outline matches the photo across the whole frame and not only in the middle. The view's width is set so the camera image covers the screen; the lens' long-side field of view (default 67°) is what a pinch calibrates.
 - Pose: W3C `deviceorientation` (camera looks along −z of R = Rz(α)Rx(β)Ry(γ)); `deviceorientationabsolute` on Android, `webkitCompassHeading` learns the iOS offset. A one-finger drag adds a heading/pitch correction; the correction and lens width are kept in `localStorage['himalaya-skyline-cam']`. Lock stops drags from changing it.
-- GPS: inside the Himalaya and more than ~1 km from the current spot, the outline is rebuilt at the GPS position (`def.here`), labelled with every listed peak within 230 km. Flow tracing is skipped for these spots. Outside the Himalaya or without a fix, the current viewpoint stays.
+- GPS: inside the Himalaya and more than ~1 km from the current spot, the outline is rebuilt at the GPS position (`def.here`), labelled with every listed peak within 230 km. Outside the Himalaya or without a fix, the current viewpoint stays.
 - Redraws: a pose change (beyond ~0.02° of sensor noise) moves the view; a new camera frame alone (`requestVideoFrameCallback`) only re-runs the outline compose, since the terrain, distance and crest targets still hold.
 - The shutter draws the GL frame plus the peak names into a JPEG (share sheet where supported, else a download).
 

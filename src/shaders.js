@@ -102,7 +102,7 @@ void main() {
     c = mix(c, uSliceCol, clamp(line * uSliceA * (1.0 - 0.5 * fd) * (1.0 - min(0.8, mist * uMistK)), 0.0, 1.0));
   }
   c = dusk(c, vAlt - 0.1 * (1.0 - sqrt(fd)), 0.5 + 0.5 * L * (1.0 - fd));   // near ground first, the far ranges last, then the sky
-  oCol = vec4(dither8(c), L);                           // alpha carries the light value for the line composite
+  oCol = vec4(dither8(c), 1.0);
   oDep = encDepth(vD);
 }`;
 window.GLSL['glsl-screen-vs'] = `#version 300 es
@@ -136,56 +136,13 @@ void main() {
   oCol = vec4(dither8(c), 1.0);
   oDep = vec4(1.0);                                     // sky: the largest encoded distance
 }`;
-window.GLSL['glsl-line-vs'] = `#version 300 es
-precision highp float;
-in vec3 aP0, aP1;          // east, north, height (m)
-in vec4 aB0, aB1;          // u, weight, gully, flag (unsigned bytes, normalised)
-uniform float uHeading, uPitch, uPpr, uEye, uW, uH, uCurv, uFar, uMaxD, uHalfW, uWMax, uGullyK, uTier0, uTier1;
-out float vA, vSide, vU;
-const float PI = 3.14159265358979, TAU = 6.28318530717959;
-float sm(float a, float b, float x) { return smoothstep(a, b, x); }
-void main() {
-  int corner = gl_VertexID;                              // 0..3 triangle strip: (end, side)
-  float endK = float(corner >> 1), side = float(corner & 1) * 2.0 - 1.0;
-  float d0 = length(aP0.xy), d1 = length(aP1.xy);
-  float x0 = mod(atan(aP0.x, aP0.y) - uHeading + PI, TAU) - PI, x1 = mod(atan(aP1.x, aP1.y) - uHeading + PI, TAU) - PI;
-  vec2 s0 = vec2(x0, atan(aP0.z - d0 * d0 * uCurv - uEye, max(d0, 1.0)) - uPitch) * uPpr;
-  vec2 s1 = vec2(x1, atan(aP1.z - d1 * d1 * uCurv - uEye, max(d1, 1.0)) - uPitch) * uPpr;
-  float flag = floor(aB0.w * 255.0 + 0.5), tier = mod(flag, 2.0);
-  bool drop = flag >= 2.0 || abs(x0) > 2.2 || abs(x1 - x0) > 1.0 || min(d0, d1) > uMaxD;
-  vec3 P = mix(aP0, aP1, endK); vec4 B = mix(aB0, aB1, endK);
-  float d = mix(d0, d1, endK); vec2 sp = mix(s0, s1, endK);
-  vec2 t = s1 - s0; t = dot(t, t) > 1e-8 ? normalize(t) : vec2(1.0, 0.0);
-  vec2 q = sp + vec2(-t.y, t.x) * side * uHalfW;
-  float u = B.x, conv = (B.z * 255.0 - 127.0) / 127.0;   // tanh(0.6·conv)
-  float a = B.y * uWMax
-          * (1.0 - min(1.0, 1.15 * d / uMaxD)) * (0.25 + 0.75 * sm(2000.0, 25000.0, d))
-          * sm(0.0, 0.06, u) * sm(0.0, 0.4, 1.0 - u)
-          * (1.0 - uGullyK * sm(0.0, 1.0, -conv))
-          * (tier < 0.5 ? uTier0 : uTier1);
-  vA = drop ? 0.0 : a; vSide = side * uHalfW; vU = u;
-  // the mesh sits on the highest point of each ring cell, a little above the true ground the lines follow, so
-  // lines pass the depth test within 3 % + 40 m of the terrain in front of them (the spike's visibility rule)
-  float z = clamp((d * 0.97 - 40.0) / uFar, 0.0, 1.0) * 2.0 - 1.0;
-  gl_Position = drop ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(q.x / (uW * 0.5), q.y / (uH * 0.5), z, 1.0);
-}`;
-window.GLSL['glsl-line-fs'] = `#version 300 es
-precision highp float;
-in float vA, vSide, vU;
-uniform float uCore, uPx, uFade, uAccK;
-out vec4 o;
-void main() {
-  // box-filtered coverage of a uCore-wide line in a uPx-wide pixel (css px)
-  float cov = clamp((uCore * 0.5 + uPx * 0.5 - abs(vSide)) / uPx, 0.0, 1.0) * min(1.0, uCore / uPx);
-  o = vec4(vA * cov * uFade * uAccK, 0.0, 0.0, 0.0);
-}`;
 window.GLSL['glsl-edge-fs'] = `#version 300 es
 precision highp float;
 in vec2 vUv;
-uniform sampler2D uCol, uDep, uAcc;
-uniform float uFar, uMaxD, uEdgeK, uSkyA, uRidgeA, uSweepR, uSkyAlpha, uAccK, uFlowGain, uFlowMax, uMaxC, uFlowBlur, uFlowSoft, uFlowGlow;
+uniform sampler2D uCol, uDep;
+uniform float uFar, uMaxD, uEdgeK, uSkyA, uRidgeA, uSweepR, uSkyAlpha, uMaxC;
 uniform float uRho;
-uniform vec3 uLine, uFlowCol, uGlowCol;
+uniform vec3 uLine;
 out vec4 o;
 float dist(ivec2 p) {
   ivec2 sz = textureSize(uDep, 0);
@@ -206,27 +163,10 @@ float crest(ivec2 p) {
 }
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
-  vec4 base = texelFetch(uCol, p, 0);
-  vec3 c = base.rgb;
-  // flow lines: the accumulated sum compressed (1 − e^(−k·v)), dimmer in shadow (alpha holds the light value)
-  if (uAccK > 0.0) {
-    float v = texelFetch(uAcc, p, 0).r * uAccK;
-    // icy look: blend the lines with a soft 12-tap disc around them (frost), and lay a faint cold glow over the caps
-    if (uFlowBlur > 0.0) {
-      float b = v * 0.25, r = uFlowBlur;
-      for (int i = 0; i < 12; i++) {
-        float an = float(i) * 0.5236 + (i >= 6 ? 0.2618 : 0.0), rr = i >= 6 ? r : r * 0.5;
-        b += texelFetch(uAcc, p + ivec2(round(vec2(cos(an), sin(an)) * rr)), 0).r * uAccK * (i >= 6 ? 0.0625 : 0.0625);
-      }
-      float g = uFlowMax * (1.0 - exp(-uFlowGain * b)) * (0.5 + 0.5 * base.a);
-      c = mix(c, uGlowCol, g * uFlowGlow);
-      v = mix(v, b, uFlowSoft);
-    }
-    c = mix(c, uFlowCol, uFlowMax * (1.0 - exp(-uFlowGain * v)) * (0.5 + 0.5 * base.a));
-  }
+  vec3 c = texelFetch(uCol, p, 0).rgb;
   float a = max(crest(p), 0.3 * crest(p + ivec2(0, 1)));     // 1 px line plus a fainter pixel under it
   c = mix(c, uLine, clamp(a * uEdgeK, 0.0, 1.0));
-  c = min(c, vec3(uMaxC));                               // never pure white (dark: lines + outlines stay soft)
+  c = min(c, vec3(uMaxC));                               // never pure white (dark: outlines stay soft)
   // fly-in sweep: ranges appear nearest first out to uSweepR, the sky last (uSweepR < 0: no sweep)
   float d = dist(p), al = d > 1e8 ? uSkyAlpha : (uSweepR < 0.0 ? 1.0 : 1.0 - smoothstep(0.75 * uSweepR, uSweepR + 1.0, d));
   o = vec4(c * al, al);                                 // c is already dithered (terrain and sky write it so)

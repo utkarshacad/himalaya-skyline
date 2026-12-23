@@ -1,7 +1,7 @@
 // The dark look (owner, 22 Dec 2026: "A Moonlit, no lines"): moonlit snow on stone, on the map and in the panorama.
 // 1. The zoomed-out dark map is sharp: it used to be shaded from mesh corners ~7 km apart and looked blurred.
 //    Close to the ground it is smooth: rounding in the shader used to print a woven, pixel-sized grid on it.
-// 2. The dark panorama shows bright snow, dark stone and a night sky, and traces no flow lines (no look draws them).
+// 2. The dark panorama shows bright snow, dark stone and a night sky.
 // 3. Cast shadows belong to one light: after a light / dark switch the panorama must end up as if it had opened that way.
 const H = require('./harness');
 const VIEW = { width: 900, height: 520 }, CLIP = { x: 120, y: 60, width: 660, height: 380 };
@@ -43,14 +43,13 @@ const TELLS = () => { const G = WebGL2RenderingContext.prototype, ext = G.getExt
   G.getProgramParameter = function (p, q) { if (q !== 37297) return get.call(this, p, q); window.__asked = (window.__asked || 0) + 1; return !window.__busy; }; };
 
 async function pano(theme, other) {
-  const { page, browser, errors } = await H.open({ theme, noMap: true, viewport: VIEW, lines: true, init: TELLS });
+  const { page, browser, errors } = await H.open({ theme, noMap: true, viewport: VIEW, init: TELLS });
   await H.enter(page, 'kalapatthar'); await settled(page);
-  const own = await shoot(page), st = await page.evaluate(() => window.__game.stats());
+  const own = await shoot(page);
   if (theme === 'dark') {
     const L = lum(own), W = own.width, sky = L.slice(0, W * 40).sort(), top = sky[sky.length >> 1];   // the middle value: buttons and names stand in it
     H.check(top < 60, `a night sky (brightness ${top.toFixed(0)})`);
     H.check(share(L, (v) => v > 140) > .08 && share(L.slice(W * 160), (v) => v < 80) > .1, `snow and stone (${(100 * share(L, (v) => v > 140)).toFixed(0)}% snow, ${(100 * share(L.slice(W * 160), (v) => v < 80)).toFixed(0)}% dark stone and shadow)`);
-    H.check(st.flowTraces === 0, `no flow lines are traced (${st.flowTraces})`);
   }
   // a switch while the other ground is still being built: the last picture stays (nothing is drawn, nothing waits), then it changes
   const held = await page.evaluate(async (v) => { const gl = GLPano.gl, d = gl.drawArrays.bind(gl); let n = 0;

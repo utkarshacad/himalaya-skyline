@@ -44,8 +44,8 @@ function pick(changed, all) {
 // Only used to give each shard about the same work, so a rough number is fine.
 const TYPICAL = 20;
 const SLOW = {
-  'descent.test.js': 260, 'perf-kit.test.js': 245, 'gl-lines.test.js': 220, 'golden.test.js': 195, 'treks.test.js': 190, 'dive-mist.test.js': 165,
-  'trek-pano.test.js': 150, 'terra-theme-switch.test.js': 120, 'landing.test.js': 110, 'gl-art.test.js': 100, 'flow-cache.test.js': 85,
+  'descent.test.js': 260, 'perf-kit.test.js': 245, 'golden.test.js': 195, 'treks.test.js': 190, 'dive-mist.test.js': 165,
+  'trek-pano.test.js': 150, 'terra-theme-switch.test.js': 120, 'landing.test.js': 110, 'gl-art.test.js': 100,
   'terra-reveal.test.js': 80, 'exploded.test.js': 75, 'fallback.test.js': 75, 'gl-build-fail.test.js': 75, 'a11y.test.js': 70,
   'terra-closeup-contrast.test.js': 65, 'dive.test.js': 60, 'terra-level.test.js': 55, 'lab-settings.test.js': 50, 'pixel-exact.test.js': 50,
   'sharp-still.test.js': 50, 'map-keys.test.js': 45, 'trek-film-script.test.js': 45,

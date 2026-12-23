@@ -12,10 +12,6 @@ onmessage = (e) => {
     const o = buildPolarMesh(levels, vp, m);
     postMessage({ cmd: 'mesh', id: m.id, r0: o.r0, r1: o.r1, pos: o.pos.buffer, attr: o.attr.buffer }, [o.pos.buffer, o.attr.buffer]); return;
   }
-  if (m.cmd === 'flow') {
-    const o = traceFlowSector(levels, vp, m);
-    postMessage({ cmd: 'flow', id: m.id, sector: m.sector, verts: o.verts, nLines: o.nLines, nVerts: o.nVerts, edge: o.edge.buffer, bands: o.bands, ms: o.ms }, [o.verts, o.edge.buffer]); return;
-  }
   if (m.cmd === 'calm') { const h = calmSurvey(m.n, m.eye, m.maxD); postMessage({ cmd: 'elev', id: m.id, h }, [h.buffer]); return; }
   if (m.cmd === 'skyline') { postMessage({ cmd: 'elev', id: m.id, h: m.azs.map(az => skylineAlt(az, m.eye, m.maxD)) }); return; }
   if (m.cmd === 'elev') { postMessage({ cmd: 'elev', id: m.id, h: elevAtPolar(levels, vp, m.pts) }); return; }

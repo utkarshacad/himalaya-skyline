@@ -33,6 +33,14 @@ H.run('gl-terrain: pangarchulla, dark', async (keep) => {
   reportAgreement(await skylineAgreement(page), '1330×640');
   await H.shot(page, 'stage1-dark');
 
+  // back to the map and in again with the network gone: the terrain comes from what the device already has
+  await page.evaluate(() => window.__game.goHome()); await H.homeSettled(page);
+  let asked = 0; const gone = (route) => { asked++; route.abort(); };
+  await page.route(/terrarium/, gone);
+  await H.enter(page, 'pangarchulla');
+  H.check(asked === 0 && await page.evaluate(() => window.__game.depthPixels(500, 100000).length > 2000), `a revisit without network draws the terrain (${asked} tile requests)`);
+  await page.unroute(/terrarium/, gone);
+
   await page.setViewportSize({ width: 800, height: 900 });
   await H.frames(page);
   await page.waitForFunction(() => window.__game.ready(), null, { timeout: 60000 });

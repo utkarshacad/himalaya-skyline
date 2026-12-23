@@ -31,7 +31,7 @@ const R = resolve(T);
 const stack = (f) => `"${f.family}", ${f.fallback}`;
 const kebab = (s) => s.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
 const COLOR_KEYS = ['paper', 'paperDeep', 'paperHigh', 'ink', 'ink2', 'ink3', 'line', 'chrome', 'chromeLine', 'shadow', 'skyTop', 'skyHorizon',
-  'groundNear', 'groundFar', 'groundDeep', 'mist', 'snow', 'ridgeLine', 'inkLine', 'skyLine', 'flow', 'flowGlow', 'river', 'riverGlint', 'labelFg', 'labelHalo'];
+  'groundNear', 'groundFar', 'groundDeep', 'mist', 'snow', 'ridgeLine', 'inkLine', 'skyLine', 'river', 'riverGlint', 'labelFg', 'labelHalo'];
 const themeVars = (th, al, accent) => COLOR_KEYS.filter((k) => th[k]).map((k) => `  --c-${kebab(k)}: ${th[k]};`)
   .concat([`  --c-accent: ${accent};`, ...Object.entries(al).map(([k, v]) => `  --c-alert-${kebab(k)}: ${v};`)]).join('\n');
 

@@ -112,7 +112,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Run tests
         env:
-          TEST_TIMEOUT_MS: 1200000   # software WebGL on a shared runner is ~3x slower than a dev machine; landing and gl-lines take minutes
+          TEST_TIMEOUT_MS: 1200000   # software WebGL on a shared runner is ~3x slower than a dev machine; landing and golden take minutes
         run: node run-all.js --shard=${{ matrix.shard }}/6
       - name: Upload screenshots
         if: ${{ !cancelled() }}

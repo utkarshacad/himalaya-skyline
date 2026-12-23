@@ -4,6 +4,20 @@ Moved out of `docs/HANDOFF.md` on 19 Dec 2026 to keep that file short. Newest fi
 
 ---
 
+## 2026-12-18, owner's agent: fly control no longer under the bottom-left buttons (main was red)
+
+- Main's full suite went red after PR 81: `gl-fly` (the drag did nothing). Cause: the bottom-left column grew (exploded-view button, PR 92) and moved up 16 px for the taller compass (PR 81), so at 1330x640 the sliders button covered the fly handle; on a landscape phone the whole fly control sat on the column.
+- `css/app.css` `.c-ml`: centred but clamped between the top-left buttons and the column (`clamp(160px, 50%, 100% - 386px)`); under 560 px tall it sits beside the column, bottom-aligned. If the column gets a fifth button, raise 386 by ~58.
+- New `tests/fly-layout.test.js` (4 viewports: no overlap, the handle takes presses, on screen); fails on the old CSS at 1330x640 and 852x393.
+
+## 2026-12-18, owner's agent: split 2.6, Terra engine moved to src/terra.js
+
+- The friend has left the project; the owner's agent now finishes `docs/archive/terra-final-handoff.md` (split, M4, M5). Nobody else is working on Terra.
+- Move only: the whole Terra `<script>` (IIFE + `window.ENGINE_TERRA`) is now `src/terra.js`, loaded by a plain `<script src>` in the same place (after `src/exploded.js`, before `src/topo-data.js`). Byte-identical to the old block (`diff` clean). `index.html` is ~4,600 lines.
+- Flat `src/terra.js` (not `src/terra/engine.js`) so `copper.test.js`'s one-level `src/` scan covers it.
+- Pixel check before/after (Terra overview + z11, MapLibre, both themes): identical except 0.02-0.03% at z11 (tile arrival timing).
+- Next: game sections out (3 PRs), landing out, dead code, drop `'unsafe-eval'`, docs.
+
 ## 2026-12-18, owner's agent: map shortcuts, open on the whole range, clickable panorama compass (PR 81)
 
 - **Map keys + Shift+drag** (`index.html`): `MapNav`, `rangeCam()`, `mapMouseTurn()` next to `smoothMap()`; the key handler (`KEYS`, `toggleKeys`) sits in the landing script by the route strip. Arrows pan, Shift+arrows turn/tilt, +/- zoom, N, U, 0 (whole range), [ ] route stops, ? key list. Shift+drag turns/tilts on MapLibre and Terra; MapLibre's boxZoom and keyboard handler are off. Inside `#lp-route` the arrows still step stops.
