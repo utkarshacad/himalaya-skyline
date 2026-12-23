@@ -38,3 +38,8 @@ iPhone, iOS 18.7, Safari 27.2, 393×852 @3x. The build was PR 135's preview (`24
 
 - Two scripted runs (the second in a private tab, 146 tiles from the network) and free play, all PASS: first draw 1.0 s, **ground 1.5 and 1.4 s** (was 2.2 s), sharp at 2.5 and 3.0 s, longest freeze while moving 22 and 27 ms, GPU peak 84 MB.
 - Free play: 60 fps, one 143 ms frame, GPU peak 101 MB.
+
+## Preview of PR 154 (22250a1, preview host, 23 Dec, 05:02 UTC)
+
+- 60 fps, longest freeze while moving 30 ms, GPU peak 79 MB, 187 tiles. One FAIL: detail finished 5.4 s after the dive (target 5 s).
+- The owner's screenshot shows needles all over the ground: Safari's noise on canvas reads (see "Heights never pass through a canvas" in `docs/technical-design.md`).

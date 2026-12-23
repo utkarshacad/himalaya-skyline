@@ -1,7 +1,7 @@
 // 22 Dec 2026 (owner's iPhone, live site): the sky was drawn at 1.3 s but the mountains came at 3.6 s, because their
 // picture was asked for only after every script had loaded. It must be asked for at once, and only once.
 const H = require('./harness');
-const PIC = /overview-z7-soft\.webp/, SHARP = /overview-z7-half\.webp/;
+const PIC = /overview-z7-soft\.bin/, SHARP = /overview-z7-half\.bin/;
 
 H.run('early ground: the terrain picture does not wait for the code', async (keep) => {
   const { chromium } = require('playwright');

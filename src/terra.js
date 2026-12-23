@@ -3,7 +3,7 @@
 // verbs the app uses (camera, project, events, theme, overlays) so index.html changes very little.
 // The default home map since 18 Dec (owner's go). MapLibre is the fallback: ?engine=maplibre, a browser without WebGL2,
 // or Terra failing to start (src/home-map.js startMapLibre). The two never load together.
-window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'maplibre' && !!document.createElement('canvas').getContext('webgl2');
+window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'maplibre' && typeof DecompressionStream !== 'undefined' && !!document.createElement('canvas').getContext('webgl2');
 (() => {
   const R = 6378137, TILE = 512, D2R = Math.PI / 180, FOVY = 36.87 * D2R;
   const mercX = (lon) => R * lon * D2R;
@@ -73,19 +73,17 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
   }
 
   // ---- streamed detail tiles (M2): fetch Terrarium z8-z12 around the camera, decode off the main
-  // thread with createImageBitmap, keep an LRU in memory and a persistent IndexedDB cache (hs-tiles-v1).
+  // thread, keep an LRU in memory and a persistent IndexedDB cache (hs-tiles-v1).
   // The renderer samples these on top of the always-present overview, so a missing tile is never a hole. ----
   const TKEY = (z, x, y) => z + '/' + x + '/' + y;
   // The tile pipeline runs in a Worker (perf, 13 Dec diagnosis): fetch, the IndexedDB cache (one batched write per
   // burst) and the PNG decode all happen off the page's thread, and each tile comes back as raw RGBA bytes
-  // (a transferred ArrayBuffer). Safari decodes createImageBitmap on the page's thread and its ImageBitmap uploads
-  // are slow, so the page only ever does a texSubImage2D from bytes. The same worker decodes the overview mosaics.
-  // Without OffscreenCanvas in workers (Safari < 16.4) the worker sends the ImageBitmap instead; no worker at all
-  // falls back to the old page-thread path.
+  // (a transferred ArrayBuffer), so the page only ever does a texSubImage2D from bytes. The same worker unpacks the
+  // overview mosaics. The decoding is our own (src/heights.js), never a canvas: Safari adds noise to canvas reads.
+  // With no worker at all the page's thread does the same.
   const TERRA_WORKER_SRC = `
-    ${fetchWhole}
+    ${[fetchWhole, inflateBytes, pngPixels, unpackHeights].join('\n')}
     let urls = [], db = null, dbReady = null, puts = [], putT = 0;
-    const canPx = typeof OffscreenCanvas !== 'undefined';
     const openDB = () => new Promise((res) => { let done = false; const fin = () => { if (!done) { done = true; res(); } };
       try { const r = indexedDB.open('hs-tiles-v1', 1); r.onupgradeneeded = () => { try { r.result.createObjectStore('tiles'); } catch (e) {} };
         r.onsuccess = () => { db = r.result; fin(); }; r.onerror = fin; r.onblocked = fin; setTimeout(fin, 1500); } catch (e) { fin(); } });
@@ -94,29 +92,18 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     const flush = () => { putT = 0; if (!db || !puts.length) { puts = []; return; } const batch = puts; puts = [];
       try { const st = db.transaction('tiles', 'readwrite').objectStore('tiles'); for (const [k, b] of batch) st.put(b, k); } catch (e) {} };
     const put = (k, b) => { puts.push([k, b]); if (!putT) putT = setTimeout(flush, 300); };
-    async function decode(blob, w, h) {
-      const bmp = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-      if (!canPx) return { bmp };
-      const c = new OffscreenCanvas(bmp.width, bmp.height), g = c.getContext('2d', { willReadFrequently: true });
-      g.drawImage(bmp, 0, 0); const px = g.getImageData(0, 0, bmp.width, bmp.height).data; const W = bmp.width, H = bmp.height; bmp.close();
-      return { px: px.buffer, w: W, h: H };
-    }
     onmessage = async (e) => { const m = e.data;
       if (m.init) { urls = m.init; dbReady = openDB(); return; }
       if (m.tile) { const { key, z, x, y } = m.tile; let src = 'fail', out = null;
         try { await dbReady; let buf = await get(key); if (buf) src = 'cache';
           if (!buf) { for (const u of urls) { try { const r = await fetch(u.replace('{z}', z).replace('{x}', x).replace('{y}', y)); if (r.ok) { buf = await r.arrayBuffer(); put(key, buf); src = 'net'; break; } } catch (err) {} } }
-          if (buf) out = await decode(new Blob([buf], { type: 'image/png' }));
+          if (buf) out = (await pngPixels(buf)).px.buffer;
         } catch (err) { out = null; src = 'fail'; }
         if (!out) return postMessage({ key, src: 'fail' });
-        if (out.px) postMessage({ key, src, px: out.px }, [out.px]); else postMessage({ key, src, bmp: out.bmp }, [out.bmp]);
-        return; }
-      if (m.mosaic) { const { id, url, heights, blob } = m.mosaic;   // a whole overview mosaic: RGBA bytes + (optionally) the decoded height array
-        try { const out = await decode(blob || await fetchWhole(url));
-          if (!out.px) return postMessage({ mosaic: id, bmp: out.bmp }, [out.bmp]);
-          let hs = null; if (heights) { const p = new Uint8Array(out.px), n = out.w * out.h; hs = new Float32Array(n);
-            for (let i = 0; i < n; i++) hs[i] = p[i * 4] * 256 + p[i * 4 + 1] + p[i * 4 + 2] / 256 - 32768; }
-          postMessage({ mosaic: id, px: out.px, w: out.w, h: out.h, heights: hs && hs.buffer }, hs ? [out.px, hs.buffer] : [out.px]);
+        postMessage({ key, src, px: out }, [out]); return; }
+      if (m.mosaic) { const { id, url, blob } = m.mosaic;   // a whole overview mosaic: RGBA bytes + the height array
+        try { const o = await unpackHeights(await (blob || await fetchWhole(url)).arrayBuffer());
+          postMessage({ mosaic: id, ...o }, [o.px.buffer, o.heights.buffer]);
         } catch (err) { postMessage({ mosaic: id, fail: String(err) }); } }
     };`;
   let terraWorker = null;
@@ -134,7 +121,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       if (m.src) this.stats[m.src] = (this.stats[m.src] || 0) + 1;
       if (m.src === 'fail'){ this.failed.set(m.key, performance.now()); return; }
       const [z, x, y] = m.key.split('/').map(Number);
-      this.mem.set(m.key, { z, x, y, px: m.px ? new Uint8Array(m.px) : null, bmp: m.bmp || null, t: performance.now() }); this._evict();
+      this.mem.set(m.key, { z, x, y, px: new Uint8Array(m.px), t: performance.now() }); this._evict();
       if (this.onready) this.onready(z, x, y); }
     // page-thread fallback (no Worker): the original path
     _openDB(){ return new Promise((res) => { let done = false; const fin = () => { if (!done){ done = true; res(); } };
@@ -152,14 +139,14 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         let buf = await this._cacheGet(key); if (buf) this.stats.cache++;
         if (!buf){ for (const u of this.urls){ try { const res = await fetch(u.replace('{z}', z).replace('{x}', x).replace('{y}', y));
           if (res.ok){ buf = await res.arrayBuffer(); this._cachePut(key, buf); this.stats.net++; break; } } catch (e) {} } }
-        if (buf){ try { const bmp = await createImageBitmap(new Blob([buf], { type: 'image/png' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); this.mem.set(key, { z, x, y, bmp, px: null, t: performance.now() }); this._evict(); if (this.onready) this.onready(z, x, y); } catch (e) {} }
+        if (buf){ try { const { px } = await pngPixels(buf); this.mem.set(key, { z, x, y, px, t: performance.now() }); this._evict(); if (this.onready) this.onready(z, x, y); } catch (e) {} }
         else { this.failed.set(key, performance.now()); this.stats.fail++; }
         this.inflight.delete(key); })();
       this.inflight.set(key, p); }
     want(list){ for (const t of list) this.request(t.z, t.x, t.y); }
     _evict(){ if (this.mem.size <= this.maxMem) return; const arr = [...this.mem.entries()].sort((a, b) => a[1].t - b[1].t);
-      while (arr.length && this.mem.size > this.maxMem){ const e = arr.shift(); const v = e[1]; if (v.bmp && v.bmp.close) v.bmp.close(); this.mem.delete(e[0]); } }
-    clearMem(){ for (const v of this.mem.values()){ if (v.bmp && v.bmp.close) v.bmp.close(); } this.mem.clear(); }
+      while (arr.length && this.mem.size > this.maxMem){ this.mem.delete(arr.shift()[0]); } }
+    clearMem(){ this.mem.clear(); }
   }
 
   class Terra {
@@ -338,8 +325,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         const t = this.tiles.get(TZ, x, y); if (!t) continue;
         if (ups > 0 && performance.now() - t0 > 4){ pending = true; continue; }   // ~4 ms of uploads a frame, then the rest next frame
         try {
-          if (t.px) gl.texSubImage2D(gl.TEXTURE_2D, 0, (x % N) * TS, (y % N) * TS, TS, TS, gl.RGBA, gl.UNSIGNED_BYTE, t.px);
-          else gl.texSubImage2D(gl.TEXTURE_2D, 0, (x % N) * TS, (y % N) * TS, gl.RGBA, gl.UNSIGNED_BYTE, t.bmp);
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, (x % N) * TS, (y % N) * TS, TS, TS, gl.RGBA, gl.UNSIGNED_BYTE, t.px);
           r.cells[ci] = key; r.cellXY[ci * 2] = x; r.cellXY[ci * 2 + 1] = y; loaded++; ups++; this._needDraw = true;
         } catch (e) {} }
       if (pending){ this._needDraw = true; this._wake(); }
@@ -439,16 +425,15 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     // so the Terrarium bytes stay exact), fetched in parallel with its JSON and decoded in the worker, which also
     // builds the CPU height array. The full-size mosaic and the coarse surround (backdrop) follow once the map is up,
     // and the full one goes up to the GPU in bands over several frames, then swaps in. All textures are RGBA8.
-    _mosaicPixels(url, heights, blob){ const w = getTerraWorker();
-      if (!w) return (async () => ({ bmp: await createImageBitmap(blob || await fetchWhole(url), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) }))();
+    _mosaicPixels(url, blob){ const w = getTerraWorker();
+      if (!w) return (async () => unpackHeights(await (blob || await fetchWhole(url)).arrayBuffer()))();
       const id = (this._mid = (this._mid || 0) + 1) + ':' + url;
       return new Promise((res, rej) => { const on = (e) => { const m = e.data; if (!m || m.mosaic !== id) return; w.removeEventListener('message', on);
-        if (m.fail) rej(new Error(m.fail)); else res(m); }; w.addEventListener('message', on); w.postMessage({ mosaic: { id, url: new URL(url, location.href).href, heights, blob } }); }); }   // a blob worker can't resolve page-relative URLs
+        if (m.fail) rej(new Error(m.fail)); else res(m); }; w.addEventListener('message', on); w.postMessage({ mosaic: { id, url: new URL(url, location.href).href, blob } }); }); }   // a blob worker can't resolve page-relative URLs
     _texFrom(img, tex, filter){ const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);   // raw Terrarium bytes — never sRGB-convert height data
-      if (img.px) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, img.w, img.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(img.px));
-      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img.bmp);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, img.w, img.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, img.px);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
     // round 11b: the decoded heights as a half-float texture the GPU can filter (the packed Terrarium bytes can't be
@@ -460,12 +445,6 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       this._needDraw = true; }
-    _heightsFrom(img){ if (img.heights) return { hs: new Float32Array(img.heights), w: img.w, h: img.h };
-      const bmp = img.bmp, cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;   // no worker: the old page-thread path
-      const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(bmp, 0, 0);
-      const px = cx.getImageData(0, 0, bmp.width, bmp.height).data, hs = new Float32Array(bmp.width * bmp.height);
-      for (let i = 0; i < hs.length; i++) hs[i] = px[i * 4] * 256 + px[i * 4 + 1] + px[i * 4 + 2] / 256 - 32768;
-      return { hs, w: bmp.width, h: bmp.height }; }
     // without this picture there is no ground, so a failure is tried again (1, 2, 4, 8, then every 15 s, and at once
     // when the phone is back online) until it is there. 'groundwait' tells the page to say so (src/home-map.js)
     // The small picture (GROUND_SOFT) is shown if it is here first; 'sharp' turns true once the real one is on screen. If
@@ -475,8 +454,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       try {
         const early = takeEarlyGround();   // asked for before any of this code arrived (src/early.js); null on a retry
         const metaP = (early ? early.meta : fetchWhole(GROUND_URL + '.json')).then(b => b.text()).then(JSON.parse); metaP.catch(() => {});
-        const imgP = this._mosImg = this._mosImg || fetchWhole(GROUND_URL + '.webp').then(b => { this.sharpGotAt = performance.now(); if (this.groundGotAt == null) this.groundGotAt = this.sharpGotAt; return this._mosaicPixels(GROUND_URL + '.webp', true, b); }); imgP.catch(() => { if (this._mosImg === imgP) this._mosImg = null; });   // kept over a retry unless it was the one that failed
-        const softP = this.ready ? null : (early ? early.soft : fetchWhole(GROUND_SOFT)).then(b => { if (this.groundGotAt == null) this.groundGotAt = performance.now(); return this._mosaicPixels(GROUND_SOFT, true, b); }); if (softP) softP.catch(() => {});
+        const imgP = this._mosImg = this._mosImg || fetchWhole(GROUND_URL + '.bin').then(b => { this.sharpGotAt = performance.now(); if (this.groundGotAt == null) this.groundGotAt = this.sharpGotAt; return this._mosaicPixels(GROUND_URL + '.bin', b); }); imgP.catch(() => { if (this._mosImg === imgP) this._mosImg = null; });   // kept over a retry unless it was the one that failed
+        const softP = this.ready ? null : (early ? early.soft : fetchWhole(GROUND_SOFT)).then(b => { if (this.groundGotAt == null) this.groundGotAt = performance.now(); return this._mosaicPixels(GROUND_SOFT, b); }); if (softP) softP.catch(() => {});
         const meta = await metaP;
         if (!this.ready) this.mos = meta; if (meta.lon && meta.lat){ this.art = [[meta.lon[0], meta.lat[0]], [meta.lon[1], meta.lat[1]]]; this._fitLimits(); }
         const z2 = 1 << meta.z;
@@ -485,11 +464,10 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         if (!softP){ const img = await imgP; if (alone()) this._sharpen(img); return; }   // a retry with the soft ground already up
         let small = null; softP.then(m => { small = m; }, () => {});
         const img = await Promise.race([imgP, softP.catch(() => imgP)]).catch(() => softP), soft = img === small; if (!alone()) return;
-        if (soft) this.mos = { ...meta, width: img.w || img.bmp.width, height: img.h || img.bmp.height }; else this._mosImg = null;
+        if (soft) this.mos = { ...meta, width: img.w, height: img.h }; else this._mosImg = null;
         this._texFrom(img, this.heightTex, this.gl.LINEAR);
-        if (!this.heights || (img.w || img.bmp.width) >= this._hw){ const H = this._heightsFrom(img); this.heights = H.hs; this._hw = H.w; this._hh = H.h; this._vhC = null; }
+        if (!this.heights || img.w >= this._hw){ this.heights = img.heights; this._hw = img.w; this._hh = img.h; this._vhC = null; }
         this._heightFTex();
-        if (img.bmp && img.bmp.close) img.bmp.close();
         this.ready = true; this.groundError = null; if (this.readyAt == null) this.readyAt = performance.now(); this._needDraw = true; this._wake();
         this._emit('ground'); if (!this._loadSent){ this._loadSent = true; this._emit('style.load');   // once, also when the context was lost while waiting
           // the ground can be up before the page's last script has run: 'load' waits for that script, so everything it adds to the map is there
@@ -506,11 +484,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         this._mosRetry = setTimeout(again, Math.min(15000, 500 * 2 ** this.groundTries)); addEventListener('online', again); }
     }
     // the real picture is here while the soft one is on screen: upload it in bands (_stepBands), then blend the heights over
-    _sharpen(img){ this._mosImg = null; const H = this._heightsFrom(img);
-      if (!img.px){ const gl = this.gl, tex = gl.createTexture(); this._texFrom(img, tex, gl.LINEAR); if (img.bmp.close) img.bmp.close();   // no worker: one upload
-        this._bands = { tex, w: H.w, h: H.h, row: H.h, heights: H.hs.buffer, blend: true }; }
-      else this._bands = { tex: this._bandTex(img), px: new Uint8Array(img.px), w: img.w, h: img.h, row: 0, heights: img.heights, blend: true };
-      this._wake(); }
+    _sharpen(img){ this._mosImg = null;
+      this._bands = { tex: this._bandTex(img), px: img.px, w: img.w, h: img.h, row: 0, heights: img.heights, blend: true }; this._wake(); }
     _nowSharp(){ this.sharp = true; this.groundError = null; if (this.sharpAt == null) this.sharpAt = performance.now();
       // full-size mosaic only on bigger screens, and only once the map has been still for 3 s: on the phone the
       // half picture plus the streamed detail tiles look the same, and the 5.8 MB decode + band uploads were the
@@ -518,9 +493,9 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       const phone = (navigator.maxTouchPoints || 0) > 0 && Math.min(screen.width, screen.height) < 900;
       if (!phone && !/[?&]nofullmos/.test(location.search)) this._idleUpgrade(); }
     async _loadSurround(){ try {
-        const [meta, img] = await Promise.all([fetch('assets/terrain/surround-z4.json').then(r => r.json()), this._mosaicPixels('assets/terrain/surround-z4.webp', false)]);
+        const [meta, img] = await Promise.all([fetch('assets/terrain/surround-z4.json').then(r => r.json()), this._mosaicPixels('assets/terrain/surround-z4.bin')]);
         if (!this.gl || this.gl.isContextLost()) return; const z2 = 1 << meta.z;
-        this.surTex = this.surTex || this.gl.createTexture(); this._texFrom(img, this.surTex, this.gl.LINEAR); if (img.bmp && img.bmp.close) img.bmp.close();
+        this.surTex = this.surTex || this.gl.createTexture(); this._texFrom(img, this.surTex, this.gl.LINEAR);
         this._sur = [meta.x0 / z2, meta.y0 / z2, (meta.x1 + 1 - meta.x0) / z2, (meta.y1 + 1 - meta.y0) / z2];
         this._needDraw = true; this._wake(); } catch (e) { this._surP = null; this._surTry = (this._surTry || 0) + 1; if (this._surTry < 4) setTimeout(() => { if (!this._surP) this._surP = this._loadSurround(); }, 1500 * this._surTry); } }   // round 7: retry (a slow first open left the bands empty)
     // the full-size mosaic: decoded in the worker, then uploaded into a new texture in 128-row bands (about 1.4 MB
@@ -530,9 +505,9 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       const still = performance.now() - (this._lastMove || 0) > 3000 && !this.anim;
       if (still) this._upgradeMosaic(); else setTimeout(() => this._idleUpgrade(run), 1000); }
     async _upgradeMosaic(){ const run = this._mosRun; try {
-        const img = await this._mosaicPixels('assets/terrain/overview-z7.webp', true);
-        if (!img.px || !this.gl || this.gl.isContextLost() || run !== this._mosRun || !this.sharp || this._bands) return;   // only the worker path upgrades (the half picture is fine on its own)
-        this._bands = { tex: this._bandTex(img), px: new Uint8Array(img.px), w: img.w, h: img.h, row: 0, heights: img.heights }; this._wake(); } catch (e) {} }
+        const img = await this._mosaicPixels('assets/terrain/overview-z7.bin');
+        if (!this.gl || this.gl.isContextLost() || run !== this._mosRun || !this.sharp || this._bands) return;
+        this._bands = { tex: this._bandTex(img), px: img.px, w: img.w, h: img.h, row: 0, heights: img.heights }; this._wake(); } catch (e) {} }
     _bandTex(img){ const gl = this.gl, tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, img.w, img.h);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -545,7 +520,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       while (b.row < b.h && (b.row === 0 || performance.now() - t0 < 3)){ const n = Math.min(ROWS, b.h - b.row);
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, b.row, b.w, n, gl.RGBA, gl.UNSIGNED_BYTE, b.px.subarray(b.row * b.w * 4, (b.row + n) * b.w * 4)); b.row += n; break; }
       if (b.row >= b.h){ if (b.blend) this._blend = { tex: this.heightTex, k: 0 }; else gl.deleteTexture(this.heightTex); this.heightTex = b.tex; this.mos = { ...this.mos, width: b.w, height: b.h };
-        if (b.heights){ this.heights = new Float32Array(b.heights); this._hw = b.w; this._hh = b.h; this._vhC = null; this._heightFTex();
+        if (b.heights){ this.heights = b.heights; this._hw = b.w; this._hh = b.h; this._vhC = null; this._heightFTex();
           this._settleCam(this.t); this._settleCam(this.s); }   // finer ground can rise above a low eye: lift it at once, not a frame later
         this._bands = null; if (!b.blend) this._fullMos = true; this._needDraw = true; } }
     // ---------- geometry helpers ----------
@@ -777,8 +752,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
           for (const q of list){ const ci = (q.y % N) * N + (q.x % N), key = L + '/' + q.x + '/' + q.y; if (r.cells[ci] === key) continue;
             const t = this.tiles.get(L, q.x, q.y); if (!t){ if (!this.tiles.failed.has(TKEY(L, q.x, q.y))) left++; continue; }
             if (performance.now() - f0 > 4){ left++; continue; }
-            try { if (t.px) gl.texSubImage2D(gl.TEXTURE_2D, 0, (q.x % N) * TS, (q.y % N) * TS, TS, TS, gl.RGBA, gl.UNSIGNED_BYTE, t.px);
-              else gl.texSubImage2D(gl.TEXTURE_2D, 0, (q.x % N) * TS, (q.y % N) * TS, gl.RGBA, gl.UNSIGNED_BYTE, t.bmp);
+            try { gl.texSubImage2D(gl.TEXTURE_2D, 0, (q.x % N) * TS, (q.y % N) * TS, TS, TS, gl.RGBA, gl.UNSIGNED_BYTE, t.px);
               r.cells[ci] = key; r.cellXY[ci * 2] = q.x; r.cellXY[ci * 2 + 1] = q.y; } catch (e) {} }
           if (!left || performance.now() - t0 > 6000) return resolve(); requestAnimationFrame(step); };
         requestAnimationFrame(step); }); }
