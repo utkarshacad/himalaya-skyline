@@ -40,8 +40,9 @@ H.run('terra: ink settles on the contour lines round a picked place', async (kee
   H.check(await soon(), 'passing over a peak starts the ink without a click');
   const moved = await page.evaluate(() => { const m = window.__terra, k = m._inks[0], t = k.t0, ll = [k.ll[0] + .35, k.ll[1]], at = (age) => { k.t0 = performance.now() - age * 1000; m._mat = null; return m.project(ll); }; const a = at(0), b = at(.9); k.t0 = t; return Math.hypot(b.x - a.x, b.y - a.y); });
   H.check(moved < .01, 'the ground itself does not move (no bulge)');
-  const t0 = await page.evaluate(() => window.__terra._inks[0].t0); for (const [a, b] of [[3, 0], [-6, 4], [5, -7], [0, 9]]) { await page.mouse.move(px + a, py + b); await H.hold(page, 420, 'real time has to pass'); }
-  H.check(await page.evaluate((t) => window.__terra._inks.length === 1 && window.__terra._inks[0].t0 === t, t0), 'small moves on the same peak, or onto one a few pixels away, do not start it again');
+  // count the starts: on a slow machine these moves can take longer than the ink takes to dry (7 s)
+  await page.evaluate(() => { const m = window.__terra, start = m.inkAt; window.__starts = 0; m.inkAt = (...a) => { window.__starts++; return start.apply(m, a); }; }); for (const [a, b] of [[3, 0], [-6, 4], [5, -7], [0, 9]]) { await page.mouse.move(px + a, py + b); await H.hold(page, 420, 'real time has to pass'); }
+  H.check(await page.evaluate(() => { delete window.__terra.inkAt; return window.__starts === 0; }), 'small moves on the same peak, or onto one a few pixels away, do not start it again');
   await page.mouse.move(px, py + 230); await H.hold(page, 500, 'real time has to pass'); await page.evaluate(() => { window.__terra._inks = []; });
   await page.mouse.down(); await page.mouse.move(px, py + 120, { steps: 3 }); const dragged = await inks(); await page.mouse.up();
   H.check(dragged === 0, 'dragging the map starts nothing');
