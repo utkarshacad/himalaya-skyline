@@ -224,13 +224,13 @@ async function buildViewpoint(def, job, loud) {
   let mesh = null;
   if (GLPano.ok) {
     say('Building the terrain mesh', 1);
-    mesh = await buildMesh();
+    mesh = await buildMesh({ main: main ? main.az : 0 });
     warmLive(job);
     if (!loud && map && map.isMoving) await waitFor(() => !map.isMoving() || Warm.diving || Warm.job !== job, 4000);
     warmLive(job);
     // up to the GPU now (one upload, while the map stands still), kept out of sight until Dive in commits it
-    Warm.parked = true; GLPano.setTheme(PREFS.theme); GLPano.setMesh(mesh); mesh = true;
-    if (!def.here) Flow.start({ def, tilesMissing: vp.tilesMissing }, main ? main.az : 0);
+    Warm.parked = true; GLPano.setTheme(PREFS.theme); GLPano.setMesh(mesh); mesh = true; relight();
+    if (!def.here && GLPano.hasFlow()) Flow.start({ def, tilesMissing: vp.tilesMissing }, main ? main.az : 0);
   }
   return { def, vp, rv, main, mesh };
 }

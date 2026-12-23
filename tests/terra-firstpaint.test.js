@@ -21,6 +21,10 @@ H.run('terra: first picture is the sky (before the mosaic) and the loop sleeps w
   const det = await page.evaluate(() => ({ ready: window.__terra.readyAt, built: window.__terra.detailBuiltAt }));
   H.check(det.ready > 0 && (det.built == null || det.built > det.ready), `the close-up shader is taken into use only after the ground is ready (ready ${det.ready | 0} ms, shader ${det.built == null ? 'not yet' : (det.built | 0) + ' ms'})`);
 
+  // the dark look's ground is a program of its own (22 Dec: in one program with the light one it doubled the light start)
+  const rock = await page.evaluate(() => { const t = window.__terra; return t.gl.getAttachedShaders(t.pGround).some((x) => /snowStone/.test(t.gl.getShaderSource(x).replace(/^#ifdef ROCK\n[^]*?^#(else|endif)$/gm, (m) => (/^#define ROCK$/m.test(t.gl.getShaderSource(x)) ? m : '')))); });
+  H.check(!rock, 'a light start does not wait for the dark ground');
+
   // settle on a still overview, then count draws over ~1.2 s: when nothing moves and tiles have arrived, the loop
   // must stop (a few draws from late tiles are fine; a spinning loop would be ~45+ in this window).
   await page.evaluate(() => window.__terra.jumpTo({ center: [82.5, 30.2], zoom: 6.6, pitch: 50, bearing: 0 }));
@@ -39,6 +43,35 @@ H.run('terra: first picture is the sky (before the mosaic) and the loop sleeps w
   await page.evaluate(() => window.__terra.jumpTo({ center: [86.925, 27.98], zoom: 12, pitch: 52, bearing: 0 }));
   await page.waitForFunction(() => { const t = window.__terra; return t.pDetail && t._det && t._det.loaded >= 16 && t._detailMix > 0.85; }, null, { timeout: 60000, polling: 200 });
   H.check(true, 'close up, the detail shader is built and the detail patch draws');
+  // while the close-up shader is still being built, the wait for it must not redraw a map at rest (iPhone run, 23 Dec: 5 redraws/s)
+  const idle = await page.evaluate(() => { const t = window.__terra, keep = t.pDetail, k = t._kpc, g = t.gl.getProgramParameter; let asked = 0;
+    t.pDetail = null; t._kpc = { COMPLETION_STATUS_KHR: 1 }; t.gl.getProgramParameter = () => { asked++; return false; };
+    t._ask = false; const later = window.setTimeout; window.setTimeout = () => 0;
+    try { t._warmDetail(); return { asked, redraw: t._needDraw }; } finally { window.setTimeout = later; delete t.gl.getProgramParameter; t.pDetail = keep; t._kpc = k; } });
+  H.check(idle.asked === 1 && !idle.redraw, 'waiting for the close-up shader does not redraw the map');
+
+  // the other look is not built ahead of time (iPhone, 22 Dec: that work is the likely cause of two pauses while moving). At a
+  // theme switch the last picture stays, and the page keeps running, until the driver has the new programs
+  await page.waitForFunction(() => { const t = window.__terra; for (let k = 8; k <= (t._demMaxzoom || 12); k++) if (!(t._warmedLv || {})[k]) return false; return true; }, null, { timeout: 60000, polling: 200 });
+  H.check(await page.evaluate(() => !window.__terra._looks[1]), 'the dark ground is not built while the map is light');
+  const sw = await page.evaluate(async () => { const t = window.__terra, k = t._kpc, g = t.gl.getProgramParameter.bind(t.gl), frame = () => new Promise((r) => requestAnimationFrame(r)); let busy = true, n = 0;
+    const d = t._draw; t._draw = function () { n++; return d.call(this); };
+    t._kpc = { COMPLETION_STATUS_KHR: 37297 }; t.gl.getProgramParameter = (p, q) => (q === 37297 ? !busy : g(p, q));
+    t._light = false; t._needDraw = true; t._wake();
+    try { for (let i = 0; i < 5; i++) await frame(); const later = window.setTimeout; window.setTimeout = () => 0; try { t._warmDetail(); } finally { window.setTimeout = later; }   // nor does the warm-up build it and wait
+      const held = { n, look: t._look, running: t._running };
+      busy = false; for (let i = 0; i < 200 && t._look !== 1; i++) await frame(); return { held, look: t._look, n }; }
+    finally { delete t._draw; delete t.gl.getProgramParameter; t._kpc = k; } });
+  H.check(sw.held.n === 0 && sw.held.look === 0 && sw.held.running, `a switch waits for the new look without drawing or stopping (${JSON.stringify(sw.held)})`);
+  H.check(sw.look === 1 && sw.n > 0, 'and takes it as soon as it is ready');
+  await page.evaluate(() => { const t = window.__terra; t._light = true; t._needDraw = true; t._wake(); });
+  await page.waitForFunction(() => window.__terra._look === 0, null, { timeout: 30000 });
+
+  // a dark ground that can't be built leaves the light one on the map, and the map keeps moving
+  const bad = await page.evaluate(() => { const t = window.__terra, warn = console.warn; let n = 0; console.warn = () => { n++; };
+    t._looks[1] = { groundP: t._progStart('broken', 'broken'), startDetail: t._looks[0].startDetail }; t._light = false;
+    try { t._draw(); t._draw(); } finally { console.warn = warn; t._light = true; } return { n, look: t._look }; });
+  H.check(bad.look === 0 && bad.n === 1, `a look that can't be built keeps the old one (look ${bad.look}, ${bad.n} warning)`);
   H.check(await page.evaluate(() => !window.__terra.gl.isContextLost()), 'GL context healthy');
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 4).join(' | ') : ''));
   return browser;

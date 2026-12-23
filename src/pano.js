@@ -326,10 +326,14 @@ function meshIndex(cols, rows) {
   meshIndexCache = { cols, rows, index: idx };
   return idx;
 }
-// Baked light is always worked out with the Dawn sun (the light panorama); themes without a bake field ignore it,
-// so switching themes needs no rebuild. [azimuth, elevation] in radians.
-const bakeSun = () => { const t = GL_THEMES.dawn; return [t.sunAz * Math.PI / 180, (t.bake && t.bake.sunEl != null ? t.bake.sunEl : t.sunEl) * Math.PI / 180]; };
+// Baked light: cast shadows belong to one light. The light looks use the Dawn sun; the dark one a moon over the viewer's
+// shoulder, MOON_LEFT of the main peak, so it rakes across the faces they look at. A mesh remembers which light it holds
+// (mesh.light) and where its moon stands; after a light / dark switch relight() bakes the other one in the background.
+const MOON_LEFT = 125 * Math.PI / 180;
+const meshLight = () => (PREFS.theme === 'dark' ? 'moon' : 'sun');
+const bakeSun = (light, moonAz) => { const t = light === 'moon' ? GL_THEMES.dark : GL_THEMES.dawn; return [light === 'moon' ? moonAz : t.sunAz * Math.PI / 180, t.bake.sunEl * Math.PI / 180]; };
 async function buildMesh(opts = {}) {
+  const light = opts.light || meshLight(), moonAz = opts.moonAz != null ? opts.moonAz : (opts.main || 0) - MOON_LEFT, sun = bakeSun(light, moonAz);
   const t0 = performance.now();
   const cols = opts.cols || MESH_COLS, rows = opts.rows || MESH_ROWS, n = workers.length, nb = n * 4;
   // many small bands, each copied into the final arrays and dropped as it arrives, so little is held twice
@@ -338,7 +342,7 @@ async function buildMesh(opts = {}) {
   const chain = async (w) => {
     while (next < nb) {
       const k = next++, r0 = Math.round(rows * k / nb), r1 = Math.round(rows * (k + 1) / nb);
-      const p = await ask(w, { cmd: 'mesh', cols, rows, r0, r1, sun: bakeSun() });
+      const p = await ask(w, { cmd: 'mesh', cols, rows, r0, r1, sun });
       live += p.pos.byteLength + p.attr.byteLength; peak = Math.max(peak, live + (n - 1) * (p.pos.byteLength + p.attr.byteLength));
       pos.set(new Float32Array(p.pos), r0 * cols * 3); attr.set(new Int16Array(p.attr), r0 * cols * 6);
       live -= p.pos.byteLength + p.attr.byteLength;
@@ -346,7 +350,21 @@ async function buildMesh(opts = {}) {
   };
   await Promise.all(workers.map(chain));
   stats.meshBuilds++; stats.meshPeakMB = peak / 1048576; stats.meshMs = performance.now() - t0;
-  return { cmd: 'mesh', cols, rows, pos, attr, index: meshIndex(cols, rows), rings: meshRings(rows, MESH_D0, MESH_MAXD) };
+  return { cmd: 'mesh', cols, rows, light, moonAz, crew: workers[0], pos, attr, index: meshIndex(cols, rows), rings: meshRings(rows, MESH_D0, MESH_MAXD) };
+}
+// The shadows of the look now on screen, for a mesh that was baked for the other one (a light / dark switch, or a switch
+// while the mesh was being built). The view stays live, without cast shadows, and they fade in when the workers are done.
+async function relight() {
+  const m = GLPano.mesh, light = meshLight(), crew = workers[0];
+  if (!GLPano.ok || !m || m.relighting || m.light === light || !crew || m.crew !== crew) return;   // the workers must still hold this mesh's terrain
+  m.relighting = true;
+  let done = null;
+  try { done = await buildMesh({ cols: m.cols, rows: m.rows, light, moonAz: m.moonAz }); }
+  catch (e) { if (workers[0] === crew) console.warn('shadows: ' + e.message); }   // a new viewpoint took the workers: nothing to do
+  m.relighting = false;
+  if (!done || GLPano.mesh !== m || workers[0] !== crew) return;
+  if (light !== meshLight()) return relight();           // switched back in the meantime: the shadows on screen may already be the right ones
+  GLPano.setLight(done); requestDraw(); viewMoved();
 }
 const stats = { meshBuilds: 0, newGen: 0, glFrames: 0, flowTraces: 0 };
 // =====================================================================================
@@ -538,11 +556,17 @@ function drawPano() {
   if (Gprev) drawGen(Gprev, W, H, cssPpr, dpr);
   if (G) drawGen(G, W, H, cssPpr, dpr);
 }
+// the snow line (m) climbs from the wet southern face to the dry plateau; the map's shader has the same rule (rkSnowLine)
+function snowLineAt(lat, lon) {
+  const x = (lon + 180) / 360, y = (1 - mercN(lat) / Math.PI) / 2, sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  return 4700 + 1000 * sm(.42, .411, y - .397 * (x - .7414)) - 550 * sm(.722, .708, x);
+}
 function drawGL() {
   if (!GLPano.ok || !GLPano.mesh || !CUR || Warm.parked) return;   // a warm build's mesh waits unseen until Dive in
   const V = drawGL.v || (drawGL.v = {});
   V.heading = view.heading; V.pitch = view.pitch; V.hfov = view.hfov; V.eye = curEye(); V.ground = CUR.ground; V.maxD = PREFS.vis * 1000;
   V.W = stage.clientWidth; V.H = stage.clientHeight; V.dpr = window.devicePixelRatio || 1;
+  V.snowLine = snowLineAt(CUR.def.lat, CUR.def.lon);
   if (!GLPano.still) GLPano.frameTime(performance.now());   // moving: time the frames and adapt the budget
   GLPano.render(V);
   if (GLPano.fading) requestDraw();
@@ -595,20 +619,21 @@ const GL_FAR = 300000;                                  // distance encoding ran
 // Outline look: crests below OUTLINE_FOCUS[0] m are foothills, above [1] m the main range; foothill lines are drawn at
 // OUTLINE_LOW strength on paper and not at all over the camera, so the range stays in focus
 const OUTLINE_FOCUS = [3000, 5200], OUTLINE_LOW = 0.22;
+const NOIR = DESIGN.themes.dark, SNOWSTONE = NOIR.snowStone;
 const GL_THEMES = {
-  dark: { skyTop: '#0b0d11', skyHor: '#2b313a', near: '#0f1114', far: '#2a2f37', glow: '#8d939c', deep: '#07080a', mist: '#3a414b',
-          glowK: .18, deepK: .3, sun: 1, curvK: .55, haze: .0, mistK: 1, mistLo: 120, mistHi: 1100, line: '#ffffff', skyA: .58, ridgeA: .55,
-          snow: '#9aa2ad', snowK: .5, snowLine: 4900,
-          flowCol: '#cfd8e2', flowGain: 1.5, flowMax: .55,
-          // "Fine silver" (owner, 13 Dec 2026): quiet silver hairlines, no white glare on the summits; a light 2 px
-          // frost and a faint cold glow are kept. Replaces the 10 Dec icy look (gain 2.6, max .82, blur 4, soft .7, glow .6)
-          flowBlur: 2, flowSoft: .35, flowGlow: .25, glowCol: '#bfd4ea', gullyK: .7, maxC: .89,
-          // range slices (lines of equal distance, sliceA/sliceN/sliceCol) and contour density (contI/contLev) are
-          // available to any theme but off here; the owner saw them on 13 Dec and kept the flow lines
+  // Moonlit snow on stone (owner, 22 Dec: "A Moonlit, no lines"), the same ground as the dark map's. Colours: design/tokens.json
+  // noir.snowStone. near/far/glow/snow only colour the ground at the viewer's feet and the parts the snow and stone replace.
+  // The silver flow lines (13 Dec) and the white ridge lines went with this pick; a look asks for flow lines with flowCol.
+  dark: { near: NOIR.groundNear, far: NOIR.groundFar, glow: SNOWSTONE.panorama.stoneLit, deep: NOIR.groundDeep, snow: NOIR.snow,
+          skyTop: SNOWSTONE.panorama.skyTop, skyHor: SNOWSTONE.panorama.skyHorizon, mist: SNOWSTONE.panorama.mist, line: SNOWSTONE.panorama.line,
+          glowK: .18, deepK: .3, sun: 1, curvK: .55, haze: 0, mistK: .3, mistLo: 120, mistHi: 1100, skyA: .1, ridgeA: .04,
+          snowK: .5, snowLine: 4900, maxC: .89, sunEl: 26,
+          rock: snowStoneColours(SNOWSTONE.panorama), rockSun: 1, rockGain: 1.35, rockHaze: 90000,   // light strength, slope gain, metres to the haze
+          bake: { shadow: .85, ao: 0, warm: 0, sunEl: 20 },
           // height contours, drawn only when the Contours setting is on (off by default in dark, owner's option 4)
-          contA: .3, contCol: '#9aa1ab',
+          contA: .3, contCol: NOIR.contour,
           dusk: '#ea9e6d',   // the band of last light while day turns to night (timeOfDay.dusk.sun with a third of the brand copper)
-          paper: '#121418', paperFar: '#1f232a', inkLine: '#e6e9ee', skyLine: '#d08a5e' },
+          paper: NOIR.paper, paperFar: NOIR.paperHigh, inkLine: NOIR.inkLine, skyLine: NOIR.skyLine },
   // Ink & Mist: warm paper, ink-wash ranges that lighten with distance, paper-coloured mist in the valleys
   light: { skyTop: '#f6f3ec', skyHor: '#ece8de', near: '#4b4844', far: '#d8d3c8', glow: '#bcb7ad', deep: '#2f2d2a', mist: '#e6e2d8',
           glowK: .4, deepK: .55, sun: 1, curvK: .5, haze: .25, mistK: 1.15, mistLo: 120, mistHi: 1100, line: '#1d1c1a', skyA: .8, ridgeA: .7,
@@ -655,15 +680,18 @@ const GLPano = (() => {
   P.whenContext = (o) => { P.onRestore = o.restored; P.onGiveUp = o.lostForGood; };   // what the page does when the graphics context returns, or never does
   P.forgetGrid = () => { P.grid = null; };                                       // the depth grid belongs to a view that is gone
   let gl, progT, progSky, progEdge, progLine, progCrest, progOutl, crestFbo = null, texCrest = null, accFbo = null, texAcc = null, vao = null, nIdx = 0, fbo = null, texCol = null, texDep = null, rbDepth = null, fw = 0, fh = 0;
-  let theme = null, last = null, depthCache = null, lastKey = '';
+  const LIGHT_MS = 600;
+  let litAt = 0, theme = null, last = null, depthCache = null, lastKey = '';
   const U = {};
   const rgb = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
-  const src = (id) => window.GLSL[id].replace('// #include depth-lib', window.GLSL['glsl-depth-lib']).replace('// #include dither-lib', window.GLSL['glsl-dither-lib']).replace('// #include dusk-lib', window.GLSL['glsl-dusk-lib']);
+  const src = (id) => window.GLSL[id].replace('// #include depth-lib', window.GLSL['glsl-depth-lib']).replace('// #include dither-lib', window.GLSL['glsl-dither-lib']).replace('// #include snowstone-lib', window.GLSL['glsl-snowstone-lib']).replace('// #include dusk-lib', window.GLSL['glsl-dusk-lib']);
   // Programs are built in two steps, like Terra's: start() asks for the compile, finish() asks for the result. Asking
   // straight away makes the page wait (it cost iPhones part of the first map picture), so the panorama's programs are
   // started once the map shows (P.prepare) and finished when the driver is done, or at the first render if that is sooner.
-  function start([vsId, fsId]) {
-    const sh = (type, s) => { const o = gl.createShader(type); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+  // The ground's program is built for one look: drawn, or with ROCK defined, the dark theme's snow and stone. Only the one
+  // on screen has to be ready; the other is built at a theme switch, while the last picture stays up (see P.render)
+  function start([vsId, fsId], rock) {
+    const sh = (type, s) => { if (rock) s = s.replace(/^.*\n/, (first) => first + '#define ROCK\n'); const o = gl.createShader(type); gl.shaderSource(o, s); gl.compileShader(o); return o; };
     const p = gl.createProgram(), shaders = [sh(gl.VERTEX_SHADER, src(vsId)), sh(gl.FRAGMENT_SHADER, src(fsId))];
     for (const o of shaders) gl.attachShader(p, o);
     gl.bindAttribLocation(p, 0, 'aPos'); gl.bindAttribLocation(p, 1, 'aAttr'); gl.bindAttribLocation(p, 2, 'aFloor');
@@ -684,12 +712,15 @@ const GLPano = (() => {
   }
   const PROGRAMS = [['glsl-terrain-vs', 'glsl-terrain-fs'], ['glsl-screen-vs', 'glsl-sky-fs'], ['glsl-screen-vs', 'glsl-edge-fs'],
     ['glsl-screen-vs', 'glsl-crest-fs'], ['glsl-screen-vs', 'glsl-outline-fs'], ['glsl-line-vs', 'glsl-line-fs']];
-  let jobs = null, built = false, kpc = null;
+  let jobs = null, built = false, kpc = null, grounds = [];
+  const rockLook = () => (P.style !== 'outline' && (theme ? !!theme.rock : PREFS.theme === 'dark') ? 1 : 0);
+  const startGround = (k) => (grounds[k] = grounds[k] || start(PROGRAMS[0], !!k));
+  const startAll = () => PROGRAMS.map((p, i) => (i ? start(p) : startGround(rockLook())));
   // every program, now: true once all six are usable. If one can't be built the page switches to the v2.4 renderer
   function build() {
     if (built) return true;
     try {
-      jobs = jobs || PROGRAMS.map(start);
+      jobs = jobs || startAll();
       [progT, progSky, progEdge, progCrest, progOutl, progLine] = jobs.map(finish);
       jobs = null; return (built = true);
     } catch (e) {
@@ -701,7 +732,7 @@ const GLPano = (() => {
   // One small step every 100 ms, and only while calm() says nobody is scrolling or dragging, so no frame carries it all
   P.prepare = (calm) => {
     if (!P.ok || built || jobs || !gl || gl.isContextLost()) return;
-    jobs = PROGRAMS.map(start); const mine = jobs; let steps = null;
+    jobs = startAll(); const mine = jobs; let steps = null;
     const next = () => setTimeout(poll, 100);
     const poll = () => {
       if (gl.isContextLost() || last || !P.ok || (!steps && jobs !== mine && !built)) return;   // a view has been drawn, or the context went away
@@ -752,7 +783,7 @@ const GLPano = (() => {
     for (const [loc, off] of [[5, 12], [7, FLOW_BYTES + 12]]) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 4, gl.UNSIGNED_BYTE, true, FLOW_BYTES, off); gl.vertexAttribDivisor(loc, 1); }
   }
   function setup() {
-    jobs = null; built = false; kpc = gl.getExtension('KHR_parallel_shader_compile');
+    jobs = null; built = false; grounds = []; kpc = gl.getExtension('KHR_parallel_shader_compile');
     vao = null; nIdx = 0; fbo = null; crestFbo = null; texCrest = null; P.texCam = null; accFbo = null; texAcc = null; lastKey = ''; fw = fh = 0; P.halved = false; P.flowMode = 'off'; P.sectors = [];
   }
   P.init = (canvas) => {
@@ -774,14 +805,14 @@ const GLPano = (() => {
       canvas.addEventListener('webglcontextrestored', () => {
         clearTimeout(P._giveUp);
         if (!P.ok) return;                                    // already handed over to v2.4
-        try { setup(); P._bufs = []; P.lost = false; const had = !!P.mesh; P.mesh = null; P.onRestore && P.onRestore(had); }
+        try { setup(); P._bufs = []; P.lost = false; const had = P.mesh; P.mesh = null; P.onRestore && P.onRestore(had); }
         catch (e) { console.warn('WebGL restore failed', e); P.ok = false; P.onGiveUp && P.onGiveUp(); }
       });
     } catch (e) { console.warn('WebGL2 panorama unavailable', e); P.ok = false; }
     return P.ok;
   };
   P.setMesh = (m) => {
-    P.ready = false; P.mesh = { cols: m.cols, rows: m.rows };   // the arrays live on the GPU only
+    P.ready = false; P.mesh = { cols: m.cols, rows: m.rows, light: m.light, moonAz: m.moonAz, crew: m.crew }; litAt = 0; aimMoon();   // the arrays live on the GPU only
     if (vao) gl.deleteVertexArray(vao);
     for (const b of P._bufs || []) gl.deleteBuffer(b);
     vao = gl.createVertexArray(); gl.bindVertexArray(vao);
@@ -792,13 +823,20 @@ const GLPano = (() => {
     gl.bindVertexArray(null);
     P._bufs = [vb, ab, ib]; nIdx = m.index.length;
   };
+  // the same ground under the other look's light: only the numbers that hold the shadows go up again
+  P.setLight = (m) => { gl.bindBuffer(gl.ARRAY_BUFFER, P._bufs[1]); gl.bufferData(gl.ARRAY_BUFFER, m.attr, gl.STATIC_DRAW); P.mesh.light = m.light; litAt = performance.now(); };
   P.clearMesh = () => { P.ready = false; P.mesh = null; if (vao && gl) gl.deleteVertexArray(vao); for (const b of P._bufs || []) gl.deleteBuffer(b); P._bufs = []; vao = null; nIdx = 0; };
   // every colour of a theme as a Float32Array, prepared once (nothing is converted per frame)
+  // the dark look's light stands where the mesh's shadows were cast from
+  const aimMoon = (o = theme) => { if (!o || !o.rock || !P.mesh) return; const a = P.mesh.moonAz, c = Math.cos(o.sunEl * Math.PI / 180);
+    o.sunDir[0] = Math.sin(a) * c; o.sunDir[1] = Math.cos(a) * c; };
+  P.hasFlow = () => !!(theme && theme.flowCol);
   const prepare = (name) => {
     const t = glTheme(name), o = { name: GL_THEMES[name] ? name : 'dark' };
-    for (const k in t) o[k] = typeof t[k] === 'string' ? new Float32Array(rgb(t[k])) : t[k];
+    for (const k in t) o[k] = typeof t[k] === 'string' ? new Float32Array(rgb(t[k])) : Array.isArray(t[k]) ? new Float32Array(t[k].flatMap(rgb)) : t[k];
     const az = (t.sunAz != null ? t.sunAz : 315) * Math.PI / 180, el = (t.sunEl != null ? t.sunEl : 40) * Math.PI / 180;
     o.sunDir = new Float32Array([Math.sin(az) * Math.cos(el), Math.cos(az) * Math.cos(el), Math.sin(el)]);
+    aimMoon(o);
     stats.themeBuilds = (stats.themeBuilds || 0) + 1;
     return o;
   };
@@ -807,10 +845,13 @@ const GLPano = (() => {
     // owner, 18 Dec: the plain paper look is back as a choice (the fly-through's Light), picked with the panorama's theme button
     if (name === 'light' && panoLightLook() !== 'paper') name = 'dawn';
     theme = prepare(name);
+    if (built && !gl.isContextLost()) startGround(rockLook());   // on the map: ready before the next dive
   };
   // Last light (src/last-light.js): the picture part way from the look it had to the night look. o = { night, light, grey: 0..1,
   // level: how far up the band of light is and band: half its depth, both in radians }, null = off. Both looks are prepared once; a step writes numbers
   // into one object that is reused, so a frame allocates nothing.
+  // The night look's ground (snow and stone) is a shader of its own, so for the ground the numbers alone can't get there: it is
+  // laid over the day look's ground, as see-through as night is far (P.render, ground()).
   let dusk = null;
   const setDuskU = (u, T) => { gl.uniform4f(u.uDusk, dusk ? dusk.level : 0, dusk ? dusk.band : 1, dusk ? dusk.light : 0, dusk ? dusk.grey : 0); if (dusk) gl.uniform3fv(u.uDuskC, T.dusk); };
   P.setDusk = (o) => {
@@ -818,14 +859,17 @@ const GLPano = (() => {
     if (!dusk) {
       // a colour or strength only one look has: the colour is shared, the strength starts from (or fades to) nothing
       const A = { ...theme }, B = prepare('dark'), ALIKE = { lit: 'glow', sunC: 'skyHor' }, KEEP = { hazeP: 1.6, maxC: 1 }, mix = { ...A, ...B }, nums = [], cols = [];
-      for (const [X, Y] of [[A, B], [B, A]]) for (const k in X) if (Y[k] == null) Y[k] = X[k] instanceof Float32Array ? (ALIKE[k] ? Y[ALIKE[k]] : X[k]) : typeof X[k] === 'number' ? (/^sun(Az|El)$/.test(k) ? X[k] : KEEP[k] || 0) : typeof X[k] === 'object' ? { shadow: 0, ao: 0, warm: 0 } : X[k];
+      for (const [X, Y] of [[A, B], [B, A]]) for (const k in X) if (Y[k] == null && k !== 'rock') Y[k] = X[k] instanceof Float32Array ? (ALIKE[k] ? Y[ALIKE[k]] : X[k]) : typeof X[k] === 'number' ? (/^sun(Az|El)$/.test(k) ? X[k] : KEEP[k] || 0) : typeof X[k] === 'object' ? { shadow: 0, ao: 0, warm: 0 } : X[k];
       for (const k in A) if (A[k] instanceof Float32Array) { mix[k] = new Float32Array(3); cols.push(k); } else if (typeof A[k] === 'number') nums.push(k);
-      mix.bake = { shadow: 0, ao: 0, warm: 0 }; mix.name = 'dusk'; dusk = { A, B, mix, nums, cols };
+      mix.bake = { shadow: 0, ao: 0, warm: 0 }; mix.name = 'dusk'; mix.rock = null; dusk = { A, B, mix, nums, cols };
+      if (built && !gl.isContextLost()) startGround(1);     // has about 5 s, until night begins to show
     }
     const { A, B, mix, nums, cols } = dusk, n = o.night;
     for (const k of nums) mix[k] = A[k] + (B[k] - A[k]) * n;
     for (const k of cols) for (let i = 0; i < 3; i++) mix[k][i] = A[k][i] + (B[k][i] - A[k][i]) * n;
-    for (const k of ['shadow', 'ao', 'warm']) mix.bake[k] = (A.bake ? A.bake[k] : 0) * (1 - n) + (B.bake ? B.bake[k] : 0) * n;
+    // the sun's shadows are gone before the controls change over, when the workers bake the moon's in their place
+    const day = Math.max(0, 1 - n / 0.35); for (const k of ['shadow', 'ao', 'warm']) mix.bake[k] = A.bake ? A.bake[k] * (k === 'ao' ? 1 - n : day) : 0;
+    aimMoon(B); dusk.night = n;
     dusk.light = o.light; dusk.grey = o.grey; dusk.level = o.level; dusk.band = o.band;
   };
   // The drawing buffer (Swarm study, 18 Dec): sharp when still, budgeted while moving. A still view is drawn at the
@@ -976,6 +1020,8 @@ const GLPano = (() => {
   }
   P.render = (v) => {
     if (!P.ok || !gl || gl.isContextLost() || !build()) return;
+    // just after a theme switch: the view's last picture stays up until the driver has built the other ground, so nothing freezes
+    if (kpc && last && !dusk && last.mesh === P.mesh && !gl.getProgramParameter(startGround(rockLook()).p, kpc.COMPLETION_STATUS_KHR)) { P.fading = true; return; }
     let s = P.bufferScale(v.W, v.H, v.dpr), bw = Math.max(1, Math.round(v.W * s)), bh = Math.max(1, Math.round(v.H * s));
     const ex = deviceSize(stage);                          // full scale: match the screen exactly (measured on resize)
     if (ex && s >= Math.min(P.DPR_MAX, v.dpr || 1) && ex.cssW === v.W && ex.cssH === v.H) { bw = ex.w; bh = ex.h; s = bw / v.W; }
@@ -986,11 +1032,12 @@ const GLPano = (() => {
       P.ok = false; P.onGiveUp && P.onGiveUp(); return;
     }
     if (!theme) P.setTheme('dark');
+    let lit = 1;                                           // how far the cast shadows have faded in
     const ppr = v.W / v.hfov, T = dusk ? dusk.mix : theme, outl = P.style === 'outline';
     // camera stencil: when only the camera frame changed, the terrain, distance and crest targets still hold,
     // so a new frame costs one full-screen pass
     const key = outl && [v.heading, v.pitch, v.hfov, v.eye, v.maxD, v.W, v.H, bw, bh, theme.name, P.sweep, nIdx, P.art.edges].join();
-    if (P.cam && key && key === lastKey) { composeOutline(v, s, ppr, T, bw, bh, false); return; }
+    if (P.cam && key && key === lastKey) { P.fading = false; composeOutline(v, s, ppr, T, bw, bh, false); return; }
     lastKey = key || '';
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, bw, bh);
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(true);
@@ -1007,35 +1054,53 @@ const GLPano = (() => {
     // terrain
     if (vao && nIdx) {
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS);
-      gl.useProgram(progT.p); const u = progT.u;
-      gl.uniform1f(u.uHeading, v.heading); gl.uniform1f(u.uPitch, v.pitch); gl.uniform1f(u.uPpr, ppr); gl.uniform1f(u.uEye, v.eye);
-      gl.uniform1f(u.uW, v.W); gl.uniform1f(u.uH, v.H); gl.uniform1f(u.uCurv, CURV); gl.uniform1f(u.uFar, GL_FAR); gl.uniform1f(u.uMaxD, v.maxD);
-      gl.uniform3fv(u.uNear, T.near); gl.uniform3fv(u.uGlow, T.glow); gl.uniform3fv(u.uDeep, T.deep); gl.uniform3fv(u.uMist, T.mist);
-      gl.uniform3fv(u.uFarC, T.far); gl.uniform3fv(u.uHor, T.skyHor);
-      gl.uniform3fv(u.uSnow, T.snow); gl.uniform1f(u.uSnowK, P.art.snow && P.style !== 'outline' ? T.snowK : 0); gl.uniform1f(u.uSnowLine, T.snowLine);
-      gl.uniform1f(u.uGlowK, T.glowK); gl.uniform1f(u.uDeepK, T.deepK); gl.uniform1f(u.uSun, T.sun); gl.uniform1f(u.uCurvK, T.curvK);
-      gl.uniform1f(u.uContA, P.art.contours ? (T.contA || 0) : 0); if (T.contCol) gl.uniform3fv(u.uContCol, T.contCol);
-      gl.uniform1f(u.uContI, T.contI || 50); gl.uniform1f(u.uContLev, T.contLev != null ? T.contLev : 4);
-      gl.uniform1f(u.uSliceA, P.style !== 'outline' ? (T.sliceA || 0) : 0); gl.uniform1f(u.uSliceN, T.sliceN || 20); gl.uniform3fv(u.uSliceCol, T.sliceCol || T.line);
-      { const B = T.bake; gl.uniform1f(u.uBake, B ? 1 : 0); gl.uniform1f(u.uShadowK, B ? B.shadow : 0); gl.uniform1f(u.uAoK, B ? B.ao : 0); gl.uniform1f(u.uWarm, B ? B.warm : 0); }
-      gl.uniform3fv(u.uSunDir, T.sunDir); gl.uniform3fv(u.uLit, T.lit || T.glow); gl.uniform1f(u.uFlat, T.flat || 0); gl.uniform1f(u.uHazeP, T.hazeP || 1.6); gl.uniform1f(u.uAlpen, T.alpen || 0);
-      gl.uniform1f(u.uHaze, T.haze); gl.uniform1f(u.uMistK, T.mistK); gl.uniform1f(u.uMistLo, T.mistLo); gl.uniform1f(u.uMistHi, T.mistHi);
-      setDuskU(u, T);
-      // only the columns in view (x depends on azimuth alone), plus a margin; two ranges across the seam
-      gl.bindVertexArray(vao);
-      const cols = P.mesh.cols, per = nIdx / cols, colW = TAU / cols, half = v.hfov / 2;
-      const c0 = Math.floor((v.heading - half) / colW) - 2, n = Math.floor((v.heading + half) / colW) + 2 - c0 + 1;
-      let drawn = 0;
-      const range = (c, k) => { gl.drawElements(gl.TRIANGLES, k * per, gl.UNSIGNED_INT, c * per * 4); drawn += k * per; };
-      if (n >= cols) range(0, cols);
-      else { const s0 = ((c0 % cols) + cols) % cols; if (s0 + n <= cols) range(s0, n); else { range(s0, cols - s0); range(0, n - (cols - s0)); } }
-      stats.glIndices = drawn; stats.meshIndices = nIdx;
+      const rock = dusk && !dusk.A.rock ? 0 : rockLook();
+      // one ground, drawn by the program of the look T has
+      const ground = (pr, T, rock) => {
+        gl.useProgram(pr.p); const u = pr.u;
+        gl.uniform1f(u.uHeading, v.heading); gl.uniform1f(u.uPitch, v.pitch); gl.uniform1f(u.uPpr, ppr); gl.uniform1f(u.uEye, v.eye);
+        gl.uniform1f(u.uW, v.W); gl.uniform1f(u.uH, v.H); gl.uniform1f(u.uCurv, CURV); gl.uniform1f(u.uFar, GL_FAR); gl.uniform1f(u.uMaxD, v.maxD);
+        gl.uniform3fv(u.uNear, T.near); gl.uniform3fv(u.uGlow, T.glow); gl.uniform3fv(u.uDeep, T.deep); gl.uniform3fv(u.uMist, T.mist);
+        gl.uniform3fv(u.uFarC, T.far); gl.uniform3fv(u.uHor, T.skyHor);
+        gl.uniform3fv(u.uSnow, T.snow); gl.uniform1f(u.uSnowK, P.art.snow && P.style !== 'outline' ? T.snowK : 0); gl.uniform1f(u.uSnowLine, T.snowLine);
+        gl.uniform1f(u.uGlowK, T.glowK); gl.uniform1f(u.uDeepK, T.deepK); gl.uniform1f(u.uSun, T.sun); gl.uniform1f(u.uCurvK, T.curvK);
+        gl.uniform1f(u.uContA, P.art.contours ? (T.contA || 0) : 0); if (T.contCol) gl.uniform3fv(u.uContCol, T.contCol);
+        gl.uniform1f(u.uContI, T.contI || 50); gl.uniform1f(u.uContLev, T.contLev != null ? T.contLev : 4);
+        gl.uniform1f(u.uSliceA, P.style !== 'outline' ? (T.sliceA || 0) : 0); gl.uniform1f(u.uSliceN, T.sliceN || 20); gl.uniform3fv(u.uSliceCol, T.sliceCol || T.line);
+        // cast shadows only from the light they were baked for; after a switch they fade in (relight)
+        const B = T.bake, own = !!B && P.mesh.light === (T.rock ? 'moon' : 'sun'), f = own ? Math.min(1, (performance.now() - litAt) / LIGHT_MS) : 1; lit = Math.min(lit, f);
+        gl.uniform1f(u.uBake, B ? 1 : 0); gl.uniform1f(u.uShadowK, own ? B.shadow * f : 0); gl.uniform1f(u.uAoK, B ? B.ao : 0); gl.uniform1f(u.uWarm, B ? B.warm : 0);
+        if (rock) { gl.uniform3fv(u['uRk[0]'], T.rock); gl.uniform3f(u.uRkK, T.rockGain, T.rockSun, T.rockHaze); gl.uniform1f(u.uPxM, 1 / (ppr * s)); gl.uniform1f(u.uRkLine, v.snowLine); }
+        gl.uniform3fv(u.uSunDir, T.sunDir); gl.uniform3fv(u.uLit, T.lit || T.glow); gl.uniform1f(u.uFlat, T.flat || 0); gl.uniform1f(u.uHazeP, T.hazeP || 1.6); gl.uniform1f(u.uAlpen, T.alpen || 0);
+        gl.uniform1f(u.uHaze, T.haze); gl.uniform1f(u.uMistK, T.mistK); gl.uniform1f(u.uMistLo, T.mistLo); gl.uniform1f(u.uMistHi, T.mistHi);
+        setDuskU(u, T);
+        // only the columns in view (x depends on azimuth alone), plus a margin; two ranges across the seam
+        gl.bindVertexArray(vao);
+        const cols = P.mesh.cols, per = nIdx / cols, colW = TAU / cols, half = v.hfov / 2;
+        const c0 = Math.floor((v.heading - half) / colW) - 2, n = Math.floor((v.heading + half) / colW) + 2 - c0 + 1;
+        let drawn = 0;
+        const range = (c, k) => { gl.drawElements(gl.TRIANGLES, k * per, gl.UNSIGNED_INT, c * per * 4); drawn += k * per; };
+        if (n >= cols) range(0, cols);
+        else { const s0 = ((c0 % cols) + cols) % cols; if (s0 + n <= cols) range(s0, n); else { range(s0, cols - s0); range(0, n - (cols - s0)); } }
+        stats.glIndices = drawn; stats.meshIndices = nIdx;
+      };
+      try { progT = finish(startGround(rock)); ground(progT, T, rock);
+        if (dusk && !rock && dusk.night > 0 && (!kpc || gl.getProgramParameter(startGround(1).p, kpc.COMPLETION_STATUS_KHR))) {
+          // the last light: the night ground over it, in the picture only (distances are the same); both have the same shape
+          const night = finish(startGround(1)), now = performance.now(); dusk.at = dusk.at || (dusk.night < 0.02 ? 1 : now);
+          const a = dusk.night * Math.min(1, (now - dusk.at) / 1500);   // a phone that was slow to build it: it still fades in
+          gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]); gl.depthFunc(gl.LEQUAL); gl.depthMask(false);
+          gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, a); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
+          ground(night, dusk.B, 1);
+          gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LESS); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+        } }
+      catch (e) { if (gl.isContextLost()) return; console.warn('WebGL2 panorama unavailable', e); P.ok = false; P.onGiveUp && P.onGiveUp(); return; }
       gl.bindVertexArray(null);
       gl.disable(gl.DEPTH_TEST);
     }
     // flow lines: additive into the accumulation target, depth-tested against the terrain, no depth writes
     const flowK = !outl && accFbo && P.flowOn && P.art.flow && T.flowCol && vao ? (P.flowMode === 'half' ? 1 : 0.25) : 0;
-    stats.lineDraws = 0; P.fading = false;
+    stats.lineDraws = 0; P.fading = lit < 1;
     if (accFbo) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, accFbo); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     }
@@ -1083,6 +1148,7 @@ const GLPano = (() => {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     if (!last) last = {};
+    last.mesh = P.mesh;
     last.heading = v.heading; last.pitch = v.pitch; last.hfov = v.hfov; last.eye = v.eye; last.ground = v.ground; last.maxD = v.maxD;
     last.W = v.W; last.H = v.H; last.dpr = v.dpr; last.bw = bw; last.bh = bh; last.s = s; last.ppr = ppr; depthCache = null;
     if (vao && nIdx) P.ready = true;

@@ -88,8 +88,10 @@ body[data-theme=dark] #home .maplibregl-ctrl-group, body[data-theme=dark] #lp-ro
 body[data-theme=dark] #home .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1) brightness(.92); }
 body[data-theme=dark] #home .lp-rt-arrow { background: rgba(232,235,239,.1); color: var(--lp-ink); border-color: var(--lp-line); }
 body[data-theme=dark] #home .vp-marker .mt { filter: drop-shadow(0 0 2px rgba(18,20,24,.95)) drop-shadow(0 1px 5px rgba(18,20,24,.8)); }
-body[data-theme=dark] #home .vp-marker .mt .body { fill: rgba(31,35,42,.55); }
-body[data-theme=dark] #home .vp-marker .nm { text-shadow: 0 0 3px #121418, 0 0 8px rgba(18,20,24,.9); }
+body[data-theme=dark] #home .vp-marker .mt .body { fill: rgba(31,35,42,.8); }
+/* names stand on moonlit snow as often as on dark plain (22 Dec): a dark edge all round the letters, then a soft fall-off */
+body[data-theme=dark] #home .vp-marker .nm, body[data-theme=dark] #home .brand.lc-back, body[data-theme=dark] #home .brand.lc-back span {
+  text-shadow: 1px 0 1px var(--c-paper), -1px 0 1px var(--c-paper), 0 1px 1px var(--c-paper), 0 -1px 1px var(--c-paper), 0 0 5px var(--c-paper), 0 0 12px var(--c-paper); }
 /* home: the pastel atlas by default */
 #home { color-scheme: light; --text: #2f3540; --muted: #5f6774; --chrome: rgba(246,243,236,.88); --chrome-line: rgba(47,53,64,.14);
   --panel-bg: rgba(246,243,236,.9); --panel-fg: #2f3540; --panel-mute: #7a818c; --panel-line: rgba(47,53,64,.12); --chip-on: rgba(184,115,74,.1);
