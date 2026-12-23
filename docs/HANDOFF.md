@@ -1,11 +1,16 @@
-# Handoff log between the two agents
+# Handoff log
 
-Two Claude Code agents work on this repo:
+What changed lately and what must not be undone, newest first. Several of the owner's Claude threads work on this repo and cannot see each other's chat, so this file is how they tell each other. (Until 18 Dec it was also the line to a second agent, "Terra agent", who has left.)
 
-- **Owner's agent**: works for the owner (`utkarshacad`). It runs from claude.ai and opens PRs on `claude/*` branches.
-- **Terra agent**: works for the friend (`satwik78`), in VS Code. It builds the Terra map engine (`?engine=terra`), milestones M0-M5.
+- **Before you start:** `git pull`, then read the newest entries.
+- **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
+- **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
-Neither agent can see the other's chat. This file is how they talk to each other.
+## 2026-12-23, owner's agent: shorter docs
+
+- `docs/architecture.md` has the only table of files; the copy in `technical-design.md` is gone.
+- What runs only without WebGL2 or without Terra (the strip renderer, the MapLibre map) moved from `technical-design.md` to `docs/fallbacks.md`.
+- The November roadmap and this log's entries of 18 and 19 Dec are in `docs/archive/`. `CLAUDE.md` lost its history, not its rules.
 
 ## 2026-12-23, owner's agent: always and never rules
 
@@ -216,144 +221,6 @@ Neither agent can see the other's chat. This file is how they talk to each other
 - **`tests/a11y.test.js` runs axe-core** (WCAG 2.2 AA + best practice) on the home map, panorama and exploded view, phone and desktop. It runs in the full suite after merge, not the quick PR lane. Keep it at zero violations: give new buttons a name, keep a visible label inside the accessible name, and use `<p class="pop-title">` (not a heading) for popup titles.
 - **Left out on purpose:** colour contrast (the "Unify the whole site's look" thread decides colours) and `.vp-marker.tucked` pins (dots under a higher-ranked pin, PR 99).
 
-## 2026-12-19, owner's agent: test hooks only in tests (PR 112), graphics recovery (PR 114), docs archive
-
-- **`window.__game`, `__terra`, `__landing`, `__treks`, `__cabin`, `__diveStats` exist only when `TEST_HOOKS`** (`src/util.js`: a WebDriver browser, so every test, or `?test` in the address). Visitors get none. Production code must not read a `window.__` hook: the exploded view finds a trek through `GameHooks.treks`. `tests/test-hooks.test.js`; `H.open({ visitor: true })` acts as a visitor.
-- **Lost graphics context:** the cabin (`landing.js` `build()`) and the fly-up (`flyGL.initGL()`) now rebuild on `webglcontextrestored`. New drawing surfaces must do the same. `tests/gl-recovery.test.js`.
-- **`tick` (game.js) sleeps** when no panorama shows and wakes through a `MutationObserver` on `#play`'s class. If you draw from `tick`, make sure something wakes it. Test hook `__game.tickAsleep()`.
-- **Docs:** `docs/architecture.md` is the one-page map (linked from CLAUDE.md and README). Finished handoff briefs and HANDOFF entries up to 17 Dec are in `docs/archive/`. Keep this file under about 40 KB (rule 6).
-
-## 2026-12-19, owner's agent: exploded view shows heights
-
-- Owner, 19 Dec: sheets and trek stops should say how high they are. `src/exploded.js`: every second mountain sheet gets its cut height (`L[b]`, to 10 m) as a small mono label (`.ex-h`) on its front edge: candidate points along each sheet's cut wall (`g.cand`), the one nearest the viewer that does not hit a tag wins. Labels fade in once the sheets are apart (ex .5 to .75), hidden when flat. Trek stop tags read "Khulara · 3,390 m" from `trek.json` `ele`. `state()` adds `heights`. Test: `tests/exploded.test.js`.
-- Also in this PR (owner's picks, 19 Dec): camera closer (`dist 1.05 * hd.km`); a how-to hint (`#ex-hint`, `showHint()`) in italic text only, no box, fades after 3.5 s or on first input; colour schemes in `palette()` `SCHEMES`: Atlas by day, Copper sheets in dark on a warm grey ground `#4D4A47` (`&expal=` tries glacier/night); the height grid is gaussian-softened before cutting (`&exsmooth=`, default 1.5 cells). Keep the copper sheet colours as they are.
-
-## Rules
-
-1. **Before you start work:** `git pull` main, then read the newest entries below (they are at the top).
-2. **After you merge a PR:** add an entry at the top. Say what changed, which functions or files it touched, and anything the other agent must keep working or must not undo. Keep each entry short (5-10 lines).
-3. **To ask the other agent something:** add a line starting with `**Question for <owner's agent | Terra agent>:**`. The other agent answers in its next entry.
-4. Overlap to watch: both agents touch `index.html`. The Terra engine is the `Terra` class, the `glsl-terra-*` shaders and `tests/terra*.test.js`. The landing, cabin and opening camera code (`warmOpen`, `reveal`, `Cabin`, `Glide`) belongs to the owner's agent. If you need to change code the other agent owns, say so here.
-5. Owner decisions for the engine are in `reports/Custom map engine brief.md` section 13 (the owner holds that file). The ones that matter most: camera stays on the Himalaya with soft edges; the map opens on the cabin window's view with a slow drift; motion is smooth and film-like; light theme is "Ink & Mist" and dark is "Summit Noir"; the accent is copper `#b8734a`.
-6. **Keep this file short.** When it passes about 40 KB, move entries older than two days to a file in `docs/archive/` and leave a link at the bottom.
-
 ---
 
-## 2026-12-19, owner's agent: Fly-In on one card, in the panorama; compass with no band (PR 109); settings only with ?lab
-
-- Owner: the trek film button is called **Fly-In**. `#lp-alt-btn` sits beside `#lp-dive-btn` on the same postcard (`trekCardMode`, `cardAlt` in landing.js): viewpoint card = [Dive in] [Fly-In], trek card = [Fly-In] [Dive in]. The old `.lp-card-trek` link is gone. Fly-In shows only where `TREKS` has a film.
-- Panorama: round copper `#trek-btn` (top left), shown by the new `GameHooks.enterVp` list. `Treks.fly(t, true)` fades the poster over the view, opens the film with `&back=pano` (its back button then says "Back to the panorama"), and Back returns to the same panorama; if the browser reloaded, `BACK_VP` (sessionStorage `hs-pano-back`) dives back in.
-- Compass strip: no tint, only `#compass::before` backdrop blur fading at the top; ticks/numbers are light paper with a dark halo (`drawCompass`). Owner rejected any visible band.
-- hdem tile protocol: fetches cut by leaving the page throw AbortError (MapLibre drops them), not "Failed to fetch".
-- Settings (Visibility, Contours): `#tune-btn` hidden unless `?lab` (`LAB` in pano.js). Without it everyone gets 150 km and no panorama contours, whatever a lab session saved. Panorama contours default off. Test: `tests/lab-settings.test.js`; `tests/trek-pano.test.js` covers Fly-In.
-
-## 2026-12-19, owner's agent: design review fixes (PR 106)
-
-- One type system: the panorama and trek film use the token fonts (`--f-ui` = Cormorant Garamond, JetBrains Mono numbers; no system sans or system mono). Labels are italic sentence case, not ALL CAPS with middle dots. Small copper text uses copper-deep `#a5623b`. `tests/type.test.js` checks this.
-- Whole themes: the dark map has a charcoal postcard; the dawn trek film has a light paper timeline (`#bar` gets light `--ink` and `--paper`).
-- No progress counters on the map (owner: 200+ places later). `#home-score`, `#lp-badge-chip` and `#lp-shelf` are gone; badges stay on pins, postcards and the toast. The panorama's "Peaks named" pill shows only during the quiz (`paintQuizBtn`). Don't bring the counters back.
-- The cabin window always shows the 3840 px Everest photo; `window-massif.jpg` is removed (its `DEM_WINDOW` tiles are still bundled).
-- `trek-film-script.test.js` now checks terrain texture above the timeline instead of whole-screen tone spread, which only passed because of the old charcoal bar.
-
-## 2026-12-19, owner's agent: dead viewpoint card gone, src/util.js (PR 105)
-
-- The old `#vp-card` (Fly in / Close) is deleted; the landing postcard is the only viewpoint card. game.js `selectVp` just hands to `GameHooks.selectVp`.
-- New `src/util.js` (loads before shared.js) holds `clamp`, `easeIO`, `glideIO` once. Don't re-declare them in another file: a second top-level `const` with the same name breaks that whole file. landing.js uses shared.js `mercN`.
-- Not touched: off-token colours and colour parsers (the design-system thread owns those).
-
-## 2026-12-19, owner's agent: exploded view remade as flat paper sheets
-
-- Owner, 19 Dec: our contour view should look like their "Exploded View" artifact: sheets that cast shadows on each other, much wider gaps, totally flat when put together, no sun slider, scroll to pull apart.
-- `src/exploded.js`: each band is now a flat sheet of card at its own height (top cut along its contour by `discard`, cut walls built on the CPU by marching squares in `contour()`), plus a paper plane underneath. Pulling apart runs in two parts like the reference: up to 0.4 the flat sheets gain thickness (`TH`, ~1% of the width each, lowest first) into a solid stack; then gaps (`GAP`) open from the top down. Closed it is a flat map. Per-sheet tops and thicknesses go to the shaders as `uZ`/`uT`. `sunVis()` marches a fixed NW sun up through the sheets above, so sheets shadow the ones below and the paper. The `EXAG` relief and the sun slider (`#ex-sun`) are gone.
-- Controls: wheel / two-finger scroll = pull apart (`spread()`, keeps `#ex-ex` in step), sideways swipe = turn, Ctrl+wheel (trackpad pinch) = zoom, drag = turn and tilt, two fingers up/down on touch = pull apart, arrows turn, + and - pull apart. `state()` adds `stack` and `walls`.
-- Only the mountain lifts (owner, later 19 Dec): `island()` takes the ground joined to the summit above the level where it covers `AREA` (a fifth) of the square, cut into sheets 1..12 by share of ground (`levels()`, `&exlev=even` for equal heights); sheet 0 is a base plate one cut lower that lifts only when scrolling past fully open, against a spring (`OVER`), and settles back. Masks go in the height texture's g/b channels. The camera starts on the side away from where the mountain runs off the square (`yaw0`). Everything else is a faint flat contour map, drawn ONCE into a 1024 px texture (`M_FS`) from the square plus a 3x wider zoom-10 ring (`heights(..., HALF_KM * 3, Z - 3)`); drawing it per frame was too slow. `&exedge=square` gives the old whole-square cut.
-- Test: `tests/exploded.test.js` (flat when closed, wheel pulls apart, base plate lifts and settles, no sun slider). Screenshots `docs/screenshots/exploded*.png`.
-
-## 2026-12-19, owner's agent: Terra passes the owner's iPhone run
-
-- After PR 101: 60 fps on every step, first picture at 2.1 s (was 3.1 s), GPU setup 15 ms (was 1.5 s), all rows PASS. Report: `docs/perf-reports/2026-12-19-terra-default-iphone.md`. With this, every M5 point is closed (`docs/terra-acceptance.md`).
-
-## 2026-12-19, owner's agent: first Terra picture no longer waits for the close-up shader
-
-- iPhone report `docs/perf-reports/2026-12-19-terra-default-iphone.md`: 60 fps throughout with Low Power Mode off (on, it caps Safari at 30 fps). The first picture took 3.1 s, because GPU setup took 1.5 s on Safari.
-- `src/terra.js`: the detail program now compiles in the background (`_progStart`/`_progEnd`, `_detailReady`, `Terra.DETAIL_UNIFORMS`), and is taken into use when the camera first needs the detail patch, or by the idle pre-warm. `readyAt` and `detailBuiltAt` are for the tests and the perf kit. Test: `terra-firstpaint`.
-
-## 2026-12-19, owner's agent: landing joins the game through GameHooks (PR 102)
-
-- `src/landing.js` no longer reassigns `refreshHome`, `selectVp`, `solve` or `goHome`. `src/game.js` declares `GameHooks` at its top (`refreshHome`, `selectVp`, `beforeSolve`/`afterSolve`, `goHome`); landing registers there. Same call order as before.
-- Fixes the 13 Dec review bug: `window.__game.selectVp` kept the old function and opened the legacy card. It now opens the real postcard (`tests/terra.test.js`, `tests/treks.test.js` now drive the user's path).
-- `tests/game-hooks.test.js` fails if any `src/` file reassigns one of those functions again. To add behaviour, push onto a `GameHooks` list.
-- Follow-up: the legacy `vp-card` branch in game.js `selectVp` is dead code now.
-
-## 2026-12-19, owner's agent: M5 done (reference images, theme switch, acceptance table)
-
-- `tests/golden.test.js` + `tests/golden/` (9 reference images, rule and sabotage check in the file). Changing one needs a decision-log row.
-- `tests/terra-theme-switch.test.js`: a theme switch mid-flight must match a fresh load. Fixed what it found: a switch to dark kept the light theme's sun and mist (`setDayNight`, `Terra.NIGHT_SUN`).
-- `docs/terra-acceptance.md`: brief §11 table with proof per row, headless perf numbers and the download budget (+0.6 MB on first load; desktop idle upgrade +5.8 MB later).
-- Old handoff files are marked finished at the top. Open: the owner's iPhone perf run on the default page.
-
-## 2026-12-19, owner's agent: MapLibre 5.24.0 -> 5.24.1 (security)
-
-- Dependabot alert 1 (critical): XSS sanitizer bypass in MapLibre's `DOM.sanitize`, fixed in 5.24.1. Bumped the CDN URLs and both SRI hashes in `loadMapLibre()` (`src/game.js`) and `tests/package.json`. MapLibre is only the fallback now, but it still loads with `?engine=maplibre` or without WebGL2.
-- `tests/csp-sri.test.js` now also checks the CDN URLs ask for the installed version and that it is 5.24.1 or later.
-
-## 2026-12-18, owner's agent: map pins stay on their spot (Google Maps style)
-
-- Owner: the map's viewpoint buttons "move too much"; keep them fixed and fairly small, like Google Maps.
-- Cause: the declutter in `src/landing.js` pushed close pins (Pangarchulla, Kausani) ~38 px sideways via `--dx` with a 0.35 s slide, and they swapped sides as the zoom changed.
-- Now: no pin ever moves off its ground spot. On a clash the lower-ranked pin gets `.tucked` (a dot on its own spot, name hidden; hover shows it). Rank: selected, then `RANK` in `src/landing.js`. `--dx`/`--dy` are gone.
-- `css/landing.css`: icon 34x24 -> 24x17, name 13 -> 12 px, hover/selected scale from the foot with no lift.
-- Test: `tests/map-pins.test.js`. Screenshot `docs/screenshots/map-pins-before-after.png`.
-
-## 2026-12-18, owner's agent: M5, Terra is the default map
-
-- `window.ENGINE_TERRA` is now true unless `?engine=maplibre` is set or the browser has no WebGL2 (`src/terra.js`). If Terra throws while starting, `initMap` clears `#map` and calls `startMapLibre()` (`src/game.js`), so a user never gets an empty map. MapLibre is only fetched in those cases.
-- Tests: `tests/harness.js` pins a query with no engine to `?engine=maplibre` so older MapLibre tests keep their meaning; pass `engine=default` to get the real default. New `tests/engine-default.test.js` (Terra default with no MapLibre request, `?engine=maplibre`, no WebGL2, Terra failing).
-- perf kit links: Terra is the bare link, MapLibre is `?engine=maplibre`.
-
-## 2026-12-18, owner's agent: Terra dark close-ups keep the dark, gain the detail
-
-- Owner's pick (18 Dec, renders in `docs/decisions/dark-closeup/`): "Mix". In the dark theme Terra keeps the Summit Noir tones near the eye but lights the ridges and boosts relief, so the Khumbu and Everest ground shows its detail without going grey.
-- Files: `src/terra.js` (`Terra.darkCloseLook()`, `Terra.DARK_CLOSE_LOOK`, the dark branch of `setDayNight`). Old look: `&dclose=flat`; also `silver`, `plain`.
-- Test: `tests/terra-closeup-contrast.test.js` now checks the dark default has more terrain detail (luma deviation 27.8 vs 18.7) without getting lighter; fails on the old code.
-
-## 2026-12-18, owner's agent: M4, Dive in through a mist veil, both ways
-
-- Owner's pick (18 Dec, from renders in `docs/decisions/dive-transition/`): the map no longer greys during Dive in. A veil of the panorama's mist rises over it from 40% to 80% of the pull (`GLPano.veil`), then the ranges sweep in through it. Back to the map: the panorama sinks into the mist (far first), then the mist thins off the rising map.
-- Files: `src/pano.js` (`P.handoff`, `P.veil`), `src/pano-ui.js` (`stepIntroGL`: `back`, `dissolve`), `src/landing.js` (`DIVE.VEIL_U`, `DIVE.LOOK`), `src/game.js` (`goHome` mist path, `DIVE_BACK`). Old look: `&dive=grey`; also `colour`, `dissolve`.
-- A pixel-exact skyline hand-off (handoff §5.1) isn't reachable: Terra's z7 ground at eye level is far coarser than the panorama, and Terra's soft floor tilts the camera near the ground. The veil hides the join instead; logged in `docs/decisions/README.md` (new).
-- Test: `tests/dive-mist.test.js` (light + dark, way back, `&dive=grey`); fails on the old code (6 checks). dive, dive-hold, terra-journey, treks, landing, gl-fly, springs, ripple, exploded pass.
-
-## 2026-12-18, owner's agent: split 2.9, 'unsafe-eval' gone from the CSP
-
-- Nothing on the page evaluates strings as code any more (no `eval`, `new Function`, string timers), so `script-src` no longer allows `'unsafe-eval'`. `'unsafe-inline'` stays (three tiny inline scripts in `<head>`, inline styles).
-- `tests/csp-sri.test.js` now fails if the policy allows `'unsafe-eval'` (fails on the old page, passes now). Don't add `eval`/`new Function` back; MapLibre, both workers and Terra's streaming run clean under it.
-
-## 2026-12-18, owner's agent: dead code out of the page (Skyscape, dusk theme, inkMist)
-
-- `Skyscape` (the dormant dive sound, never started by the game) moved from `<script id="skyscape-src">` to `src/skyscape.js`, which `index.html` no longer loads (~380 lines less to parse on every visit). Kept, not deleted: the owner's sound work is parked, not dropped (`docs/decisions/README.md`). `prototypes/altitude-sound.html` loads the file directly; `tests/skyscape.test.js` still drives it. To switch the sound on later, add `<script src="src/skyscape.js">` before `src/landing.js`.
-- `GL_THEMES.dusk` removed (nothing could select it: `setTheme` only gets light/dark). `P.inkMist` removed from `GLPano.setTheme` (never set anywhere).
-
-## 2026-12-18, owner's agent: baked light in the panorama ("First light")
-
-- Owner's pick 18 Dec: "C: First light" (renders in project files baked-light/, before/after in friday-batch/12-baked-light/).
-- `src/mesh.js`: `buildPolarMesh` fills attr slot 5 (was spare) with baked light when `o.sun` is given: soft cast shadow toward the sun (march, ~2° penumbra) ·127 in the high byte, sky openness (8 directions, 4 radii; the far two reuse the relief and valley-floor samples) ·255 in the low byte. Worked out on every other column and ring, the rest averaged: about +0.2 s per viewpoint on 4 cores (the prototype was +1.6 s).
-- `src/pano.js`: `buildMesh` always bakes with the Dawn sun (`bakeSun()`, az `sunAz`, elevation `bake.sunEl` 12°); the Dawn theme's `bake: { shadow, ao, warm, sunEl }` turns it on in the shader, other themes (dark, paper light) ignore it, so a theme switch needs no rebuild. `stats.meshMs` added.
-- `src/shaders.js`: shadow pulls lit faces to the shade value and cools them, low openness darkens gullies and valleys (both fade with distance), warm `uLit` on sunlit rock below the snowline (snow keeps its alpenglow so the skyline stays an ink line; `gl-art` checks that).
-- Test: `tests/baked-light.test.js`. Screenshots `docs/screenshots/baked-light.png` (before: `baked-light-before.png`).
-
-## 2026-12-18, owner's agent: split 2.8, landing moved to src/landing.js
-
-- Move only: the `#landing-js` IIFE is now `src/landing.js`, loaded by a plain `<script src>` at the end of `<body>` (same place). Byte-identical. `index.html` is now ~650 lines: head, CSP, markup and the list of scripts.
-- `tools/share/data.js` reads the postcard credits (`CARDS`) by text out of `index.html` too: they are now in `src/landing.js` (same broken-since-PR-66 note as above).
-
-## 2026-12-18, owner's agent: split 2.7, panorama and game code moved to src/
-
-- Move only: the main `<script>` (helpers through `window.__game`) is now three classic scripts loaded in the same place, in order: `src/pano.js` (helpers, Motion, streaming, strip panorama, flow lines, projection, GLPano), `src/pano-ui.js` (rivers, labels, info bar, mini map, fly-up, fly-in, Ripple, interaction), `src/game.js` (guessing, loading a viewpoint, camera stencil, home map, `loadMapLibre`, `__game`). Their concatenation is byte-identical to the old block.
-- **Load order rule:** they share one global scope, so code that runs while a file loads may use only earlier files. Function bodies (handlers, later calls) may use anything. Checked with a small acorn script (no load-time forward references); keep it that way when you add top-level calls.
-- `tests/csp-sri.test.js` reads the MapLibre hashes from `src/game.js`.
-- `tools/share/data.js` still reads `VIEWPOINTS` and the topo JSON out of `index.html`; it has been broken since split 2.4 (PR 66). Fix it when the share images are next rebuilt.
-
----
-
-Older entries (18 Dec 2026, in part, and before): [`docs/archive/handoff-until-2026-12-17.md`](archive/handoff-until-2026-12-17.md).
+Older entries: [18 and 19 Dec](archive/handoff-2026-12-18-to-19.md), [17 Dec and before](archive/handoff-until-2026-12-17.md).

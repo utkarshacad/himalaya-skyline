@@ -1,6 +1,6 @@
 # Architecture on one page
 
-Read this first, then `docs/technical-design.md` for the part you touch. Last checked 22 Dec 2026, after the panorama's state got one owner each.
+Read this first, then `docs/technical-design.md` for the part you touch. Last checked 23 Dec 2026.
 
 ## The shape
 
@@ -34,6 +34,8 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 21 | `src/treks.js` | `Treks`: the trek list, the trails on the map, the flight into a trek's film |
 | 22 | `src/landing.js` | One IIFE: the opening, postcards, route strip, keys |
 
+Styles: `css/fonts.css` (self-hosted fonts), `css/app.css` (layout and the token variables), `css/landing.css` (title screen, postcards, treks, badges).
+
 Loaded late: `src/exploded.js` (`Exploded`, the exploded mountain behind the panorama's layers button). `loadExploded()` in `pano-ui.js` fetches it once the map shows, or at the first tap. Other files must not assume `Exploded` exists.
 
 Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `pano.js` builds a `blob:` that imports it with the shared files) and `src/skyscape.js` (dormant dive sound, used by a prototype).
@@ -41,7 +43,7 @@ Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `p
 ## Two views, one app
 
 - **Home map.** `window.ENGINE_TERRA` picks the engine. Terra is the default: it draws the whole range from one bundled height picture. MapLibre loads only with `?engine=maplibre`, without WebGL2, or if Terra fails to start. Both are used through the same small set of MapLibre-style calls on the global `map`.
-- **Panorama.** Opens at a viewpoint (`enterViewpoint`, `showPlay`). Terrain tiles are fetched and sampled by workers, `mesh.js` builds a polar mesh once per viewpoint, and `GLPano` draws it. Every pan, zoom or height change is a uniform, never a re-render on the processor. Without WebGL2 the older strip renderer runs.
+- **Panorama.** Opens at a viewpoint (`enterViewpoint`, `showPlay`). Terrain tiles are fetched and sampled by workers, `mesh.js` builds a polar mesh once per viewpoint, and `GLPano` draws it. Every pan, zoom or height change is a uniform, never a re-render on the processor. Without WebGL2 the older strip renderer runs (`docs/fallbacks.md`).
 - **Dive.** The hand-off between the two (`Dive.into` in `dive.js`, `Terra.prepareDive`) with the mist-veil look.
 
 ## How files talk to each other

@@ -179,11 +179,7 @@ He loved Expedia's Route 66 page and asked for the same opening, pacing, loader 
 
 ## Still undecided
 
-See `roadmap.md`. The main open items:
-- Which of the other game modes to add (Fill the Grid, Handrail, Ridge Route, Pinpoint).
-- Whether the map unlocks section by section.
-- Final theme tweaks.
-- Publishing on GitHub Pages.
+The ideas of November (game modes, content, design questions) are kept in `archive/roadmap-2026-11-14.md`. Newer plans live with the owner, not in this repo.
 
 ## Landing: the night cabin (11 December 2026)
 
