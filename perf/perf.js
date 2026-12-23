@@ -197,14 +197,14 @@
     try {
       m.stop && m.stop();
       const ov = overviewCam(m);
-      await step('Still overview', 'idle', async () => { m.jumpTo(ov); await sleep(900); S.rec.t0 = now(); S.rec.dts = []; S.rec.drawn = 0; S.rec.mapDraws = 0; await sleep(4000); });
+      await step('Still overview', 'idle', async () => { m.jumpTo(ov); await sleep(900); S.rec.t0 = now(); S.rec.dts = []; S.rec.drawn = 0; S.rec.mapDraws = 0; S.rec.pauses = []; await sleep(4000); });
       await step('Glide across the range', 'motion', async () => {
         m.easeTo({ center: [80.5, 31.0], zoom: ov.zoom + 0.6, pitch: 45, bearing: -8, duration: 3200 }); await moveDone(3200);
         m.easeTo({ center: [88.5, 28.2], zoom: ov.zoom + 0.6, pitch: 45, bearing: 8, duration: 3600 }); await moveDone(3600); });
       await step('Dive to Everest', 'motion', async () => { m.flyTo({ center: EVEREST, zoom: 12.4, pitch: 68, bearing: 15, duration: 7000, essential: true }); await moveDone(7000); });
-      await step('Detail fills in', 'settle', async () => { const t = now(); let quietSince = now();
+      await step('Detail fills in', 'settle', async () => { const t = now(), failed = tstat('fail') || 0; let quietSince = now();
         while (now() - t < 12000) { if (detailBusy() || (S.lastTileAt && now() - S.lastTileAt < 500)) quietSince = now(); else if (now() - quietSince > 700) break; await sleep(100); }
-        S.rec.settle = Math.max(0, quietSince - t); });
+        S.rec.settle = Math.max(0, quietSince - t); if ((tstat('fail') || 0) > failed) S.rec.settle = 12000; });   // a tile that was given up is not finished detail
       await step('Ride along the range', 'motion', async () => {
         const legs = [[88.147, 27.703, 30], [86.925, 27.988, 0], [83.82, 28.6, -20], [79.97, 30.37, -35]];
         m.easeTo({ zoom: 8.6, pitch: 62, duration: 1500 }); await moveDone(1500);
@@ -374,7 +374,7 @@
     const d = g.getImageData(0, 0, N, N).data; want.forEach((q, i) => { for (let k = 0; k < 3; k++) off = Math.max(off, Math.abs(d[i * 4 + k] - q[k])); });
     return off ? `Canvas reads: changed by the browser (up to ${off} of 255)` : 'Canvas reads: exact'; } catch (e) { return 'Canvas reads: n/a'; } }
   // Terra only: how often a silent tile store or download had to be given up (src/terra.js)
-  function stuckTiles() { const s = tstat('stuck'); return s ? [`Tiles that got stuck: ${s.net} downloads, device store ${s.store} times`] : []; }
+  function stuckTiles() { const s = tstat('stuck'); return s ? [`Silent and asked again: ${s.net} tile downloads, device store ${s.store} times; tiles given up: ${tstat('fail')}`] : []; }
   // when each long pause came, counted from the opening, to match it with what the page does then
   function pauses() { const all = run.segs.flatMap((r) => r.pauses.map(([ms, at]) => `${fmt(ms, 'ms')} at ${fmt(at, 'ms')} (${r.name})`)); return all.length ? ['Pauses over 100 ms: ' + all.slice(0, 5).join(', ')] : []; }
   function shareText(res, dev, label, eye, note) {

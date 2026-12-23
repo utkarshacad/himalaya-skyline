@@ -14,8 +14,9 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ## 2026-12-23, owner's agent: a tile that goes silent is fetched again
 
-- Owner's iPhone: after a dive 42 of 49 detail tiles never came (12 s, then given up). Terra's worker waited for ever on a silent device store or download, and a waiting tile is never asked for again. Now a store that is silent for 1 s is left alone and reopened once, and a download without a byte for 4 s starts again (three tries). Six downloads run at a time.
-- Which of the two it was on the phone is not known. The phone report now has "Tiles that got stuck" and "Pauses over 100 ms" (one 253 ms pause in the same run is unexplained).
+- Owner's iPhone: after a dive 42 of 49 detail tiles never came (12 s, then given up). Terra's worker waited for ever on a silent device store or download, and a waiting tile is never asked for again. Now a store that is silent for 1 s is left alone and reopened once, and a download without a byte starts again after 5, then 12, then 30 s. Six downloads run at a time.
+- Which of the two it was on the phone is not known. The phone report now has "Silent and asked again" and "Pauses over 100 ms" (one 253 ms pause in the same run is unexplained).
+- Not covered: a browser without workers, and the panorama's own downloads (`fetchTilePNG`), which still have no limit.
 - Test: `tests/tiles-stuck.test.js`.
 
 ## 2026-12-23, owner's agent: trek films read their heights without a canvas too
