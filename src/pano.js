@@ -119,11 +119,11 @@ function loadTile(z, x, y) {
   const key = z + '/' + x + '/' + y;
   if (tileCache.has(key)) return tileCache.get(key);
   const p = (async () => {
-    const blob = await fetchTilePNG(z, x, y); let px;
-    if (typeof DecompressionStream !== 'undefined') px = (await pngPixels(await blob.arrayBuffer())).px;   // never through a canvas: Safari adds noise to that (src/heights.js)
-    else { const bmp = await createImageBitmap(blob), cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
-      const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.drawImage(bmp, 0, 0); px = ctx.getImageData(0, 0, 256, 256).data; }   // Safari before 16.4: no such noise there
-    const out = new Float32Array(65536);
+    const blob = await fetchTilePNG(z, x, y);
+    if (typeof DecompressionStream !== 'undefined') return Terra.tileMetres(await blob.arrayBuffer());   // never through a canvas: Safari adds noise to that (src/heights.js)
+    const bmp = await createImageBitmap(blob), cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;   // Safari before 16.4: no such noise there
+    const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.drawImage(bmp, 0, 0);
+    const px = ctx.getImageData(0, 0, 256, 256).data, out = new Float32Array(65536);
     for (let i = 0; i < 65536; i++) out[i] = px[i * 4] * 256 + px[i * 4 + 1] + px[i * 4 + 2] / 256 - 32768;
     return out;
   })();

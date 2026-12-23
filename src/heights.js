@@ -1,7 +1,7 @@
 // Heights from files, decoded by hand. Terrain tiles hold a height in the red, green and blue of a picture (Terrarium:
 // h = R*256 + G + B/256 - 32768). Reading them back through a canvas is not safe: Safari's fingerprinting protection adds
 // noise to canvas reads (private tabs at least), and one step of red is 256 m: needles all over the mountains (owner's
-// iPhone, 23 Dec 2026). So no height may ever pass through getImageData. Test: tests/exact-heights.test.js.
+// iPhone, 23 Dec 2026). So no height may ever pass through getImageData (the trek films still do, 23 Dec: docs/HANDOFF.md). Test: tests/exact-heights.test.js.
 // These functions run on the page and, pasted in as text, in Terra's worker (src/terra.js): they may use only each other.
 async function inflateBytes(parts) {
   return new Uint8Array(await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
@@ -31,6 +31,12 @@ async function pngPixels(buf) {
   const px = new Uint8Array(w * h * 4);
   for (let y = 0, o = 0; y < h; y++) for (let x = 0, i = y * (row + 1) + 1; x < w; x++, i += n, o += 4) { px[o] = r[i]; px[o + 1] = r[i + 1]; px[o + 2] = r[i + 2]; px[o + 3] = 255; }
   return { px, w, h };
+}
+// the same tile as heights in metres
+async function pngMetres(buf) {
+  const { px, w, h } = await pngPixels(buf), out = new Float32Array(w * h);
+  for (let i = 0; i < out.length; i++) out[i] = px[i * 4] * 256 + px[i * 4 + 1] + px[i * 4 + 2] / 256 - 32768;
+  return out;
 }
 // a bundled height file (assets/terrain/*.bin, packed by tools/pack-terrain.py) -> { px: the same RGBA bytes, heights in metres, w, h }
 // 'HGT1', width, height (16 bits each), step (8 bits); then, deflated, the high and the low bytes of each height's

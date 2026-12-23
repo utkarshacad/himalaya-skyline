@@ -82,7 +82,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
   // overview mosaics. The decoding is our own (src/heights.js), never a canvas: Safari adds noise to canvas reads.
   // With no worker at all the page's thread does the same.
   const TERRA_WORKER_SRC = `
-    ${[fetchWhole, inflateBytes, pngPixels, unpackHeights].join('\n')}
+    ${[fetchWhole, inflateBytes, pngPixels, pngMetres, unpackHeights].join('\n')}
     let urls = [], db = null, dbReady = null, puts = [], putT = 0;
     const openDB = () => new Promise((res) => { let done = false; const fin = () => { if (!done) { done = true; res(); } };
       try { const r = indexedDB.open('hs-tiles-v1', 1); r.onupgradeneeded = () => { try { r.result.createObjectStore('tiles'); } catch (e) {} };
@@ -95,12 +95,15 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     onmessage = async (e) => { const m = e.data;
       if (m.init) { urls = m.init; dbReady = openDB(); return; }
       if (m.tile) { const { key, z, x, y } = m.tile; let src = 'fail', out = null;
-        try { await dbReady; let buf = await get(key); if (buf) src = 'cache';
-          if (!buf) { for (const u of urls) { try { const r = await fetch(u.replace('{z}', z).replace('{x}', x).replace('{y}', y)); if (r.ok) { buf = await r.arrayBuffer(); put(key, buf); src = 'net'; break; } } catch (err) {} } }
-          if (buf) out = (await pngPixels(buf)).px.buffer;
-        } catch (err) { out = null; src = 'fail'; }
+        const read = async (buf) => { try { out = (await pngPixels(buf)).px.buffer; } catch (err) {} return !!out; };
+        try { await dbReady; const old = await get(key); if (old && await read(old)) src = 'cache';
+          // kept only once it could be read: a broken answer must not come back from the cache for good
+          for (const u of out ? [] : urls) { try { const r = await fetch(u.replace('{z}', z).replace('{x}', x).replace('{y}', y)); if (!r.ok) continue; const buf = await r.arrayBuffer(); if (await read(buf)) { put(key, buf); src = 'net'; break; } } catch (err) {} }
+        } catch (err) {}
         if (!out) return postMessage({ key, src: 'fail' });
         postMessage({ key, src, px: out }, [out]); return; }
+      if (m.metres) { const { id, buf } = m.metres;   // a panorama tile
+        try { const h = await pngMetres(buf); postMessage({ metres: id, h }, [h.buffer]); } catch (err) { postMessage({ metres: id, fail: String(err) }); } return; }
       if (m.mosaic) { const { id, url, blob } = m.mosaic;   // a whole overview mosaic: RGBA bytes + the height array
         try { const o = await unpackHeights(await (blob || await fetchWhole(url)).arrayBuffer());
           postMessage({ mosaic: id, ...o }, [o.px.buffer, o.heights.buffer]);
@@ -110,6 +113,11 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
   function getTerraWorker(){ if (terraWorker !== null) return terraWorker || null;
     try { terraWorker = new Worker(URL.createObjectURL(new Blob([TERRA_WORKER_SRC], { type: 'text/javascript' }))); } catch (e) { terraWorker = false; }
     return terraWorker || null; }
+  // a tile's heights in metres, decoded off the page's thread (src/pano.js loadTile)
+  let asked = 0; const waiting = new Map();
+  function tileMetres(buf){ const w = getTerraWorker(); if (!w) return pngMetres(buf);
+    if (!asked) w.addEventListener('message', ({ data: m }) => { const q = m && waiting.get(m.metres); if (!q) return; waiting.delete(m.metres); if (m.fail) q[1](new Error(m.fail)); else q[0](m.h); });
+    return new Promise((res, rej) => { waiting.set(++asked, [res, rej]); w.postMessage({ metres: { id: asked, buf } }, [buf]); }); }
 
   class TileStore {
     constructor(urls, maxMem){ this.urls = urls || []; this.maxMem = maxMem || 160; this.mem = new Map(); this.inflight = new Map(); this.failed = new Map(); this.onready = null;
@@ -1169,7 +1177,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       this._needDraw = true; this._emit('move'); this._wake();
     }
   }
-  Terra.Marker = TerraMarker;
+  Terra.Marker = TerraMarker; Terra.tileMetres = tileMetres;
   Terra.NORTH = 1.35;   // the tilted view sees farther past the top edge than the bottom, so keep more picture to the north
   // round 5 (owner): tilting the zoomed-out map showed the sky above the world's edge as an empty band. Hand
   // gestures can tilt at most 35° when zoomed out, opening up to 89° by zoom 7.5 (scripted flights are not limited)
