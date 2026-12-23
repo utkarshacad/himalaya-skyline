@@ -1,4 +1,21 @@
-// First script of the page: ask for the home map's ground before anything else arrives. On the owner's iPhone (22 Dec)
+// First script of the page, before the style sheets and everything else.
+
+// The phone performance kit, only with ?perf (perf/perf.js, docs/phone-perf-checklist.md). Written into the page so that it
+// runs next, before any WebGL context
+if (/[?&]perf(run|bar)?(=|&|$)/.test(location.search)) document.write('<script src="perf/perf.js"></script>');
+// Round 7 (owner: the first open sat on a black screen): while the page loads, the light theme shows paper, not the dark ink
+{
+  let dark = false;
+  try { dark = JSON.parse(localStorage.getItem('himalaya-skyline-prefs') || '{}').theme === 'dark'; } catch (e) { /* no storage: the light theme, as everywhere */ }
+  if (!dark) document.documentElement.setAttribute('data-pre', 'light');
+}
+// Round 11 (owner: the peak card was cut off on the iPhone): a pinch that started on a card or button zoomed the whole
+// page in Safari, so the app's own pinch/twist never got it and the page stayed zoomed with its left side off screen.
+// Safari ignores user-scalable=no, but cancelling its gesture events keeps the page at 1x; the map and panorama still
+// get the raw two-finger touches
+['gesturestart', 'gesturechange', 'gestureend'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
+
+// Ask for the home map's ground before anything else arrives. On the owner's iPhone (22 Dec)
 // the sky was up at 1.3 s and the ground at 3.6 s, because this download waited for every other script.
 // One terrain file, whole or not at all: an error page is an error, and a connection that goes silent for 10 s is
 // given up so the caller can ask again (22 Dec, iPhone: one failed download left the map as empty sky for good).
