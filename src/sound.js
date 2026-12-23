@@ -56,7 +56,7 @@ const Sound = (() => {
   }
   // a metal chime: inharmonic partials with long, separate decays
   function bell(f, t, v, pan, len = 4) {
-    const env = ctx.createGain(); env.gain.value = 0; const o = out(env, 0.35, 0.9, pan);
+    const env = ctx.createGain(); env.gain.value = 0; out(env, 0.35, 0.9, pan);
     for (const [r, a] of [[1, 1], [2.01, .45], [2.76, .3], [5.4, .14], [8.93, .06]]) {
       const osc = ctx.createOscillator(), g = ctx.createGain(); osc.type = 'sine'; osc.frequency.value = f * r;
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * a, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + len / Math.sqrt(r));

@@ -7,6 +7,11 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-23, owner's agent: an automatic code checker
+
+- `tests/lint.test.js` runs ESLint over `src/` in about a second, on every PR. It fails on mistakes (a value never used, a duplicate key, a case that falls through) and on any new function with more than 40 ways through it or a new line over 200 characters. What was too big already is counted at the top of that file; those numbers may only go down. Run `cd tests && npm i` once to get ESLint.
+- Unused code removed, among it Terra's empty stand-ins for MapLibre calls nobody made (`setTerrain`, `setFog`, `setPixelRatio`, `removeLayer`, `hasImage`, `removeControl`). `src/skyscape.js` stays: the sound is parked, not dropped.
+
 ## 2026-12-23, owner's agent: one downloader for all terrain tiles
 
 - New file `src/tiles.js` (`Tiles.get(z, x, y, 'px' | 'metres' | 'png' | 'keep')`). Never `fetch` a terrain tile anywhere else. Terra's worker and `fetchTilePNG` are gone; both moved in there, with yesterday's time limits.

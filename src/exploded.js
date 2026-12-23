@@ -345,7 +345,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     const cv = ui.querySelector('#ex-cv');
     const gl = glc || (glc = cv.getContext('webgl2', { antialias: true }));
     if (!gl || gl.isContextLost()) { ui.querySelector('#ex-note').textContent = 'This view needs WebGL2, which this browser does not offer.'; ui.classList.remove('loading'); return false; }
-    let hd, ring = null, legs = [], stops = [];
+    let hd, ring, legs = [], stops = [];
     try {
       // the ground around, three times as wide and coarser: drawn as the flat map out to the screen's edges
       [hd, ring] = await Promise.all([heights(lat, lon), heights(lat, lon, HALF_KM * 3, Z - 3).catch(() => null)]);
@@ -430,7 +430,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     return [Z, T];
   };
   function frame() {
-    const { gl, cv, g, km, lo, step, pal } = st;
+    const { gl, cv, g, km, step, pal } = st;
     const dpr = Math.min(2, devicePixelRatio || 1), w = Math.max(1, Math.round(cv.clientWidth * dpr)), h = Math.max(1, Math.round(cv.clientHeight * dpr));
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h);

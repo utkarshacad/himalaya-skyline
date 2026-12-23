@@ -69,7 +69,6 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     addTo(map){ this.map = map; this.wrap = document.createElement('div'); Object.assign(this.wrap.style, { position: 'absolute', top: '0', left: '0', willChange: 'transform', pointerEvents: 'auto', touchAction: 'none' });   // the marker layer is pointer-events:none so pans pass through the gaps; each pin re-enables events on itself so it is clickable
       this.wrap.appendChild(this.el); map._markerLayer.appendChild(this.wrap); map._markers.push(this); map._place(this); return this; }
     remove(){ if (this.wrap && this.wrap.parentNode) this.wrap.parentNode.removeChild(this.wrap); if (this.map) this.map._markers = this.map._markers.filter(m => m !== this); return this; }
-    getElement(){ return this.el; }
   }
 
   // ---- streamed detail tiles (M2): the z8-z12 tiles around the camera, as raw RGBA bytes, so the page only ever does a
@@ -616,12 +615,11 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       const pitch = clamp(pitchDeg, 0, 85), br = bearingDeg;
       // march the eye ray onto the terrain to find the ground point the camera looks at
       const pr = pitch * D2R, brR = br * D2R, fwd = [Math.sin(brR), Math.cos(brR)];
-      let dist = 2000, hit = [lon, lat];
-      const groundAtCam = this.heightAt(lon, lat);
+      let hit = [lon, lat];
       for (let step = 0; step < 400; step++){ const g = (step + 1) * 900; const dh = g * Math.cos(pr), down = g * Math.sin(pr);
         const e = mercX(lon) + fwd[0] * dh, n = mercY(lat) + fwd[1] * dh, plon = lonOf(e), plat = latOf(n);
         const camH = alt - down, terr = this.heightAt(plon, plat);
-        if (camH <= terr || g > 4.0e5){ hit = [plon, plat]; dist = g; break; }
+        if (camH <= terr || g > 4.0e5){ hit = [plon, plat]; break; }
       }
       const above = Math.max(30, alt - this.heightAt(hit[0], hit[1]));
       const d = above / Math.max(0.05, Math.cos(pr));
@@ -713,7 +711,6 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     // ground it only passes over. Back on the map suppressDetail(false) ends it
     onePatch(on){ this._onePatch = !!on; this._needDraw = true; this._wake(); return this; }
     suppressDetail(on){ this._diveMode = !!on; if (!on) this._onePatch = false; this._needDraw = true; this._wake(); return this; }
-    setTerrain(){ return this; } setFog(){ return this; }
     addSource(id, def){ this._sources[id] = { data: def.data, type: def.type }; this._needDraw = true;
       if (id === 'lp-topo' && def.data && def.data.features){ let a = 1, b = 1, c = 0, d = 0;   // the overlay contours' box, in web-mercator 0..1
         for (const f of def.data.features) for (const p of (f.geometry && f.geometry.coordinates) || []){ const u = (p[0] + 180) / 360, v = (1 - Math.asinh(Math.tan(p[1] * D2R)) / Math.PI) / 2;
@@ -724,12 +721,10 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     addLayer(def, before){ const L = { id: def.id, type: def.type, source: def.source, filter: def.filter, layout: def.layout || {}, paint: def.paint || {}, minzoom: def.minzoom };
       const bi = before ? this._layers.findIndex(l => l.id === before) : -1; if (bi >= 0) this._layers.splice(bi, 0, L); else this._layers.push(L); this._needDraw = true; return this; }
     getLayer(id){ return this._layers.find(l => l.id === id) || (this._raster && this._raster.has(id) ? { id } : undefined); }
-    removeLayer(id){ this._layers = this._layers.filter(l => l.id !== id); return this; }
     addImage(id, img){ const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
       c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(img.data.buffer || img.data), img.width, img.height), 0, 0); this._images[id] = c; return this; }
-    updateImage(id, img){ return this.addImage(id, img); } hasImage(id){ return !!this._images[id]; }
-    addControl(){ return this; } removeControl(){ return this; }
-    setPixelRatio(){ return this; }
+    updateImage(id, img){ return this.addImage(id, img); }
+    addControl(){ return this; }
     remove(){ cancelAnimationFrame(this._raf); this._mosRun = -1; clearTimeout(this._mosRetry); clearInterval(this._todTimer); this._ro.disconnect(); this.canvas.remove(); this.overlay.remove(); this._markerLayer.remove(); }
     _place(mk){ const p = this.project(mk.ll); const off = mk.anchor === 'bottom' ? 'translate(-50%,-100%)' : 'translate(-50%,-50%)';
       if (p.x < -1e4) { mk.wrap.style.visibility = 'hidden'; } else { mk.wrap.style.visibility = 'visible'; mk.wrap.style.transform = `translate(${p.x}px,${p.y}px) ${off}`; } }
@@ -939,7 +934,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
 
     // ---------- overlay: route, contours, rivers, place labels (projected to terrain) ----------
     _ev(expr, zoom, props){ if (!Array.isArray(expr)) return expr; const op = expr[0];
-      if (op === 'interpolate'){ const stops = expr.slice(3); let lo = 0; const inp = zoom;
+      if (op === 'interpolate'){ const stops = expr.slice(3), inp = zoom;
         for (let i = 0; i < stops.length - 2; i += 2){ if (inp >= stops[i] && inp <= stops[i + 2]){ const f = (inp - stops[i]) / (stops[i + 2] - stops[i]);
           const a = this._ev(stops[i + 1], zoom, props), b = this._ev(stops[i + 3], zoom, props); return a + (b - a) * f; } }
         return inp <= stops[0] ? this._ev(stops[1], zoom, props) : this._ev(stops[stops.length - 1], zoom, props); }
@@ -1047,7 +1042,6 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       this.s.lon = lonOf(o[0]); this.s.lat = latOf(o[1]); this._clampLL(this.s, this.s.zoom); }
     _bindInput(){ const el = this.canvas, host = this.container; const pts = new Map(); let drag = null, pinch = null, lastT = 0;
       el.style.touchAction = 'none'; el.style.cursor = 'grab'; host.style.touchAction = 'none';
-      const screenMetres = () => 2 * Math.PI * R / (TILE * Math.pow(2, this.s.zoom));   // merc metres per css px
       // round 11 (owner: two-finger tilt "sometimes works, sometimes doesn't"): a finger that landed on a peak tag or a
       // viewpoint mark went to that element, not the canvas, so the map saw one finger and panned instead. Listen on the
       // whole map box; fingers that start on a mark still count (no pointer capture for them, so the mark's tap works)

@@ -13,7 +13,7 @@ const fs = require('fs');
 const path = require('path');
 
 // INSTANT tests open no browser (well under a second each); BROWSER ones cost the time, so that list stays short.
-const INSTANT = ['peaks-data.test.js', 'maths.test.js', 'cross-writes.test.js', 'share-data.test.js', 'tokens.test.js', 'pick-tests.test.js', 'pr-notes.test.js', 'no-blind-waits.test.js'];
+const INSTANT = ['lint.test.js', 'peaks-data.test.js', 'maths.test.js', 'cross-writes.test.js', 'share-data.test.js', 'tokens.test.js', 'pick-tests.test.js', 'pr-notes.test.js', 'no-blind-waits.test.js'];
 const BROWSER = ['smoke.test.js', 'terra-opening.test.js', 'terra-firstpaint.test.js', 'copper.test.js', 'gl-edges.test.js'];
 const QUICK = [...INSTANT, ...BROWSER];
 

@@ -7,7 +7,7 @@
 const Cam = (() => {
   const C = { on: false };
   const video = $('cam-video'), CAL_KEY = 'himalaya-skyline-cam';
-  let stream = null, sensor = null, iosOff = null, locked = false, drag = null, pinch = null, prevStyle = null, prevFov = 0, prevHeading = 0, prevPitch = 0;
+  let stream = null, sensor = null, iosOff = null, locked = false, drag = null, pinch = null, prevStyle = null, prevFov = 0, prevHeading = 0;
   const pts = new Map();
   // the correction the person dialled in (heading, pitch, lens long-side field of view) is kept per device
   let cal = { dh: 0, dp: 0, fov: 67 * Math.PI / 180 };
@@ -102,7 +102,7 @@ const Cam = (() => {
     video.srcObject = stream; try { await video.play(); } catch (e) {}
     if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(onVid);
     C.on = true; sensor = null; iosOff = null; locked = false; paintLock();
-    prevStyle = GLPano.style; prevFov = view.hfov; prevHeading = view.heading; prevPitch = view.pitch;
+    prevStyle = GLPano.style; prevFov = view.hfov; prevHeading = view.heading;
     GLPano.setStyle('outline');
     closeTune(); hideInfo(); if (scopeOn) $('scope-btn').click();
     setEyeOffset(0);

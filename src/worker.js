@@ -64,7 +64,7 @@ function renderStrip(m) {
 
   for (let xi = 0; xi < w; xi++) {
     const az = (x0 + xi + 0.5) / ppr, s = Math.sin(az), c = Math.cos(az);
-    let top = H, lastD = 0, angTop = 0, prevVis = false, minHid = Infinity, step = minStep, d = 12;
+    let top = H, lastD = 0, angTop = 0, prevVis = false, minHid = Infinity, d = 12;
     while (d < maxD) {
       const lat = lat0 + d * c / K_DEG;
       const cl = Math.cos(lat * 0.017453292519943295);
@@ -118,7 +118,7 @@ function renderStrip(m) {
           prevVis = false; if (ang < minHid) minHid = ang;
         }
       }
-      step = Math.max(minStep, d * k); d += step;
+      d += Math.max(minStep, d * k);
     }
     for (let y = 0; y < top; y++) {
       const p = (y * w + xi) * 4; img[p] = sky[y * 3]; img[p + 1] = sky[y * 3 + 1]; img[p + 2] = sky[y * 3 + 2]; img[p + 3] = 255; depth[y * w + xi] = 65535;

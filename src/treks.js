@@ -133,6 +133,6 @@ const Treks = (() => {
   if ($('trek-btn')) $('trek-btn').onclick = () => { const t = panoTrek(); if (t) { Sound.tick(); fly(t, true); } };
   // the landing hands over its postcard once its own part of the page stands: { open(trek, picture), close(), dismiss() }
   function start(postcard) { card = postcard; addButton(); ready(); }
-  return { TREKS, ICON: TREK_SVG, open, fly, focus, setOn, link, start, isOn: () => on };
+  return { TREKS, ICON: TREK_SVG, open, fly, focus, setOn, link, start };
 })();
 if (TEST_HOOKS) window.__treks = Treks;
