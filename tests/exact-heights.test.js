@@ -5,15 +5,18 @@
 const H = require('./harness');
 const { PNG } = require('pngjs');
 
-const noise = () => {
-  const spoil = (P) => { if (!P) return; const o = P.prototype.getImageData; P.prototype.getImageData = function (...a) { const im = o.apply(this, a), d = im.data; self.__reads = (self.__reads || 0) + 1;
-    // as WebKit does: the step (up to 3) is a hash of the pixel's own colour, the same step for all its channels
-    for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { let h = Math.imul(d[i] + 256 * d[i + 1] + 65536 * d[i + 2] + 77, 2654435761) >>> 0; const n = (h >>> 8) % 7 - 3; for (let k = 0; k < 4; k++) d[i + k] = d[i + k] + n; }
-    return im; }; };
-  spoil(self.CanvasRenderingContext2D); spoil(self.OffscreenCanvasRenderingContext2D);
+// runs in the page before its own scripts: spoils the page's canvases, and puts the same code in front of every worker's
+const noisy = () => {
+  const noise = () => {
+    const spoil = (P) => { if (!P) return; const o = P.prototype.getImageData; P.prototype.getImageData = function (...a) { const im = o.apply(this, a), d = im.data; self.__reads = (self.__reads || 0) + 1;
+      // as WebKit does: the step (up to 3) is a hash of the pixel's own colour, the same step for all its channels
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { let h = Math.imul(d[i] + 256 * d[i + 1] + 65536 * d[i + 2] + 77, 2654435761) >>> 0; const n = (h >>> 8) % 7 - 3; for (let k = 0; k < 4; k++) d[i + k] = d[i + k] + n; }
+      return im; }; };
+    spoil(self.CanvasRenderingContext2D); spoil(self.OffscreenCanvasRenderingContext2D);
+  };
+  noise();
+  const B = window.Blob, src = '(' + noise + ')();\n'; window.Blob = class extends B { constructor(parts, o) { super(o && /javascript/.test(o.type) ? [src, ...parts] : parts, o); } };
 };
-const inject = `(() => { const src = ${JSON.stringify('(' + noise + ')();\n')}; (0, ${noise})();
-  const B = window.Blob; window.Blob = class extends B { constructor(parts, o) { super(o && /javascript/.test(o.type) ? [src, ...parts] : parts, o); } }; })()`;
 // true heights of a tile, decoded here in Node
 const tiles = new Map();
 async function truth(z, x, y) {
@@ -24,7 +27,7 @@ async function truth(z, x, y) {
 const worst = (a, b) => { let m = 0; for (let i = 0; i < b.length; i++) m = Math.max(m, Math.abs(a[i] - b[i])); return m; };
 
 H.run('exact heights: a browser that adds noise to canvas reads cannot bend the mountains', async (keep) => {
-  const { page, browser, errors } = await H.open({ query: '?engine=terra&perf', theme: 'light', init: { content: inject } });
+  const { page, browser, errors } = await H.open({ query: '?engine=terra&perf', theme: 'light', init: noisy });
   keep(browser);
   // the noise is really there, or this test proves nothing
   const reads = await page.evaluate(() => HSPerf.canvasReads());
