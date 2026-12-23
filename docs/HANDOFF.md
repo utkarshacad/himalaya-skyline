@@ -12,6 +12,12 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - What runs only without WebGL2 or without Terra (the strip renderer, the MapLibre map) moved from `technical-design.md` to `docs/fallbacks.md`.
 - The November roadmap and this log's entries of 18 and 19 Dec are in `docs/archive/`. `CLAUDE.md` lost its history, not its rules.
 
+## 2026-12-23, owner's agent: always and never rules
+
+- New `.claude/rules/always-never.md`: what should always and never happen, in the owner's terms. Claude Code loads it at the start of every session. `CLAUDE.md` points at it, and the lines it repeated there are gone.
+- When the owner changes their mind on one of these, change the line there. Rules about code stay in `docs/engineering-principles.md`, looks in the taste guide (project files, `taste/taste.md`), so nothing is written twice.
+- Docs only: no tests ran.
+
 ## 2026-12-23, owner's agent: no script in the page itself
 
 - The last three inline scripts of `index.html` (paper or ink while loading, the pinch guard, the `?perf` loader) are now the top of `src/early.js`; no extra download.
