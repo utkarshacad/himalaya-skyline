@@ -7,6 +7,11 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-23, owner's agent: no script in the page itself
+
+- The last three inline scripts of `index.html` (paper or ink while loading, the pinch guard, the `?perf` loader) are now the top of `src/early.js`; no extra download.
+- `script-src` no longer allows `'unsafe-inline'`: a `<script>` block or an `onclick="..."` in the page or in `innerHTML` does not run. Styles are as before. Test: `tests/csp-sri.test.js`.
+
 ## 2026-12-23, owner's agent: steadier tests
 
 - 4 of 13 full runs were red with nothing wrong in the site. Causes: a download from the terrain host cut off, waits that gave up before a slow machine was done, and races.

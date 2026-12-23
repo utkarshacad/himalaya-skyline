@@ -23,6 +23,9 @@ H.run('csp-sri: pinned MapLibre hashes, tampered copy refused, no policy violati
   H.check(/http-equiv="Content-Security-Policy"/.test(html), 'index.html carries a Content Security Policy');
   H.check(!/'unsafe-eval'/.test((html.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/) || [])[1] || "'unsafe-eval'"), "the policy does not allow 'unsafe-eval' (nothing evaluates strings as code)");
 
+  const scripts = (html.match(/script-src ([^;]*);/) || [])[1] || "'unsafe-inline'";
+  H.check(!/'unsafe-inline'/.test(scripts) && !/<script(?![^>]*\bsrc=)/.test(html.replace(/<!--[\s\S]*?-->/g, '')), 'no script in the page itself, and the policy allows none');
+
   // 2. a normal load: MapLibre runs, the panorama builds, nothing is blocked
   let { page, browser, errors } = await H.open({ theme: 'light' });
   keep(browser);
@@ -31,6 +34,13 @@ H.run('csp-sri: pinned MapLibre hashes, tampered copy refused, no policy violati
   await H.enter(page, 'kausani', 120000);
   H.check(await page.evaluate(() => window.__game.ready()), 'panorama built (workers, tiles, GL) under the policy');
   H.check(errors.length === 0, 'no console errors or CSP violations' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+  // what used to stand in the page itself (now the top of src/early.js)
+  const start = await page.evaluate(() => { const e = new Event('gesturestart', { cancelable: true, bubbles: true }); document.body.dispatchEvent(e); return [document.documentElement.dataset.pre, e.defaultPrevented]; });
+  H.check(start[0] === 'light' && start[1], `light paper while loading, and Safari's page pinch is stopped (${start})`);
+  // code smuggled into the page as text must not run
+  const ran = await page.evaluate(async () => { const s = document.createElement('script'); s.textContent = 'window.__smuggled = 1'; document.body.append(s);
+    const d = document.createElement('div'); d.innerHTML = '<img src="data:," onerror="window.__smuggled = 2">'; document.body.append(d); await new Promise((r) => setTimeout(r, 300)); return window.__smuggled; });
+  H.check(ran === undefined, `code put into the page as text does not run (${ran})`);
   await browser.close();
 
   // 3. a tampered MapLibre (one byte added) is refused by every CDN, so the map falls back to its notice

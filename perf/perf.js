@@ -1,5 +1,5 @@
-// Phone performance kit for the home map. Loaded only when the URL has ?perf (see the one-line loader
-// in index.html's <head>). It never touches engine code: it watches from outside.
+// Phone performance kit for the home map. Loaded only when the URL has ?perf (see the loader
+// at the top of src/early.js). It never touches engine code: it watches from outside.
 //  - wraps the WebGL prototypes before any context exists, to count draw calls and estimate GPU memory
 //  - its own requestAnimationFrame loop measures frame times (main-thread or GPU stalls show up as long frames)
 //  - PerformanceObserver for tile requests and long tasks; performance.memory for the JS heap (Chrome only)
