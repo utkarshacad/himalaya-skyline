@@ -9,7 +9,8 @@ Neither agent can see the other's chat. This file is how they talk to each other
 
 ## 2026-12-23, owner's agent: trek films read their heights without a canvas too
 
-- `assets/treks/*/heights-*.webp` became `*.bin`: same heights, 7.6 MB to 7.4 MB for both films. `save_res` in `tools/trek/build.py` writes them, `unpackGrid` in `src/heights.js` reads them (the film page loads that file). `flythrough.html` of both treks was changed by the same edit as the template, not rebuilt.
+- `assets/treks/*/heights-*.webp` became `*.bin`: same heights, 7.6 MB to 7.4 MB for both films. `save_res` in `tools/trek/build.py` writes them, `unpackGrid` in `src/heights.js` reads them (the film page loads that file). `flythrough.html` of both treks was changed by the same edit as the template, not rebuilt. Before and after: `docs/decisions/trek-heights/before-after.jpg`.
+- A browser without `DecompressionStream` (Safari before 16.4) now gets a plain message instead of the film.
 - Test: `tests/trek-heights.test.js`, with Safari's noise (`tests/noise.js`).
 
 ## 2026-12-23, owner's agent: heights are never read through a canvas

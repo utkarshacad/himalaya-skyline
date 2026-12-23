@@ -12,6 +12,7 @@
 # Terrarium tiles are cached in /tmp/trek-tiles.
 import json, math, os, sys, heapq, urllib.request
 import numpy as np
+import zopfli.zlib   # smaller height files (save_res)
 from PIL import Image
 
 trek = sys.argv[1] if len(sys.argv) > 1 else 'pangarchulla'
@@ -376,7 +377,7 @@ def save_res(hint, path, extra=None):
     16 bits: all high bytes, all low bytes, then `extra` (0..255) if given, deflated. The page unpacks it itself
     (unpackGrid in src/heights.js). It was a lossless WebP until 23 Dec 2026, but Safari adds noise when a page reads a
     picture back, and here one wrong residual shifts every height right of and below it."""
-    import struct, zopfli.zlib
+    import struct
     h = hint.astype(np.int64)
     p = np.zeros_like(h); p[1:, 1:] = h[1:, :-1] + h[:-1, 1:] - h[:-1, :-1]; p[0, 1:] = h[0, :-1]; p[1:, 0] = h[:-1, 0]
     r = h - p; z = np.where(r >= 0, 2 * r, -2 * r - 1)

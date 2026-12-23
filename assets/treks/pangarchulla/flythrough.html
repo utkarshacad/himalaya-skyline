@@ -399,6 +399,7 @@ cv.addEventListener('webglcontextlost',function(e){e.preventDefault();
   if(!LITE){try{sessionStorage.setItem('trek-lite','1')}catch(x){} oops('Switching to a lighter version for this device…',true); setTimeout(function(){location.reload()},1200)}
   else oops('The graphics on this device stopped. Reload to try again.')});
 if(!gl){document.body.insertAdjacentHTML('beforeend','<p style="position:fixed;inset:40% 0;text-align:center">This film needs WebGL2.</p>');throw new Error('no webgl2')}
+if(!self.DecompressionStream){oops('This film needs a newer browser (on an iPhone: iOS 16.4 or later).');throw new Error('no DecompressionStream')}
 // HD ridges only where the device can take the extra ~4 MB and ~1.5 M triangles: big screens on a fast or
 // unknown link, phones only on wifi (where the browser says so), never with Data Saver. ?hd=1 / ?hd=0 overrides.
 // HD ridges (~4.5 MB more, ~1.9 M triangles) only where the device can take them. Decided once, before the film
@@ -441,7 +442,7 @@ function progSrc(vs,fs){var p=gl.createProgram();[[gl.VERTEX_SHADER,vs],[gl.FRAG
   var u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(var i=0;i<n;i++){var a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name)}return {p:p,u:u}}
 var PG=prog('vs-ground','fs-ground'), PR=null, PS=prog('vs-sky','fs-sky'), PT=prog('vs-trail','fs-trail'), PE=prog('vs-screen','fs-edge');
 
-// ---------- height grids (Terrarium colours -> metres) ----------
+// ---------- height grids ----------
 var grids={};
 // a height file, unpacked by src/heights.js: never through a canvas, Safari adds noise to that
 function loadGrid(src){return fetch(src).then(function(r){if(!r.ok) throw new Error(src+': HTTP '+r.status);return r.arrayBuffer()}).then(unpackGrid)}
