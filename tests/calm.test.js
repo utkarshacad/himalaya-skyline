@@ -113,8 +113,9 @@ H.run('calm movements: night lights, compass, paper corner', async (keep) => {
   await B.page.waitForFunction(() => !Calm.state().lifted, null, { timeout: 60000 });
   H.check(await C(B.page, () => document.getElementById('lp-card').style.clipPath === '' && !document.getElementById('lp-curl').childElementCount), 'it settles and cleans up');
   await C(B.page, () => { Calm.test.lift(); }); await B.page.waitForFunction(() => Calm.state().lifted, null, { timeout: 60000 });
-  await C(B.page, () => setAppTheme('dark'));
-  H.check(await B.page.waitForFunction(() => !Calm.state().lifted, null, { timeout: 60000 }).then(() => true, () => false), 'turning dark puts the light paper away at once');
+  // counted in frames: left alone, the paper lies down by itself after 5 s, which proves nothing
+  const gone = await C(B.page, async () => { setAppTheme('dark'); let n = 0; while (Calm.state().lifted && n < 10) { await new Promise(requestAnimationFrame); n++; } return n; });
+  H.check(gone <= 3, `turning dark puts the light paper away at once (${gone} frames)`);
   await C(B.page, () => setAppTheme('light'));
   await C(B.page, () => { Calm.test.hold(1); document.getElementById('lp-card-close').click(); }); await H.frames(B.page, 5);
   H.check(await C(B.page, () => document.getElementById('lp-curl').hidden && document.getElementById('lp-card').style.clipPath === ''), 'closing the card takes the corner with it');

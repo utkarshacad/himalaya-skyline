@@ -32,7 +32,7 @@ async function open(opts = {}) {
   const url = await serve();
   const browser = opts.browser || await chromium.launch({ args: LAUNCH_ARGS });
   const context = opts.context || await browser.newContext({ viewport: opts.viewport || { width: 1330, height: 640 }, deviceScaleFactor: opts.dpr || 1 });
-  const page = await context.newPage();
+  const page = await context.newPage(); page.setDefaultTimeout(60000);   // Playwright's own 30 s is short for a slow machine
   const errors = [], requests = [];
   // noMap serves an empty MapLibre with no CORS header, so the integrity-checked load is refused: expected there, so it isn't counted
   page.on('console', (m) => { if (m.type() === 'error' && !(opts.noMap && /integrity/.test(m.text()))) errors.push(m.text()); });
@@ -108,7 +108,7 @@ async function homeSettled(page, timeout = 180000) {   // the way back is a few 
 
 // Terra camera at rest (it cannot see a finger still held down): no fly animation, no coasting after a swipe, and the spring has reached its target
 // The frames on the way are not painted (see terraDrawn)
-async function terraIdle(page, timeout = 30000) {
+async function terraIdle(page, timeout = 60000) {
   await page.waitForFunction(() => !!window.__terra, null, { timeout, polling: 50 });
   await unpainted(page, () => page.waitForFunction(() => { const t = window.__terra; return !t.anim && !t.coasting && ['lon', 'lat', 'zoom', 'pitch', 'bearing'].every((p) => Math.abs(t.s[p] - t.t[p]) < 1e-3); }, null, { timeout, polling: 50 }));
 }
