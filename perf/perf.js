@@ -137,7 +137,7 @@
     if (lastT != null) {
       const dt = t - lastT;
       S.frames.push([t, dt, S.mapDrawsThisFrame, S.drawsThisFrame]); while (S.frames.length && S.frames[0][0] < t - 2000) S.frames.shift();
-      const r = S.rec; if (r) { if (groundMissing(getMap())) r.noGround = true; r.dts.push(dt); if (S.mapDrawsThisFrame) { r.drawn++; r.mapDraws += S.mapDrawsThisFrame; if (S.mapDrawsThisFrame > r.maxDraws) r.maxDraws = S.mapDrawsThisFrame; } }
+      const r = S.rec; if (r) { if (groundMissing(getMap())) r.noGround = true; r.dts.push(dt); if (dt > 100 && r.dts.length > 1) r.pauses.push([dt, now()]); if (S.mapDrawsThisFrame) { r.drawn++; r.mapDraws += S.mapDrawsThisFrame; if (S.mapDrawsThisFrame > r.maxDraws) r.maxDraws = S.mapDrawsThisFrame; } }
     }
     lastT = t; S.drawsThisFrame = 0; S.mapDrawsThisFrame = 0;
     requestAnimationFrame(tick);
@@ -157,7 +157,7 @@
   // network count (tiles.stats.net) then, whichever is larger.
   const tstat = (k) => { const m = getMap(); return m && m.isTerra && m.tiles && m.tiles.stats ? m.tiles.stats[k] || 0 : null; };
   const cacheHits = () => tstat('cache');
-  const newRec = (name, kind) => ({ name, kind, t0: now(), dts: [], drawn: 0, mapDraws: 0, maxDraws: 0, tiles: 0, cache0: cacheHits(), net0: tstat('net'), cached: null, longTasks: [] });
+  const newRec = (name, kind) => ({ name, kind, t0: now(), dts: [], drawn: 0, mapDraws: 0, maxDraws: 0, tiles: 0, cache0: cacheHits(), net0: tstat('net'), cached: null, longTasks: [], pauses: [] });
   function begin(name, kind) { end(); S.rec = newRec(name, kind); return S.rec; }
   function end() { const r = S.rec; if (!r) return null; r.t1 = now(); const c = cacheHits(), n = tstat('net');
     if (c != null && r.cache0 != null) r.cached = c - r.cache0;
@@ -373,11 +373,15 @@
     for (let i = 0; i < N * N; i++) { const q = [100 + i % 90, (i * 37) % 256, (i * 91) % 256]; want.push(q); g.fillStyle = `rgb(${q})`; g.fillRect(i % N, i / N | 0, 1, 1); }
     const d = g.getImageData(0, 0, N, N).data; want.forEach((q, i) => { for (let k = 0; k < 3; k++) off = Math.max(off, Math.abs(d[i * 4 + k] - q[k])); });
     return off ? `Canvas reads: changed by the browser (up to ${off} of 255)` : 'Canvas reads: exact'; } catch (e) { return 'Canvas reads: n/a'; } }
+  // Terra only: how often a silent tile store or download had to be given up (src/terra.js)
+  function stuckTiles() { const s = tstat('stuck'); return s ? [`Tiles that got stuck: ${s.net} downloads, device store ${s.store} times`] : []; }
+  // when each long pause came, counted from the opening, to match it with what the page does then
+  function pauses() { const all = run.segs.flatMap((r) => r.pauses.map(([ms, at]) => `${fmt(ms, 'ms')} at ${fmt(at, 'ms')} (${r.name})`)); return all.length ? ['Pauses over 100 ms: ' + all.slice(0, 5).join(', ')] : []; }
   function shareText(res, dev, label, eye, note) {
     const L = [`Himalaya Skyline phone test: ${run.engine}, ${res.verdict.toUpperCase()}${res.fails ? ` (${res.fails} to fix)` : ''}`,
       `${label} · bar: ${BAR.label} · ${new Date(run.started).toISOString().slice(0, 16).replace('T', ' ')} UTC`,
       `Phone: ${dev.os} · ${dev.browser} · ${dev.screen} · ${dev.cores} cores · RAM ${dev.ram} · GPU ${dev.gpu}`,
-      `Page: ${location.href}`, pageLoad(), canvasReads(), ''];
+      `Page: ${location.href}`, pageLoad(), canvasReads(), ...stuckTiles(), ...pauses(), ''];
     for (const r of res.rows) L.push(`${MARK[r[3]].padEnd(2)} ${r[0]}: ${fmt(r[1], r[2])} (target ${r[4]})`);
     L.push('', 'Steps:'); for (const s of res.segs) L.push(`- ${s.name}: ` + (s.kind === 'settle' ? fmt(s.settle, 'ms') : `${fmt(s.fps, '')} fps, median ${fmt(s.median, 'ms')}, p95 ${fmt(s.p95, 'ms')}, worst ${fmt(s.worst, 'ms')}, ${s.tiles} tiles${s.cached ? ` (+${s.cached} from cache)` : ''}, ${fmt(s.drawsPerSec, '')} redraws/s`));
     L.push('', 'Eyes:'); for (const [k, v] of eye) L.push(`${v ? '✓' : '?'} ${EYE.find(x => x[0] === k)[1]}`);
