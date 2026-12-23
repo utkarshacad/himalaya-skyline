@@ -31,12 +31,13 @@ let routeK = 1;
 function routeFade(k) { if (Math.abs(k - routeK) < .01 && k !== 0 && k !== 1) return; routeK = k; try { if (map && map.getLayer && map.getLayer('lp-route')) map.setPaintProperty('lp-route', 'line-opacity', .85 * k); } catch (e) {} }
 function camOf(c) { const ce = c.center.lng !== undefined ? [c.center.lng, c.center.lat] : c.center; return { center: [ce[0], ce[1]], zoom: c.zoom, pitch: c.pitch, bearing: c.bearing }; }
 async function into(v, main) {   // main: the viewpoint's main peak, [name, lat, lon, height]
-  if (Warm.diving) return; setDiving(true);
+  if (Warm.diving) return; setDiving(true); if (map && map.onePatch) map.onePatch(true);
   const home = $('home'), play = $('play');
   document.body.classList.add('lp-diving');
   markSelected(v); Sound.swell(.7);
   const tTap = performance.now(); diveStats.last = { id: v.id, tap: tTap, warmAtTap: !!(Warm.job && Warm.job.def === v && Warm.job.S) };
-  const done = (ok) => { setDiving(false); document.body.classList.remove('lp-diving'); diveStats.last.total = performance.now() - tTap; diveStats.last.ok = ok; };
+  const done = (ok) => { setDiving(false); if (!ok && map && map.onePatch) map.onePatch(false);   // after a landing the map stays hidden: suppressDetail(false) ends it on the way back
+    document.body.classList.remove('lp-diving'); diveStats.last.total = performance.now() - tTap; diveStats.last.ok = ok; };
   const build = enterViewpoint(v);                         // finishes the warm build (or starts one) and commits it
   if (!map || !GLPano.ok) {                                // no map or no WebGL2: wait, then the older reveal
     const ok = await build; done(ok); if (ok) return map ? playIntro() : showPlay(); return;

@@ -1,7 +1,7 @@
 // 22 Dec 2026 (owner: "yeah build this"): the mountains' picture is 1.1 MB, so a quarter-size one is shown first and the
 // sharp one blends in when it has arrived. It must never cost the ground, jump, or say that something is missing.
 const H = require('./harness');
-const SHARP = /overview-z7-half\.webp/, SOFT = /overview-z7-soft\.webp/;
+const SHARP = /overview-z7-half\.bin/, SOFT = /overview-z7-soft\.bin/;
 
 H.run('soft ground: a small picture first, then the sharp one, with no jump', async (keep) => {
   const { chromium } = require('playwright');
@@ -10,7 +10,7 @@ H.run('soft ground: a small picture first, then the sharp one, with no jump', as
   const off = () => { window.__draw = false; };
   const visit = async (sharp, soft, sur = (r) => r.continue(), paint = false) => {
     const context = await browser.newContext({ viewport: { width: 414, height: 896 }, isMobile: true, hasTouch: true });
-    let n = 0; await context.route(SHARP, (r) => sharp(r, ++n)); await context.route(SOFT, soft); await context.route(/surround-z4\.webp/, sur);
+    let n = 0; await context.route(SHARP, (r) => sharp(r, ++n)); await context.route(SOFT, soft); await context.route(/surround-z4\.bin/, sur);
     return { ...(await H.open({ browser, context, theme: 'light', query: '?engine=terra&nointro', drawSwitch: true, init: paint ? null : off })), asked: () => n };
   };
   const wait = (o, what, timeout = 90000) => o.page.waitForFunction((w) => window.__terra && window.__terra[w], what, { timeout, polling: 100 }).then(() => true, () => false);
@@ -76,7 +76,7 @@ H.run('soft ground: a small picture first, then the sharp one, with no jump', as
   const desktop = async () => {   // bigger screens go on to the full picture, also when the WebGL context is lost while that one downloads
     let let_full, let_half, is_asked, full = 0, half = 0; const asked = new Promise((f) => { is_asked = f; }); const hf = new Promise((f) => { let_full = f; }), hh = new Promise((f) => { let_half = f; });
     const context = await browser.newContext({ viewport: { width: 900, height: 600 } });
-    await context.route(/overview-z7\.webp/, async (r) => { is_asked(); if (++full === 1) await hf; r.continue(); });
+    await context.route(/overview-z7\.bin/, async (r) => { is_asked(); if (++full === 1) await hf; r.continue(); });
     await context.route(SHARP, async (r) => { if (++half > 1) await hh; r.continue(); });
     const o = await H.open({ browser, context, theme: 'light', query: '?engine=terra&nointro', drawSwitch: true, init: off }); await wait(o, 'sharp');
     await asked;

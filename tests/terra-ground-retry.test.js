@@ -2,7 +2,7 @@
 // with no message, and the phone test (?perf) scored the empty sky as smooth. Terra must try again until the ground
 // arrives, say that it is waiting, and the phone test must not score a map with no ground.
 const H = require('./harness');
-const PIC = /overview-z7-(half|soft)\.webp/;   // both: with only one of them missing there is ground (tests/soft-ground.test.js)
+const PIC = /overview-z7-(half|soft)\.bin/;   // both: with only one of them missing there is ground (tests/soft-ground.test.js)
 
 // open the page with the terrain picture answered by reply(n, route), n = 1 for each file's first request
 async function openWith(browser, query, reply, theme = 'light') {

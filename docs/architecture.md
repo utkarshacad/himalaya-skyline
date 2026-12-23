@@ -11,6 +11,7 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 0 | `src/early.js` | In the head, before the style sheets: starts the download of the home map's small first ground (`takeEarlyGround`), and `fetchWhole` |
 | 1 | `src/tokens.js` | `DESIGN`, built from `design/tokens.json` (`node tools/build-tokens.js`) |
 | 2 | `src/util.js` | `clamp`, `easeIO`, `glideIO`, `fmtM` (one copy each) and `TEST_HOOKS` |
+| 2 | `src/heights.js` | Reads heights from the terrain files itself (`pngPixels`, `unpackHeights`), never through a canvas; also pasted into Terra's worker |
 | 3 | `src/shared.js`, `mesh.js`, `flow.js` | Maths shared with the render worker. These use `var` on purpose, because the worker `importScripts` them |
 | 4 | `src/shaders.js` | Every GLSL program as `window.GLSL[id]` |
 | 5 | `src/terra.js` | `Terra`: the default home map (WebGL2), as one IIFE |
@@ -63,7 +64,7 @@ Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `p
 
 ## Data
 
-`assets/data/peaks.json` is the one source for peak facts; `node tools/sync-peaks.js` copies positions into `VIEWPOINTS`. Terrain comes from public Terrarium tiles at run time and from the lossless `assets/terrain/*.webp` height pictures for the home map (`tools/make-mosaic.js`, then `tools/pack-terrain.py`). Trek films are data in `assets/treks/<trek>/`, built by `tools/trek/`.
+`assets/data/peaks.json` is the one source for peak facts; `node tools/sync-peaks.js` copies positions into `VIEWPOINTS`. Terrain comes from public Terrarium tiles at run time and from the lossless `assets/terrain/*.bin` height files for the home map (`tools/make-mosaic.js`, then `tools/pack-terrain.py`). Trek films are data in `assets/treks/<trek>/`, built by `tools/trek/`.
 
 ## Tests and CI
 

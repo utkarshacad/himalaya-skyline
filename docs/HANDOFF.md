@@ -7,6 +7,22 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-23, owner's agent: heights are never read through a canvas
+
+- Owner's iPhone, 23 Dec: needles and leopard spots all over the zoomed-in ground. Safari's fingerprinting protection adds noise to every `getImageData`, and our heights were read that way; one step of red is 256 m. Copying the noise into headless Chromium gives the same picture on the old code.
+- `src/heights.js` (`pngPixels`, `unpackHeights`) decodes tiles and bundled files itself, for Terra and the panorama. **Never read a height with `getImageData`.** Terra has no ImageBitmap path any more: a tile or mosaic is always bytes (`px`).
+- `assets/terrain/*.webp` became `*.bin` (same heights, same size; `tools/pack-terrain.py`). Without `DecompressionStream` the home map is MapLibre.
+- **Still open: the trek films** read heights through a canvas (`decodeRes` in `tools/trek/flythrough.template.html`), and there the errors add up. Next PR.
+- A tile that cannot be read is no longer kept in the cache.
+- Test: `tests/exact-heights.test.js`. The perf kit's report says whether the phone's canvas reads are noisy.
+
+## 2026-12-23, owner's agent: fine ground near the eye and far away
+
+- Low and tilted, the near slopes and the far peaks were smooth lumps with triangular outlines (owner's screenshots). The level of detail followed the zoom only. Terra now draws up to three extra detail patches along the view: one or two finer ones for the ground below the eye, and z10 and z8 toward the horizon. `_extraLevels`, `_extraC`, `_stepExtra`, `_patches` in `src/terra.js`; "Extra detail patches" in `docs/technical-design.md`.
+- `_patches()` is the list of what is drawn, coarse to fine. Looking down from high up it is one patch, as before. `_det`, `_mixLvl` and `_detailMix` still describe that main patch only.
+- A flight asks for its landing's far ground at the start (`_prefetch`, levels in `Terra.FAR_LEVELS`), after the near ground. A dive to Everest loads 49 tiles, 3.5 MB (25 tiles, 1.5 MB before this change).
+- `drawnHeightAt` knows all patches. Test: `tests/terra-near-ground.test.js`.
+
 ## 2026-12-23, owner's agent: the treks have their own file (`src/treks.js`)
 
 - `Treks` (list, trails, flight into the film) moved out of `landing.js` as it was. The postcard stays in `landing.js` and is handed over once: `Treks.start({ open, close, dismiss })`. A new trek is one entry in `TREKS` at the top of `treks.js`.

@@ -11,14 +11,14 @@ async function fetchWhole(url) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const parts = [], rd = r.body.getReader();
     for (;;) { beat(); const { done, value } = await rd.read(); if (done) break; parts.push(value); }
-    return new Blob(parts, { type: /\.webp$/.test(url) ? 'image/webp' : 'application/json' });
+    return new Blob(parts);
   } catch (e) { throw ac.signal.aborted ? new Error('no answer for 10 s') : e; } finally { clearTimeout(quiet); }
 }
 var GROUND_URL = 'assets/terrain/overview-z7-half';
-var GROUND_SOFT = 'assets/terrain/overview-z7-soft.webp';   // the same ground at a quarter of the size: shown until the sharp picture is there (Terra._sharpen)
+var GROUND_SOFT = 'assets/terrain/overview-z7-soft.bin';   // the same ground at a quarter of the size: shown until the sharp picture is there (Terra._sharpen)
 // Only the small picture goes this early: the sharp one (1.1 MB) would share the line with the code, and is asked for
 // when Terra starts. { meta, soft } promises, handed over once: Terra's _loadMosaic takes them, and a retry asks again. The MapLibre fallback
-// (asked for, or no WebGL2) has no use for them
-var earlyGround = /[?&]engine=maplibre\b/.test(location.search) || typeof WebGL2RenderingContext === 'undefined' ? null : { meta: fetchWhole(GROUND_URL + '.json'), soft: fetchWhole(GROUND_SOFT) };
+// (asked for, no WebGL2, or a browser too old to unpack them) has no use for them
+var earlyGround = /[?&]engine=maplibre\b/.test(location.search) || typeof WebGL2RenderingContext === 'undefined' || typeof DecompressionStream === 'undefined' ? null : { meta: fetchWhole(GROUND_URL + '.json'), soft: fetchWhole(GROUND_SOFT) };
 if (earlyGround) { earlyGround.meta.catch(() => {}); earlyGround.soft.catch(() => {}); }   // _loadMosaic handles a failure
 function takeEarlyGround() { const g = earlyGround; earlyGround = null; return g; }
