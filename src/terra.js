@@ -84,21 +84,44 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
   const TERRA_WORKER_SRC = `
     ${[fetchWhole, inflateBytes, pngPixels, pngMetres, unpackHeights].join('\n')}
     let urls = [], db = null, dbReady = null, puts = [], putT = 0;
+    // A tile that never answers is never asked for again, and its detail never comes (owner's iPhone, 23 Dec: 42 of a dive's
+    // 49 tiles). So every wait here ends. A device store that is silent for 1 s is left alone and opened again, once. A
+    // download without a byte is given up and started again, with more patience each time: on a slow line it may only be
+    // waiting in the browser's queue behind the panorama's tiles. 'stuck' tells the page (perf report).
+    const DB_QUIET = 1000, NET_QUIET = [5000, 12000, 30000], LINES = 6;   // six downloads at a time, as many as a browser gives one host
+    const within = (p, ms) => { let t = 0; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('no answer')), ms); })]).finally(() => clearTimeout(t)); };
+    let dbBeat = 0, reopened = false, lines = 0; const queue = [], stuck = (what) => postMessage({ stuck: what });
+    const dbSilent = () => { db = null; stuck('store'); if (!reopened) { reopened = true; openDB(); } };
+    const line = () => new Promise((go) => { if (lines < LINES) { lines++; go(); } else queue.push(go); });
+    const lineFree = () => { const next = queue.shift(); if (next) next(); else lines--; };
+    async function download(u, nth = 0) { await line(); const ac = new AbortController(); let quiet = 0, silent = false;
+      const gone = new Promise((_, no) => { ac.signal.onabort = () => no(new Error('silent')); }); gone.catch(() => {});
+      const beat = () => { clearTimeout(quiet); quiet = setTimeout(() => { silent = true; stuck('net'); ac.abort(); }, NET_QUIET[nth]); };
+      const load = async () => { beat(); const r = await fetch(u, { signal: ac.signal }); if (!r.ok) return null;
+        const parts = [], rd = r.body.getReader(); let n = 0; for (;;) { beat(); const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; }
+        const all = new Uint8Array(n); n = 0; for (const p of parts) { all.set(p, n); n += p.length; } return all.buffer; };
+      try { return await Promise.race([load(), gone]); } catch (e) { if (!silent) return null; } finally { clearTimeout(quiet); lineFree(); }
+      return nth + 1 < NET_QUIET.length ? download(u, nth + 1) : null; }
     const openDB = () => new Promise((res) => { let done = false; const fin = () => { if (!done) { done = true; res(); } };
       try { const r = indexedDB.open('hs-tiles-v1', 1); r.onupgradeneeded = () => { try { r.result.createObjectStore('tiles'); } catch (e) {} };
         r.onsuccess = () => { db = r.result; fin(); }; r.onerror = fin; r.onblocked = fin; setTimeout(fin, 1500); } catch (e) { fin(); } });
-    const get = (k) => new Promise((res) => { if (!db) return res(null); try { const q = db.transaction('tiles', 'readonly').objectStore('tiles').get(k);
-      q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { res(null); } });
+    const get = (k) => new Promise((ok) => { if (!db) return ok(null); const mine = db, t0 = performance.now(); let clock = 0;
+      const res = (v) => { clearTimeout(clock); ok(v); };
+      let due = 0;
+      const look = () => { const now = performance.now(); if (due && now - due > 200) dbBeat = now;   // this thread was busy: the answer may be waiting behind this timer
+        const left = DB_QUIET - (now - Math.max(t0, dbBeat)); if (left > 0) { due = now + left + 5; clock = setTimeout(look, left + 5); return; } if (db === mine) dbSilent(); res(null); };
+      try { const q = db.transaction('tiles', 'readonly').objectStore('tiles').get(k); look();
+        q.onsuccess = () => { dbBeat = performance.now(); res(q.result || null); }; q.onerror = () => res(null); } catch (e) { res(null); } });
     const flush = () => { putT = 0; if (!db || !puts.length) { puts = []; return; } const batch = puts; puts = [];
       try { const st = db.transaction('tiles', 'readwrite').objectStore('tiles'); for (const [k, b] of batch) st.put(b, k); } catch (e) {} };
     const put = (k, b) => { puts.push([k, b]); if (!putT) putT = setTimeout(flush, 300); };
     onmessage = async (e) => { const m = e.data;
       if (m.init) { urls = m.init; dbReady = openDB(); return; }
       if (m.tile) { const { key, z, x, y } = m.tile; let src = 'fail', out = null;
-        const read = async (buf) => { try { out = (await pngPixels(buf)).px.buffer; } catch (err) {} return !!out; };
+        const read = async (buf) => { try { out = (await within(pngPixels(buf), 10000)).px.buffer; } catch (err) {} return !!out; };
         try { await dbReady; const old = await get(key); if (old && await read(old)) src = 'cache';
           // kept only once it could be read: a broken answer must not come back from the cache for good
-          for (const u of out ? [] : urls) { try { const r = await fetch(u.replace('{z}', z).replace('{x}', x).replace('{y}', y)); if (!r.ok) continue; const buf = await r.arrayBuffer(); if (await read(buf)) { put(key, buf); src = 'net'; break; } } catch (err) {} }
+          for (const u of out ? [] : urls) { const buf = await download(u.replace('{z}', z).replace('{x}', x).replace('{y}', y)); if (buf && await read(buf)) { put(key, buf); src = 'net'; break; } }
         } catch (err) {}
         if (!out) return postMessage({ key, src: 'fail' });
         postMessage({ key, src, px: out }, [out]); return; }
@@ -121,11 +144,11 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
 
   class TileStore {
     constructor(urls, maxMem){ this.urls = urls || []; this.maxMem = maxMem || 160; this.mem = new Map(); this.inflight = new Map(); this.failed = new Map(); this.onready = null;
-      this.stats = { cache: 0, net: 0, fail: 0 };   // cache hits are invisible to the network counter: the perf kit can read these
+      this.stats = { cache: 0, net: 0, fail: 0, stuck: { store: 0, net: 0 } };   // cache hits are invisible to the network counter: the perf kit can read these
       this.db = null; this.w = getTerraWorker();
       if (this.w){ this.w.addEventListener('message', (e) => this._msg(e.data)); this.w.postMessage({ init: this.urls.map(u => /^https?:/.test(u) ? u : new URL(u, location.href).href.replace(/%7B/g, '{').replace(/%7D/g, '}')) }); }
       else this.dbReady = this._openDB(); }
-    _msg(m){ if (!m || !m.key) return; this.inflight.delete(m.key);
+    _msg(m){ if (m && m.stuck) this.stats.stuck[m.stuck]++; if (!m || !m.key) return; this.inflight.delete(m.key);
       if (m.src) this.stats[m.src] = (this.stats[m.src] || 0) + 1;
       if (m.src === 'fail'){ this.failed.set(m.key, performance.now()); return; }
       const [z, x, y] = m.key.split('/').map(Number);
