@@ -593,7 +593,7 @@ function glTheme(name) {
   return Object.assign({}, t, { skyTop: hexMix(t.skyTop, tod.skyTop, r.sky * .85), skyHor: hexMix(t.skyHor, tod.skyLow, r.sky), mist: hexMix(t.mist, tod.mist, r.mist) });
 }
 const GLPano = (() => {
-  const P = { ok: false, ready: false, canvas: null, gl: null, style: 'shaded', fading: false, art: { edges: true, snow: true, rivers: true } };
+  const P = { ok: false, ready: false, canvas: null, gl: null, style: 'shaded', fillA: 1, fading: false, art: { edges: true, snow: true, rivers: true } };
   // the look: other files change it through these, then ask for a redraw
   P.reveal = (sweep, skyAlpha) => { P.sweep = sweep; P.skyAlpha = skyAlpha; };   // ranges drawn out to sweep x the far distance, and the sky's opacity
   P.showAll = () => { P.sweep = null; };                                         // no reveal running: everything is drawn
@@ -619,7 +619,6 @@ const GLPano = (() => {
     const p = gl.createProgram(), shaders = [sh(gl.VERTEX_SHADER, src(vsId)), sh(gl.FRAGMENT_SHADER, src(fsId))];
     for (const o of shaders) gl.attachShader(p, o);
     gl.bindAttribLocation(p, 0, 'aPos'); gl.bindAttribLocation(p, 1, 'aAttr'); gl.bindAttribLocation(p, 2, 'aFloor');
-    gl.bindAttribLocation(p, 4, 'aP0'); gl.bindAttribLocation(p, 5, 'aB0'); gl.bindAttribLocation(p, 6, 'aP1'); gl.bindAttribLocation(p, 7, 'aB1');
     gl.linkProgram(p);
     return { p, shaders };
   }

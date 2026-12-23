@@ -70,6 +70,9 @@ H.run('mesh: polar grid around the viewer', async (keep) => {
   H.check(a.compared >= 15 && a.maxErr < 0.5, `heights match elevAt within 0.5 m on ${a.compared}/20 points (max ${a.maxErr.toFixed(3)} m)`);
   H.check(a.posErr < 0.05 && a.azErr < 1e-5, `vertices lie on their column's ray inside their ring cell (radius ${a.posErr.toFixed(4)} m, az ${a.azErr.toExponential(1)} rad off)`);
   H.check(a.nanPos === 0 && a.nanAttr === 0, `no NaN in pos/attr (${a.nanPos}/${a.nanAttr})`);
+  // a worker that breaks or hangs must not leave the page waiting for ever
+  const broke = await page.evaluate(() => window.__game.askBrokenWorker()), slow = await page.evaluate(() => window.__game.askSilentWorker(400));
+  H.check(broke === 'rejected' && slow === 'timeout', `a worker that throws is reported (${broke}), one that never answers times out (${slow})`);
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close();
 

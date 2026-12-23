@@ -14,6 +14,8 @@ H.run('outline: copper skyline (camera overlay look), both themes', async (keep)
     await H.panoDrawn(page);
     const after = await count();
     H.check(after > 150 && after > before * 3, `${theme}: copper skyline pixels ${before} → ${after}`);
+    const clear = await page.evaluate(() => window.__game.glAlphaMin());
+    H.check(clear === 255, `${theme}: with no camera picture the paper fill is solid (least opaque pixel ${clear} of 255)`);
     H.check(errors.length === 0, `${theme}: no console errors`);
     await browser.close();
   }
