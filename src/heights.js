@@ -2,8 +2,8 @@
 // h = R*256 + G + B/256 - 32768). Reading them back through a canvas is not safe: Safari's fingerprinting protection adds
 // noise to canvas reads (private tabs at least), and one step of red is 256 m: needles all over the mountains (owner's
 // iPhone, 23 Dec 2026). So no height may ever pass through getImageData. Test: tests/exact-heights.test.js.
-// These functions run on the page, in the trek films (assets/treks/) and, pasted in as text, in Terra's worker
-// (src/terra.js): they may use only each other.
+// These functions run on the page, in the trek films (assets/treks/) and, pasted in as text, in the tile worker
+// (src/tiles.js): they may use only each other.
 async function inflateBytes(parts) {
   return new Uint8Array(await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
 }
@@ -33,9 +33,9 @@ async function pngPixels(buf) {
   for (let y = 0, o = 0; y < h; y++) for (let x = 0, i = y * (row + 1) + 1; x < w; x++, i += n, o += 4) { px[o] = r[i]; px[o + 1] = r[i + 1]; px[o + 2] = r[i + 2]; px[o + 3] = 255; }
   return { px, w, h };
 }
-// the same tile as heights in metres
-async function pngMetres(buf) {
-  const { px, w, h } = await pngPixels(buf), out = new Float32Array(w * h);
+// those bytes as heights in metres
+function pixelMetres(px) {
+  const out = new Float32Array(px.length / 4);
   for (let i = 0; i < out.length; i++) out[i] = px[i * 4] * 256 + px[i * 4 + 1] + px[i * 4 + 2] / 256 - 32768;
   return out;
 }

@@ -2,7 +2,7 @@
 // the sky was up at 1.3 s and the ground at 3.6 s, because this download waited for every other script.
 // One terrain file, whole or not at all: an error page is an error, and a connection that goes silent for 10 s is
 // given up so the caller can ask again (22 Dec, iPhone: one failed download left the map as empty sky for good).
-// Its source is also pasted into Terra's worker (src/terra.js), so it may use nothing from outside itself.
+// Its source is also pasted into the tile worker (src/tiles.js), so it may use nothing from outside itself.
 async function fetchWhole(url) {
   const ac = new AbortController(); let quiet = 0;
   const beat = () => { clearTimeout(quiet); quiet = setTimeout(() => ac.abort(), 10000); };

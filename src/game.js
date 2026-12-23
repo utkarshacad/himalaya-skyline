@@ -196,7 +196,7 @@ function warmViewpoint(def, opts = {}) {
 // the map's z8 ground around the viewpoint (the dive's opening pose); the panorama's own build fetches z9 to z12
 function warmMapTiles(def) {
   const z = 8, n = 2 ** z, cx = Math.floor((def.lon + 180) / 360 * n), cy = Math.floor((1 - mercN(def.lat) / Math.PI) / 2 * n);
-  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) fetchTilePNG(z, cx + dx, cy + dy).catch(() => {});
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) Tiles.get(z, cx + dx, cy + dy, 'keep').catch(() => {});
 }
 const warmLive = (job) => { if (Warm.job !== job) throw new Error('warm build replaced'); };
 async function buildViewpoint(def, job, loud) {

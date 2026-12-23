@@ -91,47 +91,22 @@ function toggleMark(name, kind) {                        // kind: 'fav' or 'flag
 // =====================================================================================
 const tileCache = new Map();
 function forgetTiles() { tileCache.clear(); }
-// Raw PNG responses are kept on the device (Cache API), keyed by the first tile URL, so a revisit
-// streams nothing. Where the Cache API is missing or refuses (file://, private mode), tiles just stream.
-const TILE_STORE = 'hs-tiles-v1';
-let tileStore = null;
-function openTileStore() {
-  if (!tileStore) tileStore = (async () => { try { return self.caches ? await caches.open(TILE_STORE) : null; } catch (e) { return null; } })();
-  return tileStore;
-}
-async function fetchTilePNG(z, x, y) {
-  const key = TILE_URLS[0].replace('{z}', z).replace('{x}', x).replace('{y}', y);
-  const store = await openTileStore();
-  if (store) { try { const hit = await store.match(key); if (hit) return hit.blob(); } catch (e) {} }
-  let lastErr;
-  for (const tpl of TILE_URLS) {
-    try {
-      const res = await fetch(tpl.replace('{z}', z).replace('{x}', x).replace('{y}', y), { mode: 'cors' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const blob = await res.blob();
-      if (store) store.put(key, new Response(blob, { headers: { 'content-type': 'image/png' } })).catch(() => {});
-      return blob;
-    } catch (e) { lastErr = e; }
-  }
-  throw lastErr;
-}
+// The tile's heights in metres (Float32Array of 256 x 256). Tiles (src/tiles.js) downloads it, once for the map and the panorama.
 function loadTile(z, x, y) {
   const key = z + '/' + x + '/' + y;
   if (tileCache.has(key)) return tileCache.get(key);
   const p = (async () => {
-    const blob = await fetchTilePNG(z, x, y);
-    if (typeof DecompressionStream !== 'undefined') return Terra.tileMetres(await blob.arrayBuffer());   // never through a canvas: Safari adds noise to that (src/heights.js)
-    const bmp = await createImageBitmap(blob), cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;   // Safari before 16.4: no such noise there
+    if (typeof DecompressionStream !== 'undefined') return (await Tiles.get(z, x, y, 'metres')).data;   // never through a canvas: Safari adds noise to that (src/heights.js)
+    const bmp = await createImageBitmap(new Blob([(await Tiles.get(z, x, y, 'png')).data])), cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;   // Safari before 16.4: no such noise there
     const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.drawImage(bmp, 0, 0);
-    const px = ctx.getImageData(0, 0, 256, 256).data, out = new Float32Array(65536);
-    for (let i = 0; i < 65536; i++) out[i] = px[i * 4] * 256 + px[i * 4 + 1] + px[i * 4 + 2] / 256 - 32768;
-    return out;
+    return pixelMetres(ctx.getImageData(0, 0, 256, 256).data);
   })();
   tileCache.set(key, p);
   p.catch(() => tileCache.delete(key));
   return p;
 }
 
+const TILES_QUIET = 45000;   // no tile at all for this long: go on without the missing ones
 async function buildLevels(vp, onProgress) {
   const specs = [{ z: 12, maxD: 7000, cover: 9000 }, { z: 11, maxD: 20000, cover: 23000 }, { z: 10, maxD: 72000, cover: 76000 }, { z: 9, maxD: vp.maxD, cover: vp.maxD + 8000 }];
   const jobs = [];
@@ -150,21 +125,24 @@ async function buildLevels(vp, onProgress) {
       jobs.push({ L, tx, ty, z: s.z });
     }
   }
-  let done = 0, failed = 0;
+  let done = 0, failed = 0, over = false, clock = 0, giveUp;
+  const quiet = new Promise((go) => { giveUp = go; }), beat = () => { clearTimeout(clock); clock = setTimeout(giveUp, TILES_QUIET); };
+  beat();
   onProgress(0, jobs.length);
   const queue = jobs.slice();
   async function worker() {
     while (queue.length) {
       const j = queue.shift();
       try {
-        const t = await loadTile(j.z, j.tx, j.ty);
+        const t = await loadTile(j.z, j.tx, j.ty); if (over) return;
         const ox = j.tx * 256 - j.L.x0, oy = j.ty * 256 - j.L.y0;
         for (let r = 0; r < 256; r++) j.L.data.set(t.subarray(r * 256, r * 256 + 256), (oy + r) * j.L.w + ox);
-      } catch (e) { failed++; }
-      done++; onProgress(done, jobs.length);
+      } catch (e) { if (over) return; failed++; }
+      beat(); done++; onProgress(done, jobs.length);
     }
   }
-  await Promise.all(Array.from({ length: 12 }, worker));
+  await Promise.race([Promise.all(Array.from({ length: 12 }, worker)), quiet]);
+  clearTimeout(clock); over = true; queue.length = 0; failed += jobs.length - done;
   vp.tilesMissing = failed;                              // lines traced on holed terrain are not stored
   if (failed > jobs.length * 0.3) throw new Error('tiles');
   return specs.map(s => s.L);
