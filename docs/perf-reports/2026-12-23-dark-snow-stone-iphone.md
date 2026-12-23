@@ -36,3 +36,9 @@ Build `e604a25` (PR 151 before the dark ground got its own shader programs), Saf
 - ✓ Longest freeze 34 ms, in the ride (glide 19 ms, dive 23 ms). The 136 and 151 ms pauses are gone now that the other theme's shaders are no longer built in the background.
 - ✓ Ground at 2.7 s, 2.6 s of it the download from the preview host; sharp at 4.7 s. GPU setup 396 ms, 0.8 redraws/s at rest, 79 MB.
 - Free play: 59.5 fps, one 178 ms frame, cause not known. GPU memory 173 MB at most.
+
+## On the live site, 23 Dec 06:50 UTC (PRs 151, 154 and 156 live), 414x896 @3x
+
+- ✓ Every line passed: 60 fps in every step, median 17 ms, p95 18 ms, no frame over 50 ms, longest freeze 40 ms (dive), 1.0 redraws/s at rest, 84 MB, 167 tiles, detail there as the dive ends (12 s on PR 154's preview).
+- ✓ Ground at 2.3 s, all of it download (limit 3 s); sharp at 4.3 s. The morning's live runs had 1.3 to 1.5 s and 2.5 to 3.0 s. The page itself took 786 ms to arrive here, so a slower connection is likely, but one run does not prove it.
+- Safari changed the canvas reads (up to 3 of 255) in this run too; heights no longer pass through a canvas.
