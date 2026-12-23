@@ -373,14 +373,18 @@ def lonlat_grid(z, W, S, E, N, step_m):
     return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
 def save_res(hint, path, extra=None):
     """Heights as integer steps, stored as the residual of a plane predictor (left + up - up-left), zigzagged into
-    16 bits (R = high byte, G = low byte; B = extra, 0..255) and saved as lossless WebP. 2.5-3x smaller than the
-    Terrarium PNG; the page rebuilds the grid in one pass."""
+    16 bits: all high bytes, all low bytes, then `extra` (0..255) if given, deflated. The page unpacks it itself
+    (unpackGrid in src/heights.js). It was a lossless WebP until 23 Dec 2026, but Safari adds noise when a page reads a
+    picture back, and here one wrong residual shifts every height right of and below it."""
+    import struct, zopfli.zlib
     h = hint.astype(np.int64)
     p = np.zeros_like(h); p[1:, 1:] = h[1:, :-1] + h[:-1, 1:] - h[:-1, :-1]; p[0, 1:] = h[0, :-1]; p[1:, 0] = h[:-1, 0]
     r = h - p; z = np.where(r >= 0, 2 * r, -2 * r - 1)
     assert z.max() < 65536, 'residual too large'
-    b = np.zeros(h.shape, np.uint8) if extra is None else extra.astype(np.uint8)
-    Image.fromarray(np.stack([(z >> 8).astype(np.uint8), (z & 255).astype(np.uint8), b], -1)).save(path, 'WEBP', lossless=True, quality=100, method=6)
+    planes = [z >> 8, z & 255] + ([] if extra is None else [extra])
+    with open(path, 'wb') as f:
+        f.write(b'HGT2' + struct.pack('>HHB', h.shape[1], h.shape[0], len(planes)))
+        f.write(zopfli.zlib.compress(b''.join(a.astype(np.uint8).tobytes() for a in planes), numiterations=5))
 def save_heights(h, path, q=0):
     if q: h = np.round(h / q) * q              # coarse rings: quarter metres, so the blue byte takes 4 values and the PNG packs smaller
     v = np.clip(h + 32768, 0, 65535.99)
@@ -394,7 +398,7 @@ def _blur(h, w):
     return _slide(h, w, np.mean)
 def ridge_patches(L, near_bbox, path):
     """HD ridge patches: a fine grid kept only in blocks that hold ridge tops (within top_m of the highest
-    point in a window_m square). Everything else stays 0, so the PNG packs small. The blue byte carries the
+    point in a window_m square). Everything else stays 0, so the file packs small. The extra byte carries the
     height's quarter metres in its top 2 bits and a 0..63 blend weight s in its low 6 bits: the far ring sinks
     by s under a patch, and the patch eases from the far heights to its own over s 0.55..1 at its edges."""
     h = lonlat_grid(L['zoom'], *L['bbox'], L['step_m'])
@@ -415,7 +419,7 @@ def ridge_patches(L, near_bbox, path):
     for j, i in zip(*np.nonzero(sel)): cells[j * B:(j + 1) * B + 1, i * B:(i + 1) * B + 1] = 1
     s = np.clip(_blur(_slide(cells, 9, np.min), 9), 0, 1) * cells      # 0 at a patch edge, 1 about 9 cells in
     keep = _slide(cells, 5, np.max) > 0
-    hm = np.where(keep, np.round(h), 0)                    # whole metres; blend weight 0..255 in blue
+    hm = np.where(keep, np.round(h), 0)                    # whole metres; blend weight 0..255 in the extra byte
     save_res(hm, path, np.round(s * 15) * 17)          # 16 levels are plenty and pack far smaller
     bits = np.packbits(sel.ravel().astype(np.uint8))
     import base64
@@ -429,11 +433,11 @@ if fly:
         L = fly[name]
         h = lonlat_grid(L['zoom'], *L['bbox'], L['step_m'])
         unit = .25 if name == 'near' else 1.0        # the near grid keeps quarter metres for its 25 m shading
-        save_res(np.round(h / unit), os.path.join(outdir, f'heights-{name}.webp'))
+        save_res(np.round(h / unit), os.path.join(outdir, f'heights-{name}.bin'))
         flymeta[name] = {'bbox': L['bbox'], 'size': [h.shape[1], h.shape[0]], 'min': round(float(h.min())), 'max': round(float(h.max()))}
-        flymeta[name]['bytes'] = os.path.getsize(os.path.join(outdir, f'heights-{name}.webp')); flymeta[name]['unit'] = unit
+        flymeta[name]['bytes'] = os.path.getsize(os.path.join(outdir, f'heights-{name}.bin')); flymeta[name]['unit'] = unit
     if 'ridges' in fly:
-        flymeta['ridges'] = ridge_patches(fly['ridges'], fly['near']['bbox'], os.path.join(outdir, 'heights-ridges.webp'))
+        flymeta['ridges'] = ridge_patches(fly['ridges'], fly['near']['bbox'], os.path.join(outdir, 'heights-ridges.bin'))
 
 # page text that names the trek: the name, and one-line descriptions from the trek file (`search`)
 def fill(tpl):

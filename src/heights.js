@@ -1,8 +1,9 @@
 // Heights from files, decoded by hand. Terrain tiles hold a height in the red, green and blue of a picture (Terrarium:
 // h = R*256 + G + B/256 - 32768). Reading them back through a canvas is not safe: Safari's fingerprinting protection adds
 // noise to canvas reads (private tabs at least), and one step of red is 256 m: needles all over the mountains (owner's
-// iPhone, 23 Dec 2026). So no height may ever pass through getImageData (the trek films still do, 23 Dec: docs/HANDOFF.md). Test: tests/exact-heights.test.js.
-// These functions run on the page and, pasted in as text, in Terra's worker (src/terra.js): they may use only each other.
+// iPhone, 23 Dec 2026). So no height may ever pass through getImageData. Test: tests/exact-heights.test.js.
+// These functions run on the page, in the trek films (assets/treks/) and, pasted in as text, in Terra's worker
+// (src/terra.js): they may use only each other.
 async function inflateBytes(parts) {
   return new Uint8Array(await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
 }
@@ -51,4 +52,18 @@ async function unpackHeights(buf) {
     px[i * 4] = t >> 8; px[i * 4 + 1] = t; px[i * 4 + 3] = 255; heights[i] = t - 32768;
   }
   return { px, heights, w, h };
+}
+// a trek film's height file (assets/treks/<trek>/heights-*.bin, written by save_res in tools/trek/build.py) -> { v: whole steps, b: extra bytes, w, h }
+// 'HGT2', width, height (16 bits each), planes (8 bits, 2 or 3); then, deflated, the high and the low bytes of each height's
+// difference from the plane through its left, upper and upper left neighbours, sign in the lowest bit, and the extra bytes
+async function unpackGrid(buf) {
+  const s = new DataView(buf); if (s.getUint32(0) !== 0x48475432) throw new Error('not a film height file');
+  const w = s.getUint16(4), h = s.getUint16(6), n = w * h, d = await inflateBytes([new Uint8Array(buf, 9)]);
+  if (d.length !== n * s.getUint8(8)) throw new Error('a broken film height file');
+  const v = new Int32Array(n);
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+    const z = d[i] << 8 | d[n + i];
+    v[i] = (y ? (x ? v[i - 1] + v[i - w] - v[i - w - 1] : v[i - w]) : x ? v[i - 1] : 0) + (z & 1 ? -(z + 1 >> 1) : z >> 1);
+  }
+  return { v, b: d.length > 2 * n ? d.subarray(2 * n) : null, w, h };
 }

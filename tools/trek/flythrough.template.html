@@ -6,8 +6,8 @@
 <title>__NAME__ fly-through</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Forum&family=JetBrains+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
-<link rel="preload" as="image" href="heights-near.webp"><link rel="preload" as="image" href="heights-far.webp">
-<script>try{if(localStorage.getItem('trek-hd')==='1'&&!sessionStorage.getItem('trek-lite')){var l=document.createElement('link');l.rel='preload';l.as='image';l.href='heights-ridges.webp';document.head.appendChild(l)}}catch(e){}</script>
+<link rel="preload" as="fetch" crossorigin href="heights-near.bin"><link rel="preload" as="fetch" crossorigin href="heights-far.bin"><script src="../../../src/heights.js"></script>
+<script>try{if(localStorage.getItem('trek-hd')==='1'&&!sessionStorage.getItem('trek-lite')){var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='';l.href='heights-ridges.bin';document.head.appendChild(l)}}catch(e){}</script>
 <meta name="claude:search" content="__SEARCH__">
 <style>
   :root[data-theme=dark],:root[data-theme=dawn]{--copper-text:#cf8f66;--paper:#121418;--paper-2:#1f232a;--ink:#e6e9ee;--ink-2:#a9b0ba;--ink-3:#7c838d;--copper:#cf8f66;--halo:rgba(11,13,17,.85);--chrome:rgba(18,20,24,.82);--line:rgba(230,233,238,.16)}
@@ -443,7 +443,8 @@ var PG=prog('vs-ground','fs-ground'), PR=null, PS=prog('vs-sky','fs-sky'), PT=pr
 
 // ---------- height grids (Terrarium colours -> metres) ----------
 var grids={};
-function loadImg(src){return new Promise(function(res,rej){var i=new Image();i.onload=function(){res(i)};i.onerror=rej;i.src=src})}
+// a height file, unpacked by src/heights.js: never through a canvas, Safari adds noise to that
+function loadGrid(src){return fetch(src).then(function(r){if(!r.ok) throw new Error(src+': HTTP '+r.status);return r.arrayBuffer()}).then(unpackGrid)}
 var QP=32, patchVB=null, patchIB=null, patchN=0;
 function mesh(w,h,stride){   // instanced: a QPxQP patch (16-bit indices) placed once per block of QP*stride texels
   if(!patchVB){var uv=[],idx=[];for(var y=0;y<=QP;y++)for(var x=0;x<=QP;x++)uv.push(x/QP,y/QP);
@@ -456,15 +457,8 @@ function mesh(w,h,stride){   // instanced: a QPxQP patch (16-bit indices) placed
   gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(1,1);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,patchIB);gl.bindVertexArray(null);return {va:va,count:patchN,n:bx*by,patch:P}}
 gl.bindAttribLocation(PG.p,0,'aUV');gl.bindAttribLocation(PG.p,1,'aB');gl.linkProgram(PG.p);PG=(function(){var u={},n=gl.getProgramParameter(PG.p,gl.ACTIVE_UNIFORMS);for(var i=0;i<n;i++){var a=gl.getActiveUniform(PG.p,i);u[a.name]=gl.getUniformLocation(PG.p,a.name)}return {p:PG.p,u:u}})();
-// heights-*.webp: zigzagged residual of a plane predictor in R,G (16 bits); B carries an extra byte (ridge blend)
-function decodeRes(img){
-  var c=document.createElement('canvas');c.width=img.width;c.height=img.height;var x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);
-  var W=c.width,H=c.height,d=x.getImageData(0,0,W,H).data,v=new Int32Array(W*H),b=new Uint8Array(W*H);
-  for(var y=0,i=0;y<H;y++)for(var xx=0;xx<W;xx++,i++){var z=d[i*4]*256+d[i*4+1],r=(z&1)?-((z+1)>>1):(z>>1),p;
-    p=y?(xx?v[i-1]+v[i-W]-v[i-W-1]:v[i-W]):(xx?v[i-1]:0);v[i]=p+r;b[i]=d[i*4+2]}
-  return {w:W,h:H,v:v,b:b}}
-function makeGrid(name,img,n){
-  var R=decodeRes(img),u=HM[name].unit||1,c={width:R.w,height:R.h},h=new Float32Array(R.w*R.h);
+function makeGrid(name,R,n){
+  var u=HM[name].unit||1,c={width:R.w,height:R.h},h=new Float32Array(R.w*R.h);
   for(var i=0;i<h.length;i++)h[i]=R.v[i]*u;
   var t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,c.width,c.height,0,gl.RED,gl.FLOAT,h);
@@ -473,8 +467,8 @@ function makeGrid(name,img,n){
   grids[name]={h:h,w:c.width,hgt:c.height,box:HM[name].bbox,tex:t,mesh:mesh(c.width,c.height,n)};
 }
 var RG=null;
-function makeRidges(img){
-  var M=HM.ridges, R=decodeRes(img), c={width:R.w,height:R.h}, n=R.w*R.h, h=new Uint16Array(n), sw=R.b;
+function makeRidges(R){
+  var M=HM.ridges, c={width:R.w,height:R.h}, n=R.w*R.h, h=new Uint16Array(n), sw=R.b;
   for(var i=0;i<n;i++)h[i]=Math.max(0,R.v[i]*4);      // quarter metres for the 16-bit texture
   function tex(fmt,f,ty,data,filt){var t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,fmt,c.width,c.height,0,f,ty,data);
     [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER].forEach(function(p){gl.texParameteri(gl.TEXTURE_2D,p,filt)});[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(function(p){gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE)});return t}
@@ -1039,15 +1033,15 @@ var tLoad=performance.now(), nBytes=0;
   $('back').onclick=function(){ var r=document.referrer||''; if(history.length>1&&r.indexOf(location.origin)===0&&r.indexOf('/treks/')<0){history.back();return}
     location.href='../../../?trek='+encodeURIComponent((T&&T.id)||'')+'&nointro'; } })();
 function dropPoster(){var P=$('poster'); if(!P) return; P.classList.add('gone'); setTimeout(function(){P.remove()},1000)}
-// plain image loads (the artifact page may block fetch); file sizes come baked in from the build for the speed reading
-function fetchImg(u,n){return loadImg(u).then(function(i){nBytes+=(HM[n]&&HM[n].bytes)||0;return i})}
+// file sizes come baked in from the build for the speed reading
+function fetchGrid(u,n){return loadGrid(u).then(function(i){nBytes+=(HM[n]&&HM[n].bytes)||0;return i})}
 var nDone=0,nAll=LV.length;
 function progress1(){nDone++;var e=$('load');if(e)e.firstChild.style.width=Math.round(nDone/nAll*100)+'%'}
-var pNear=fetchImg('heights-near.webp','near'), pFar=fetchImg('heights-far.webp','far');
+var pNear=fetchGrid('heights-near.bin','near'), pFar=fetchGrid('heights-far.bin','far');
 pNear.then(progress1); pFar.then(progress1);
 pNear.then(function(){
   HD=pickHD(HM.near.bytes,performance.now()-tLoad);
-  if(HD){nAll++; var pr=fetchImg('heights-ridges.webp','ridges'); pr.then(progress1,progress1); return pr.catch(function(){return null})}
+  if(HD){nAll++; var pr=fetchGrid('heights-ridges.bin','ridges'); pr.then(progress1,progress1); return pr.catch(function(){return null})}
   return null;
 }).then(function(rid){return Promise.all(LV.map(function(n){return n==='near'?pNear:pFar})).then(function(im){return rid?im.concat([rid]):im})}).then(function(im){
   var le=$('load'); if(le){le.classList.add('done'); setTimeout(function(){le.remove()},900)}
