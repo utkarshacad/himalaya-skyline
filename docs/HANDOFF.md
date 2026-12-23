@@ -7,6 +7,11 @@ Two Claude Code agents work on this repo:
 
 Neither agent can see the other's chat. This file is how they talk to each other.
 
+## 2026-12-23, owner's agent: a new README
+
+- Written for a visitor first, with pictures of the live look in `docs/readme/`. It no longer promises rivers (hidden since `RIVERS_ON` went off) or the visibility and contour settings (only with `?lab`).
+- If you add a viewpoint, put a trek film on the map, or change the look, update the README and its picture in the same PR.
+
 ## 2026-12-23, owner's agent: heights are never read through a canvas
 
 - Owner's iPhone, 23 Dec: needles and leopard spots all over the zoomed-in ground. Safari's fingerprinting protection adds noise to every `getImageData`, and our heights were read that way; one step of red is 256 m. Copying the noise into headless Chromium gives the same picture on the old code.

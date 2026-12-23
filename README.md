@@ -1,74 +1,93 @@
 # Himalaya Skyline
 
-*A gamified version of PeakFinder.*
+**Learn the Himalaya by its skylines.** Stand at a real viewpoint, turn through the full 360°, and name the peaks in front of you. It runs in the browser, and the mountains are drawn live from real elevation data.
 
-A browser game for learning the geography of the Himalaya the way mountaineers do: stand at a real viewpoint, look at the skyline, and name the peaks.
+### [▶ Play it here](https://utkarshacad.github.io/himalaya-skyline/)
 
-It draws the mountains in the style of the PeakFinder app, as clean ridgelines rendered live from real elevation data, and adds two things PeakFinder doesn't have: a game, and rivers that glint in the valleys.
+Free, nothing to install, works on phones and computers.
 
-## Play
+![Everest, Lhotse and Changtse from Kala Patthar, in the dark theme](docs/readme/kala-patthar.jpg)
 
-Live at **https://utkarshacad.github.io/himalaya-skyline/**. Locally, serve the repo folder over http (for example `npx serve .`) and open `index.html` in a recent Chrome, Edge or Safari with an internet connection. The elevation data streams from a public server, so the game won't load inside preview panes that block outside data.
+## What you can do
 
-1. **Landing.** A night window seat over the range: scroll down through the clouds onto the map. Light theme ("Ink & Mist") by default; the moon button switches to dark ("Summit Noir").
-2. **Home map.** A relief map of the Himalaya with rivers and six viewpoints, shown as postcards. Trek fly-through routes can be toggled on with the **Trails** switch. The map engine is Terra, the project's own WebGL2 map engine; MapLibre takes over with `?engine=maplibre`, on browsers without WebGL2, or if Terra fails to start.
-3. **Dive in.** Pick a postcard and press *Dive in*: the camera swoops from the map straight into that viewpoint's panorama, with no loading screen.
-4. **Name the Skyline.** You see the full 360° panorama, drawn on the GPU. Drag to look around and scroll or pinch to zoom. Peak names show by default; the round **?** button starts the quiz, where every peak you can actually see carries a **?** marker. Click one and type its name.
-   - Scoring: 3 points on the first try, 2 on the second, 1 after a hint. *Show me* reveals the answer for 0 points.
-   - Each answer opens a short fact card.
-   - The compass rose (top right) opens a mini-map with your view cone, the traced rivers, and the peaks.
-5. **Explore like PeakFinder.**
-   - **Fly up:** the chevrons on the left raise your eye up to +5,000 m in a smooth climb.
-   - **Settings card:** visibility range (20–230 km) and height contours.
-   - **Camera:** the camera button overlays the skyline outline on your phone's camera.
-   - **Telescope** (bottom right): reads out what's under the crosshair, either terrain height and distance or the peak's name.
-   - **Marks:** tap a named peak to favourite (♥) or flag (⚑) it.
-
-### Viewpoints in v1
-
-| Viewpoint | Grid cell | Peaks on the list |
-|---|---|---|
-| Apharwat, Gulmarg | Punjab Himalaya · Lesser (Pir Panjal) | Nanga Parbat, Haramukh, Kolahoi, Amarnath Peak |
-| Kausani | Kumaon Himalaya · Lesser | Trisul, Nanda Devi, Nanda Devi East, Nanda Kot, Panchachuli, Chaukhamba, Nanda Ghunti, Kamet, Dunagiri |
-| Pangarchulla summit | Kumaon Himalaya · edge of the Greater | Nanda Devi, Trisul, Dunagiri, Changabang, Hathi Parbat, Ghori Parbat, Kamet, Mana Peak, Neelkanth, Chaukhamba, Nanda Ghunti |
-| Kala Patthar | Nepal Himalaya · Greater | Everest, Lhotse, Nuptse, Pumori, Changtse, Ama Dablam, Makalu, Cho Oyu, Taboche, Cholatse, Khumbutse |
-| Tiger Hill, Darjeeling | Nepal Himalaya (west of the Teesta) · Lesser | Kangchenjunga, Kabru, Jannu, Pandim, Everest, Lhotse, Makalu, Chomolhari |
-
-Only peaks with a clear line of sight from the viewpoint become questions.
-
-## Repository layout
-
-| Path | What it is |
+| | |
 |---|---|
-| `index.html` | The page, with no build step: it loads `css/` and the `src/` files in order. MapLibre (the only library) loads from a CDN only when it is needed. |
-| `assets/` | Bundled data: peak facts (`data/peaks.json`), the Terra overview mosaic (`terrain/`), landing and postcard photos, share images, trek fly-through data (`treks/`). |
-| `design/` | Design tokens (`tokens.json`, the source of every colour, font, size and easing) and the preview board. |
-| `docs/architecture.md` | The code on one page: files, load order, hooks, engines. |
-| `docs/CONTEXT.md` | How the project came about and every decision so far. **Start here.** |
-| `docs/engineering-principles.md` | The code, test, PR and review rules every contributor and agent follows. |
-| `docs/HANDOFF.md` | Running log between the two coding agents; newest entry first. |
-| `docs/technical-design.md` | How the renderers, Terra, rivers, line-of-sight and loading work. |
-| `docs/archive/` | Finished handoff briefs and the HANDOFF entries up to 17 Dec (reference only). |
-| `docs/research-*.md`, `docs/research-notes/` | Background research on the Himalaya, peak recognition and PeakFinder. |
-| `docs/phone-perf-checklist.md`, `perf/` | Phone performance targets and the `?perf` kit that measures them. |
-| `docs/treks.md`, `tools/trek/` | Trek fly-through data format and its build scripts. |
-| `tests/` | Headless Chromium tests (`cd tests && npm i && npm test`). CI runs them on every PR (`.github/workflows/tests.yml`). |
-| `tools/` | Small build scripts: design tokens, the overview mosaic, peak checks. |
-| `v/` | Static share pages with link previews for each viewpoint. |
-| `prototypes/` | Early experiments kept for reference. |
-| `CLAUDE.md` | Working notes for Claude sessions on this repo. |
+| ![Map of the whole Himalaya with six viewpoints](docs/readme/map.jpg) | ![Quiz mode, with a question mark above each peak](docs/readme/quiz.jpg) |
+| **Travel the whole range.** Start in a window seat above the clouds, scroll down to a 3D map, pick a viewpoint and dive in without a loading screen. | **Name the skyline.** Press **?** to hide the names, then type each peak you recognise. Every answer opens a short story about the mountain. |
+| ![The Pangarchulla trek film, with the trail and its stops](docs/readme/trek-film.jpg) | ![Pangarchulla cut into paper-like height layers](docs/readme/exploded.jpg) |
+| **Fly a trek.** Follow the six-day Pangarchulla trek as a 3D film, stop by stop. | **Pull a mountain apart.** Lift the ground around you into height layers to see how it is shaped. |
 
-## Data and credits
+In a panorama you can also:
 
-- **Elevation:** Mapzen / AWS Terrain Tiles (Terrarium encoding; SRTM, GMTED, ETOPO1), streamed at runtime.
-- **Rivers:** traced live from the terrain using flow accumulation. The overview map uses Natural Earth 1:50m rivers (public domain).
-- **Map engine:** [MapLibre GL JS](https://maplibre.org/) 5.24.1 (BSD-3).
-- **Peak positions:** approximate coordinates from public sources, snapped to the highest nearby terrain cell. Heights shown are the published heights.
-- **Trails:** OpenStreetMap contributors, ODbL (trek fly-through data in `assets/treks/`).
-- **Postcard photos:** Wikimedia Commons, each credited on its card with its own licence.
-- **Cabin window view (Everest):** our own painting, rendered from the elevation data above (`tools/window/bake.py`).
-- **Visual reference:** [PeakFinder](https://www.peakfinder.com/) by Fabio Soldati. This project is an independent re-implementation of the visual idea and uses no PeakFinder code or data.
+- **Fly up** to 5,000 m above the viewpoint to see what stands behind the first ridge.
+- **Point the telescope** at any slope to read its height and distance.
+- **Line up the real mountains** by laying the copper outline over your phone's camera.
+- **Save peaks** as favourites or flag them for later.
+- **Switch themes:** dawn haze in light, moonlit snow and stone in dark.
+
+**Scoring:** 3 points for a first try, 2 for a second, 1 after that or with a hint. *Show me* gives the answer for 0. Only peaks you can really see from the viewpoint are asked.
+
+## Viewpoints
+
+| Viewpoint | Where | Peaks to look for |
+|---|---|---|
+| Apharwat, Gulmarg | Jammu & Kashmir | Nanga Parbat, Haramukh, Kolahoi, Amarnath Peak |
+| Pangarchulla summit | Uttarakhand | Nanda Devi, Trisul, Dunagiri, Changabang, Kamet, Neelkanth, Chaukhamba and more |
+| Kausani | Uttarakhand | Trisul, Nanda Devi, Nanda Kot, Panchachuli, Chaukhamba and more |
+| Annapurna Base Camp | Nepal | Annapurna, Machapuchare, Gangapurna, Tharpu Chuli and more |
+| Kala Patthar | Nepal | Everest, Lhotse, Nuptse, Pumori, Ama Dablam, Makalu, Cho Oyu and more |
+| Tiger Hill, Darjeeling | West Bengal | Kangchenjunga, Kabru, Jannu, Pandim, Everest, Makalu and more |
+
+## Run it on your computer
+
+There is no build step. Serve the folder and open the address it prints:
+
+```bash
+git clone https://github.com/utkarshacad/himalaya-skyline.git
+cd himalaya-skyline
+npx serve .
+```
+
+You need a recent browser and an internet connection, because the detailed terrain streams in as you explore. Opening `index.html` straight from disk won't work.
+
+To run the tests (headless Chromium):
+
+```bash
+cd tests
+npm install
+npx playwright install chromium
+node smoke.test.js   # one test
+npm test             # all of them
+```
+
+## How it works
+
+The site is plain HTML, CSS and JavaScript with its own WebGL2 graphics code.
+
+- **The map** is drawn by Terra, an engine written for this project. [MapLibre](https://maplibre.org/) is the only outside library, and it loads only if Terra can't run.
+- **The panorama** turns the terrain around a viewpoint into a 3D mesh once. After that the graphics card does the work, which keeps turning and zooming smooth.
+- **Peak facts** (heights, local names, first ascents, stories) live in one file, [`assets/data/peaks.json`](assets/data/peaks.json).
+
+| Folder | What is in it |
+|---|---|
+| `src/`, `css/` | The app. `index.html` loads the files in order. |
+| `assets/` | Peak facts, bundled terrain, trek films, photos and fonts |
+| `design/` | Colours, type and motion values |
+| `docs/` | Design notes, decisions and research |
+| `tests/`, `perf/` | Browser tests and a phone speed test |
+| `tools/` | Scripts that prepare the data |
+
+**Working on the code?** Start with [the architecture on one page](docs/architecture.md), then [the technical design](docs/technical-design.md) and [the engineering rules](docs/engineering-principles.md). [Trek data](docs/treks.md) has its own guide, and [the handoff log](docs/HANDOFF.md) lists recent changes.
+
+## Credits
+
+- **Elevation:** [Mapzen / AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (SRTM, GMTED, ETOPO1). The data for the Annapurna Base Camp trek uses Copernicus GLO-30 ([full credit](assets/treks/annapurna-base-camp/ATTRIBUTION.md)).
+- **Trails:** © OpenStreetMap contributors, ODbL.
+- **Postcard photos:** Wikimedia Commons, credited on each card.
+- **Inspiration:** [PeakFinder](https://www.peakfinder.com/) by Fabio Soldati. This is an independent project and uses none of its code or data.
+
+Peak positions are approximate. This is a game for learning, so please don't navigate with it.
 
 ## Licence
 
-The **code** is under the MIT licence. The **art, renders, photos we made, design, and written docs** are all rights reserved. See [LICENSE](LICENSE). Third-party data keeps its own terms (listed above and in `LICENSE`).
+The code is [MIT](LICENSE). The art, design, stories and written docs are all rights reserved. Third-party data keeps its own terms, listed in [LICENSE](LICENSE).
