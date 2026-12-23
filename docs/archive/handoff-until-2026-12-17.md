@@ -4,6 +4,139 @@ Moved out of `docs/HANDOFF.md` on 19 Dec 2026 to keep that file short. Newest fi
 
 ---
 
+## 2026-12-18, owner's agent: map shortcuts, open on the whole range, clickable panorama compass (PR 81)
+
+- **Map keys + Shift+drag** (`index.html`): `MapNav`, `rangeCam()`, `mapMouseTurn()` next to `smoothMap()`; the key handler (`KEYS`, `toggleKeys`) sits in the landing script by the route strip. Arrows pan, Shift+arrows turn/tilt, +/- zoom, N, U, 0 (whole range), [ ] route stops, ? key list. Shift+drag turns/tilts on MapLibre and Terra; MapLibre's boxZoom and keyboard handler are off. Inside `#lp-route` the arrows still step stops.
+- **Opening view** (owner's pick 18 Dec): `startCam()` = `rangeCam()`, the clouds part onto the whole range; `windowCam`/`DRIFT_M` are gone, `driftCam()` is a slow glide toward the peaks. MapLibre `maxBounds` is now `[[55,-4],[112,50]]` so a tall phone fits the range; Terra keeps `[[55,4],[112,47]]`.
+- **Panorama compass**: `COMPASS_H` = 46 px (was 30), bigger type; `#cmp-left` / `#cmp-right` buttons turn by half the field of view (`compassTurn`). Corner controls, `#tune`, `#info`, `#vpbar` moved up to 56 px (`css/app.css`).
+- Tests: new `map-keys`, `compass`; `terra-opening` rewritten for the new opening.
+
+## 2026-12-18, owner's agent: exploded mountain (terrain bands) in the panorama
+
+- New `src/exploded.js` (`Exploded` module, loaded after `src/shaders.js`): the real ground around a viewpoint, 11 x 11 km from z13 Terrarium tiles (through the page's `loadTile`, shared cache), cut into 12 height bands that drift apart on a critically damped spring (`Motion.step`, omega 7.7). Sun slider marches shadows over the height field; drag turns, wheel/pinch zooms; renders only while something moves. Owner's pick 18 Dec: "Terrain bands".
+- Opens from a new layers button `#ex-btn` (bottom-left of the panorama, before the sliders). Closes with its round button, Escape, or leaving the panorama (`goHome`). The overlay is on demand only, never permanent.
+- Where a trek ends at the viewpoint, its trail (red, `DESIGN.alert.danger`) and named stops from `trek.json` waypoints are drawn inside the square. The trek list is read from `window.__landing.treks` (the landing script owns `TREKS`; added to the existing object, no new global).
+- Quiz mode: only peaks the player has already named get tags. Tags that would overlap wait until there is room.
+- Themes: light = paper and ink; dark = Summit Noir (charcoal ground `groundFar`/`groundDeep`, white edges `ridgeLine`).
+- `__game.exploded()` returns state for tests. Test: `tests/exploded.test.js` (slow in software GL, about 3 minutes). Screenshots `docs/screenshots/exploded.png`, `exploded-dark.png`.
+- Next: open it from trek film stops too, depending on the owner's answer.
+
+## 2026-12-18, owner's agent: cabin window photo C (3840 px, credited)
+
+- `assets/landing/window-everest.jpg` is now "EVEREST DESDE EL AIRE" by Manuel Velazquez (CC BY 3.0, Wikimedia Commons), 3840×2550, q72 (600 KB), one dust spot in the sky patched. Owner's pick from friday-batch/08-landing-photos. `WINDOW_VIEWS[0]` got `hz .36, cl .62` and a `credit` object; the massif view (owner's own photo) has none.
+- `#lc-credit` in the cabin shows "Photo: <name>, <licence>" with links (CC BY needs it); it hides when the clouds part (`#lp-cabin.done`). Keep it if the photo stays.
+- The cabin's photo texture now has mipmaps (`tex(..., mip)`), so the big photo doesn't shimmer while it is small in the window. It is decoded off the main thread (`img.decode()` + `createImageBitmap`, shrunk if over `MAX_TEXTURE_SIZE`); on an upload error the flat placeholder stays. GPU cost about 50 MB with mipmaps (the old photo was ~1.4 MB): if phones lose contexts, try 3072 px first.
+- Credit links stop taking taps once the top text fades (`--lc-top`). Phones show a one-line credit (`.lc-cr-x` parts hidden); caption and cue moved up to fit. README "Data and credits" lists the photo. `__landing.cabinPhoto()` added for tests.
+- Test: `tests/window-photo.test.js`.
+
+## 2026-12-18, owner's agent: ripple reveal when the panorama opens (motion kit)
+
+- New `Ripple` module in `index.html` (just before `playIntroGL`). `Ripple.play(play)` runs where each of the three intros removes `#play.intro` (GL intro, 2D intro, dive landing). For two frames `#play.ripple` holds the corner buttons, compass, tags and the place pill back; then each piece rises 10 px out of a 6 px blur (Web Animations on `opacity`, `translate`, `filter`), delayed by its distance from the screen centre (glide ease). One keyframe, so dimmed pieces end on their own opacity. Hidden/.off/opacity-0 pieces are skipped (the closed mini map stays closed). Reduced motion: no ripple, the old fades.
+- Timings live in the new token `motion.ripple` (start 120, spread 900, duration 700 ms, rise 10 px, blur 6 px). Tags skip the blur (phones); tags hidden at the start join the wave from their last position. `goHome` calls `Ripple.cancel()`.
+- `__game.ripple()` returns the last wave (count, origin, items with distance and delay). Test: `cd tests && node ripple.test.js` (real dive, phone). Keep the `translate` property (not `transform`) for the rise, or it fights the tags' positioning.
+
+## 2026-12-18, owner's agent: springs for panels and cards (motion kit)
+
+- New `Motion` module in `index.html` (after the shared helpers): one critically damped spring per element (`DESIGN.motion.spring.omega` = 16, new token), no overshoot, keeps its speed when reversed. `Motion.panel(el, {x, y, s, base})` follows the `.off` class; `Motion.enter(el, {y, s})` springs a card in each time `hidden` is removed (hiding stays instant).
+- On springs: `#info` (y 48, and it can be dragged down to put it away), `#tune`, `#mini`, `#guess`, `#done`, `#vp-card`. The `.off` class / `hidden` attribute are still the state: keep toggling those, don't set these elements' inline transform/opacity or CSS transitions (the spring owns them).
+- `__game.motion()` and `__game.springStep` added. Test: `tests/springs.test.js`. Under reduced motion the spring jumps to its end. The spring sets `transition: none` inline only while it moves, and the CSS transitions for `#info`, `#tune`, `#mini` are gone (`#info` has `touch-action: none` for the drag).
+
+## 2026-12-18, owner's agent: trek film beats and "Yours now" handback
+
+- `tools/trek/flythrough.template.html` (both treks rebuilt): `BEATS` (built from the timeline: each day's start, then each hold's place and height) drive `#beat`, one tiny line at the top left while `data-film=play` only (never story text; the paused `#card` takes the same corner).
+- At `t >= tAll` with the film stopped, `handback()` is true: `#yours` ("Yours now") shows instead of the credits, and drags/wheel/pinch turn `ORB` (yaw, pitch, zoom) round `T.film.end` instead of the look offset. Play restarts from 0 and resets `ORB`. Recentre also resets it.
+- `__fly.beats`, `__fly.handback`, `__fly.orb` added to the test hook. Test: `tests/trek-film-script.test.js`.
+- trek-data / trek-abc preview checks now ignore the test server's missing favicon (was red on main too).
+
+## 2026-12-18, owner's agent: trek film paused view
+
+- PR 85 (merged) added the stops; this PR adds the paused view, all in `tools/trek/flythrough.template.html`.
+- `<html data-film="play|rest|look">` drives the UI. play: no story at all. rest (paused): `#card` (holds `#cap` + Walk on, prev/next) at the top left, `#row` of numbered stops above the bar, pin names show, `#ink` copper line from the card to the current stop's pin. look (paused and the view moved within 2 s): `#chip` "<place> BACK" instead of the card, row hidden, `#mini` dimmed.
+- `caption(day, st)` now takes the stop (heads the card with "Stop 05 · Day 4 · 3,814 m"). `#cap` is no longer position:fixed; `#card` places it. Friday thread: build on `#card`/`caption()` from here.
+- Stops now rest at the arrival moment (end of the move), so the place's pin is in view; Walk on continues into the hold's panorama.
+- Test: `tests/trek-film-ui.test.js` (reduced motion emulated so states switch at once).
+## 2026-12-18, owner's agent: trek film mini map + clickable stops
+
+- PR 80 (merged): `#mini` line map in the top-right of the trek film (`Mini` module in `tools/trek/flythrough.template.html`); walked legs turn copper, dot parks at the box edge during drives, hidden for credits; smaller, no names on phones.
+- This PR: ~10 stops (`STOPS`, built from the timeline: first arrivals, camps slept at again, the last leg). Numbered pins `.st` on the 3D trail (one per place, "03 · 06 · 09" for a repeat camp) and copper beads `#beads` on the height bar; a click pauses and glides there (`goStop`). Pangarchulla = the owner's 10 stops; ABC = 13.
+- Height bar floor now comes from the trek's lowest point (was fixed 1,800 m; ABC's ends sat below the bar).
+- `__fly.stops` and `__fly.playing` added to the test hook. Test: `tests/trek-film-ui.test.js`.
+- Next PR (same files): paused view (ink-line card, numbered row). The Friday-upgrades thread builds on `#cap`/`caption()` after that.
+
+## 2026-12-18, owner's agent: anti-banding dither
+
+- New `glsl-dither-lib` (src/shaders.js) with `dither8(c)`: about one 8-bit level of triangular noise fixed to the pixel (no shimmer). Pulled in with `// #include dither-lib` by GLPano's `src()` and Terra's `_src()`.
+- Used where colour is written: panorama terrain + sky (into the colour target, before it is rounded to 8 bits), edge and outline composites, Terra ground, detail and sky. New shaders with soft gradients should call it too.
+- Ints in the hash are `highp` (phones may run mediump ints at 16 bits).
+- No 16-bit targets: dithering at each 8-bit write hides the bands without doubling GPU memory (it would be about +66 MB at the new 8.3 M px still size).
+- Test: `tests/anti-banding.test.js` (fails on the old code: 100% flat sky rows); `gl-art` grain limit raised to σ < 1.2. Dither once per pixel: terrain and sky dither the colour target, so the edge composite does not; outline dithers only its own paper fill and camera picture (premultiplied, clamped to alpha).
+
+## 2026-12-18, owner's agent: panorama sharp when still, budgeted while moving
+
+- All inside `GLPano` (no globals): `P.DPR_MAX/STILL_PX/MOVE_DPR/MOVE_PX/LEVELS`. Still: up to 3x DPR and 8.3 M px. Moving: up to 2x and 4.2 M px, times `P.moveK` from `P.LEVELS` [1, .8, .64, .5].
+- `P.moveStep(st, ms)` (pure): median of 30 moving frames >18 ms steps down; three windows <=17.5 ms step up (60 Hz can recover), never above a level that failed right after a step up (`ceil`).
+- Call `GLPano.moving()` for any motion (`viewMoved`, intro sweep) and `GLPano.settle()` at rest; `glSettle()` draws the one sharp frame before `readDepthGrid` and finishes the frame itself (no second GL draw).
+- Moving and still sizes differ, so the GL targets are rebuilt on the first moving frame and at settle (a few ms on a GPU).
+- Test: `tests/sharp-still.test.js`; `gl-terrain` and `pixel-exact` (now waits for rest) updated.
+
+
+## 2026-12-18, owner's agent: self-hosted fonts
+
+- Google Fonts are gone from index.html: the same 11 families are in `assets/fonts/` (Latin only, plus Devanagari for Rozha One) with `@font-face` rules in `css/fonts.css`, built by `python3 tools/fetch-fonts.py`. Forum and Cormorant are preloaded.
+- CSP: `fonts.googleapis.com` / `fonts.gstatic.com` removed, `font-src 'self'`. Don't add a Google Fonts link back; add a family to the tool instead.
+- Still on Google Fonts, separate pages: `design/board.html`, prototypes, `assets/treks/*/flythrough.html`; `design/tokens.json` keeps a `googleFonts` note.
+- Test: `tests/fonts.test.js` (fails on the old code).
+
+## 2026-12-18, owner's agent: pixel-exact canvas sizes
+
+- `measureDevice(el, cap)` / `deviceSize(el)` (index.html, next to `cssSize`): canvas buffer sizes from the fractional CSS box, refined by ResizeObserver `device-pixel-content-box` (ignored if it disagrees by more than 1 px). Measured in `resizeCanvases()` only; per-frame code reads the cached size, no allocation. The observer refits once when the exact box arrives.
+- GLPano at full scale uses the stage's exact size and sets `s = bw / v.W`; the 4.2 M px budget is unchanged (next PR).
+- Compass strip and mini map go up to 3x (`DPR_OVERLAY`), so iPhones draw them sharp. Their draw code already scales from the canvas size.
+- Test: `tests/pixel-exact.test.js` (fails on the old code: 3x overlays and a fractional box at 1.25x).
+
+## 2026-12-18, owner's agent: "can't show this here" notice when the map can't start
+
+- Before: with no WebGL at all the home map stayed blank and MapLibre's "Failed to initialize WebGL" was an uncaught console error.
+- `startMap()` (index.html) wraps `initMap()` for both engines. If the map object never got built it shows `mapUnavailable('webgl')` (no WebGL at all, probed) or `mapUnavailable('error')`, a centred status card (`.card.map-off`, css/app.css) in `#map`; a late error after the map exists only logs, as before. The old "library didn't load" card uses the same function.
+- `window.ENGINE_TERRA` is now also false when the browser has no WebGL2, so `?engine=terra` on WebGL1 gets MapLibre (the documented fallback).
+- Viewpoints still play from the route bar (Dive in falls back to the older reveal, panorama uses the strip renderer).
+- Test: `tests/no-webgl.test.js` (fails on the old code: no notice).
+
+## 2026-12-18, owner's agent: frame-stepping test hook
+
+- `tests/harness.js`: `open({ clock: true })` installs Playwright's fake clock; `pauseClock(page)` freezes the page's time on the 16 ms frame grid, `stepFrames(page, n)` advances it n animation frames. No app code fakes time.
+- `window.__game.animateTo` is exposed for tests (the existing camera ease, unchanged).
+- New `tests/test-clock.test.js`: an animateTo ease lands exactly on its curve at each stepped frame, holds while paused, and two runs give identical values and identical pixels.
+- First of the Friday upgrade batch (owner said go, 18 Dec). Later motion work (springs, reveals, film) will use this to test frames.
+
+## 2026-12-18, owner's agent: gl-art green again after the peak fixes
+
+- The full suite on main went red after PR 72/75: only `gl-art` (Dunagiri cap, Pangarchulla valley mist, light skyline ink). Cause: the panorama opens facing the main peak and tilted up to it, so moving Dunagiri's snapped summit by a few metres turned the opening view by about 0.1°, and those checks pick fixed pixels from that view. No change to the rendering itself.
+- `tests/gl-art.test.js`: the Pangarchulla checks now face the view they were tuned on (`PANG_VIEW`, the pre-fix heading and pitch). The cap check stays on the opening view.
+- `tests/art-util.js` `capAndFlank`: measures down the drawn summit's column (top-most terrain within 8 px of the projected summit). The projected point can sit a few px off a sharp drawn tip.
+- Ran: `gl-art`, `gl-lines` pass (both fail or are unaffected on main as noted in the PR).
+
+## 2026-12-18, owner's agent: trek catalog data (213 treks by difficulty), data only
+
+- New `assets/data/treks-catalog.json`: 213 treks across India, Nepal, Pakistan, Bhutan and Tibet, sorted easiest to hardest on the research's 5 levels. Each has name, country, region, range (Pakistan's Karakoram and Hindu Kush flagged), high point, days, operator grades, notes, status (open / restricted / closed, Dec 2026) and `verified`. 103 treks have at least one unchecked figure (`verified: false`).
+- Built by `python3 tools/trek/build-catalog.py` from the master tables in `docs/research/himalayan-treks-by-difficulty.md` (the deep-research report, copied in). Edit the report table, then rebuild.
+- Nothing loads it yet; the on-screen list comes later, from the owner's design. Levels are hand-assigned and provisional: calibrate against operator grades before showing them.
+- Test: `node tests/trek-catalog.test.js`.
+
+## 2026-12-18, owner's agent: peak database is the one source for panorama peaks
+
+- `tools/sync-peaks.js` copies each panorama peak's position and height from `assets/data/peaks.json` into `VIEWPOINTS` (`src/topo-data.js`); `--check` changes nothing. 36 entries updated (most by under 100 m). Fix a peak in the database, then run the tool.
+- `tests/peaks-data.test.js` now needs an exact match (was: within 1.5 km).
+- `snapHigh` (index.html) takes an optional fine pass (15 m steps around the best 90 m sample). The coarse grid is centred on the listed point, so Everest's 30 m move put its tag 4.6 px into the mountain. Peaks use the fine point for the tag; visibility still uses the coarse point (`p.los`), because the sight-line check is tuned to it (the fine top let Kamet show from Kausani behind a nearer ridge). Visible-peak lists for all 6 viewpoints are unchanged.
+- Ran on this branch: peaks-data, peak-tags, quiz-names, smoke, copper, gl-edges, terra-opening, terra-firstpaint, tokens, pick-tests, cache, flow-cache, dive: all pass.
+
+## 2026-12-18, owner's agent: plain paper look back in the panorama (PR 73)
+
+- Owner missed the plain white paper look in Dive in (the trek fly-through still has it). Since PR 45 the light panorama always drew Dawn.
+- `index.html`: the panorama's `#theme-btn` now cycles Paper -> Dawn -> Dark like the fly-through (`cyclePanoLook`, `paintThemeBtn`); the map's theme button is still light/dark. `GLPano.setTheme` draws `GL_THEMES.light` when `panoLightLook()` is 'paper'.
+- The light look is shared with the fly-through through its localStorage key `trek-theme` ('light' = paper, else dawn). Dawn stays the default. Keep both in step.
+- Test: `tests/pano-paper.test.js`. Note: `gl-art` has 2 failures already on main (Dunagiri cap, light skyline ink line), not from this PR.
+
 ## 2026-12-17, owner's agent: seven panorama peaks moved onto their real summits
 
 - **Owner's call:** the owner's agent now owns all work on this repo (owner, 17 Dec: "take it over"). Terra agent: read this log before you push anything.

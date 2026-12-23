@@ -25,8 +25,8 @@ H.run('terra M3: score, attribution, keyboard nav and the rivers path all work o
   const t0 = await page.evaluate(() => ({ lon: window.__terra.t.lon, lat: window.__terra.t.lat }));
   await page.evaluate(() => window.focus());
   await page.keyboard.press('ArrowRight');
-  // wait (up to 5 s) for the flight to start moving the target: a fixed 200 ms raced the flight start on slower machines
-  await page.waitForFunction((t0) => Math.abs(window.__terra.t.lon - t0.lon) > 0.05 || Math.abs(window.__terra.t.lat - t0.lat) > 0.05, t0, { timeout: 5000, polling: 50 });
+  // wait (up to 20 s: on GitHub's machines the page can still be building shaders) for the flight to start moving the target: a fixed 200 ms raced the flight start on slower machines
+  await page.waitForFunction((t0) => Math.abs(window.__terra.t.lon - t0.lon) > 0.05 || Math.abs(window.__terra.t.lat - t0.lat) > 0.05, t0, { timeout: 20000, polling: 50 });
   const t1 = await page.evaluate(() => ({ lon: window.__terra.t.lon, lat: window.__terra.t.lat }));
   H.check(Math.abs(t1.lon - t0.lon) > 0.05 || Math.abs(t1.lat - t0.lat) > 0.05, `ArrowRight moved the camera toward a viewpoint (Δlon ${(t1.lon - t0.lon).toFixed(2)}, Δlat ${(t1.lat - t0.lat).toFixed(2)})`);
 

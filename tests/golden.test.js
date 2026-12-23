@@ -70,13 +70,17 @@ function compare(name, buf) {
 }
 
 async function terraShots(theme) {
-  const { page, browser, errors } = await H.open({ theme, viewport: VIEW, query: '?engine=terra&nointro', init: TEN_AM });
-  await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 120000 });
+  const { page, browser, errors } = await H.open({ theme, viewport: VIEW, query: '?engine=terra&nointro', init: TEN_AM, drawSwitch: true });
+  // the full-size heights, not the half-size copy the first picture uses: the dark look shows the difference
+  await page.waitForFunction(() => window.__terra && window.__terra.ready && window.__terra._fullMos, null, { timeout: 120000 });
   for (const [k, cam] of Object.entries(CAMS)) {
     await page.evaluate((c) => { if (window.Glide && Glide.stop) Glide.stop(); window.__terra.jumpTo(c); }, cam);
-    // settled: detail streamed in for close views, nothing left to draw
+    // settled: detail streamed in for close views, nothing left to draw. The fade on the way is not painted: on a slow machine
+    // its 30 or so close-up frames took longer than the wait
+    await H.drawing(page, false);
     await page.waitForFunction((k) => { const t = window.__terra; if (t.anim) return false;
       if (k !== 'overview' && !(t._det && t._det.loaded === t._det.total && t._detailMix > 0.99)) return false; return !t._needDraw; }, k, { timeout: 120000, polling: 250 });
+    await H.drawing(page, true);
     await H.terraDrawn(page);
     compare(`terra-${theme}-${k}`, await page.locator('#map canvas').first().screenshot({ timeout: 180000 }));
   }
