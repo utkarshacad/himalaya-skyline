@@ -1,0 +1,221 @@
+# trek | path difficulty 1 Easy path, 2 Mountain path, 3 Rough ground, 4 Glacier or ropes | why
+baskochi-meadows|1|Short walk to a meadow
+deoriatal|1|Short, clear path from the village to the lake
+bijli-mahadev|1|Clear path with steps through forest
+malana|1|Clear path to the village, steep at the start
+prashar-lake|1|Clear forest path and meadow
+dainkund|1|Short walk along an easy ridge
+triund|1|Well-worn path, steeper near the top
+kareri-lake|2|Stony path beside a stream, with crossings
+kheerganga|1|Well-worn path to the hot springs
+lidderwat|1|Wide, gentle valley path
+naltar-lakes|1|Follows the jeep road up the valley
+varsey-rhododendron|1|Easy forest path
+passu-glacier-borith-lake|3|Loose moraine beside the glacier
+kalash-valleys|2|Steep, faint paths over the ridges between valleys
+nag-tibba|1|Forest and meadow path, short steep parts
+dodital|2|Clear mule path to the lake; stones, streams and early snow
+tamang-heritage-trail|1|Village paths with many steps
+poon-hill-ghorepani|1|Stone steps and village paths
+haramosh-kutwal-lake|3|Path crosses glacier rubble below the lake
+mohare-danda|1|Village and forest paths
+panwali-kantha|2|Forest and meadow paths, long climbs
+ultar-meadows|2|Steep, loose path up a gorge
+arun-valley-salpa-pass|2|Village paths, long steep climbs, few signs
+madhyamaheshwar|1|Paved mule path to the temple
+har-ki-dun|2|Clear valley path with steep, rocky sections
+gangabal-naranag|2|Steep first climb, then meadows
+helambu|2|Clear path with long flights of steps
+kalpeshwar-rudranath|2|Steep climbs, boulders in places
+ratti-gali-lake|2|Path to the lake; snow near the pass early in the season
+ruinsara-tal|2|Clear valley path with stream crossings
+shalu-nartang-and-lhasa-day-walks|1|Open valley paths
+dayara-bugyal|1|Forest path and open meadow; snow in winter
+shey-phoksundo|2|Clear valley path, narrow and steep below the lake
+sandakpur|1|Jeep track and ridge path; steep steps on the way down
+chandrakhani-pass|2|Very steep descent to Malana, snow early in the season
+khopra-danda|2|Ridge path, steep climbs
+pindari-glacier|2|Clear path to the last hut; landslides and moraine at the end
+deoriatal-chandrashila|2|Paved to Tungnath, then a steep path; snow and ice in winter
+rara-lake|1|Easy path around the lake
+shandur|1|Follows the road over a gentle pass
+tsum-valley|2|Clear valley path, landslide areas in the gorge
+brahmatal|2|Forest and ridge path, snow and ice in winter
+phulara-ridge|2|Ridge meadow, steep climb and descent
+pathibhara-temple|1|Stone steps to the temple
+bumthang-owl-trek|2|Forest path, muddy after rain
+dev-kyara|2|Wet stones along the stream, snow in spring
+jomsom-muktinath|1|Mostly road and wide paths
+sham-valley|1|Village paths over low passes
+aancha-top|2|Forest path, then a steep meadow climb
+kedarkantha|2|Clear path; steep, icy snow on the top climb in winter
+kuari-pass|2|Clear path, steep descent, snow in winter and spring
+ali-bedni-bugyal|2|Steep path with loose stones, then meadow
+kalinchowk|1|Short climb beside the cable car
+ruby-valley|2|Village paths and one high pass, few signs
+singba-rhododendron|1|Gentle valley path and road
+api-base-camp-only|2|Remote valley path, few signs
+kafni-glacier|3|Path fades into moraine near the glacier
+everest-view-panorama|1|Wide, busy path with steps
+milam-glacier|2|Long gorge path cut into the cliff, landslides
+makra-peak|2|Grass ridge, steep near the top
+beas-kund|2|Path over old moraine and boulders, stream crossings
+ranthan-kharak|2|Very steep forest climb, snow near the top
+surya-top|2|Meadow and ridge, streams, exposed in places
+adi-kailash-om-parvat|1|Mostly road now
+amarnath-yatra-route|2|Wide pilgrim path, steep, wet or snowy in places
+chitta-katha-lake|3|Unmarked, steep and stony
+fairy-meadows-nanga-parbat-bc|2|Clear path to the meadows, rougher beside the glacier
+kolahoi-glacier|2|Valley path, boulders near the glacier
+milke-danda-jaljale|2|Ridge path, faint beyond the last village
+nanda-devi-east-bc|3|Long gorge path, then glacier edge, streams and snow
+panch-kedar-circuit|2|Five temple paths joined by steep forest paths
+rakaposhi-bc|3|Steep moraine and a view over broken ice
+miyar-valley|2|Flat valley with boulder fields and streams to wade
+tarsar-marsar|2|Meadow paths, steep and rocky near the passes
+pikey-peak|1|Village paths and an easy grassy top
+jomolhari-short-loop|2|Clear yak path, stony at the high pass
+manimahesh-lake|2|Pilgrim path, steep and stony
+annapurna-base-camp|2|Stone steps and a clear path; avalanche slopes in spring
+deosai-traverse-on-foot|2|Open plain, few paths, cold rivers to wade
+kailash-kund|2|Pilgrim path over steep grass and stones
+merak-sakteng|2|Old trade path, muddy after rain
+saipal-bc-only|3|Remote, few or no paths
+dodital-darwa-top|2|Clear path, steep to the pass, snow until May
+kgl|2|Clear path over high passes, steep descents, boulders, snow patches
+druk-path|2|Clear ridge path, stony in places
+dzongri|2|Steep forest path with log steps
+masherbrum-bc|3|Glacier edge and moraine
+saiful-muluk-ansoo-lake|3|Steep, loose climb with snowfields into July
+sar-pass|3|Steep snow slopes and a long snow slide, rope at times
+upper-mustang|1|Wide paths and dirt road, dusty and windy
+panchachuli-bc|2|Clear path to the meadows, rougher near the ice
+bhrigu-lake|2|Meadow climb, boulders and snow near the lake
+hampta-pass|2|Boulders, streams and snow near the pass
+barah-broq|2|Steep, dry gorge with few signs
+broghil-to-karambar-lake|2|Open, remote valley with streams to wade
+chandratal|1|Gentle valley path beside the road
+langtang-valley|2|Clear path with steps, loose stones on the high viewpoints
+valley-of-flowers-hemkund|1|Stone-paved path, steep and slippery when wet
+indrahar-pass|3|Steep boulders with no clear path near the top
+timbung-pokhari|2|Forest and ridge paths, few signs
+deo-tibba-bc|3|Boulders, moraine and streams above the last meadow
+dagala-thousand-lakes|2|High moorland path, easy to lose in fog
+mardi-himal|2|Clear forest path, then a narrow grassy ridge
+snow-leopard-trek|2|Frozen streams and snow in winter
+spiti-left-bank|1|Village paths and dirt road
+kanari-khal|3|Steep scree and slippery grass
+tsho-rolpa|2|Valley path, moraine at the lake
+dudh-kunda|2|Clear path, stony near the lake
+satopanth-tal|3|Moraine, boulders and loose stones, no fixed path
+gosainkunda|2|Clear path, steep, snow possible
+gosainkunda-helambu-via-laurebina-la|2|Stony pass, icy in snow
+namtso-kora|1|Flat lake shore
+kanchenjunga-south-bc|2|Forest paths, landslide crossings, moraine at the end
+chenap-valley|3|Steep, muddy and exposed, faint path
+batura-glacier|3|Crosses a stone-covered glacier, then meadow paths
+chadar|3|Walking on river ice that can break
+vasuki-tal|3|Glacier rubble, crevasses to go around, steep loose slopes
+patundas|3|Crosses the Passu Glacier, then a steep path
+dharansi-pass|3|Loose scree and a rocky, exposed ridge
+sunderdhunga|3|Rough moraine, path often washed away
+gaumukh-tapovan|3|Glacier rubble and a steep, loose climb to Tapovan
+warwan-valley|3|Easy glacier crossing, moraine and icy streams to wade
+bagini-glacier|3|Moraine, boulders and snow slopes
+buran-ghati|4|Near-vertical snow wall below the pass, ropes in early season
+thalle-la|2|Clear valley path, scree near the pass
+pangarchulla-peak|3|Boulders and a steep snow slope to the top
+goechala|3|Clear path to the last camp, then moraine, boulders and snow
+rupin-pass|3|Steep snow gully below the pass
+rush-lake|3|Crosses two stone-covered glaciers, then a very steep climb
+bara-bhangal|3|High pass with scree and snow, long remote valleys
+bharadsar-lake|3|Narrow ridges, snowfields, faint path
+tirich-mir-bc|3|Long glacier moraine
+shimshal-pass|3|Steep, loose slopes above a gorge
+kinner-kailash-shivling|3|Extremely steep, loose, boulders near the top
+ripchar-valley|2|Stony valley paths and high passes
+thamsar-pass|3|Steep boulders and snow near the pass
+nandi-kund|3|Remote moraine and glacier edge, faint path
+jomolhari-main|2|Clear yak path over high passes
+spituk-stok-via-stok-la|2|Clear path, loose near the pass
+makalu-bc|3|Boulders, landslides and moraine, very steep passes
+kedartal|3|Exposed loose slab (Spider Wall), boulders and rockfall
+numbur-cheese-circuit|2|High passes on clear but lonely paths
+chandratal-baralacha-la|2|Valley path with cold streams to wade
+lamayuru-alchi|2|Stony paths over high passes
+lamayuru-chilling|2|Stony paths over high passes
+limi-valley|2|Long remote paths and rivers to wade
+rumtse-tso-moriri|2|Open, high ground; cold rivers to wade
+pin-bhaba-pass|3|Boulders, loose scree and deep snow on the pass
+api-saipal-bc|3|Remote passes, few signs
+green-lake|3|Moraine beside the Zemu Glacier, path often lost
+bali-pass|3|Steep snow and a very narrow, loose descent
+bailey-trail|3|Remote high passes, snow possible, faint path
+k2-bc-concordia|3|Many days on a stone-covered glacier
+khatling-sahasratal-masar-tal|3|Moraine and steep, faint ridge paths
+lamayuru-padum|2|Clear paths over many high passes
+laya-gasa|2|Clear yak path over high passes, muddy forest
+shishapangma-bc|2|Open, stony high ground
+roopkund|3|Steep, icy snow and loose stones below the lake
+kugti-pass|3|Glacier edge, boulders and steep snow
+shingo-la|2|Clear path, snow near the pass, streams to wade
+mesokanto-la|3|Steep loose slopes, ice and snow on the pass
+manaslu-circuit|2|Clear path, moraine and snow on the high pass
+ganja-la|4|Steep rock and snow at the pass, rope often used
+kanchenjunga-circuit|2|Clear paths, landslides, moraine near the base camps
+kanchenjunga-north-bc|2|Clear path, landslides, moraine near the base camp
+hemis-padum|2|Gorges with rivers to wade and high passes
+tingri-to-everest-bc|1|Open valleys and dirt tracks
+upper-dolpo|2|Long remote paths over many high passes
+lumba-sumba|3|Remote high pass, snow, faint path
+chillinji-karambar-crossing|4|Glacier crossing at a high pass
+kanchenjunga-bc|3|Route not described by the source
+markha-valley|2|Clear path, streams to wade, one high pass
+kinner-kailash-parikrama|3|Long scree and snow on the high pass
+chandrabhaga-glaciers|3|Boulders and moraine
+ganden-samye|2|Open high ground, two stony passes
+mayali-pass|4|Glacier crossing, boulders and very steep snow
+lower-dolpo|2|Remote paths and two high passes
+nar-phu|2|Narrow gorge paths, long loose descent from the pass
+gama-kharta-valley|2|High passes on yak paths, muddy, snow possible
+lamayuru-darcha|2|Clear paths over many high passes
+gokyo-lakes-and-gokyo-ri|2|Clear path beside the glacier, steep to the viewpoint
+renjo-la|2|Stone steps on the pass, icy in snow
+nubra|2|High pass with snow and stones
+rupal-face-herrligkoffer-bc|3|Three easy crossings of stone-covered glaciers
+tsurphu-yangpachen|2|Open high ground, one high pass
+mera-la-trek|3|Steep snowy pass, moraine, glacier at the top
+annapurna-circuit|2|Clear path and road, snow and ice on the high pass
+kang-la|4|Long glacier with crevasses
+ebc-gokyo-cho-la|3|Icy glacier and boulders at Cho La
+everest-base-camp|2|Clear path, loose moraine near the end
+jiri-shivalaya-to-ebc|2|Clear paths with long climbs, moraine near the end
+everest-three-passes|3|Boulders, ice and glacier on two of the passes
+parang-la|4|Crevassed glacier below the pass, rivers to wade
+snow-lake-out-and-back|4|Long glacier with crevasses, roped walking
+biafo-hispar-snow-lake|4|Long glaciers with crevasses, roped walking
+snowman-trek|3|Eleven high passes, deep mud and snow, no way out for days
+panpatia-col|4|Crevassed glacier, rope team needed
+lamkhaga-pass|4|Glacier with crevasses, rope needed
+pin-parvati-pass|4|Glacier with crevasses at the pass
+dhaulagiri-circuit|4|Glacier travel, ropes and crampons
+borasu-pass|4|Crevassed glacier, boulders, rope
+auden-s-col|4|Technical pass and a badly crevassed glacier
+gondogoro-la|4|Fixed ropes on slopes up to 50 degrees
+dhumdhar-kandi-pass|4|Glacier pass with steep snow
+kailash-kora|2|Wide pilgrim path, snow and stones on the high pass
+tashi-lapcha|4|Glacier, rockfall and rope sections
+amphu-labtsa|4|Ice and rock pass with fixed ropes
+kalindi-khal|4|Several days on crevassed glaciers, rope and crampons
+saribung-pass|4|Crevassed glacier at over 6,000 m
+ght-east-high-route|4|Two ice passes above 6,000 m, ropes
+makalu-to-everest|4|Three ice passes, ropes and crampons
+ebc-to-advanced-bc|3|Glacier rubble at extreme height
+shrikhand-mahadev|3|Very steep, loose, snow and boulders near the top
+churdhar|2|Forest path, boulders near the top
+kedarnath|1|Wide paved pilgrim path, long and steep
+khaliya-top|1|Clear path to a meadow ridge
+khaptad|1|Forest and meadow paths
+mundum-trail|2|Ridge paths, few signs
+dhorpatan|2|Village paths and open ridges, few signs
+trans-bhutan-trail|2|Old trade path across the country, signed, muddy

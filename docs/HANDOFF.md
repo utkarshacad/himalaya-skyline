@@ -6,6 +6,13 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
+## 2026-12-24, owner's agent: the trek database
+
+- `assets/data/treks-catalog.json` is rebuilt: 220 treks with path difficulty (4 levels, the only filter the owner wants), season, start and end, closures, sources and how far the sources agree. Old fields are kept.
+- New: `assets/data/trek-lines.json` (all lines, coarse) and `assets/data/trek-routes/<area>.json` (exact lines with heights, and days with sleeping places). Nothing in the game loads them yet. Format and how to rebuild: `docs/treks.md`.
+- Lines marked `sketch` must not be shown as real routes; gaps are to be drawn dashed. Show "© OpenStreetMap contributors" wherever a line is drawn.
+- `tools/trek/build-catalog.py` is gone; the hand-kept rows are in `tools/trek/catalog/*.txt`. Georgia's Atsunta Pass is out (it is in the Caucasus); eight treks are new.
+
 ## 2026-12-23, owner's agent: shorter docs
 
 - `docs/architecture.md` has the only table of files; the copy in `technical-design.md` is gone.

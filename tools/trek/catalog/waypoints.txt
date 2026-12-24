@@ -1,0 +1,216 @@
+deoriatal|o|Sari@30.50,79.12; Deoria Tal@30.522,79.127!
+bijli-mahadev|o|Kullu@31.9635,77.1176!; Bijli Mahadev@31.9234,77.1503!
+malana|o|Jari@32.00,77.24; Malana@32.063,77.260
+prashar-lake|o|Bagi@31.79,77.09; Prashar Lake@31.754,77.101
+dainkund|o|Lakkar Mandi@32.52,76.02; Dainkund@32.52,76.03
+triund|o|Dharamkot@32.247,76.325; Triund@32.26,76.355
+kareri-lake|o|Kareri@32.28022,76.28021!; Kareri Lake@32.32571,76.27384!
+kheerganga|o|Barshaini@31.99,77.45; Kheerganga@31.99,77.51
+lidderwat|o|Aru@34.09,75.26; Lidderwat@34.16,75.24
+naltar-lakes|o|Naltar Bala@36.164,74.195!; Satrangi Lake@36.23174,74.10706!; Pari Lake@36.23838,74.10273!
+varsey-rhododendron|o|Hilley@27.18595,88.12179!; Barsey@27.195,88.098
+passu-glacier-borith-lake|p|Borith Lake@36.43,74.86; Passu Glacier@36.46,74.87; Passu@36.48,74.90
+kalash-valleys|p|Rumbur@35.74236,71.70847!; Bumburet@35.69309,71.67505!; Birir@35.6431,71.70695!
+nag-tibba|o|Pantwari@30.55,78.10; Nag Tibba@30.585,78.15
+dodital|o|Sangam Chatti@30.80,78.46; Agoda@30.82,78.48; Dodital@30.875,78.525
+tamang-heritage-trail|p|Syabrubesi@28.16,85.34; Gatlang@28.16,85.27; Tatopani@28.23,85.29; Nagthali@28.26,85.31; Thuman@28.24,85.33; Briddim@28.19,85.36; Syabrubesi@28.16,85.34
+poon-hill-ghorepani|p|Nayapul@28.30,83.77; Tikhedhunga@28.35,83.75; Ulleri@28.36,83.73; Ghorepani@28.40,83.70; Poon Hill@28.40,83.69; Tadapani@28.39,83.77; Ghandruk@28.375,83.81
+haramosh-kutwal-lake|o|Dassu@35.83,74.75; Iskere@35.85,74.83; Kutwal Lake@35.88,74.93
+mohare-danda|p|Galeshwar@28.36,83.56; Bans Kharka@28.35,83.62; Nangi@28.37,83.64; Mohare Danda@28.38,83.68; Ghorepani@28.40,83.70
+panwali-kantha|p|Ghuttu@30.53,78.74; Panwali Kantha@30.58,78.85; Triyuginarayan@30.64,78.98
+ultar-meadows|o|Karimabad@36.32,74.67; Ultar@36.36,74.70
+arun-valley-salpa-pass|p|Tumlingtar@27.31,87.19; Dobhane@27.40,87.08; Phedi@27.44,87.00; Salpa Bhanjyang@27.44,86.93; Sanam@27.50,86.88; Gudel@27.51,86.84; Bung@27.53,86.82; Pangom@27.58,86.77; Lukla@27.687,86.731
+madhyamaheshwar|o|Ransi@30.58,79.15; Gaundar@30.60,79.17; Madhyamaheshwar@30.635,79.222!
+har-ki-dun|o|Taluka@31.08,78.25; Osla@31.12,78.35; Har Ki Dun@31.15,78.42
+gangabal-naranag|o|Naranag@34.355,74.975; Gangabal Lake@34.43,74.92
+helambu|l|Sundarijal@27.77,85.42; Chisapani@27.81,85.45; Kutumsang@27.93,85.48; Tharepati@28.00,85.50; Melamchigaon@28.02,85.53; Tarkeghyang@28.00,85.55; Sermathang@27.95,85.58; Melamchi Bazar@27.83,85.58
+kalpeshwar-rudranath|p|Urgam@30.55,79.46; Kalpeshwar@30.58,79.42; Dumak@30.53,79.42; Rudranath@30.52,79.32; Panar@30.50,79.32; Sagar@30.43,79.32
+ratti-gali-lake|o|Dowarian@34.75,74.01; Ratti Gali Lake@34.83,74.06
+ruinsara-tal|o|Taluka@31.08,78.25; Seema@31.12,78.36; Ruinsara Tal@31.08,78.50
+shalu-nartang-and-lhasa-day-walks|p|Shalu Monastery@29.13,88.99; Ngor@29.10,88.85; Narthang@29.19,88.77
+dayara-bugyal|p|Raithal@30.82,78.60; Dayara Bugyal@30.8362,78.5439!; Barsu@30.84,78.61
+shey-phoksundo|o|Juphal@28.98,82.82; Dunai@28.97,82.90; Chhepka@29.05,82.94; Ringmo@29.16,82.95
+sandakpur|o|Chintapu@27.05,87.97; Maipokhari@27.01,87.93; Mabu@27.03,87.98; Sandakphu@27.106,88.00
+chandrakhani-pass|p|Rumsu@32.10,77.19; Chandrakhani Pass@32.0670,77.2350!; Malana@32.063,77.260
+khopra-danda|p|Ghandruk@28.375,83.81; Tadapani@28.39,83.77; Dobato@28.43,83.76; Bayeli@28.43,83.72; Khopra@28.46,83.69; Swanta@28.41,83.67; Ghorepani@28.40,83.70
+pindari-glacier|o|Khati@30.12,79.93; Dwali@30.18,79.98; Zero Point@30.2658,80.0046!
+deoriatal-chandrashila|p|Sari@30.50,79.12; Deoria Tal@30.522,79.127; Chopta@30.485,79.20; Tungnath@30.489,79.216; Chandrashila@30.487,79.22
+rara-lake|l|Murma@29.52896,82.04548!; Rara Lake@29.5282,82.0926!; Chhayanath Rara@29.52,82.12
+shandur|p|Sor Laspur@36.07,72.45; Shandur Top@36.08,72.53; Phander@36.17,72.95
+tsum-valley|o|Machha Khola@28.23,84.87; Jagat@28.35,84.90; Lokpa@28.43,84.95; Chumling@28.47,85.00; Chhekampar@28.50,85.08; Nile@28.54369,85.10553!; Mu Gompa@28.575,85.12
+brahmatal|o|Lohajung@30.13,79.62; Bekaltal@30.143,79.581!; Brahmatal@30.177,79.590!; Brahmatal Top@30.2035,79.5764!
+phulara-ridge|l|Sankri@31.078,78.183; Phulara Ridge@31.1345,78.1976!; Taluka@31.08,78.25
+pathibhara-temple|o|Suketar@27.35,87.69; Pathibhara@27.43,87.77
+bumthang-owl-trek|p|Dhur@27.62,90.68; Drangela@27.59,90.60; Tharpaling@27.52,90.68
+dev-kyara|o|Jakhol@31.11117,78.22918!; Dev Kyara@31.1685,78.3186!
+jomsom-muktinath|p|Jomsom@28.78,83.72; Kagbeni@28.836,83.78; Jharkot@28.82,83.85; Muktinath@28.817,83.87
+sham-valley|p|Likir@34.28,77.21; Yangthang@34.28,77.15; Hemis Shukpachan@34.32,77.08; Temisgam@34.32,76.99
+aancha-top|o|Lohajung@30.13,79.62; Aancha Top@30.1900,79.5800!
+kedarkantha|o|Sankri@31.078,78.183; Kedarkantha@31.0225,78.1719!
+kuari-pass|p|Dhak@30.51,79.63; Gulling@30.48,79.62; Khullara@30.45968,79.58748!; Kuari Pass@30.4300,79.5752!; Tali@30.47377,79.57295!; Auli@30.53779,79.56572!
+ali-bedni-bugyal|p|Wan@30.20,79.62; Ghairoli Patal@30.19,79.65; Bedni Bugyal@30.20,79.66; Ali Bugyal@30.18,79.67; Didna@30.17,79.63; Wan@30.20,79.62
+kalinchowk|o|Kuri@27.74,86.03; Kalinchok@27.76,86.04
+ruby-valley|p|Syabrubesi@28.16,85.34; Gatlang@28.16,85.27; Pansang Bhanjyang@28.16,85.17; Somdang@28.17,85.20; Tipling@28.17,85.09; Chalish@28.17,85.07; Borang@28.15,85.05
+singba-rhododendron|o|Lachung@27.69,88.74; Yumthang@27.83,88.70
+api-base-camp-only|o|Siti@29.85169,80.8854!; Api Base Camp@29.9395,80.9052!
+kafni-glacier|o|Khati@30.12,79.93; Dwali@30.18,79.98; Kafni Glacier@30.215,80.050!
+everest-view-panorama|o|Lukla@27.687,86.731; Phakding@27.74,86.713; Namche Bazaar@27.804,86.710; Syangboche@27.82,86.71; Tengboche@27.836,86.764
+milam-glacier|o|Munsiari@30.07,80.24; Lilam@30.11,80.26; Bugdiyar@30.20,80.24; Rilkot@30.29,80.21; Martoli@30.35,80.20; Burfu@30.37,80.19; Milam@30.43,80.15; Milam Glacier@30.47,80.12
+makra-peak|o|Shogran@34.62,73.47; Siri Paye@34.61,73.49; Makra Peak@34.57,73.49
+beas-kund|o|Solang@32.32,77.155; Dhundi@32.355,77.13; Beas Kund@32.363,77.085
+ranthan-kharak|o|Badiyakot@30.10,79.85; Ranthan Kharak@30.17,79.80
+surya-top|o|Barsu@30.84,78.61; Dayara Bugyal@30.8362,78.5439!; Surya Top@30.8720,78.5320!
+adi-kailash-om-parvat|o|Dharchula@29.85,80.54; Gunji@30.18,80.85; Kuti@30.31,80.75; Jolingkong@30.33,80.64
+amarnath-yatra-route|p|Chandanwari@34.08,75.42; Sheshnag@34.10,75.49; Panjtarni@34.18,75.49; Amarnath@34.215,75.50; Baltal@34.25,75.41
+chitta-katha-lake|o|Kel@34.83,74.34; Upper Domel@34.93,74.45; Chitta Katha Lake@34.93,74.52
+fairy-meadows-nanga-parbat-bc|o|Tato@35.42,74.56; Fairy Meadows@35.385,74.58; Beyal@35.36,74.59; Nanga Parbat Base Camp@35.31,74.60
+kolahoi-glacier|o|Aru@34.09,75.26; Lidderwat@34.16069,75.24287!; Kolahoi Glacier@34.1850,75.3200!
+milke-danda-jaljale|p|Basantapur@27.14,87.42; Chauki@27.20,87.45; Gupha Pokhari@27.28,87.51; Milke Danda@27.35,87.55; Jaljale@27.45,87.52
+nanda-devi-east-bc|o|Munsiari@30.07,80.24; Lilam@30.11,80.26; Martoli@30.34825,80.19316!; Nanda Devi East Base Camp@30.34209,80.03261!
+panch-kedar-circuit|p|Gaurikund@30.65,79.03; Kedarnath@30.735,79.067; Gaurikund@30.65,79.03; Ukhimath@30.515,79.095; Ransi@30.58,79.15; Madhyamaheshwar@30.635,79.222!; Ransi@30.58,79.15; Ukhimath@30.515,79.095; Chopta@30.485,79.20; Tungnath@30.489,79.216; Chopta@30.485,79.20; Sagar@30.43,79.32; Rudranath@30.52,79.32; Dumak@30.53,79.42; Kalpeshwar@30.58,79.42
+rakaposhi-bc|o|Minapin@36.23,74.55; Hapakun@36.20,74.55; Tagaphari@36.18,74.54
+miyar-valley|o|Khanjar@32.87186,76.8585!; Zardung@33.01749,76.82923!; Kesar Yunchen@33.03844,76.79663!
+tarsar-marsar|p|Aru@34.09,75.26; Lidderwat@34.16,75.24; Shekwas@34.17,75.18; Tarsar@34.14,75.15; Sundarsar@34.17,75.12; Marsar@34.15,75.11
+pikey-peak|p|Dhap@27.45,86.43; Jhapre@27.50,86.45; Pikey Peak@27.555,86.45; Junbesi@27.58,86.55; Phaplu@27.51,86.58
+jomolhari-short-loop|l|Sharna Zampa@27.60099,89.29094!; Jangothang@27.79366,89.36651!; Bonte La@27.73457,89.36273!; Sharna Zampa@27.60099,89.29094!
+manimahesh-lake|o|Hadsar@32.44,76.62; Dhancho@32.42,76.65; Manimahesh Lake@32.395,76.637
+annapurna-base-camp|o|Nayapul@28.30,83.77; Ghandruk@28.375,83.81; Chhomrong@28.415,83.82; Bamboo@28.46,83.86; Deurali@28.51,83.88; Annapurna Base Camp@28.531,83.878
+deosai-traverse-on-foot|p|Sadpara@35.23,75.63; Sheosar Lake@34.99,75.24; Chilam@35.03,75.10
+kailash-kund|o|Bhaderwah@32.9691,75.7177!; Kailash Kund@32.8795,75.6894!
+merak-sakteng|p|Chaling@27.32,91.65; Merak@27.30,91.87; Nakchung La@27.33,91.90; Sakteng@27.39,91.90; Phongmey@27.34,91.72
+saipal-bc-only|o|Dhuli@29.77302,81.26938!; Saipal Base Camp@29.8500,81.4379!
+dodital-darwa-top|p|Sangam Chatti@30.80,78.46; Agoda@30.82,78.48; Dodital@30.875,78.525; Darwa Pass@30.90,78.52; Hanuman Chatti@30.93,78.40
+kgl|p|Sonamarg@34.30,75.29; Shitkari@34.31,75.26; Nichnai Pass@34.37,75.20; Vishansar@34.39,75.12; Krishansar@34.40,75.10; Gadsar@34.42,75.05; Satsar@34.46,74.96; Zach Pass@34.45,74.95; Gangabal Lake@34.43,74.92; Naranag@34.355,74.975
+druk-path|p|Paro@27.43,89.41; Jele Dzong@27.41,89.48; Jangchulakha@27.45,89.50; Jimilang Tsho@27.50,89.54; Simkotra@27.52,89.56; Phajoding@27.50,89.60; Motithang@27.47,89.62
+dzongri|o|Yuksom@27.37,88.22; Bakhim@27.42,88.20; Dzongri@27.48,88.17
+masherbrum-bc|o|Hushe@35.45,76.36; Masherbrum Base Camp@35.58,76.33
+saiful-muluk-ansoo-lake|o|Naran@34.91,73.65; Saiful Muluk@34.877,73.694; Ansoo Lake@34.815,73.675
+sar-pass|p|Kasol@32.01,77.31; Grahan@31.98,77.34; Sar Pass@31.9622,77.3888!; Pulga@31.9806,77.4486!; Barshaini@31.99,77.45
+upper-mustang|o|Jomsom@28.78,83.72; Kagbeni@28.836,83.78; Chele@28.95,83.83; Samar@28.98,83.81; Ghiling@29.03,83.85; Ghami@29.06,83.87; Tsarang@29.10,83.93; Lo Manthang@29.18,83.96
+panchachuli-bc|o|Dugtu@30.253,80.542!; Panchachuli Base Camp@30.2160,80.4772!
+bhrigu-lake|o|Gulaba@32.32,77.20; Bhrigu Lake@32.295,77.245
+hampta-pass|p|Jobra@32.19,77.27; Balu ka Ghera@32.25,77.35; Shea Goru@32.29,77.38; Chhatru@32.31945,77.36534!
+barah-broq|o|Machulo@35.2421,76.39834!; Barah Broq@35.25644,76.35335!
+broghil-to-karambar-lake|o|Lashkargaz@36.86005,73.46327!; Karambar Lake@36.87931,73.70418!
+chandratal|o|Batal@32.36,77.62; Chandratal@32.48,77.616
+langtang-valley|o|Syabrubesi@28.16,85.34; Lama Hotel@28.165,85.43; Langtang@28.21,85.52; Kyanjin Gompa@28.21,85.565
+valley-of-flowers-hemkund|o|Govindghat@30.62,79.56; Ghangaria@30.70,79.595; Hemkund@30.70,79.617
+indrahar-pass|p|Dharamkot@32.247,76.325; Triund@32.26,76.355; Laka Got@32.275,76.37; Indrahar Pass@32.29,76.385; Kuarsi@32.35,76.42
+timbung-pokhari|p|Taplejung@27.35,87.67; Yamphudin@27.45131,87.90851!; Timbung Pokhari@27.40,88.03
+deo-tibba-bc|o|Khanol@32.1975,77.2052!; Seri@32.18263,77.33225!; Deo Tibba Base Camp@32.1895,77.3465!
+dagala-thousand-lakes|l|Gynekha@27.32,89.60; Genekha@27.32,89.60; Labatama@27.32,89.68; Panka@27.35,89.70; Talakha@27.40,89.63; Chamgang@27.42,89.66
+mardi-himal|o|Kande@28.30,83.83; Pothana@28.32,83.83; Low Camp@28.41,83.85; High Camp@28.44,83.87; Mardi Himal Base Camp@28.4685,83.9040!
+snow-leopard-trek|o|Zingchen@34.11,77.41; Rumbak@34.06,77.42; Stok La@34.04,77.47
+spiti-left-bank|p|Kaza@32.225,78.07; Langza@32.28,78.08; Komic@32.24,78.11; Demul@32.17,78.18; Lhalung@32.15,78.24; Dhankar@32.09,78.21; Tabo@32.09,78.38
+kanari-khal|p|Jumma@30.61,79.82; Dronagiri@30.59917,79.86804!; Longatulli@30.58523,79.91442!; Jumma@30.61,79.82
+tsho-rolpa|o|Jagat@27.80,86.20; Gongar@27.84,86.21; Simigaon@27.87,86.23; Beding@27.90,86.38; Na@27.88,86.44; Tsho Rolpa@27.87,86.47
+dudh-kunda|o|Phaplu@27.51,86.58; Dudh Kunda@27.70,86.60
+satopanth-tal|o|Mana@30.77,79.495; Laxmivan@30.782,79.437!; Satopanth Tal@30.7411,79.3413!
+gosainkunda|p|Dhunche@28.11,85.30; Chandanbari@28.11,85.33; Laurebina@28.09,85.38; Gosainkunda@28.08,85.415
+gosainkunda-helambu-via-laurebina-la|p|Thulo Syabru@28.14,85.34; Sing Gompa@28.11,85.33; Gosainkunda@28.08,85.415; Laurebina Pass@28.07,85.43; Ghopte@28.03,85.48; Tharepati@28.00,85.50; Melamchigaon@28.02,85.53; Tarkeghyang@28.00,85.55; Sermathang@27.95,85.58; Melamchi Bazar@27.83,85.58
+kanchenjunga-south-bc|o|Suketar@27.35,87.69; Lali Kharka@27.33,87.77; Yamphudin@27.45131,87.90851!; Torongding@27.51,87.98; Cheram@27.55,88.01; Ramche@27.59407,88.03138!; Oktang@27.60881,88.05818!
+chenap-valley|l|Thaing@30.56672,79.50961!; Chenap@30.62,79.50; Khirao@30.68496,79.47634!
+batura-glacier|o|Passu@36.48,74.90; Yashpirt@36.55142,74.72117!
+chadar|o|Chilling@34.04,77.20; Tilad Do@33.95,77.17; Tibb@33.85,76.97; Nerak@33.87,76.90
+vasuki-tal|o|Gangotri@30.994,78.939; Bhojbasa@30.95045,79.05151!; Gaumukh@30.92574,79.08182!; Nandanvan@30.8955,79.1031!; Vasuki Tal@30.90513,79.16493!
+patundas|o|Borith Lake@36.43,74.86; Patundas@36.49,74.80
+dharansi-pass|o|Lata@30.49667,79.70719!; Lata Kharak@30.50,79.74; Dharansi Pass@30.51,79.76
+sunderdhunga|o|Khati@30.12,79.93; Jatoli@30.13,79.90; Kathalia@30.21992,79.91857!; Maiktoli Base Camp@30.25079,79.9212!
+gaumukh-tapovan|o|Gangotri@30.994,78.94; Chirbasa@30.98,79.02; Bhojbasa@30.95,79.05; Gaumukh@30.927,79.08; Tapovan@30.91,79.07
+warwan-valley|p|Margan Top@33.75,75.50; Inshan@33.73,75.57; Sukhnai@33.95,75.65; Humpet@34.03,75.75; Lonvilad Gali@34.10,75.85; Panikhar@34.12,75.95
+bagini-glacier|o|Jumma@30.61,79.82; Dronagiri@30.59917,79.86804!; Lower Bagini@30.58523,79.91442!; Bagini Glacier@30.565,79.925!
+buran-ghati|p|Janglik@31.31716,78.00958!; Litham@31.36158,78.10317!; Buran Ghati@31.38742,78.14567!; Barua@31.4682,78.17846!
+thalle-la|p|Khasumik@35.27,76.12; Thalle La@35.40,75.98; Shigar@35.42,75.74
+pangarchulla-peak|o|Dhak@30.51,79.63; Gulling@30.48,79.62; Khullara@30.47,79.60; Pangarchulla@30.44,79.60
+goechala|o|Yuksom@27.37,88.22; Bakhim@27.42,88.20; Dzongri@27.48,88.17; Thansing@27.54,88.20; Goecha La viewpoint 1@27.5810,88.1886!
+rupin-pass|p|Dhaula@31.13,77.98; Sewa@31.17,77.97; Jiskun@31.23,77.98; Jakha@31.23,78.05; Rupin Pass@31.35,78.15; Sangla@31.42,78.26
+rush-lake|o|Hoper@36.23,74.77; Rush Lake@36.17,74.88
+bara-bhangal|p|Bir@32.04,76.72; Rajgundha@32.09,76.77; Palachak@32.13,76.82; Thamsar Pass@32.20,76.83; Bara Bhangal@32.28,76.85; Kaliheni Pass@32.24,77.02; Manali@32.24,77.19
+bharadsar-lake|o|Jakhol@31.11117,78.22918!; Bharadsar@31.2190,78.2121!
+tirich-mir-bc|o|Shagrom@36.34305,72.12973!; Babu Camp@36.3245,71.8369!
+shimshal-pass|o|Shimshal@36.44,75.30; Shuwerth@36.45,75.67; Shimshal Pass@36.46,75.69
+kinner-kailash-shivling|o|Tangling@31.5288,78.2823!; Kinnaur Kailash@31.5365,78.3538!
+ripchar-valley|p|Hinju@34.18704,76.93533!; Konze La@34.1110,76.9673!; Ripchar La@34.0140,77.0886!; Chilling@34.03852,77.20285!
+thamsar-pass|p|Bir@32.04,76.72; Rajgundha@32.09,76.77; Palachak@32.13,76.82; Thamsar Pass@32.20,76.83; Bara Bhangal@32.28,76.85
+nandi-kund|p|Ransi@30.58,79.15; Madhyamaheshwar@30.635,79.222!; Nandi Kund@30.5998,79.3406!; Urgam@30.5410,79.4097!
+jomolhari-main|p|Sharna Zampa@27.60099,89.29094!; Jangothang@27.79366,89.36651!; Lingshi@27.86062,89.43675!; Shodu@27.80,89.52; Barshong@27.73028,89.58267!; Dodena@27.58,89.63!
+spituk-stok-via-stok-la|p|Spituk@34.12,77.52; Zingchen@34.11,77.41; Rumbak@34.06,77.42; Stok La@34.04,77.47; Stok@34.07,77.54
+makalu-bc|o|Num@27.55,87.28; Seduwa@27.57,87.25; Tashigaon@27.62,87.24; Khongma@27.66,87.22; Shipton La@27.70,87.20; Dobato@27.71,87.18; Yangle Kharka@27.76,87.17; Langmale@27.80,87.13; Makalu Base Camp@27.85,87.09
+kedartal|o|Gangotri@30.994,78.94; Bhoj Kharak@30.97,78.93; Kedar Kharak@30.94,78.93; Kedartal@30.91,78.94
+numbur-cheese-circuit|l|Shivalaya@27.61,86.29; Khahare@27.66,86.33; Panch Pokhari@27.73,86.42; Gyajo La@27.72,86.48; Lapcha La@27.68,86.50; Junbesi@27.58,86.55; Bhandar@27.58,86.36; Shivalaya@27.61,86.29
+chandratal-baralacha-la|p|Chandratal@32.48,77.616; Tokpo Gongma@32.68,77.52; Baralacha La@32.76,77.42
+lamayuru-alchi|p|Lamayuru@34.28,76.77; Prinkiti La@34.27,76.79; Wanla@34.25,76.83; Hinju@34.12,76.95; Konze La@34.08,76.97; Sumdah Chenmo@34.08,77.05; Stakspi La@34.15,77.12; Alchi@34.22,77.17
+lamayuru-chilling|p|Lamayuru@34.28,76.77; Prinkiti La@34.27,76.79; Wanla@34.25,76.83; Hinju@34.12,76.95; Konze La@34.08,76.97; Dundunchen La@34.00,77.10; Chilling@34.04,77.20
+limi-valley|l|Simikot@29.97,81.82; Kermi@30.05,81.68; Yalbang@30.08,81.63; Tumkot@30.12,81.55; Hilsa@30.15,81.33; Til@30.18,81.40; Halji@30.20,81.45; Jang@30.21,81.51; Nyalu La@30.18,81.73; Shinjungma@30.12,81.72; Simikot@29.97,81.82
+rumtse-tso-moriri|p|Rumtse@33.6182,77.7662!; Kyamar La@33.58,77.85; Shibuk La@33.4716,77.9429!; Tso Kar@33.3681,77.9578!; Nuruchan@33.24035,77.9915!; Kyamayur La@33.13644,78.06267!; Yalung Nyau La@33.0182,78.1779!; Korzok@32.9656,78.2624!
+pin-bhaba-pass|p|Kafnu@31.63,78.02; Mulling@31.68,78.02; Kara@31.72,78.02; Bhaba Pass@31.78,78.03; Mud@31.96,78.03
+api-saipal-bc|p|Gokuleshwar@29.68,80.55; Khandeshwari@29.77,80.68; Api Base Camp@29.95,80.90
+green-lake|o|Lachen@27.72,88.55; Zema@27.75,88.53; Talem@27.76,88.47; Jakthang@27.76,88.42; Yabuk@27.76,88.35; Green Lake@27.75,88.28
+bali-pass|p|Taluka@31.08,78.25; Seema@31.12,78.36; Ruinsara Tal@31.08,78.50; Bali Pass@31.04,78.50; Yamunotri@31.01,78.46; Janki Chatti@30.98,78.44
+bailey-trail|p|Changla@27.50174,92.37936!; Poshing La@27.54948,92.3712!; Tse La@27.65599,92.38747!; Mago@27.68834,92.20811!; Jang@27.58,91.98
+k2-bc-concordia|o|Askole@35.68,75.82; Paiju@35.68,76.12; Urdukas@35.73,76.29; Concordia@35.74,76.51; K2 Base Camp@35.83,76.51
+khatling-sahasratal-masar-tal|p|Ghuttu@30.53,78.74; Gangi@30.62,78.75; Khatling Glacier@30.78,78.92; Masar Tal@30.76,78.98; Vasuki Tal@30.76,79.02; Kedarnath@30.735,79.067
+lamayuru-padum|p|Lamayuru@34.28,76.77; Wanla@34.25,76.83; Hanupatta@34.10,76.78; Sirsir La@34.05,76.80; Photoksar@34.03,76.83; Singe La@33.95,76.85; Lingshed@33.90,76.82; Hanuma La@33.85,76.82; Parfi La@33.80,76.82; Pishu@33.63,76.88; Karsha@33.54,76.89; Padum@33.465,76.88
+laya-gasa|p|Sharna Zampa@27.60099,89.29094!; Jangothang@27.79366,89.36651!; Lingshi@27.86062,89.43675!; Chebisa@27.90,89.50; Sinche La@28.02,89.63; Laya@28.07,89.68; Gasa@27.90,89.73
+shishapangma-bc|o|Selung@28.55,85.75; Shishapangma Base Camp@28.47,85.78
+roopkund|o|Wan@30.20,79.62; Bedni Bugyal@30.206,79.667!; Roopkund@30.2611,79.7329!
+kugti-pass|p|Hadsar@32.44,76.62; Kugti@32.50,76.68; Kugti Pass@32.57,76.75; Rape@32.65,76.78
+shingo-la|p|Padum@33.465,76.88; Purne@33.26,77.12; Kargyak@33.07,77.22; Shingo La@32.91,77.20; Darcha@32.67,77.20
+mesokanto-la|p|Manang@28.665,84.02; Khangsar@28.66,83.96; Tilicho Base Camp@28.66,83.89; Tilicho Lake@28.69,83.85; Mesokanto La@28.70,83.80; Jomsom@28.78,83.72
+manaslu-circuit|p|Soti Khola@28.17,84.87; Machha Khola@28.23,84.87; Jagat@28.35,84.90; Deng@28.50,84.88; Namrung@28.53,84.78; Lho@28.56,84.73; Samagaon@28.59,84.64; Samdo@28.64,84.65; Larkya La@28.67,84.55; Bimthang@28.63,84.47; Dharapani@28.52,84.36
+ganja-la|p|Syabrubesi@28.16,85.34; Langtang@28.21,85.52; Kyanjin Gompa@28.21,85.565; Ganja La@28.155,85.565; Tarkeghyang@28.00,85.55; Sermathang@27.95,85.58; Melamchi Bazar@27.83,85.58
+kanchenjunga-circuit|p|Suketar@27.35,87.69; Chirwa@27.47,87.76; Sekathum@27.52,87.80; Gyabla@27.60,87.88; Ghunsa@27.66,87.935; Kambachen@27.72,87.98; Lhonak@27.78,88.05; Pangpema@27.79,88.10; Ghunsa@27.66,87.935; Cheram@27.55,88.01; Ramche@27.59407,88.03138!; Oktang@27.60881,88.05818!; Ramche@27.59407,88.03138!; Cheram@27.55,88.01; Yamphudin@27.45131,87.90851!; Suketar@27.35,87.69
+kanchenjunga-north-bc|o|Suketar@27.35,87.69; Chirwa@27.47,87.76; Sekathum@27.52,87.80; Gyabla@27.60,87.88; Ghunsa@27.66,87.935; Kambachen@27.72,87.98; Lhonak@27.78,88.05; Pangpema@27.79,88.10
+hemis-padum|p|Hemis@33.91,77.70; Shang Sumdo@33.87,77.65; Kongmaru La@33.82,77.55; Nimaling@33.78,77.53; Hankar@33.77,77.43; Markha@33.88,77.42; Rubarung La@33.72,77.22; Charchar La@33.63,77.05; Zangla@33.66,76.98; Padum@33.465,76.88
+tingri-to-everest-bc|p|Tingri@28.58,86.61; Lungchang@28.40,86.65; Lamna La@28.33,86.75; Rongbuk@28.20,86.83; Everest Base Camp@28.14,86.85
+upper-dolpo|l|Juphal@28.98,82.82; Dunai@28.97,82.90; Ringmo@29.16,82.95; Kang La@29.32,82.95; Shey Gompa@29.36,82.95; Namgung@29.38,83.02; Saldang@29.41,83.07; Tokyu@29.18,83.13; Dho Tarap@29.15,83.17; Tarakot@28.93,83.02; Dunai@28.97,82.90; Juphal@28.98,82.82
+lumba-sumba|p|Suketar@27.35,87.69; Chirwa@27.47,87.76; Olangchung Gola@27.68,87.78; Lumba Sumba@27.72,87.62; Thudam@27.75,87.53; Chyamtang@27.72,87.43; Hatiya@27.73,87.35; Gola@27.62,87.33; Num@27.55,87.28
+chillinji-karambar-crossing|p|Lashkargaz@36.86005,73.46327!; Karambar Lake@36.87931,73.70418!; Chilinji Pass@36.80051,74.06107!; Baba Ghundi@36.83,74.20
+markha-valley|p|Chilling@34.04,77.20; Skiu@33.97,77.27; Markha@33.88,77.42; Hankar@33.77,77.43; Nimaling@33.78,77.53; Kongmaru La@33.82,77.55; Shang Sumdo@33.87,77.65
+kinner-kailash-parikrama|p|Thangi@31.55592,78.4805!; Charang@31.43862,78.57639!; Charang La@31.3881,78.46219!; Chitkul@31.35,78.44
+ganden-samye|p|Ganden@29.75886,91.47526!; Hepu@29.70645,91.52403!; Shuga La@29.6418,91.53354!; Chitu La@29.58017,91.55267!; Samye@29.32604,91.5078!
+mayali-pass|p|Ghuttu@30.53,78.74; Gangi@30.62,78.75; Masar Tal@30.76,78.98; Mayali Pass@30.7710,78.9948!; Vasuki Tal@30.72596,79.03676!; Kedarnath@30.735,79.067
+lower-dolpo|p|Juphal@28.98,82.82; Dunai@28.97,82.90; Tarakot@28.93,83.02; Dho Tarap@29.15,83.17; Numa La@29.18,83.08; Baga La@29.17,83.02; Ringmo@29.16,82.95; Chhepka@29.05,82.94; Juphal@28.98,82.82
+nar-phu|p|Koto@28.55,84.26; Meta@28.65,84.25; Phu@28.77,84.29; Nar@28.68,84.21; Kang La@28.67,84.11; Ngawal@28.65,84.10
+gama-kharta-valley|p|Youpa@28.05,87.31; Shao La@28.0055,87.2724!; Langma La@28.03958,87.19924!; Kharta@28.10,87.20
+lamayuru-darcha|p|Lamayuru@34.28,76.77; Photoksar@34.03,76.83; Singe La@33.95,76.85; Lingshed@33.90,76.82; Pishu@33.63,76.88; Padum@33.465,76.88; Purne@33.26,77.12; Kargyak@33.07,77.22; Shingo La@32.91,77.20; Darcha@32.67,77.20
+gokyo-lakes-and-gokyo-ri|o|Lukla@27.687,86.731; Phakding@27.74,86.713; Namche Bazaar@27.804,86.710; Dole@27.87,86.73; Machhermo@27.90,86.715; Gokyo@27.954,86.695; Gokyo Ri@27.96,86.68
+renjo-la|p|Lukla@27.687,86.731; Namche Bazaar@27.804,86.710; Thame@27.83,86.65; Lungden@27.92,86.63; Renjo La@27.948,86.658; Gokyo@27.954,86.695; Dole@27.87,86.73; Namche Bazaar@27.804,86.710; Lukla@27.687,86.731
+nubra|p|Sabu@34.13,77.63; Digar La@34.22,77.73; Digar@34.28,77.77; Khalsar@34.50,77.68; Diskit@34.54,77.56
+rupal-face-herrligkoffer-bc|o|Tarashing@35.25,74.73; Herrligkoffer Base Camp@35.20644,74.6474!; Latobo@35.19165,74.60386!; Shaigiri@35.17519,74.57508!
+tsurphu-yangpachen|p|Tsurphu@29.73,90.58; Yangpachen@30.0985,90.53806!
+mera-la-trek|o|Lukla@27.687,86.731; Zatrwa La@27.67,86.78; Thuli Kharka@27.66,86.79; Kothe@27.68,86.85; Thangnak@27.73,86.85; Khare@27.743,86.87; Mera La@27.728,86.90
+annapurna-circuit|p|Besisahar@28.23,84.38; Dharapani@28.52,84.36; Chame@28.55,84.24; Pisang@28.61,84.15; Manang@28.665,84.02; Yak Kharka@28.72,83.98; Thorung La@28.793,83.94; Muktinath@28.817,83.87; Kagbeni@28.836,83.78; Jomsom@28.78,83.72
+kang-la|p|Shukto@32.80,76.70!; Kesar Yunchen@33.038,76.797!; Kang La@33.2364,76.8197!; Padum@33.465,76.88
+ebc-gokyo-cho-la|p|Lukla@27.687,86.731; Namche Bazaar@27.804,86.710; Dole@27.87,86.73; Gokyo@27.954,86.695; Thagnak@27.945,86.72; Cho La@27.962,86.752; Dzongla@27.94,86.77; Lobuche@27.948,86.81; Gorakshep@27.98,86.829; Everest Base Camp@28.004,86.857; Pheriche@27.895,86.82; Tengboche@27.836,86.764; Namche Bazaar@27.804,86.710; Lukla@27.687,86.731
+everest-base-camp|o|Lukla@27.687,86.731; Phakding@27.74,86.713; Namche Bazaar@27.804,86.710; Tengboche@27.836,86.764; Dingboche@27.892,86.83; Lobuche@27.948,86.81; Gorakshep@27.98,86.829; Everest Base Camp@28.004,86.857
+jiri-shivalaya-to-ebc|p|Shivalaya@27.61,86.29; Bhandar@27.58,86.36; Sete@27.56,86.44; Junbesi@27.58,86.55; Nunthala@27.55,86.64; Bupsa@27.62,86.73; Chaurikharka@27.69,86.72; Phakding@27.74,86.713; Namche Bazaar@27.804,86.710; Tengboche@27.836,86.764; Dingboche@27.892,86.83; Lobuche@27.948,86.81; Gorakshep@27.98,86.829; Everest Base Camp@28.004,86.857
+everest-three-passes|l|Lukla@27.687,86.731; Namche Bazaar@27.804,86.710; Tengboche@27.836,86.764; Dingboche@27.892,86.83; Chhukung@27.904,86.87; Kongma La@27.93,86.836; Lobuche@27.948,86.81; Gorakshep@27.98,86.829; Everest Base Camp@28.004,86.857; Lobuche@27.948,86.81; Dzongla@27.94,86.77; Cho La@27.962,86.752; Gokyo@27.954,86.695; Renjo La@27.948,86.658; Lungden@27.92,86.63; Thame@27.83,86.65; Namche Bazaar@27.804,86.710; Lukla@27.687,86.731
+parang-la|p|Kibber@32.33,78.01; Parang La@32.45,78.05; Kharsa Gongma@32.55,78.15; Kiangdom@32.75,78.27; Korzok@32.97,78.26
+snow-lake-out-and-back|o|Askole@35.68,75.82; Snow Lake@36.04936,75.57731!
+biafo-hispar-snow-lake|p|Askole@35.68,75.82; Snow Lake@36.04936,75.57731!; Hispar La@36.03,75.50; Hispar@36.17,74.99
+snowman-trek|p|Sharna Zampa@27.60099,89.29094!; Jangothang@27.79366,89.36651!; Lingshi@27.86062,89.43675!; Sinche La@28.02,89.63; Laya@28.07,89.68; Lhedi@28.03,90.10; Thanza@28.09,90.21; Gophu La@27.98,90.40; Dhur@27.6114,90.6751!
+panpatia-col|p|Khirao@30.68496,79.47634!; Snout camp@30.70023,79.40879!; Panpatia Col@30.67142,79.31394!; Sujal Sarovar@30.66556,79.28399!; Madhyamaheshwar@30.635,79.222!; Ransi@30.58,79.15
+lamkhaga-pass|p|Harsil@31.0379,78.7480!; Lamkhaga Pass@31.1980,78.6530!; Chitkul@31.3515,78.4372!
+pin-parvati-pass|p|Barshaini@31.99,77.45; Kheerganga@31.99,77.51; Tunda Bhuj@31.98,77.57; Thakur Kuan@31.95,77.62; Mantalai@31.88,77.75; Pin Parvati Pass@31.88,77.82; Mud@31.96,78.03
+dhaulagiri-circuit|p|Darbang@28.38,83.40; Muri@28.44,83.37; Boghara@28.53,83.40; Italian Base Camp@28.67,83.42; Dhaulagiri Base Camp@28.73,83.44; French Pass@28.78,83.47; Dhampus Pass@28.78,83.60; Marpha@28.75,83.685
+borasu-pass|p|Taluka@31.08,78.25; Osla@31.12,78.35; Har Ki Dun@31.147,78.432!; Borasu Pass@31.2306,78.4667!; Chitkul@31.35,78.44
+auden-s-col|p|Gangotri@30.994,78.94; Auden's Col@30.85,78.88; Khatling Glacier@30.80,78.92!; Masar Tal@30.76,78.98; Vasuki Tal@30.76,79.02; Kedarnath@30.735,79.067
+gondogoro-la|p|Askole@35.68,75.82; Paiju@35.68,76.12; Urdukas@35.73,76.29; Concordia@35.74,76.51; Gondogoro La@35.65,76.47; Khuspang@35.62,76.43; Saicho@35.55,76.42; Hushe@35.45,76.36
+dhumdhar-kandi-pass|p|Taluka@31.08,78.25; Seema@31.12,78.36; Ruinsara Tal@31.08,78.50; Dhumdharkandi Pass@31.0557,78.5749!; Sukhi@31.0333,78.7146!
+kailash-kora|l|Darchen@30.975,81.31; Dirapuk@31.12,81.31; Drolma La@31.10,81.37; Zutulpuk@31.02,81.38; Darchen@30.975,81.31
+tashi-lapcha|p|Jagat@27.80,86.20; Simigaon@27.87,86.23; Beding@27.90,86.38; Na@27.88,86.44; Trakarding Glacier@27.86,86.50; Tashi Labsa@27.88,86.56; Thyangbo@27.84,86.61; Thame@27.83,86.65; Namche Bazaar@27.804,86.710; Lukla@27.687,86.731
+amphu-labtsa|p|Lukla@27.687,86.731; Kothe@27.68,86.85; Khare@27.743,86.87; Mera La@27.728,86.90; Seto Pokhari@27.80,86.95; Panch Pokhari@27.86,86.94; Amphu Labtsa@27.888,86.925; Chhukung@27.904,86.87; Dingboche@27.892,86.83; Namche Bazaar@27.804,86.710; Lukla@27.687,86.731
+kalindi-khal|p|Gangotri@30.994,78.94; Bhojbasa@30.95,79.05; Nandanvan@30.90,79.12; Vasuki Tal@30.88,79.17; Kalindi Khal@30.92,79.28; Ghastoli@30.87,79.47; Mana@30.77,79.495; Badrinath@30.744,79.49
+saribung-pass|p|Kagbeni@28.836,83.78; Tsarang@29.10,83.93; Yara@29.10,84.00; Ghuma Tanti@29.02862,84.06537!; Damodar Kunda@28.97597,84.16627!; Saribung La@28.88986,84.17512!; Phu@28.77,84.29; Koto@28.55,84.26
+makalu-to-everest|p|Num@27.55,87.28; Tashigaon@27.62,87.24; Yangle Kharka@27.76,87.17; Makalu Base Camp@27.85,87.09; Sherpani Col@27.86,87.01; West Col@27.86,86.98; Panch Pokhari@27.86,86.94; Amphu Labtsa@27.888,86.925; Chhukung@27.904,86.87; Namche Bazaar@27.804,86.710; Lukla@27.687,86.731
+ebc-to-advanced-bc|o|Everest Base Camp@28.14,86.85; Intermediate Camp@28.09,86.90; Advanced Base Camp@28.03,86.94
+shrikhand-mahadev|o|Jaon@31.564,77.572!; Shrikhand Mahadev@31.6588,77.6470!
+churdhar|o|Nohradhar@30.85,77.46; Churdhar@30.87,77.49
+kedarnath|o|Gaurikund@30.65,79.03; Kedarnath@30.735,79.067
+khaliya-top|o|Munsiari@30.07,80.24; Khaliya Top@30.05,80.19
+khaptad|p|Silgadhi@29.27,80.98; Jhigrana@29.32,81.05; Khaptad@29.38,81.13
+mundum-trail|p|Mayung@27.2011,86.9289!; Silichung@27.4603,86.9411!; Salpa Bhanjyang@27.44,86.93
+dhorpatan|p|Beni@28.35,83.56; Darbang@28.38,83.40; Dhorpatan@28.49,83.06
+trans-bhutan-trail|p|Haa@27.38,89.29; Paro@27.43,89.41; Thimphu@27.47,89.64; Dochu La@27.49,89.75; Punakha@27.59,89.86; Pele La@27.53,90.20; Trongsa@27.50,90.51; Chamkhar@27.55,90.75; Ura@27.47,90.91; Sengor@27.36,91.02; Mongar@27.27,91.24; Drametse@27.29,91.41; Trashigang@27.33,91.55
+namtso-kora|o|Tashi Dor@30.76379,90.89112!; Lake shore west@30.62,90.70!
