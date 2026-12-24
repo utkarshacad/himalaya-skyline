@@ -70,6 +70,7 @@
 "ihtrek": {"name": "Indiahikes", "url": "https://indiahikes.com/trek/{}"},
 "ihindex": {"name": "Indiahikes trek index", "url": "https://www.indiahikes.com/indiahikes-trek-index"},
 "ihspiti": {"name": "Indiahikes", "url": "https://www.indiahikes.com/spiti-monastery-trek"},
+"tthlist": {"name": "Trek The Himalayas", "url": "https://trekthehimalayas.com/alltreks"},
 "tmitrek": {"name": "Tour My India", "url": "https://www.tourmyindia.com/treks/{}.html"},
 "unique": {"name": "Unique Treks", "url": "https://www.uniquetreks.com/{}"},
 "bookatrekking": {"name": "Bookatrekking", "url": "https://bookatrekking.com/en/trek/{}/"},

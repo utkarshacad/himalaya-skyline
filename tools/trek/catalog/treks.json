@@ -4881,5 +4881,531 @@
   "status": "open",
   "verified": false,
   "area": "Sikkim"
+ },
+ {
+  "id": "gulabi-kantha",
+  "name": "Gulabi Kantha",
+  "level": 2,
+  "levelLabel": "Easy-Moderate",
+  "country": "India",
+  "region": "Uttarakhand, Yamunotri",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 4023,
+   "text": "4,023"
+  },
+  "days": {
+   "min": 5,
+   "max": 5
+  },
+  "daysText": "5",
+  "operatorGrades": "",
+  "notes": "Winter summit above the Yamunotri valley",
+  "status": "open",
+  "verified": false,
+  "area": "Gangotri"
+ },
+ {
+  "id": "kalihani-pass",
+  "name": "Kalihani Pass",
+  "level": 4,
+  "levelLabel": "Hard",
+  "country": "India",
+  "region": "Himachal, Kullu",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 4800,
+   "text": "4,800"
+  },
+  "days": {
+   "min": 8,
+   "max": 8
+  },
+  "daysText": "8",
+  "operatorGrades": "",
+  "notes": "Loop above Manali over a high pass",
+  "status": "open",
+  "verified": false,
+  "area": "Kullu"
+ },
+ {
+  "id": "ghepan-ghat",
+  "name": "Ghepan Ghat",
+  "level": 3,
+  "levelLabel": "Moderate",
+  "country": "India",
+  "region": "Himachal, Lahaul",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 4146,
+   "text": "4,146"
+  },
+  "days": {
+   "min": 5,
+   "max": 5
+  },
+  "daysText": "5",
+  "operatorGrades": "",
+  "notes": "Glacier lake above Sissu",
+  "status": "open",
+  "verified": false,
+  "area": "Kullu"
+ },
+ {
+  "id": "spiti-winter-homestay",
+  "name": "Spiti Winter Homestay Trail",
+  "level": 3,
+  "levelLabel": "Moderate",
+  "country": "India",
+  "region": "Himachal, Spiti",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 4587,
+   "text": "4,587"
+  },
+  "days": {
+   "min": 9,
+   "max": 9
+  },
+  "daysText": "9",
+  "operatorGrades": "",
+  "notes": "Mostly by car between villages, with day walks in the snow",
+  "status": "open",
+  "verified": false,
+  "area": "Spiti"
+ },
+ {
+  "id": "sumda-chey-winter",
+  "name": "Sumda Chey winter trek",
+  "level": 3,
+  "levelLabel": "Moderate",
+  "country": "India",
+  "region": "Ladakh, Chilling",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 4541,
+   "text": "4,541"
+  },
+  "days": {
+   "min": 9,
+   "max": 9
+  },
+  "daysText": "9",
+  "operatorGrades": "",
+  "notes": "Winter walk to a village along a frozen river",
+  "status": "open",
+  "verified": false,
+  "area": "Ladakh"
+ },
+ {
+  "id": "nafran-valley",
+  "name": "Nafran Valley",
+  "level": 3,
+  "levelLabel": "Moderate",
+  "country": "India",
+  "region": "J&K, Pahalgam",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 4206,
+   "text": "4,206"
+  },
+  "days": {
+   "min": 7,
+   "max": 7
+  },
+  "daysText": "7",
+  "operatorGrades": "",
+  "notes": "Meadows and lakes east of Aru",
+  "status": "open",
+  "verified": false,
+  "area": "Kashmir"
+ },
+ {
+  "id": "bagji-bugyal",
+  "name": "Bagji Bugyal",
+  "level": 2,
+  "levelLabel": "Easy-Moderate",
+  "country": "India",
+  "region": "Uttarakhand, Chamoli",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 3383,
+   "text": "3,383"
+  },
+  "days": {
+   "min": 6,
+   "max": 6
+  },
+  "daysText": "6",
+  "operatorGrades": "",
+  "notes": "Meadow above Ghes",
+  "status": "open",
+  "verified": false,
+  "area": "Nanda Devi"
+ },
+ {
+  "id": "bajre-dara",
+  "name": "Bajre Dara",
+  "level": 2,
+  "levelLabel": "Easy-Moderate",
+  "country": "India",
+  "region": "Sikkim",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 3400,
+   "text": "3,400"
+  },
+  "days": {
+   "min": 5,
+   "max": 5
+  },
+  "daysText": "5",
+  "operatorGrades": "",
+  "notes": "Viewpoint above Yuksom",
+  "status": "open",
+  "verified": false,
+  "area": "Sikkim"
+ },
+ {
+  "id": "binsar-jageshwar",
+  "name": "Binsar to Jageshwar",
+  "level": 1,
+  "levelLabel": "Easy",
+  "country": "India",
+  "region": "Uttarakhand, Almora",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 2250,
+   "text": "2,250"
+  },
+  "days": {
+   "min": 2,
+   "max": 2
+  },
+  "daysText": "2",
+  "operatorGrades": "",
+  "notes": "Weekend forest walk to the Jageshwar temples",
+  "status": "open",
+  "verified": false,
+  "area": "Kumaon"
+ },
+ {
+  "id": "chirbatiya",
+  "name": "Chirbatiya",
+  "level": 1,
+  "levelLabel": "Easy",
+  "country": "India",
+  "region": "Uttarakhand, Rudraprayag",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 2530,
+   "text": "2,530"
+  },
+  "days": {
+   "min": 3,
+   "max": 3
+  },
+  "daysText": "3",
+  "operatorGrades": "",
+  "notes": "Weekend walk to the Patangnia meadows",
+  "status": "open",
+  "verified": false,
+  "area": "Gangotri"
+ },
+ {
+  "id": "deoban",
+  "name": "Deoban",
+  "level": 1,
+  "levelLabel": "Easy",
+  "country": "India",
+  "region": "Uttarakhand, Chakrata",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 2900,
+   "text": "2,900"
+  },
+  "days": {
+   "min": 2,
+   "max": 2
+  },
+  "daysText": "2",
+  "operatorGrades": "",
+  "notes": "Weekend forest walk to Vyas Point",
+  "status": "open",
+  "verified": false,
+  "area": "Gangotri"
+ },
+ {
+  "id": "doodhpathri",
+  "name": "Doodhpathri",
+  "level": 3,
+  "levelLabel": "Moderate",
+  "country": "India",
+  "region": "J&K, Budgam",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 4031,
+   "text": "4,031"
+  },
+  "days": {
+   "min": 7,
+   "max": 7
+  },
+  "daysText": "7",
+  "operatorGrades": "",
+  "notes": "Meadows and lakes west of Srinagar",
+  "status": "open",
+  "verified": false,
+  "area": "Kashmir"
+ },
+ {
+  "id": "dudhatoli",
+  "name": "Dudhatoli",
+  "level": 1,
+  "levelLabel": "Easy",
+  "country": "India",
+  "region": "Uttarakhand, Pauri",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 3042,
+   "text": "3,042"
+  },
+  "days": {
+   "min": 5,
+   "max": 5
+  },
+  "daysText": "5",
+  "operatorGrades": "",
+  "notes": "Quiet forest and meadow range",
+  "status": "open",
+  "verified": false,
+  "area": "Nanda Devi"
+ },
+ {
+  "id": "gaumukh-gangotri",
+  "name": "Gaumukh from Gangotri",
+  "level": 2,
+  "levelLabel": "Easy-Moderate",
+  "country": "India",
+  "region": "Uttarakhand, Gangotri",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 3890,
+   "text": "3,890"
+  },
+  "days": null,
+  "daysText": "—",
+  "operatorGrades": "",
+  "notes": "To the mouth of the Gangotri glacier and back",
+  "status": "open",
+  "verified": false,
+  "area": "Gangotri"
+ },
+ {
+  "id": "mukta-top",
+  "name": "Mukta Top",
+  "level": 2,
+  "levelLabel": "Easy-Moderate",
+  "country": "India",
+  "region": "Uttarakhand, Uttarkashi",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 3606,
+   "text": "3,606"
+  },
+  "days": {
+   "min": 6,
+   "max": 6
+  },
+  "daysText": "6",
+  "operatorGrades": "",
+  "notes": "Forest ridge with a small lake",
+  "status": "open",
+  "verified": false,
+  "area": "Gangotri"
+ },
+ {
+  "id": "vijay-top",
+  "name": "Vijay Top",
+  "level": 2,
+  "levelLabel": "Easy-Moderate",
+  "country": "India",
+  "region": "Uttarakhand, Sankri",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 3801,
+   "text": "3,801"
+  },
+  "days": {
+   "min": 6,
+   "max": 6
+  },
+  "daysText": "6",
+  "operatorGrades": "",
+  "notes": "Winter summit near Sankri",
+  "status": "open",
+  "verified": false,
+  "area": "Gangotri"
+ },
+ {
+  "id": "rupin-supin",
+  "name": "Rupin Supin",
+  "level": 2,
+  "levelLabel": "Easy-Moderate",
+  "country": "India",
+  "region": "Uttarakhand, Sankri",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 3878,
+   "text": "3,878"
+  },
+  "days": {
+   "min": 6,
+   "max": 6
+  },
+  "daysText": "6",
+  "operatorGrades": "",
+  "notes": "Village walk from the Rupin to the Supin valley",
+  "status": "open",
+  "verified": false,
+  "area": "Gangotri"
+ },
+ {
+  "id": "pir-panjal-lakes",
+  "name": "Pir Panjal Lakes",
+  "level": 3,
+  "levelLabel": "Moderate",
+  "country": "India",
+  "region": "J&K, Poonch",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 4184,
+   "text": "4,184"
+  },
+  "days": {
+   "min": 7,
+   "max": 7
+  },
+  "daysText": "7",
+  "operatorGrades": "",
+  "notes": "Chain of high lakes near the Mughal Road",
+  "status": "open",
+  "verified": false,
+  "area": "Kashmir"
+ },
+ {
+  "id": "dafeybhir-pass",
+  "name": "Dafeybhir Pass",
+  "level": 3,
+  "levelLabel": "Moderate",
+  "country": "India",
+  "region": "Sikkim",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 4530,
+   "text": "4,530"
+  },
+  "days": {
+   "min": 10,
+   "max": 10
+  },
+  "daysText": "10",
+  "operatorGrades": "",
+  "notes": "Ridge walk on the Nepal border",
+  "status": "open",
+  "verified": false,
+  "area": "Sikkim"
+ },
+ {
+  "id": "bodpathri-lakes",
+  "name": "Bodpathri Lakes",
+  "level": 3,
+  "levelLabel": "Moderate",
+  "country": "India",
+  "region": "J&K, Budgam",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 3981,
+   "text": "3,981"
+  },
+  "days": {
+   "min": 7,
+   "max": 7
+  },
+  "daysText": "7",
+  "operatorGrades": "",
+  "notes": "Meadows and lakes from Doodhpathri to Tosamaidan",
+  "status": "open",
+  "verified": false,
+  "area": "Kashmir"
+ },
+ {
+  "id": "gurez-patalwan-lakes",
+  "name": "Gurez Valley and Patalwan Lakes",
+  "level": 3,
+  "levelLabel": "Moderate",
+  "country": "India",
+  "region": "J&K, Gurez",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 3900,
+   "text": "3,900"
+  },
+  "days": {
+   "min": 7,
+   "max": 7
+  },
+  "daysText": "7",
+  "operatorGrades": "",
+  "notes": "Two lakes above Dawar, near the Line of Control",
+  "status": "open",
+  "verified": false,
+  "area": "Kashmir"
+ },
+ {
+  "id": "marchoi",
+  "name": "Marchoi",
+  "level": 2,
+  "levelLabel": "Easy-Moderate",
+  "country": "India",
+  "region": "J&K, Ganderbal",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 3200,
+   "text": "3,200"
+  },
+  "days": {
+   "min": 4,
+   "max": 4
+  },
+  "daysText": "4",
+  "operatorGrades": "",
+  "notes": "Short forest and meadow trek above Naranag",
+  "status": "open",
+  "verified": false,
+  "area": "Kashmir"
+ },
+ {
+  "id": "animal-pass",
+  "name": "Animal Pass",
+  "level": 3,
+  "levelLabel": "Moderate",
+  "country": "India",
+  "region": "Himachal, Parvati",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 4560,
+   "text": "4,560"
+  },
+  "days": {
+   "min": 6,
+   "max": 6
+  },
+  "daysText": "6",
+  "operatorGrades": "",
+  "notes": "Pass above Tosh",
+  "status": "open",
+  "verified": false,
+  "area": "Kullu"
  }
 ]

@@ -221,3 +221,26 @@ dhorpatan|2|Village paths and open ridges, few signs
 trans-bhutan-trail|2|Old trade path across the country, signed, muddy
 sandakphu-phalut|1|Jeep track and ridge path; steep steps on the way down
 kanamo-peak|3|Steep scree for hours to a summit near 6,000 m
+gulabi-kantha|2|Meadows and open ridges, a few steep parts
+kalihani-pass|4|Scree, moraine, snow slopes and a glacier crossing
+ghepan-ghat|4|Loose rock, scree and a long slippery glacier
+spiti-winter-homestay|3|Snow and scree slopes, one unmarked route
+sumda-chey-winter|3|Frozen river, rocky and uneven ground
+nafran-valley|3|Boulders, stream crossings and a high pass
+bagji-bugyal|2|Steep forest path with some rock
+bajre-dara|2|Climbs and steep descents on paths
+binsar-jageshwar|1|Forest and village paths
+chirbatiya|1|Easy forest and meadow paths
+deoban|1|Easy forest paths
+doodhpathri|3|Meadow paths, but boulder fields without a trail between the lakes
+dudhatoli|1|Easy forest and meadow paths
+gaumukh-gangotri|2|Clear path, stony near the glacier
+mukta-top|2|Ridge path with steep climbs
+vijay-top|2|Forest path, snow in winter
+rupin-supin|2|Steep paths, snow patches in spring
+pir-panjal-lakes|3|Big boulders and loose rock, no marked trail over the pass
+dafeybhir-pass|3|Very long pass day, wet stones on the way down
+bodpathri-lakes|2|Meadow paths, one long day past the lakes
+gurez-patalwan-lakes|3|Rocky, one day full of boulders
+marchoi|2|Riverside path, boulders higher up
+animal-pass|3|Uneven, rough climb to the pass

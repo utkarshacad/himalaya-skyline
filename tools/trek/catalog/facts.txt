@@ -393,3 +393,28 @@ aancha-top|ihtrek:aancha-top-yamunotri-trek|Ranachatti|Ranachatti|24|6|3818|Dec-
 aancha-top|tth:aancha-top-trek|Ranachatti|Ranachatti|24|6|3810|Dec-Mar|?|forest permit
 kanamo-peak|ihtrek:kanamo-peak-trek|Kibber|Kibber|22|7|5960|Jul-Aug|steep scree for hours on summit day|?
 spiti-left-bank|ihspiti|Hikkim|Dhankar|41|7|4767|Jul-Sep|?|?
+gulabi-kantha|himalayashelter:gulabi-kantha-trek|Nishni|Nishni|24|5|4023|Oct-Apr|steep near the summit, snow in winter|forest entry fee
+kalihani-pass|bikat:Kalihani-Pass-Trek|Sangchar|Manali|45|8|4800|Jul-Oct|steep scree, moraine and snow, glacier crossing|permits through the operator
+ghepan-ghat|bikat:Ghepan-Ghat-Lake-Trek|Sissu|Sissu|28|5|4146|May-Oct|loose rock, scree, long slippery glacier|permits through the operator
+spiti-winter-homestay|bikat:Spiti-Winter-Homestay-Trail|?|?|30|9|4587|Nov-Apr|snow and scree, an unmarked cave route|permits through the operator
+sumda-chey-winter|bikat:sumda-chey-winter-trek|Rangdo|Rangdo|52|9|4541|Jan-Mar|slippery frozen river, rocky ground|permits through the operator
+nafran-valley|ihtrek:nafran-valley-trek|?|?|41|7|4202|Jul-Sep|steep climbs, stream crossings, huge boulders|?
+nafran-valley|trekup:nafran-valley|Aru|Aru|25|7|4206|Jul-Aug|?|forest permit
+bagji-bugyal|ihdoc:bagji-bugyal-trek|Ghes|Himni|?|6|3383|?|steep forest with rocky patches|?
+bajre-dara|tth:Bajre-Dara-trek|Yuksom|Khecheopalri|22|5|3400|Mar-Jun, Sep-Nov|steep descents|?
+binsar-jageshwar|tth:binsar-trek|Binsar|Jageshwar|20|2|2250|Jan-Jun, Sep-Dec|?|?
+chirbatiya|tth:ChirbatiyaWeekendTrek|Chirbatiya|Kund|13|3|2530|Jan-Apr, Sep-Dec|?|?
+deoban|tth:deoban-trek|Lokhandi|Koti Kanasar|19|2|2900|Jan-Apr, Sep-Dec|?|?
+doodhpathri|ihdoc:doodhpatri-trek|Doodhpathri|Palmaidan|38.5|7|4031|Jul|boulder fields without a trail between the lakes|?
+doodhpathri|tthlist|?|?|?|?|?|?|?|?
+dudhatoli|tth:dudhatoli-trek|Peethsain|Bhararisain|33|5|3042|Apr-Jun, Sep-Nov|?|?
+gaumukh-gangotri|tthlist|Gangotri|Gangotri|?|?|?|?|?|?
+mukta-top|tth:mukta-top-trek|Kuflon|Kuflon|27|6|3600|May-Jun, Oct-Nov|a few steep climbs on the ridge|?
+vijay-top|trekup:vijay-top|Khanyasni|Bhitri|36|6|3801|Dec-Mar|snow, long summit day|forest permit
+rupin-supin|himalayashelter:rupin-supin-trek|Himri|Sankri|30|6|3878|Mar-Oct|steep climbs and descents, snow patches in season|forest entry fee
+pir-panjal-lakes|ihtrek:pir-panjal-lakes-trek|Chandimarh|Peer Ki Gali|48.3|7|4184|Jun-Sep|big boulders and loose rock, no marked trail over the pass|photo ID
+dafeybhir-pass|trekup:dafeybhir-pass|Uttarey|Senkhola|67|10|4530|Apr-May, Oct-Nov|11 to 12 hour pass day, wet stones going down|forest permit
+bodpathri-lakes|trekup:bodpathri-lakes|Doodhpathri|Tosamaidan|50|7|3981|Jul-Aug|?|forest permit
+gurez-patalwan-lakes|bikat:gurez-valley-trek|Dawar|Dawar|38|7|3900|Jun-Sep|rocky and uneven, a day of boulders|permits through the operator
+marchoi|himalayashelter:Marchoi-Trek|Naranag|Naranag|20|4|3200|Nov-Apr|slippery riverside path, boulders|forest entry fee
+animal-pass|trekup:animal-pass|Tosh|Tosh|?|6|4560|Jun-Sep|rough, uneven climb to the pass|forest permit

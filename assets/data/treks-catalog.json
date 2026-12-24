@@ -2,7 +2,7 @@
  "about": "Himalayan treks: facts, path difficulty and sources. Format: docs/treks.md. Built by tools/trek/catalog/build.py.",
  "checked": "2026-12-24",
  "credit": "© OpenStreetMap contributors (ODbL). Heights: Copernicus GLO-30.",
- "count": 222,
+ "count": 245,
  "levels": {
   "1": "Easy",
   "2": "Easy-Moderate",
@@ -60,6 +60,73 @@
     {
      "name": "The Broke Backpacker",
      "url": "https://www.thebrokebackpacker.com/hikes-in-pakistan/"
+    }
+   ]
+  },
+  {
+   "id": "binsar-jageshwar",
+   "name": "Binsar to Jageshwar",
+   "level": 1,
+   "levelLabel": "Easy",
+   "country": "India",
+   "region": "Uttarakhand, Almora",
+   "area": "Kumaon",
+   "range": "himalaya",
+   "path": {
+    "level": 1,
+    "label": "Easy path",
+    "why": "Forest and village paths",
+    "basis": "estimated"
+   },
+   "highPoint": {
+    "m": 2250,
+    "text": "2,250"
+   },
+   "days": {
+    "min": 2,
+    "max": 2
+   },
+   "daysText": "2",
+   "start": "Binsar",
+   "end": "Jageshwar",
+   "km": {
+    "published": [
+     20.0,
+     20.0
+    ],
+    "measured": 18.2,
+    "fits": true
+   },
+   "shape": "one way",
+   "climb": 432,
+   "season": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10,
+    11,
+    12
+   ],
+   "line": "mapped",
+   "nights": 2,
+   "status": "open",
+   "closure": null,
+   "permits": null,
+   "notes": "Weekend forest walk to the Jageshwar temples",
+   "operatorGrades": "",
+   "verified": true,
+   "agree": [
+    "Trek The Himalayas",
+    "map"
+   ],
+   "sources": [
+    {
+     "name": "Trek The Himalayas",
+     "url": "https://www.trekthehimalayas.com/binsar-trek"
     }
    ]
   },
@@ -168,6 +235,66 @@
     {
      "name": "TravelTriangle",
      "url": "https://traveltriangle.com/blog/trekking-places-in-himachal/"
+    }
+   ]
+  },
+  {
+   "id": "chirbatiya",
+   "name": "Chirbatiya",
+   "level": 1,
+   "levelLabel": "Easy",
+   "country": "India",
+   "region": "Uttarakhand, Rudraprayag",
+   "area": "Gangotri",
+   "range": "himalaya",
+   "path": {
+    "level": 1,
+    "label": "Easy path",
+    "why": "Easy forest and meadow paths",
+    "basis": "estimated"
+   },
+   "highPoint": {
+    "m": 2530,
+    "text": "2,530"
+   },
+   "days": {
+    "min": 3,
+    "max": 3
+   },
+   "daysText": "3",
+   "start": "Chirbatiya",
+   "end": "Kund",
+   "km": {
+    "published": [
+     13.0,
+     13.0
+    ]
+   },
+   "season": [
+    1,
+    2,
+    3,
+    4,
+    9,
+    10,
+    11,
+    12
+   ],
+   "line": "none",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": null,
+   "notes": "Weekend walk to the Patangnia meadows",
+   "operatorGrades": "",
+   "verified": false,
+   "agree": [
+    "Trek The Himalayas"
+   ],
+   "sources": [
+    {
+     "name": "Trek The Himalayas",
+     "url": "https://www.trekthehimalayas.com/ChirbatiyaWeekendTrek"
     }
    ]
   },
@@ -475,6 +602,66 @@
    "sources": []
   },
   {
+   "id": "deoban",
+   "name": "Deoban",
+   "level": 1,
+   "levelLabel": "Easy",
+   "country": "India",
+   "region": "Uttarakhand, Chakrata",
+   "area": "Gangotri",
+   "range": "himalaya",
+   "path": {
+    "level": 1,
+    "label": "Easy path",
+    "why": "Easy forest paths",
+    "basis": "estimated"
+   },
+   "highPoint": {
+    "m": 2900,
+    "text": "2,900"
+   },
+   "days": {
+    "min": 2,
+    "max": 2
+   },
+   "daysText": "2",
+   "start": "Lokhandi",
+   "end": "Koti Kanasar",
+   "km": {
+    "published": [
+     19.0,
+     19.0
+    ]
+   },
+   "season": [
+    1,
+    2,
+    3,
+    4,
+    9,
+    10,
+    11,
+    12
+   ],
+   "line": "none",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": null,
+   "notes": "Weekend forest walk to Vyas Point",
+   "operatorGrades": "",
+   "verified": false,
+   "agree": [
+    "Trek The Himalayas"
+   ],
+   "sources": [
+    {
+     "name": "Trek The Himalayas",
+     "url": "https://www.trekthehimalayas.com/deoban-trek"
+    }
+   ]
+  },
+  {
    "id": "kheerganga",
    "name": "Kheerganga",
    "level": 1,
@@ -576,6 +763,64 @@
    "verified": false,
    "agree": [],
    "sources": []
+  },
+  {
+   "id": "dudhatoli",
+   "name": "Dudhatoli",
+   "level": 1,
+   "levelLabel": "Easy",
+   "country": "India",
+   "region": "Uttarakhand, Pauri",
+   "area": "Nanda Devi",
+   "range": "himalaya",
+   "path": {
+    "level": 1,
+    "label": "Easy path",
+    "why": "Easy forest and meadow paths",
+    "basis": "estimated"
+   },
+   "highPoint": {
+    "m": 3042,
+    "text": "3,042"
+   },
+   "days": {
+    "min": 5,
+    "max": 5
+   },
+   "daysText": "5",
+   "start": "Peethsain",
+   "end": "Bhararisain",
+   "km": {
+    "published": [
+     33.0,
+     33.0
+    ]
+   },
+   "season": [
+    4,
+    5,
+    6,
+    9,
+    10,
+    11
+   ],
+   "line": "none",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": null,
+   "notes": "Quiet forest and meadow range",
+   "operatorGrades": "",
+   "verified": false,
+   "agree": [
+    "Trek The Himalayas"
+   ],
+   "sources": [
+    {
+     "name": "Trek The Himalayas",
+     "url": "https://www.trekthehimalayas.com/dudhatoli-trek"
+    }
+   ]
   },
   {
    "id": "naltar-lakes",
@@ -2072,6 +2317,64 @@
    ]
   },
   {
+   "id": "marchoi",
+   "name": "Marchoi",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "J&K, Ganderbal",
+   "area": "Kashmir",
+   "range": "himalaya",
+   "path": {
+    "level": 2,
+    "label": "Mountain path",
+    "why": "Riverside path, boulders higher up",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 3200,
+    "text": "3,200"
+   },
+   "days": {
+    "min": 4,
+    "max": 4
+   },
+   "daysText": "4",
+   "start": "Naranag",
+   "end": "Naranag",
+   "km": {
+    "published": [
+     20.0,
+     20.0
+    ]
+   },
+   "season": [
+    1,
+    2,
+    3,
+    4,
+    11,
+    12
+   ],
+   "line": "none",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": "forest entry fee",
+   "notes": "Short forest and meadow trek above Naranag",
+   "operatorGrades": "",
+   "verified": false,
+   "agree": [
+    "Himalaya Shelter"
+   ],
+   "sources": [
+    {
+     "name": "Himalaya Shelter",
+     "url": "https://himalayashelter.com/trek/Marchoi-Trek"
+    }
+   ]
+  },
+  {
    "id": "ultar-meadows",
    "name": "Ultar Meadows",
    "level": 2,
@@ -2167,6 +2470,113 @@
     {
      "name": "Himalayan Adventure Treks",
      "url": "https://himalayanadventuretreks.com/tours/arun-valley-trek"
+    }
+   ]
+  },
+  {
+   "id": "bagji-bugyal",
+   "name": "Bagji Bugyal",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand, Chamoli",
+   "area": "Nanda Devi",
+   "range": "himalaya",
+   "path": {
+    "level": 2,
+    "label": "Mountain path",
+    "why": "Steep forest path with some rock",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 3383,
+    "text": "3,383"
+   },
+   "days": {
+    "min": 6,
+    "max": 6
+   },
+   "daysText": "6",
+   "start": "Ghes",
+   "end": "Himni",
+   "km": {
+    "published": null
+   },
+   "season": [],
+   "line": "none",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": null,
+   "notes": "Meadow above Ghes",
+   "operatorGrades": "",
+   "verified": false,
+   "agree": [
+    "Indiahikes"
+   ],
+   "sources": [
+    {
+     "name": "Indiahikes",
+     "url": "https://indiahikes.com/documented-trek/bagji-bugyal-trek"
+    }
+   ]
+  },
+  {
+   "id": "bajre-dara",
+   "name": "Bajre Dara",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Sikkim",
+   "area": "Sikkim",
+   "range": "himalaya",
+   "path": {
+    "level": 2,
+    "label": "Mountain path",
+    "why": "Climbs and steep descents on paths",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 3400,
+    "text": "3,400"
+   },
+   "days": {
+    "min": 5,
+    "max": 5
+   },
+   "daysText": "5",
+   "start": "Yuksom",
+   "end": "Khecheopalri",
+   "km": {
+    "published": [
+     22.0,
+     22.0
+    ]
+   },
+   "season": [
+    3,
+    4,
+    5,
+    6,
+    9,
+    10,
+    11
+   ],
+   "line": "none",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": null,
+   "notes": "Viewpoint above Yuksom",
+   "operatorGrades": "",
+   "verified": false,
+   "agree": [
+    "Trek The Himalayas"
+   ],
+   "sources": [
+    {
+     "name": "Trek The Himalayas",
+     "url": "https://www.trekthehimalayas.com/Bajre-Dara-trek"
     }
    ]
   },
@@ -2569,6 +2979,67 @@
     "map"
    ],
    "sources": []
+  },
+  {
+   "id": "mukta-top",
+   "name": "Mukta Top",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand, Uttarkashi",
+   "area": "Gangotri",
+   "range": "himalaya",
+   "path": {
+    "level": 2,
+    "label": "Mountain path",
+    "why": "Ridge path with steep climbs",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 3606,
+    "text": "3,606"
+   },
+   "days": {
+    "min": 6,
+    "max": 6
+   },
+   "daysText": "6",
+   "start": "Kuflon",
+   "end": "Kuflon",
+   "km": {
+    "published": [
+     27.0,
+     27.0
+    ],
+    "measured": 19.0,
+    "fits": true
+   },
+   "shape": "loop",
+   "climb": 2370,
+   "season": [
+    5,
+    6,
+    10,
+    11
+   ],
+   "line": "mapped",
+   "nights": 5,
+   "status": "open",
+   "closure": null,
+   "permits": null,
+   "notes": "Forest ridge with a small lake",
+   "operatorGrades": "",
+   "verified": true,
+   "agree": [
+    "Trek The Himalayas",
+    "map"
+   ],
+   "sources": [
+    {
+     "name": "Trek The Himalayas",
+     "url": "https://www.trekthehimalayas.com/mukta-top-trek"
+    }
+   ]
   },
   {
    "id": "shey-phoksundo",
@@ -3296,6 +3767,62 @@
    ]
   },
   {
+   "id": "vijay-top",
+   "name": "Vijay Top",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand, Sankri",
+   "area": "Gangotri",
+   "range": "himalaya",
+   "path": {
+    "level": 2,
+    "label": "Mountain path",
+    "why": "Forest path, snow in winter",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 3801,
+    "text": "3,801"
+   },
+   "days": {
+    "min": 6,
+    "max": 6
+   },
+   "daysText": "6",
+   "start": "Khanyasni",
+   "end": "Bhitri",
+   "km": {
+    "published": [
+     36.0,
+     36.0
+    ]
+   },
+   "season": [
+    1,
+    2,
+    3,
+    12
+   ],
+   "line": "none",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": "forest permit",
+   "notes": "Winter summit near Sankri",
+   "operatorGrades": "",
+   "verified": false,
+   "agree": [
+    "TrekUp India"
+   ],
+   "sources": [
+    {
+     "name": "TrekUp India",
+     "url": "https://trekupindia.com/trek/vijay-top"
+    }
+   ]
+  },
+  {
    "id": "aancha-top",
    "name": "Aancha Top",
    "level": 2,
@@ -3670,6 +4197,66 @@
    "sources": []
   },
   {
+   "id": "rupin-supin",
+   "name": "Rupin Supin",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand, Sankri",
+   "area": "Gangotri",
+   "range": "himalaya",
+   "path": {
+    "level": 2,
+    "label": "Mountain path",
+    "why": "Steep paths, snow patches in spring",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 3878,
+    "text": "3,878"
+   },
+   "days": {
+    "min": 6,
+    "max": 6
+   },
+   "daysText": "6",
+   "start": "Himri",
+   "end": "Sankri",
+   "km": {
+    "published": [
+     30.0,
+     30.0
+    ]
+   },
+   "season": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "line": "none",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": "forest entry fee",
+   "notes": "Village walk from the Rupin to the Supin valley",
+   "operatorGrades": "",
+   "verified": false,
+   "agree": [
+    "Himalaya Shelter"
+   ],
+   "sources": [
+    {
+     "name": "Himalaya Shelter",
+     "url": "https://himalayashelter.com/trek/rupin-supin-trek"
+    }
+   ]
+  },
+  {
    "id": "makra-peak",
    "name": "Makra Peak",
    "level": 2,
@@ -3714,6 +4301,57 @@
     "map"
    ],
    "sources": []
+  },
+  {
+   "id": "gaumukh-gangotri",
+   "name": "Gaumukh from Gangotri",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand, Gangotri",
+   "area": "Gangotri",
+   "range": "himalaya",
+   "path": {
+    "level": 2,
+    "label": "Mountain path",
+    "why": "Clear path, stony near the glacier",
+    "basis": "estimated"
+   },
+   "highPoint": {
+    "m": 3890,
+    "text": "3,890",
+    "measured": 4170
+   },
+   "days": null,
+   "daysText": "—",
+   "start": "Gangotri",
+   "end": "Gangotri",
+   "km": {
+    "published": null,
+    "measured": 36.4
+   },
+   "shape": "there and back",
+   "climb": 1196,
+   "season": [],
+   "line": "mapped",
+   "nights": 0,
+   "status": "restricted",
+   "closure": {
+    "kind": "partly",
+    "text": "No new permits above 4,000 m in Gangotri National Park since November 2026; ask if Gaumukh itself is open",
+    "source": "https://theprint.in/india/sdrf-to-send-reinforcements-as-search-for-eight-missing-kedartal-trekkers-continues/3089174/"
+   },
+   "permits": null,
+   "notes": "To the mouth of the Gangotri glacier and back",
+   "operatorGrades": "",
+   "verified": false,
+   "agree": [],
+   "sources": [
+    {
+     "name": "Trek The Himalayas",
+     "url": "https://trekthehimalayas.com/alltreks"
+    }
+   ]
   },
   {
    "id": "ranthan-kharak",
@@ -3877,6 +4515,65 @@
     {
      "name": "Thrillophilia",
      "url": "https://www.thrillophilia.com/cities/himalayas/tags/trekking"
+    }
+   ]
+  },
+  {
+   "id": "gulabi-kantha",
+   "name": "Gulabi Kantha",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand, Yamunotri",
+   "area": "Gangotri",
+   "range": "himalaya",
+   "path": {
+    "level": 2,
+    "label": "Mountain path",
+    "why": "Meadows and open ridges, a few steep parts",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 4023,
+    "text": "4,023"
+   },
+   "days": {
+    "min": 5,
+    "max": 5
+   },
+   "daysText": "5",
+   "start": "Nishni",
+   "end": "Nishni",
+   "km": {
+    "published": [
+     24.0,
+     24.0
+    ]
+   },
+   "season": [
+    1,
+    2,
+    3,
+    4,
+    10,
+    11,
+    12
+   ],
+   "line": "none",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": "forest entry fee",
+   "notes": "Winter summit above the Yamunotri valley",
+   "operatorGrades": "",
+   "verified": false,
+   "agree": [
+    "Himalaya Shelter"
+   ],
+   "sources": [
+    {
+     "name": "Himalaya Shelter",
+     "url": "https://himalayashelter.com/trek/gulabi-kantha-trek"
     }
    ]
   },
@@ -4643,6 +5340,60 @@
     {
      "name": "THN Nepal trek comparison",
      "url": "https://thn-frontend.pages.dev/nepal-trek-comparison"
+    }
+   ]
+  },
+  {
+   "id": "bodpathri-lakes",
+   "name": "Bodpathri Lakes",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "J&K, Budgam",
+   "area": "Kashmir",
+   "range": "himalaya",
+   "path": {
+    "level": 2,
+    "label": "Mountain path",
+    "why": "Meadow paths, one long day past the lakes",
+    "basis": "estimated"
+   },
+   "highPoint": {
+    "m": 3981,
+    "text": "3,981"
+   },
+   "days": {
+    "min": 7,
+    "max": 7
+   },
+   "daysText": "7",
+   "start": "Doodhpathri",
+   "end": "Tosamaidan",
+   "km": {
+    "published": [
+     50.0,
+     50.0
+    ]
+   },
+   "season": [
+    7,
+    8
+   ],
+   "line": "none",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": "forest permit",
+   "notes": "Meadows and lakes from Doodhpathri to Tosamaidan",
+   "operatorGrades": "",
+   "verified": false,
+   "agree": [
+    "TrekUp India"
+   ],
+   "sources": [
+    {
+     "name": "TrekUp India",
+     "url": "https://trekupindia.com/trek/bodpathri-lakes"
     }
    ]
   },
@@ -6535,6 +7286,62 @@
    ]
   },
   {
+   "id": "gurez-patalwan-lakes",
+   "name": "Gurez Valley and Patalwan Lakes",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "J&K, Gurez",
+   "area": "Kashmir",
+   "range": "himalaya",
+   "path": {
+    "level": 3,
+    "label": "Rough ground",
+    "why": "Rocky, one day full of boulders",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 3900,
+    "text": "3,900"
+   },
+   "days": {
+    "min": 7,
+    "max": 7
+   },
+   "daysText": "7",
+   "start": "Dawar",
+   "end": "Dawar",
+   "km": {
+    "published": [
+     38.0,
+     38.0
+    ]
+   },
+   "season": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "line": "sketch",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": "permits through the operator",
+   "notes": "Two lakes above Dawar, near the Line of Control",
+   "operatorGrades": "",
+   "verified": false,
+   "agree": [
+    "Bikat Adventures"
+   ],
+   "sources": [
+    {
+     "name": "Bikat Adventures",
+     "url": "https://www.bikatadventures.com/Home/Itinerary/gurez-valley-trek"
+    }
+   ]
+  },
+  {
    "id": "chitta-katha-lake",
    "name": "Chitta Katha Lake",
    "level": 3,
@@ -6642,6 +7449,63 @@
    ]
   },
   {
+   "id": "doodhpathri",
+   "name": "Doodhpathri",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "J&K, Budgam",
+   "area": "Kashmir",
+   "range": "himalaya",
+   "path": {
+    "level": 3,
+    "label": "Rough ground",
+    "why": "Meadow paths, but boulder fields without a trail between the lakes",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 4031,
+    "text": "4,031"
+   },
+   "days": {
+    "min": 7,
+    "max": 7
+   },
+   "daysText": "7",
+   "start": "Doodhpathri",
+   "end": "Palmaidan",
+   "km": {
+    "published": [
+     38.5,
+     38.5
+    ]
+   },
+   "season": [
+    7
+   ],
+   "line": "none",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": null,
+   "notes": "Meadows and lakes west of Srinagar",
+   "operatorGrades": "",
+   "verified": false,
+   "agree": [
+    "Indiahikes"
+   ],
+   "sources": [
+    {
+     "name": "Indiahikes",
+     "url": "https://indiahikes.com/documented-trek/doodhpatri-trek"
+    },
+    {
+     "name": "Trek The Himalayas",
+     "url": "https://trekthehimalayas.com/alltreks"
+    }
+   ]
+  },
+  {
    "id": "saipal-bc-only",
    "name": "Saipal BC only",
    "level": 3,
@@ -6678,6 +7542,67 @@
    "verified": false,
    "agree": [],
    "sources": []
+  },
+  {
+   "id": "pir-panjal-lakes",
+   "name": "Pir Panjal Lakes",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "J&K, Poonch",
+   "area": "Kashmir",
+   "range": "himalaya",
+   "path": {
+    "level": 3,
+    "label": "Rough ground",
+    "why": "Big boulders and loose rock, no marked trail over the pass",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 4184,
+    "text": "4,184"
+   },
+   "days": {
+    "min": 7,
+    "max": 7
+   },
+   "daysText": "7",
+   "start": "Chandimarh",
+   "end": "Peer Ki Gali",
+   "km": {
+    "published": [
+     48.3,
+     48.3
+    ],
+    "measured": 45.3,
+    "fits": true
+   },
+   "shape": "one way",
+   "climb": 3297,
+   "season": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "line": "mostly",
+   "nights": 6,
+   "status": "open",
+   "closure": null,
+   "permits": "photo ID",
+   "notes": "Chain of high lakes near the Mughal Road",
+   "operatorGrades": "",
+   "verified": true,
+   "agree": [
+    "Indiahikes",
+    "map"
+   ],
+   "sources": [
+    {
+     "name": "Indiahikes",
+     "url": "https://indiahikes.com/trek/pir-panjal-lakes-trek"
+    }
+   ]
   },
   {
    "id": "nanda-devi-east-bc",
@@ -6780,6 +7705,66 @@
    "verified": false,
    "agree": [],
    "sources": []
+  },
+  {
+   "id": "nafran-valley",
+   "name": "Nafran Valley",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "J&K, Pahalgam",
+   "area": "Kashmir",
+   "range": "himalaya",
+   "path": {
+    "level": 3,
+    "label": "Rough ground",
+    "why": "Boulders, stream crossings and a high pass",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 4206,
+    "text": "4,206"
+   },
+   "days": {
+    "min": 7,
+    "max": 7
+   },
+   "daysText": "7",
+   "start": "Aru",
+   "end": "Aru",
+   "km": {
+    "published": [
+     25.0,
+     41.0
+    ]
+   },
+   "season": [
+    7,
+    8,
+    9
+   ],
+   "line": "partly",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": "forest permit",
+   "notes": "Meadows and lakes east of Aru",
+   "operatorGrades": "",
+   "verified": true,
+   "agree": [
+    "Indiahikes",
+    "TrekUp India"
+   ],
+   "sources": [
+    {
+     "name": "Indiahikes",
+     "url": "https://indiahikes.com/trek/nafran-valley-trek"
+    },
+    {
+     "name": "TrekUp India",
+     "url": "https://trekupindia.com/trek/nafran-valley"
+    }
+   ]
   },
   {
    "id": "sar-pass",
@@ -7040,6 +8025,232 @@
    ]
   },
   {
+   "id": "dafeybhir-pass",
+   "name": "Dafeybhir Pass",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Sikkim",
+   "area": "Sikkim",
+   "range": "himalaya",
+   "path": {
+    "level": 3,
+    "label": "Rough ground",
+    "why": "Very long pass day, wet stones on the way down",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 4530,
+    "text": "4,530"
+   },
+   "days": {
+    "min": 10,
+    "max": 10
+   },
+   "daysText": "10",
+   "start": "Uttarey",
+   "end": "Senkhola",
+   "km": {
+    "published": [
+     67.0,
+     67.0
+    ]
+   },
+   "season": [
+    4,
+    5,
+    10,
+    11
+   ],
+   "line": "none",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": "forest permit",
+   "notes": "Ridge walk on the Nepal border",
+   "operatorGrades": "",
+   "verified": false,
+   "agree": [
+    "TrekUp India"
+   ],
+   "sources": [
+    {
+     "name": "TrekUp India",
+     "url": "https://trekupindia.com/trek/dafeybhir-pass"
+    }
+   ]
+  },
+  {
+   "id": "sumda-chey-winter",
+   "name": "Sumda Chey winter trek",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Ladakh, Chilling",
+   "area": "Ladakh",
+   "range": "himalaya",
+   "path": {
+    "level": 3,
+    "label": "Rough ground",
+    "why": "Frozen river, rocky and uneven ground",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 4541,
+    "text": "4,541"
+   },
+   "days": {
+    "min": 9,
+    "max": 9
+   },
+   "daysText": "9",
+   "start": "Sumdo",
+   "end": "Sumdo",
+   "km": {
+    "published": [
+     52.0,
+     52.0
+    ],
+    "measured": 30.4,
+    "fits": false
+   },
+   "shape": "there and back",
+   "climb": 804,
+   "season": [
+    1,
+    2,
+    3
+   ],
+   "line": "mapped",
+   "nights": 6,
+   "status": "open",
+   "closure": null,
+   "permits": "permits through the operator",
+   "notes": "Winter walk to a village along a frozen river",
+   "operatorGrades": "",
+   "verified": false,
+   "agree": [
+    "Bikat Adventures"
+   ],
+   "sources": [
+    {
+     "name": "Bikat Adventures",
+     "url": "https://www.bikatadventures.com/Home/Itinerary/sumda-chey-winter-trek"
+    }
+   ]
+  },
+  {
+   "id": "animal-pass",
+   "name": "Animal Pass",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Himachal, Parvati",
+   "area": "Kullu",
+   "range": "himalaya",
+   "path": {
+    "level": 3,
+    "label": "Rough ground",
+    "why": "Uneven, rough climb to the pass",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 4560,
+    "text": "4,560"
+   },
+   "days": {
+    "min": 6,
+    "max": 6
+   },
+   "daysText": "6",
+   "start": "Tosh",
+   "end": "Tosh",
+   "km": {
+    "published": null
+   },
+   "season": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "line": "none",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": "forest permit",
+   "notes": "Pass above Tosh",
+   "operatorGrades": "",
+   "verified": false,
+   "agree": [
+    "TrekUp India"
+   ],
+   "sources": [
+    {
+     "name": "TrekUp India",
+     "url": "https://trekupindia.com/trek/animal-pass"
+    }
+   ]
+  },
+  {
+   "id": "spiti-winter-homestay",
+   "name": "Spiti Winter Homestay Trail",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Himachal, Spiti",
+   "area": "Spiti",
+   "range": "himalaya",
+   "path": {
+    "level": 3,
+    "label": "Rough ground",
+    "why": "Snow and scree slopes, one unmarked route",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 4587,
+    "text": "4,587"
+   },
+   "days": {
+    "min": 9,
+    "max": 9
+   },
+   "daysText": "9",
+   "start": null,
+   "end": null,
+   "km": {
+    "published": [
+     30.0,
+     30.0
+    ]
+   },
+   "season": [
+    1,
+    2,
+    3,
+    4,
+    11,
+    12
+   ],
+   "line": "none",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": "permits through the operator",
+   "notes": "Mostly by car between villages, with day walks in the snow",
+   "operatorGrades": "",
+   "verified": false,
+   "agree": [
+    "Bikat Adventures"
+   ],
+   "sources": [
+    {
+     "name": "Bikat Adventures",
+     "url": "https://www.bikatadventures.com/Home/Itinerary/Spiti-Winter-Homestay-Trail"
+    }
+   ]
+  },
+  {
    "id": "satopanth-tal",
    "name": "Satopanth Tal",
    "level": 3,
@@ -7204,6 +8415,69 @@
    "verified": false,
    "agree": [],
    "sources": []
+  },
+  {
+   "id": "ghepan-ghat",
+   "name": "Ghepan Ghat",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "India",
+   "region": "Himachal, Lahaul",
+   "area": "Kullu",
+   "range": "himalaya",
+   "path": {
+    "level": 4,
+    "label": "Glacier or ropes",
+    "why": "Loose rock, scree and a long slippery glacier",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 4146,
+    "text": "4,146"
+   },
+   "days": {
+    "min": 5,
+    "max": 5
+   },
+   "daysText": "5",
+   "start": "Sissu",
+   "end": "Sissu",
+   "km": {
+    "published": [
+     28.0,
+     28.0
+    ],
+    "measured": 28.2,
+    "fits": true
+   },
+   "shape": "there and back",
+   "climb": 1726,
+   "season": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "line": "mapped",
+   "nights": 4,
+   "status": "open",
+   "closure": null,
+   "permits": "permits through the operator",
+   "notes": "Glacier lake above Sissu",
+   "operatorGrades": "",
+   "verified": true,
+   "agree": [
+    "Bikat Adventures",
+    "map"
+   ],
+   "sources": [
+    {
+     "name": "Bikat Adventures",
+     "url": "https://www.bikatadventures.com/Home/Itinerary/Ghepan-Ghat-Lake-Trek"
+    }
+   ]
   },
   {
    "id": "tingri-to-everest-bc",
@@ -11911,6 +13185,67 @@
    ]
   },
   {
+   "id": "kalihani-pass",
+   "name": "Kalihani Pass",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Himachal, Kullu",
+   "area": "Kullu",
+   "range": "himalaya",
+   "path": {
+    "level": 4,
+    "label": "Glacier or ropes",
+    "why": "Scree, moraine, snow slopes and a glacier crossing",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 4800,
+    "text": "4,800"
+   },
+   "days": {
+    "min": 8,
+    "max": 8
+   },
+   "daysText": "8",
+   "start": "Manali",
+   "end": "Manali",
+   "km": {
+    "published": [
+     45.0,
+     45.0
+    ],
+    "measured": 55.4,
+    "fits": true
+   },
+   "shape": "there and back",
+   "climb": 4732,
+   "season": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "line": "mapped",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": "permits through the operator",
+   "notes": "Loop above Manali over a high pass",
+   "operatorGrades": "",
+   "verified": true,
+   "agree": [
+    "Bikat Adventures",
+    "map"
+   ],
+   "sources": [
+    {
+     "name": "Bikat Adventures",
+     "url": "https://www.bikatadventures.com/Home/Itinerary/Kalihani-Pass-Trek"
+    }
+   ]
+  },
+  {
    "id": "ganja-la",
    "name": "Ganja La",
    "level": 4,
@@ -12174,7 +13509,7 @@
     9
    ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 8,
    "status": "open",
    "closure": null,
    "permits": "Inner Line Permit",

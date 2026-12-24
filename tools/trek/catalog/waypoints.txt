@@ -206,7 +206,7 @@ kalindi-khal|p|Gangotri@30.994,78.94; Bhojbasa@30.95,79.05; Nandanvan@30.90,79.1
 saribung-pass|p|Kagbeni@28.836,83.78; Tsarang@29.10,83.93; Yara@29.10,84.00; Ghuma Tanti@29.02862,84.06537!; Damodar Kunda@28.97597,84.16627!; Saribung La@28.88986,84.17512!; Phu@28.77,84.29; Koto@28.55,84.26
 makalu-to-everest|p|Num@27.55,87.28; Tashigaon@27.62,87.24; Yangle Kharka@27.76,87.17; Makalu Base Camp@27.85,87.09; Sherpani Col@27.86,87.01; West Col@27.86,86.98; Panch Pokhari@27.86,86.94; Amphu Labtsa@27.888,86.925; Chhukung@27.904,86.87; Namche Bazaar@27.804,86.710; Lukla@27.687,86.731
 ebc-to-advanced-bc|o|Everest Base Camp@28.14,86.85; Intermediate Camp@28.09,86.90; Advanced Base Camp@28.03,86.94
-shrikhand-mahadev|o|Jaon@31.564,77.572!; Shrikhand Mahadev@31.6588,77.6470!
+shrikhand-mahadev|o|Jaon@31.564,77.572!; Thachru@31.60839,77.59543!; Shrikhand Mahadev@31.6588,77.6470!
 churdhar|o|Nohradhar@30.85,77.46; Churdhar@30.87,77.49
 kedarnath|o|Gaurikund@30.65,79.03; Kedarnath@30.735,79.067
 khaliya-top|o|Munsiari@30.07,80.24; Khaliya Top@30.05,80.19
@@ -215,3 +215,12 @@ mundum-trail|p|Mayung@27.2011,86.9289!; Silichung@27.4603,86.9411!; Salpa Bhanjy
 dhorpatan|p|Beni@28.35,83.56; Darbang@28.38,83.40; Dhorpatan@28.49,83.06
 trans-bhutan-trail|p|Haa@27.38,89.29; Paro@27.43,89.41; Thimphu@27.47,89.64; Dochu La@27.49,89.75; Punakha@27.59,89.86; Pele La@27.53,90.20; Trongsa@27.50,90.51; Chamkhar@27.55,90.75; Ura@27.47,90.91; Sengor@27.36,91.02; Mongar@27.27,91.24; Drametse@27.29,91.41; Trashigang@27.33,91.55
 namtso-kora|o|Tashi Dor@30.76379,90.89112!; Lake shore west@30.62,90.70!
+kalihani-pass|o|Manali@32.24,77.19; Kaliheni Pass@32.24,77.02
+ghepan-ghat|o|Sissu@32.46885,77.13233!; Ghepan Ghat@32.526,77.221!
+sumda-chey-winter|o|Sumdo@34.10444,77.2137!; Sumda Chey@34.11571,77.08828!
+nafran-valley|o|Aru@34.09029,75.26244!; Nafran@34.11766,75.34994!
+binsar-jageshwar|p|Binsar@29.6967,79.75381!; Dhaulchina@29.67,79.82; Jageshwar@29.637,79.853
+gaumukh-gangotri|o|Gangotri@30.994,78.94; Chirbasa@30.98,79.02; Bhojbasa@30.95,79.05; Gaumukh@30.927,79.08
+mukta-top|l|Kuflon@30.80455,78.45132!; Mukta Tal@30.81783,78.50817!; Mukta Top@30.81602,78.52433!; Kuflon@30.80455,78.45132!
+pir-panjal-lakes|p|Chandimarh@33.61578,74.42308!; Neel Sar@33.54128,74.50806!; Chandan Sar@33.54959,74.54238!; Nandan Sar@33.55865,74.52597!; Peer Ki Gali@33.62989,74.5192!
+gurez-patalwan-lakes|o|Dawar@34.63338,74.82936!; Patalwan Sar@34.54776,74.8187!

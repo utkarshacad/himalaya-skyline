@@ -28,7 +28,6 @@ har-ki-dun|~bikat:Har-Ki-Dun-Trek|Taluka|Pauni Garaat 2500 > Seematra 3250 > See
 limi-valley|~kimkim:limi-valley-trek-18-days|Simikot|Dharapori ? > Kermi ? > Yalbang ? > Tumkot ? > Thado Dunga ? > Hilsa ? > Manipeme 3930 > Til 4100 > Chagzur ? > Chagzur ? > Nyalu Base Camp ? > Sheng Jungma ? > Langdogd ? > Lekh Dinga 3890 > Simikot 3000
 kgl|trekup:kashmir-great-lakes|Shitkari|Nichnai 3505 > Vishansar 3658 > Vishansar 3658 {rest} > Gadsar 3353 > Satsar 3658 > Gangabal 3505 > Naranag ?
 pin-parvati-pass|trekup:pin-parvati-pass|Barshaini|Kalga ? > Kheerganga ? > Tunda Bhuj ? > Thakur Kuan ? > Odi Thach ? > Mantalai ? > Parvati Base Camp ? > Pin Base Camp ? > Tiya ? > Mud ?
-shrikhand-mahadev|justwravel|Jaon|Singhad ? > Thachru ? > Bhim Dwar 3800 > Bhim Dwar 3800 > Singhad ? > Jaon ?
 trans-bhutan-trail|~tbt|Haa|Paro 2375 > Paro 2375 {Tiger's Nest Monastery; ?; 3152} > Tsalunang 2777 > Thimphu 2609 > Hongtsho 2780 > Thinleygang 1770 > Punakha 1288 > Punakha 1288 {rest} > Lingmukha 2147 > Samtengang 1950 > Razawo 1934 > Longtey 3174 > Chendebji 2470 > Tshangkha 2278 > Kewathang 2374 > Geytsa 2889 > Bumthang 2580 > Bumthang 2580 {rest} > Ura 3150 > Gayzamchu 3447 > Sengor 2982 > Latonga 2650 > Lingmithang 739 > Mongar 1601 > Korila 2324 > Sherizampa 882 > Drametse 2112 > Gongthung 1781 > Trashigang 1049
 shey-phoksundo|~kimkim:phoksundotrek-dolpo-10-day-itinerary|Juphal|Dunai 2144 > Chhepka 2670 > Jharana 3370 > Ringmo 3460 > Ringmo 3460 {Tshowa Gompa and Phoksundo Lake; ?; ?} > Chhepka 2670 > Juphal 2502
 hampta-pass|trekup:hampta-pass|Jobra|Chika 3078 > Balu Ka Ghera 3597 > Shea Goru 3932 > Chatru 3353
@@ -145,3 +144,9 @@ kareri-lake|ihdoc:kareri-lake-trek|Kareri|Reoti 2450 > Kareri 1800
 tirich-mir-bc|apricot:tirich|Shagrom|Sheniak 3540 > Shughur Baisun 4038 > Tirich Mir Base Camp 4700 > Tirich Mir Base Camp 4700 {rest} > Shughur Baisun 4038 > Sheniak 3540 > Shagrom ?
 kanamo-peak|ihtrek:kanamo-peak-trek|Kibber|Kanamo Base Camp 4831 > Kanamo Base Camp 4831 {rest} > Kanamo Base Camp 4831 > Kibber 4115
 spiti-left-bank|~ihspiti|Kaza|Komic 4511 > Demul 4328 > Lhalung 3719 > Dhankar 3871 > Tabo ?
+ghepan-ghat|bikat:Ghepan-Ghat-Lake-Trek|Sissu|Camp 1 3510 > Camp 2 3900 > Camp 2 3900 > Sissu 3130
+sumda-chey-winter|~bikat:sumda-chey-winter-trek|Sumdo|Labarpa ? > Lazgoo ? > Sumda Chey ? > Sumda Chey ? {Sumda waterfall; ?; ?} > Sumda Chey ? {Viewpoint; ?; 4541} > Sumdo ?
+binsar-jageshwar|tth:binsar-trek|Binsar|Dhaulchina 1860 > Jageshwar 1830
+mukta-top|tth:mukta-top-trek|Kuflon|Shiladhuni 2100 > Chaiththar 3000 > Mukta Tal 3300 > Kuari Camp 2390 > Kuflon 1500
+pir-panjal-lakes|ihtrek:pir-panjal-lakes-trek|Chandimarh|Thera 2852 > Khuan 3322 > Neel Sar 3710 > Chandan Sar 3939 > Nandan Sar 3753 > Peer Ki Gali 3490
+parang-la|~bikat:parang-la-trek|Kibber|Thaltak 4693 > Borochin 5100 > Kharsa Gongma 4850 > Kapapuche ? > Kitpodansa ? > Chumik Shilde ? > Kiangdom 4588 > Korzok 4615
