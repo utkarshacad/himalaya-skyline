@@ -1,5 +1,5 @@
 # Where people sleep, night by night. trek | source (~ = adapted to where our line starts or ends) | start | place height > place ? > ...
-# The heights are the published ones in metres; ? means the source gives none.
+# The heights are the published ones in metres; ? means the source gives none. A < behind it means: before the pass of that stretch.
 manaslu-circuit|kimkim:the-manaslu-circuit-trek|Soti Khola|Machha Khola 890 > Jagat 1370 > Philim 1570 > Deng 1865 > Ghap 2165 > Lho 3180 > Samagaun 3525 > Samagaun 3525 {?Pungyen Gompa; ?; ?} > Samdo 3850 > Samdo 3850 {?Valley behind Samdo; ?; ?} > Dharamsala 4460 > Bimthang 3590 > Dharapani 1860
 langtang-valley|kimkim:langtang-trek-8-day-itinerary|Syabrubesi|Lama Hotel 2470 > Mundu 3550 > Kyangjin 3800 > Kyangjin 3800 {?Kyangjin Ri; ?; 4773} > Lama Hotel 2470 > Syabrubesi 1460
 upper-mustang|kimkim:upper-mustang-trek|Jomsom|Kagbeni 2847 > Chele 3050 > Zhaite 3730 > Tsarang 3575 > Lo Manthang 3820 > Lo Manthang 3820 {Namgyal Gompa and Thinggar Valley; ?; ?} > Lo Manthang 3820 {Chosar Valley; ?; ?} > Dhakmar 3730 > Geling 3570 > Chhuksang 2950 > Jomsom 2750
@@ -18,7 +18,7 @@ annapurna-base-camp|kimkim:annapurna-base-camp-trek|Dhampus|Landruk 1550 > Chhom
 dhaulagiri-circuit|~kimkim:dhaulagiri-circuit-trek|Darbang|Dharapani 1470 > Muri 1850 > Boghara 2080 > Dobang 2520 > Choriban Khola 3110 > Italian Base Camp 3660 > Italian Base Camp 3660 {rest} > Glacier Camp 4210 > Dhaulagiri Base Camp 4740 > Dhaulagiri Base Camp 4740 {rest} > Hidden Valley 5200 > Hidden Valley 5200 {?Around Hidden Valley; ?; ?} > Yak Kharka 3680 > Jomsom 2700
 ruby-valley|~ahtrip:ruby-valley-trek|Syabrubesi|Gatlang 2338 > Somdang ? > Tipling 1875 > Chalish ? > Borang ?
 kugti-pass|~trekup:kugti-pass-trek|Kugti|Duggi 3353 > Alyas 4237 > Kodlu Alyas 3810 > Rape ?
-kang-la|trekup:kang-la-trek|Changut|Yolithang ? > Zardung 3901 > Kesar Yon Chhap ? > Kesar Yon Chhap ? > Miyar Glacier Camp 4438 > Kang La Base Camp 4801 > Temasa Tongpo ? > Padum 3597
+kang-la|trekup:kang-la-trek|Changut|Yolithang ? > Zardung 3901 > Kesar Yon Chhap ? > Kesar Yon Chhap ? > Miyar Glacier Camp 4438 > Kang La Base Camp 4801< > Temasa Tongpo ? > Padum 3597
 gosainkunda-helambu-via-laurebina-la|~kimkim:langtang-gosaikunda-helambu-trek-17-days|Thulo Syabru|Sing Gompa 3250 > Gosainkunda 4460 > Ghopte 3440 > Melamchigaon 2560 > Tarkeghyang 2590 > Sermathang 2610
 annapurna-circuit|~kimkim:annapurna-circuit-trek|Besisahar|Bahundanda ? > Jagat ? > Dharapani ? > Chame ? > Pisang 3190 > Manang 3520 > Manang 3520 {rest} > Yak Kharka 4010 > Thorung Phedi 4450 > Muktinath 3800 > Jomsom ?
 makalu-bc|~kimkim:makalu-base-camp-trek|Num|Seduwa 1500 > Tashigaon 2100 > Khongma Danda 3500 > Khongma Danda 3500 {rest} > Dobate 3650 > Yangle Kharka 3557 > Langmale Kharka 4410 > Langmale Kharka 4410 {rest} > Makalu Base Camp 4900 > Makalu Base Camp 4900 {Around the base camp; ?; ?} > Yangle Kharka 3557 > Dobate 3650 > Khongma Danda 3500 > Tashigaon 2100 > Seduwa 1500 > Num ?
@@ -131,7 +131,7 @@ nag-tibba|tth:nag-tibba-trek|Pantwari|Camp 1 2300 > Pantwari 1450
 patundas|~journey:patundas-trek-hunza-pakistan|Borith Lake|Patundas Lower Camp 3600 > Patundas 4300 > Borith Lake ?
 tingri-to-everest-bc|ttgroup:best-tingri-to-everest-trek-tour|Tingri|Lungchang ? > Lamna La Camp 5097 > Chaya Pass Camp ? > Everest Base Camp 5200
 ebc-to-advanced-bc|ace:tibet-advance-everest-base-camp|Everest Base Camp|Interim Camp 5760 > Camp 2 5970 > Advanced Base Camp 6340 > Advanced Base Camp 6340 {rest} > Everest Base Camp 5150
-dhumdhar-kandi-pass|~bikat:dhumdhar-kandi-pass-trek|Taluka|Seema 2560 > Devsu Bugyal 3000 > Ruinsara Tal 3500 > Kyarkoti Base Camp 3900 > Dharon Odari 4500 > Camp 2 5000 > Ratiya ? > Kyarkoti 3525 > Dharian Gharat 3050 > Sukhi ?
+dhumdhar-kandi-pass|~bikat:dhumdhar-kandi-pass-trek|Taluka|Seema 2560 > Devsu Bugyal 3000 > Ruinsara Tal 3500 > Kyarkoti Base Camp 3900 > Dharon Odari 4500 > Camp 2 5000< > Ratiya ? > Kyarkoti 3525 > Dharian Gharat 3050 > Sukhi ?
 chadar|~ihdoc:chadar-trek|Chilling|Tilad Do ? > Shingra Koma ? > Tibb ? > Nerak ? > Tibb ? > Shingra Koma ? > Tilad Do ? > Chilling ?
 khatling-sahasratal-masar-tal|~tmitrek:masar-tal-lake-via-khatling-glacier|Ghuttu|Gangi ? > Kharsoli 2896 > Tambakund 3413 > Chauki 3717 > Masar Tal ? > Vasuki Tal 4135 > Kedarnath ?
 haramosh-kutwal-lake|~apricottours:kutwal-lake-trek-haramosh-valley|Dassu|Kutwal Lake ? > Kutwal Lake ? {rest} > Dassu ?
@@ -154,7 +154,7 @@ kedarnath|tmitrek:treking_in_kedaranth|Gaurikund|Kedarnath 3600 > Gaurikund ?
 shrikhand-mahadev|~shrikhand|Jaon|Thachru 3353 > Kunsha 3810 > Kunsha 3810 > Thachru 3353 > Jaon ?
 gaumukh-gangotri|~trekup:gaumukh-tapovan|Gangotri|Chirbasa 3566 > Bhojbasa 3810 > Bhojbasa 3810 > Gangotri ?
 auden-s-col|bikat:Audens-Col-Trek|Gangotri|Nala Camp 3760 > Rudugaira Camp 4350 > Rudugaira Camp 4350 {rest} > Auden's Col Base Camp 4720 > Khatling Glacier Camp 5000 > Zero Point 3870 > Zero Point 3870 {rest} > Chowki 3580 > Masar Tal 4135 > Vasuki Tal 4135 > Kedarnath 3590
-kalindi-khal|~bikat:kalindi-khal-trek|Gangotri|Bhojbasa 3801 > Nandanvan 4350 > Vasuki Tal 4880 > Vasuki Tal 4880 {rest} > Khara Patthar 5200 > Sweta Glacier 5450 > Kalindi Base Camp 5660 > Rajaparav 4900 > Arwa Tal 4500 > Badrinath 3000
+kalindi-khal|~bikat:kalindi-khal-trek|Gangotri|Bhojbasa 3801 > Nandanvan 4350 > Vasuki Tal 4880 > Vasuki Tal 4880 {rest} > Khara Patthar 5200 > Sweta Glacier 5450 > Kalindi Base Camp 5660< > Rajaparav 4900 > Arwa Tal 4500 > Badrinath 3000
 limi-valley|~magical:humla-limi-valley-trek|Simikot|Dharapuri 2270 > Kermi 2629 > Palbang 3389 > Hilsa 3740 > Manepeme 3970 > Til 3700 > Halji 3670 > Jang 4070 > Jang 4070 {rest} > Talung 4380 > Dharmashala 4000 > Chumsa Khola 3400 > Simikot 2910
 amphu-labtsa|~ntrtrip:amphu-lapcha-pass-trek|Lukla|Chutunga 3020 > Thulikharka 4300 > Thangnak 4356 > Khare 5045 > Khare 5045 {rest} > Kongme Dingma 4850 > Seto Pokhari 5035 > Amphu Lapcha South Base Camp 5650 > Chhukung ? > Tengboche 3860 > Namche Bazaar 3440 > Lukla 2860
 dudh-kunda|~himrec:pikey-peak-and-dudhkunda-lake-trek|Phaplu|Sasharbeni 3900 > Sasharbeni 3900 > Phaplu 2469
@@ -165,3 +165,13 @@ everest-view-panorama|nhteam:everest-panorama-trek|Lukla|Phakding 2652 > Namche 
 chandratal|~tmitrek:chandratal-trek|Batal|Chandratal 4250 > Chandratal 4250 {rest} > Batal ?
 spituk-stok-via-stok-la|outlook:trek-spituk-stok|Spituk|Sumdzom ? > Rumbak ? > Stok La camp ? > Stok ?
 panwali-kantha|~trekupdoc:panwali-kantha-trek|Ghuttu|Gaurmanda 2525 > Panwali Kantha 3400 > Triyuginarayan ?
+nar-phu-teri-la-mustang|~magical:nar-phu-teri-la-upper-mustang-trek|Koto|Meta 3560 > Phu 4080 > Phu 4080 {rest} > Nar 4110 > Yak Kharka 4400 > Lapse Khola 4500 > High Camp 4900 > Pasphu Khola 4730 > Yakpa 4300 > Tange 3300 > Yara 3600 > Lo Manthang 3820 > Lo Manthang 3820 {?Jhong Cave; ?; ?} > Dhakmar 3810 > Ghiling 3806 > Chhusang 3050 > Jomsom 2750
+dolpo-to-mustang|~magical:upper-dolpo-upper-mustang-traverse-trek|Juphal|Dunai 2150 > Ankhe 2660 > Renje 3104 > Ringmo 3612 > Chunemba 3639 > Snowfield Camp 4400 > Shey Gompa 4310 > Namgung 4360 > Saldang 3903 > Shimen 3850 > Tinje 4110 > Rapka 4535 > Chharka Bhot 4302 > Tulsi Khola 4450 > Nakhkem Khola 5066 > High Camp 5445< > Camp below the pass ? > Ghami 3520 > Tsarang 3560 > Lo Manthang 3810 > Lo Manthang 3810 {?Jhong Cave; ?; ?} > Yara 3600 > Tange 3240 > Tetang 3040 > Muktinath 3700 > Jomsom 2710
+dolpo-to-rara|~magical:upper-dolpo-rara-lake-traverse-trek|Juphal|Chhepka 2680 > Chunuwar 3130 > Ringmo 3612 > Ringmo 3612 {rest} > Chunemba 3639 > Snowfield Camp 4400 > Shey Gompa 4310 > Bhijer 3850 > Pho 4087 > Pung Kharka 4650 > Chyandi Khola 4830 > Takla Khola 3785 > Thaju Chaur 4050 > Shilenchaur 2945 > Tiyar 2418 > Mangri 1950 > Gamgadhi 2095 > Rara Lake 2980 > Rara Lake 2980 {?Murma Top; ?; 3800} > Talcha ?
+bhairav-kunda|nhteam:bhairav-kunda-trek|Jalbire|Chanaute 1350 > Khanigau 2000 > Khanigau 2000 {rest} > Forest Camp 3150 > Pati 3765 > Bhairab Kunda 4124 > Sherpa Gaun 2500 > Larcha 1500
+panchase|kimkim:panchase-trek-4-day-itinerary|Pumdi Bhumdi|Panchase Bhanjyang 2065 > Bhadaure 1670
+panch-pokhari|~nepalgram:short-panchpokhari-trekking-in-sindhupalchwok|Bhotang|Tuppi Danda 2320 > Nasim Pati 3700 > Panch Pokhari 4100 > Tuppi Danda 2320 > Bhotang ?
+tilman-pass|~nepalgram:tilmang-pass-trekking-langtang-via-helambu|Syabrubesi|Lama Hotel 2470 > Langtang 3455 > Kyanjin Gompa 3817 > Langshisa Kharka 4000 > Moraine Camp 4580 > Yak Kharka 4825 > Tin Pokhari 3750 > Panch Pokhari 4100 > Tuppi Danda 2320 > Bhotang ?
+lapchi-kang|nat:lapchi-kang-milarepa-cave-trek|Lamabagar|Dovan 2200 > Lumnan 2700 > Lapchi 3670 > Lapchi 3670 {?Milarepa Cave; ?; ?} > Lapchi 3670 {rest} > Lumnan 2700 > Dovan 2200 > Lamabagar 1950
+lower-manaslu|nepalgram:manaslu-cultural-circuit-trek|Baluwa|Barpak 1950 > Singla 2600 > Khorlabesi 970 > Soti Khola 700
+chisapani-nagarkot|natx:chisapani|Sundarijal|Chisapani 2175 > Nagarkot 1950 > Changu Narayan temple ?

@@ -5407,5 +5407,294 @@
   "status": "open",
   "verified": false,
   "area": "Kullu"
+ },
+ {
+  "id": "nar-phu-teri-la-mustang",
+  "name": "Nar Phu to Upper Mustang (Teri La)",
+  "level": 4,
+  "levelLabel": "Hard",
+  "country": "Nepal",
+  "region": "Nepal, Manang and Mustang",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 5595,
+   "text": "5,595"
+  },
+  "days": {
+   "min": 21,
+   "max": 21
+  },
+  "daysText": "21",
+  "operatorGrades": "",
+  "notes": "Crossing from the Nar valley into Mustang by a pass above 5,500 m",
+  "status": "restricted",
+  "verified": false
+ },
+ {
+  "id": "dolpo-to-mustang",
+  "name": "Dolpo to Mustang",
+  "level": 5,
+  "levelLabel": "Very hard",
+  "country": "Nepal",
+  "region": "Nepal, Dolpa and Mustang",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 5694,
+   "text": "5,694"
+  },
+  "days": {
+   "min": 28,
+   "max": 28
+  },
+  "daysText": "28",
+  "operatorGrades": "",
+  "notes": "From Phoksundo Lake over the high passes to Lo Manthang; nobody has mapped the trail over the Ghami pass",
+  "status": "restricted",
+  "verified": false
+ },
+ {
+  "id": "dolpo-to-rara",
+  "name": "Dolpo to Rara Lake",
+  "level": 5,
+  "levelLabel": "Very hard",
+  "country": "Nepal",
+  "region": "Nepal, Dolpa and Mugu",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 5563,
+   "text": "5,563"
+  },
+  "days": {
+   "min": 20,
+   "max": 20
+  },
+  "daysText": "20",
+  "operatorGrades": "",
+  "notes": "From Shey Gompa west over two high passes to Rara Lake",
+  "status": "restricted",
+  "verified": false
+ },
+ {
+  "id": "great-himalaya-trail",
+  "name": "Great Himalaya Trail (all of Nepal)",
+  "level": 5,
+  "levelLabel": "Very hard",
+  "country": "Nepal",
+  "region": "Nepal",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 6146,
+   "text": "6,146"
+  },
+  "days": {
+   "min": 150,
+   "max": 150
+  },
+  "daysText": "150",
+  "operatorGrades": "",
+  "notes": "The whole high route from Kanchenjunga to Hilsa, about 1,700 km; most people walk one section",
+  "status": "restricted",
+  "verified": false,
+  "area": "Annapurna"
+ },
+ {
+  "id": "bhairav-kunda",
+  "name": "Bhairav Kunda",
+  "level": 3,
+  "levelLabel": "Moderate",
+  "country": "Nepal",
+  "region": "Nepal, Sindhupalchok",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 4124,
+   "text": "4,124"
+  },
+  "days": {
+   "min": 8,
+   "max": 8
+  },
+  "daysText": "8",
+  "operatorGrades": "",
+  "notes": "Holy lake below the Jugal range, near the Tatopani road",
+  "status": "open",
+  "verified": false
+ },
+ {
+  "id": "panchase",
+  "name": "Panchase",
+  "level": 1,
+  "levelLabel": "Easy",
+  "country": "Nepal",
+  "region": "Nepal, Pokhara",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 2500,
+   "text": "2,500"
+  },
+  "days": {
+   "min": 4,
+   "max": 4
+  },
+  "daysText": "4",
+  "operatorGrades": "",
+  "notes": "Forest ridge above Phewa Lake with an Annapurna view",
+  "status": "open",
+  "verified": false,
+  "area": "Annapurna"
+ },
+ {
+  "id": "royal-trek",
+  "name": "Royal Trek",
+  "level": 1,
+  "levelLabel": "Easy",
+  "country": "Nepal",
+  "region": "Nepal, Pokhara",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 1730,
+   "text": "1,730"
+  },
+  "days": {
+   "min": 4,
+   "max": 4
+  },
+  "daysText": "4",
+  "operatorGrades": "",
+  "notes": "Low village walk east of Pokhara; companies give heights the ground here does not reach",
+  "status": "open",
+  "verified": false,
+  "area": "Annapurna"
+ },
+ {
+  "id": "ama-yangri",
+  "name": "Ama Yangri",
+  "level": 2,
+  "levelLabel": "Easy-Moderate",
+  "country": "Nepal",
+  "region": "Nepal, Helambu",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 3771,
+   "text": "3,771"
+  },
+  "days": {
+   "min": 3,
+   "max": 3
+  },
+  "daysText": "3",
+  "operatorGrades": "",
+  "notes": "Short climb from Tarkeghyang to a hilltop you can walk up",
+  "status": "open",
+  "verified": false
+ },
+ {
+  "id": "panch-pokhari",
+  "name": "Panch Pokhari",
+  "level": 3,
+  "levelLabel": "Moderate",
+  "country": "Nepal",
+  "region": "Nepal, Sindhupalchok",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 4100,
+   "text": "4,100"
+  },
+  "days": {
+   "min": 5,
+   "max": 5
+  },
+  "daysText": "5",
+  "operatorGrades": "",
+  "notes": "Five holy lakes below the Jugal range",
+  "status": "open",
+  "verified": false
+ },
+ {
+  "id": "tilman-pass",
+  "name": "Panch Pokhari to Langtang (Tilman Pass)",
+  "level": 5,
+  "levelLabel": "Very hard",
+  "country": "Nepal",
+  "region": "Nepal, Langtang",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 5320,
+   "text": "5,320"
+  },
+  "days": {
+   "min": 14,
+   "max": 14
+  },
+  "daysText": "14",
+  "operatorGrades": "",
+  "notes": "From the Langtang valley over a snow pass to the Panch Pokhari lakes",
+  "status": "open",
+  "verified": false
+ },
+ {
+  "id": "lapchi-kang",
+  "name": "Lapchi Kang (Milarepa cave)",
+  "level": 2,
+  "levelLabel": "Easy-Moderate",
+  "country": "Nepal",
+  "region": "Nepal, Dolakha",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 3860,
+   "text": "3,860"
+  },
+  "days": {
+   "min": 9,
+   "max": 9
+  },
+  "daysText": "9",
+  "operatorGrades": "",
+  "notes": "Buddhist village and cave near the Tibetan border",
+  "status": "open",
+  "verified": false
+ },
+ {
+  "id": "lower-manaslu",
+  "name": "Lower Manaslu villages",
+  "level": 2,
+  "levelLabel": "Easy-Moderate",
+  "country": "Nepal",
+  "region": "Nepal, Gorkha",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 2800,
+   "text": "2,800"
+  },
+  "days": {
+   "min": 4,
+   "max": 4
+  },
+  "daysText": "4",
+  "operatorGrades": "",
+  "notes": "Gurung villages Barpak and Laprak, below the restricted area",
+  "status": "open",
+  "verified": false
+ },
+ {
+  "id": "chisapani-nagarkot",
+  "name": "Chisapani and Nagarkot",
+  "level": 1,
+  "levelLabel": "Easy",
+  "country": "Nepal",
+  "region": "Nepal, Kathmandu",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 2175,
+   "text": "2,175"
+  },
+  "days": {
+   "min": 3,
+   "max": 3
+  },
+  "daysText": "3",
+  "operatorGrades": "",
+  "notes": "Short walk along the rim of the Kathmandu valley",
+  "status": "open",
+  "verified": false
  }
 ]

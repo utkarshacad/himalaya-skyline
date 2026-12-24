@@ -2,7 +2,7 @@
  "about": "Himalayan treks: facts, path difficulty and sources. Format: docs/treks.md. Built by tools/trek/catalog/build.py.",
  "checked": "2026-12-24",
  "credit": "© OpenStreetMap contributors (ODbL). Heights: Copernicus GLO-30.",
- "count": 245,
+ "count": 258,
  "levels": {
   "1": "Easy",
   "2": "Easy-Moderate",
@@ -60,6 +60,132 @@
     {
      "name": "The Broke Backpacker",
      "url": "https://www.thebrokebackpacker.com/hikes-in-pakistan/"
+    }
+   ]
+  },
+  {
+   "id": "royal-trek",
+   "name": "Royal Trek",
+   "level": 1,
+   "levelLabel": "Easy",
+   "country": "Nepal",
+   "region": "Nepal, Pokhara",
+   "area": "Annapurna",
+   "range": "himalaya",
+   "path": {
+    "level": 1,
+    "label": "Easy path",
+    "why": "Village paths with short climbs",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 1730,
+    "text": "1,730"
+   },
+   "days": {
+    "min": 4,
+    "max": 4
+   },
+   "daysText": "4",
+   "start": "Bijayapur",
+   "end": "Begnas Tal",
+   "km": {
+    "published": [
+     45.0,
+     45.0
+    ],
+    "measured": 34.3,
+    "fits": true
+   },
+   "shape": "one way",
+   "climb": 1872,
+   "season": [
+    3,
+    4,
+    5,
+    9,
+    10,
+    11
+   ],
+   "line": "mostly",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": "Annapurna permit",
+   "notes": "Low village walk east of Pokhara; companies give heights the ground here does not reach",
+   "operatorGrades": "",
+   "verified": true,
+   "agree": [
+    "Himalayan Glacier",
+    "Nepal Alternative Treks"
+   ],
+   "sources": [
+    {
+     "name": "Nepal Alternative Treks",
+     "url": "https://nepalalternativetreks.com/trip/the-royal-trek/"
+    },
+    {
+     "name": "Himalayan Glacier",
+     "url": "https://www.himalayanglacier.com/trips/the-royal-trek/"
+    }
+   ]
+  },
+  {
+   "id": "chisapani-nagarkot",
+   "name": "Chisapani and Nagarkot",
+   "level": 1,
+   "levelLabel": "Easy",
+   "country": "Nepal",
+   "region": "Nepal, Kathmandu",
+   "area": "Langtang",
+   "range": "himalaya",
+   "path": {
+    "level": 1,
+    "label": "Easy path",
+    "why": "Forest paths, steps and dirt road",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 2175,
+    "text": "2,175",
+    "measured": 2430
+   },
+   "days": {
+    "min": 3,
+    "max": 3
+   },
+   "daysText": "3",
+   "start": "Sundarijal",
+   "end": "Changunarayan",
+   "km": {
+    "published": null,
+    "measured": 43.7
+   },
+   "shape": "one way",
+   "climb": 1795,
+   "season": [
+    3,
+    4,
+    5,
+    9,
+    10,
+    11
+   ],
+   "line": "mapped",
+   "nights": 3,
+   "status": "open",
+   "closure": null,
+   "permits": "Shivapuri park permit",
+   "notes": "Short walk along the rim of the Kathmandu valley",
+   "operatorGrades": "",
+   "verified": false,
+   "agree": [
+    "Nepal Alternative Treks"
+   ],
+   "sources": [
+    {
+     "name": "Nepal Alternative Treks",
+     "url": "https://nepalalternativetreks.com/?p=583"
     }
    ]
   },
@@ -988,6 +1114,70 @@
     {
      "name": "Himalaya Shelter",
      "url": "https://himalayashelter.com/trek/khaliya-top-trek"
+    }
+   ]
+  },
+  {
+   "id": "panchase",
+   "name": "Panchase",
+   "level": 1,
+   "levelLabel": "Easy",
+   "country": "Nepal",
+   "region": "Nepal, Pokhara",
+   "area": "Annapurna",
+   "range": "himalaya",
+   "path": {
+    "level": 2,
+    "label": "Mountain path",
+    "why": "Clear path with a long climb on stone steps",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 2500,
+    "text": "2,500"
+   },
+   "days": {
+    "min": 4,
+    "max": 4
+   },
+   "daysText": "4",
+   "start": "Pumdi Bhumdi",
+   "end": "Bhadaure",
+   "km": {
+    "published": null,
+    "measured": 18.8
+   },
+   "shape": "one way",
+   "climb": 1166,
+   "season": [
+    3,
+    4,
+    5,
+    9,
+    10,
+    11
+   ],
+   "line": "mapped",
+   "nights": 2,
+   "status": "open",
+   "closure": null,
+   "permits": "Annapurna permit, TIMS card",
+   "notes": "Forest ridge above Phewa Lake with an Annapurna view",
+   "operatorGrades": "",
+   "verified": true,
+   "agree": [
+    "Nepalgram",
+    "kimkim",
+    "map"
+   ],
+   "sources": [
+    {
+     "name": "Nepalgram",
+     "url": "https://nepalgram.com/trip/panchase-trekking-near-pokhara/"
+    },
+    {
+     "name": "kimkim",
+     "url": "https://www.kimkim.com/c/panchase-trek-4-day-itinerary"
     }
    ]
   },
@@ -2226,6 +2416,70 @@
     {
      "name": "Tour My India",
      "url": "https://www.tourmyindia.com/treks/tough-treks-in-uttarakhand.html"
+    }
+   ]
+  },
+  {
+   "id": "lower-manaslu",
+   "name": "Lower Manaslu villages",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Nepal",
+   "region": "Nepal, Gorkha",
+   "area": "Langtang",
+   "range": "himalaya",
+   "path": {
+    "level": 2,
+    "label": "Mountain path",
+    "why": "Village paths with long steep climbs",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 2800,
+    "text": "2,800"
+   },
+   "days": {
+    "min": 4,
+    "max": 4
+   },
+   "daysText": "4",
+   "start": "Baluwa",
+   "end": "Soti Khola",
+   "km": {
+    "published": null,
+    "measured": 39.8
+   },
+   "shape": "one way",
+   "climb": 3004,
+   "season": [
+    3,
+    4,
+    5,
+    9,
+    10,
+    11
+   ],
+   "line": "mapped",
+   "nights": 4,
+   "status": "open",
+   "closure": null,
+   "permits": "TIMS card",
+   "notes": "Gurung villages Barpak and Laprak, below the restricted area",
+   "operatorGrades": "",
+   "verified": true,
+   "agree": [
+    "Nepal Alternative Treks",
+    "Nepalgram",
+    "map"
+   ],
+   "sources": [
+    {
+     "name": "Nepalgram",
+     "url": "https://nepalgram.com/trip/manaslu-cultural-circuit-trek/"
+    },
+    {
+     "name": "Nepal Alternative Treks",
+     "url": "https://nepalalternativetreks.com/trip/lower-manaslu-trek/"
     }
    ]
   },
@@ -3673,6 +3927,68 @@
    ]
   },
   {
+   "id": "ama-yangri",
+   "name": "Ama Yangri",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Nepal",
+   "region": "Nepal, Helambu",
+   "area": "Langtang",
+   "range": "himalaya",
+   "path": {
+    "level": 2,
+    "label": "Mountain path",
+    "why": "Forest and ridge path, steep to the top",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 3771,
+    "text": "3,771"
+   },
+   "days": {
+    "min": 3,
+    "max": 3
+   },
+   "daysText": "3",
+   "start": "Tarkeghyang",
+   "end": "Tarkeghyang",
+   "km": {
+    "published": null,
+    "measured": 6.4
+   },
+   "shape": "there and back",
+   "climb": 1000,
+   "season": [
+    3,
+    4,
+    5,
+    9,
+    10,
+    11
+   ],
+   "line": "mapped",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": "Langtang park permit, TIMS card",
+   "notes": "Short climb from Tarkeghyang to a hilltop you can walk up",
+   "operatorGrades": "",
+   "verified": false,
+   "agree": [
+    "Himalayan Recreation"
+   ],
+   "sources": [
+    {
+     "name": "Himalayan Recreation",
+     "url": "https://www.himalayanrecreation.com/tours/ama-yangri-trek"
+    },
+    {
+     "name": "Nepalgram",
+     "url": "https://nepalgram.com/trip/ama-yangri-trek-helambu-nepal/"
+    }
+   ]
+  },
+  {
    "id": "kalpeshwar-rudranath",
    "name": "Kalpeshwar–Rudranath",
    "level": 2,
@@ -4217,6 +4533,69 @@
     "map"
    ],
    "sources": []
+  },
+  {
+   "id": "lapchi-kang",
+   "name": "Lapchi Kang (Milarepa cave)",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Nepal",
+   "region": "Nepal, Dolakha",
+   "area": "Everest",
+   "range": "himalaya",
+   "path": {
+    "level": 2,
+    "label": "Mountain path",
+    "why": "Steep, narrow and rocky valley path",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 3860,
+    "text": "3,860"
+   },
+   "days": {
+    "min": 9,
+    "max": 9
+   },
+   "daysText": "9",
+   "start": "Lamabagar",
+   "end": "Lamabagar",
+   "km": {
+    "published": null,
+    "measured": 55.0
+   },
+   "shape": "there and back",
+   "climb": 3153,
+   "season": [
+    3,
+    4,
+    5,
+    9,
+    10,
+    11
+   ],
+   "line": "mostly",
+   "nights": 8,
+   "status": "open",
+   "closure": null,
+   "permits": "Gaurishankar permit, TIMS card",
+   "notes": "Buddhist village and cave near the Tibetan border",
+   "operatorGrades": "",
+   "verified": true,
+   "agree": [
+    "Nepalgram",
+    "map"
+   ],
+   "sources": [
+    {
+     "name": "Nepal Alternative Treks",
+     "url": "https://nepalalternativetreks.com/trip/lapchi-kang-milarepa-cave-trek/"
+    },
+    {
+     "name": "Nepalgram",
+     "url": "https://nepalgram.com/trip/milarepa-cave-trek-lapchi-kang/"
+    }
+   ]
   },
   {
    "id": "rupin-supin",
@@ -6033,6 +6412,134 @@
     {
      "name": "Lonely Planet",
      "url": "https://www.lonelyplanet.com/articles/planning-visit-bhutan"
+    }
+   ]
+  },
+  {
+   "id": "panch-pokhari",
+   "name": "Panch Pokhari",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Nepal",
+   "region": "Nepal, Sindhupalchok",
+   "area": "Langtang",
+   "range": "himalaya",
+   "path": {
+    "level": 2,
+    "label": "Mountain path",
+    "why": "Long steep forest and ridge path",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 4100,
+    "text": "4,100"
+   },
+   "days": {
+    "min": 5,
+    "max": 5
+   },
+   "daysText": "5",
+   "start": "Bhotang",
+   "end": "Bhotang",
+   "km": {
+    "published": null,
+    "measured": 38.2
+   },
+   "shape": "there and back",
+   "climb": 2654,
+   "season": [
+    3,
+    4,
+    5,
+    6,
+    9,
+    10,
+    11
+   ],
+   "line": "mapped",
+   "nights": 5,
+   "status": "open",
+   "closure": null,
+   "permits": "Langtang park permit, TIMS card",
+   "notes": "Five holy lakes below the Jugal range",
+   "operatorGrades": "",
+   "verified": true,
+   "agree": [
+    "Nepalgram",
+    "map"
+   ],
+   "sources": [
+    {
+     "name": "Nepalgram",
+     "url": "https://nepalgram.com/trip/short-panchpokhari-trekking-in-sindhupalchwok/"
+    }
+   ]
+  },
+  {
+   "id": "bhairav-kunda",
+   "name": "Bhairav Kunda",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Nepal",
+   "region": "Nepal, Sindhupalchok",
+   "area": "Langtang",
+   "range": "himalaya",
+   "path": {
+    "level": 2,
+    "label": "Mountain path",
+    "why": "Steep, uneven paths through forest and pasture",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 4124,
+    "text": "4,124",
+    "measured": 4249
+   },
+   "days": {
+    "min": 8,
+    "max": 8
+   },
+   "daysText": "8",
+   "start": "Jalbire",
+   "end": "Larcha",
+   "km": {
+    "published": null,
+    "measured": 62.1
+   },
+   "shape": "one way",
+   "climb": 4928,
+   "season": [
+    3,
+    4,
+    5,
+    9,
+    10,
+    11,
+    12
+   ],
+   "line": "mostly",
+   "nights": 8,
+   "status": "open",
+   "closure": null,
+   "permits": "TIMS card",
+   "notes": "Holy lake below the Jugal range, near the Tatopani road",
+   "operatorGrades": "",
+   "verified": false,
+   "agree": [
+    "Ratopati"
+   ],
+   "sources": [
+    {
+     "name": "Nepal Hiking Team",
+     "url": "https://www.nepalhikingteam.com/package/bhairav-kunda-trek"
+    },
+    {
+     "name": "Nepal Hiking",
+     "url": "https://www.nepalhiking.com/tour/bhairav-kunda-trek/"
+    },
+    {
+     "name": "Ratopati",
+     "url": "https://english.ratopati.com/story/60186"
     }
    ]
   },
@@ -9362,11 +9869,11 @@
      174.0,
      174.0
     ],
-    "measured": 132.4,
+    "measured": 131.1,
     "fits": true
    },
    "shape": "one way",
-   "climb": 7636,
+   "climb": 7043,
    "season": [
     3,
     4,
@@ -13165,6 +13672,65 @@
    ]
   },
   {
+   "id": "nar-phu-teri-la-mustang",
+   "name": "Nar Phu to Upper Mustang (Teri La)",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "Nepal, Manang and Mustang",
+   "area": "Annapurna",
+   "range": "himalaya",
+   "path": {
+    "level": 3,
+    "label": "Rough ground",
+    "why": "Scree and loose rock on the pass, snow or ice at times",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 5595,
+    "text": "5,595"
+   },
+   "days": {
+    "min": 21,
+    "max": 21
+   },
+   "daysText": "21",
+   "start": "Koto",
+   "end": "Jomsom",
+   "km": {
+    "published": null,
+    "measured": 212.8
+   },
+   "shape": "one way",
+   "climb": 12584,
+   "season": [
+    3,
+    4,
+    5,
+    9,
+    10,
+    11
+   ],
+   "line": "mostly",
+   "nights": 17,
+   "status": "restricted",
+   "closure": null,
+   "permits": "Mustang and Nar Phu restricted area permits, Annapurna permit",
+   "notes": "Crossing from the Nar valley into Mustang by a pass above 5,500 m",
+   "operatorGrades": "",
+   "verified": true,
+   "agree": [
+    "Magical Nepal",
+    "map"
+   ],
+   "sources": [
+    {
+     "name": "Magical Nepal",
+     "url": "https://www.magicalnepal.com/trip/nar-phu-teri-la-upper-mustang-trek/"
+    }
+   ]
+  },
+  {
    "id": "buran-ghati",
    "name": "Buran Ghati",
    "level": 4,
@@ -13731,6 +14297,135 @@
    ]
   },
   {
+   "id": "dolpo-to-rara",
+   "name": "Dolpo to Rara Lake",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "Nepal",
+   "region": "Nepal, Dolpa and Mugu",
+   "area": "West Nepal",
+   "range": "himalaya",
+   "path": {
+    "level": 3,
+    "label": "Rough ground",
+    "why": "Scree, narrow ledges and river crossings with no clear path",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 5563,
+    "text": "5,563"
+   },
+   "days": {
+    "min": 20,
+    "max": 20
+   },
+   "daysText": "20",
+   "start": "Juphal",
+   "end": "Talcha",
+   "km": {
+    "published": null,
+    "measured": 223.1
+   },
+   "shape": "one way",
+   "climb": 13779,
+   "season": [
+    4,
+    5,
+    9,
+    10
+   ],
+   "line": "mapped",
+   "nights": 20,
+   "status": "restricted",
+   "closure": null,
+   "permits": "Dolpo restricted area permit, Shey Phoksundo and Rara park permits",
+   "notes": "From Shey Gompa west over two high passes to Rara Lake",
+   "operatorGrades": "",
+   "verified": true,
+   "agree": [
+    "Magical Nepal",
+    "Project Himalaya",
+    "map"
+   ],
+   "sources": [
+    {
+     "name": "Magical Nepal",
+     "url": "https://www.magicalnepal.com/trip/upper-dolpo-rara-lake-traverse-trek/"
+    },
+    {
+     "name": "Project Himalaya",
+     "url": "https://project-himalaya.com/ght-mustang-dolpo-mugu.html"
+    }
+   ]
+  },
+  {
+   "id": "dolpo-to-mustang",
+   "name": "Dolpo to Mustang",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "Nepal",
+   "region": "Nepal, Dolpa and Mustang",
+   "area": "Annapurna",
+   "range": "himalaya",
+   "path": {
+    "level": 3,
+    "label": "Rough ground",
+    "why": "Remote high passes, little-used trail to the Ghami pass",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 5694,
+    "text": "5,694"
+   },
+   "days": {
+    "min": 28,
+    "max": 28
+   },
+   "daysText": "28",
+   "start": "Juphal",
+   "end": "Jomsom",
+   "km": {
+    "published": null,
+    "measured": 340.5
+   },
+   "shape": "one way",
+   "climb": 14480,
+   "season": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "line": "mostly",
+   "nights": 26,
+   "status": "restricted",
+   "closure": null,
+   "permits": "Dolpo restricted area permit, Shey Phoksundo and Annapurna permits",
+   "notes": "From Phoksundo Lake over the high passes to Lo Manthang; nobody has mapped the trail over the Ghami pass",
+   "operatorGrades": "",
+   "verified": true,
+   "agree": [
+    "Himalayan Companion",
+    "Magical Nepal",
+    "map"
+   ],
+   "sources": [
+    {
+     "name": "Magical Nepal",
+     "url": "https://www.magicalnepal.com/trip/upper-dolpo-upper-mustang-traverse-trek/"
+    },
+    {
+     "name": "Himalayan Companion",
+     "url": "https://www.himalayancompanion.com/upper-dolpo-upper-mustang-via-ghami-pass-1"
+    }
+   ]
+  },
+  {
    "id": "kanamo-peak",
    "name": "Kanamo Peak",
    "level": 5,
@@ -14276,6 +14971,71 @@
     {
      "name": "TravelTriangle",
      "url": "https://traveltriangle.com/blog/trekking-places-in-himachal/"
+    }
+   ]
+  },
+  {
+   "id": "tilman-pass",
+   "name": "Panch Pokhari to Langtang (Tilman Pass)",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "Nepal",
+   "region": "Nepal, Langtang",
+   "area": "Langtang",
+   "range": "himalaya",
+   "path": {
+    "level": 4,
+    "label": "Glacier or ropes",
+    "why": "Moraine, boulders and an icy pass with crampons and rope",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 5320,
+    "text": "5,320"
+   },
+   "days": {
+    "min": 14,
+    "max": 14
+   },
+   "daysText": "14",
+   "start": "Syabrubesi",
+   "end": "Bhotang",
+   "km": {
+    "published": null,
+    "measured": 83.8
+   },
+   "shape": "one way",
+   "climb": 4971,
+   "season": [
+    3,
+    4,
+    5,
+    6,
+    9,
+    10,
+    11
+   ],
+   "line": "mostly",
+   "nights": 10,
+   "status": "open",
+   "closure": null,
+   "permits": "Langtang park permit, TIMS card",
+   "notes": "From the Langtang valley over a snow pass to the Panch Pokhari lakes",
+   "operatorGrades": "",
+   "verified": true,
+   "agree": [
+    "Nepal Nomad",
+    "Nepalgram",
+    "map"
+   ],
+   "sources": [
+    {
+     "name": "Nepalgram",
+     "url": "https://nepalgram.com/trip/tilmang-pass-trekking-langtang-via-helambu/"
+    },
+    {
+     "name": "Nepal Nomad",
+     "url": "https://www.nepalnomad.com/tilman-pass-trek"
     }
    ]
   },
@@ -14856,6 +15616,62 @@
     {
      "name": "Magical Nepal",
      "url": "https://www.magicalnepal.com/trip/sherpani-col-pass-trek/"
+    }
+   ]
+  },
+  {
+   "id": "great-himalaya-trail",
+   "name": "Great Himalaya Trail (all of Nepal)",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "Nepal",
+   "region": "Nepal",
+   "area": "Annapurna",
+   "range": "himalaya",
+   "path": {
+    "level": 4,
+    "label": "Glacier or ropes",
+    "why": "Glaciers, ropes and passes above 6,000 m",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 6146,
+    "text": "6,146"
+   },
+   "days": {
+    "min": 150,
+    "max": 150
+   },
+   "daysText": "150",
+   "start": "Kanchenjunga",
+   "end": "Hilsa",
+   "km": {
+    "published": [
+     1700.0,
+     1700.0
+    ]
+   },
+   "season": [],
+   "line": "none",
+   "nights": 0,
+   "status": "restricted",
+   "closure": null,
+   "permits": null,
+   "notes": "The whole high route from Kanchenjunga to Hilsa, about 1,700 km; most people walk one section",
+   "operatorGrades": "",
+   "verified": true,
+   "agree": [
+    "Wikipedia",
+    "World Expeditions"
+   ],
+   "sources": [
+    {
+     "name": "Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Great_Himalaya_Trail"
+    },
+    {
+     "name": "World Expeditions",
+     "url": "https://worldexpeditions.com/Nepal/Trekking-Walking/Great-Himalaya-Trail-The-Full-Traverse"
     }
    ]
   }

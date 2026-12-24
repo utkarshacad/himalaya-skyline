@@ -433,3 +433,27 @@ everest-view-panorama|nhteam:everest-panorama-trek|Lukla|Lukla|?|9|3880|?|?|?
 saribung-pass|hadvintl:saribung-pass-trek|Jomsom|Koto|?|23|6042|?|?|?
 spituk-stok-via-stok-la|outlook:trek-spituk-stok|Spituk|Stok|?|4|4900|?|?|?
 panwali-kantha|trekupdoc:panwali-kantha-trek|Ghuttu|Ghuttu|?|5|3400|?|?|?
+nar-phu-teri-la-mustang|magical:nar-phu-teri-la-upper-mustang-trek|Khudi|Jomsom|?|21|5595|Mar-May, Sep-Nov|scree, loose rock, possible snow and ice on the pass|Mustang and Nar Phu restricted area permits, Annapurna permit
+dolpo-to-mustang|magical:upper-dolpo-upper-mustang-traverse-trek|Juphal|Jomsom|?|28|5694|Mar-Nov|lightly used trail over the pass|Dolpo restricted area permit, Shey Phoksundo and Annapurna permits
+dolpo-to-mustang|hcompanion:upper-dolpo-upper-mustang-via-ghami-pass-1|?|?|?|?|5694|?|?|?
+dolpo-to-rara|magical:upper-dolpo-rara-lake-traverse-trek|Juphal|Talcha|?|20|5563|Apr-May, Sep-Oct|steep scree, narrow ledges, river fords with no trail|Dolpo restricted area permit, Shey Phoksundo and Rara park permits
+dolpo-to-rara|projecthimalaya:mugu|?|?|?|?|5563|?|?|?
+great-himalaya-trail|wikipedia:ght|Kanchenjunga|Hilsa|1700|150|6146|?|more than 22 passes above 5,000 m|?
+great-himalaya-trail|wex:ght|?|?|1700|150|6180|?|crevassed glaciers, fixed ropes and abseiling|?
+bhairav-kunda|nhteam:bhairav-kunda-trek|Jalbire|Larcha|?|8|4250|Mar-May, Sep-Dec|long steep climb through forest|TIMS card
+bhairav-kunda|nepalhiking:bhairav-kunda-trek|Jalbire|Larcha|?|7|4250|?|steep, uneven paths|?
+bhairav-kunda|ratopati:bhairavkunda|?|?|?|?|4124|?|?|?
+panchase|nepalgram:panchase-trekking-near-pokhara|Bhumdi|Bhadaure|?|4|2500|Mar-May, Sep-Nov|?|Annapurna permit, TIMS card
+panchase|kimkim:panchase-trek-4-day-itinerary|Bhumdi|Naudanda|?|4|2500|Mar-May, Sep-Nov|500 m of stone steps|Annapurna permit, TIMS card
+royal-trek|nat:the-royal-trek|Bijayapur|Begnas Tal|45|4|1730|Mar-May, Sep-Nov|short climbs through terraces|Annapurna permit
+royal-trek|hglacier:the-royal-trek|?|Begnas Tal|?|4|1730|?|?|?
+ama-yangri|himrec:ama-yangri-trek|Tarkeghyang|Tarkeghyang|?|3|3771|Mar-May, Sep-Nov|steady climb to the top|Langtang park permit, TIMS card
+ama-yangri|nepalgram:ama-yangri-trek-helambu-nepal|Tarkeghyang|Tarkeghyang|?|2|3646|Mar-May, Sep-Nov|3 to 4 hours uphill through thick forest|TIMS card
+panch-pokhari|nepalgram:short-panchpokhari-trekking-in-sindhupalchwok|Tuppi Danda|Tuppi Danda|?|5|4100|Mar-Jun, Sep-Nov|one 8 hour day down|Langtang park permit, TIMS card
+tilman-pass|nepalgram:tilmang-pass-trekking-langtang-via-helambu|Syabrubesi|Tuppi Danda|?|9|5320|Mar-May, Sep-Nov|moraine, boulders, loose rock and ice|Langtang park permit
+tilman-pass|nomad:tilman|Syabrubesi|Chautara|?|16|5320|Mar-Jun, Sep-Nov|icy pass with crampons, ice axe and rope|Langtang park permit, TIMS card
+lapchi-kang|nat:lapchi-kang-milarepa-cave-trek|Lamabagar|Lamabagar|?|9|4500|Mar-May, Sep-Nov|steep, rough paths, remote|Gaurishankar permit, TIMS card
+lapchi-kang|nepalgram:milarepa-cave-trek-lapchi-kang|Lumnan|Lumnan|?|5|3776|Mar-May, Sep-Nov|steep slopes, narrow and rocky paths|Gaurishankar permit, TIMS card
+lower-manaslu|nepalgram:manaslu-cultural-circuit-trek|Baluwa|Soti Khola|?|4|2800|Mar-May, Sep-Nov|long climbs and descents|?
+lower-manaslu|nat:lower-manaslu-trek|Gorkha|Ghyampesal|?|6|2800|Mar-May, Sep-Nov|steep, some rocky or narrow parts|TIMS card
+chisapani-nagarkot|natx:chisapani|Sundarijal|Changunarayan|?|3|2175|Mar-May, Sep-Nov|some uphill stretches|Shivapuri park permit

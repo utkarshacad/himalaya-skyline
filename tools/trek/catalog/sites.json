@@ -93,5 +93,15 @@
  "wikipedia:annapurna": {"name": "Wikipedia", "url": "https://en.wikipedia.org/wiki/Annapurna_Circuit"},
  "wikipedia:snowman": {"name": "Wikipedia", "url": "https://en.wikipedia.org/wiki/Snowman_Trek"},
  "windhorse": {"name": "WindhorseTour", "url": "https://windhorsetour.com/tibet-travel-tips/tibet-trekking"},
+"nepalgram": {"name": "Nepalgram", "url": "https://nepalgram.com/trip/{}/"},
+ "nomad:tilman": {"name": "Nepal Nomad", "url": "https://www.nepalnomad.com/tilman-pass-trek"},
+ "hcompanion": {"name": "Himalayan Companion", "url": "https://www.himalayancompanion.com/{}"},
+ "projecthimalaya:mugu": {"name": "Project Himalaya", "url": "https://project-himalaya.com/ght-mustang-dolpo-mugu.html"},
+ "natx:chisapani": {"name": "Nepal Alternative Treks", "url": "https://nepalalternativetreks.com/?p=583"},
+ "ratopati:bhairavkunda": {"name": "Ratopati", "url": "https://english.ratopati.com/story/60186"},
+ "nepalhiking": {"name": "Nepal Hiking", "url": "https://www.nepalhiking.com/tour/{}/"},
+ "hglacier": {"name": "Himalayan Glacier", "url": "https://www.himalayanglacier.com/trips/{}/"},
+ "wex:ght": {"name": "World Expeditions", "url": "https://worldexpeditions.com/Nepal/Trekking-Walking/Great-Himalaya-Trail-The-Full-Traverse"},
+ "wikipedia:ght": {"name": "Wikipedia", "url": "https://en.wikipedia.org/wiki/Great_Himalaya_Trail"},
  "wnt": {"name": "Western Nepal Treks", "url": "https://westernnepaltreks.com/api-saipal-base-camp-trek.html"}
 }

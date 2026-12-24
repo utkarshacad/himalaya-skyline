@@ -8,10 +8,10 @@ What changed lately and what must not be undone, newest first. Several of the ow
 
 ## 2026-12-24, owner's agent: the trek database
 
-- `assets/data/treks-catalog.json` is rebuilt: 245 treks with path difficulty (4 levels, the only filter the owner wants), season, start and end, closures, sources and how far the sources agree. The old fields stay, except `levelRange`, `likelyHarder` and `asOf` (now `checked`), which nothing read.
+- `assets/data/treks-catalog.json` is rebuilt: 258 treks with path difficulty (4 levels, the only filter the owner wants), season, start and end, closures, sources and how far the sources agree. The old fields stay, except `levelRange`, `likelyHarder` and `asOf` (now `checked`), which nothing read.
 - New: `assets/data/trek-lines.json` (all lines, coarse) and `assets/data/trek-routes/<area>.json` (exact lines with heights, and days with sleeping places). Nothing in the game loads them yet. Format and how to rebuild: `docs/treks.md`.
 - Lines marked `sketch` must not be shown as real routes; gaps are to be drawn dashed. Show "© OpenStreetMap contributors" wherever a line is drawn.
-- `tools/trek/build-catalog.py` is gone; the hand-kept rows are in `tools/trek/catalog/*.txt`. Georgia's Atsunta Pass is out (it is in the Caucasus); 33 treks are new, 23 of them because Indiahikes, Bikat, TTH or Trekup sell them. 23 treks still have no source page, and 161 have days so far: `docs/treks.md` says how to add more.
+- `tools/trek/build-catalog.py` is gone; the hand-kept rows are in `tools/trek/catalog/*.txt`. Georgia's Atsunta Pass is out (it is in the Caucasus); 46 treks are new, 36 of them because Indian or Nepali companies sell them. 23 treks still have no source page, and 171 have days so far: `docs/treks.md` says how to add more. Climbs that need gear or a permit (summits) stay out of this list. A height written `4801<` in `nights.txt` puts that camp before the pass; five last camps had landed behind theirs.
 
 ## 2026-12-23, owner's agent: shorter docs
 

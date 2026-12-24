@@ -158,7 +158,7 @@ roopkund|o|Wan@30.20,79.62; Bedni Bugyal@30.206,79.667!; Roopkund@30.2611,79.732
 kugti-pass|p|Hadsar@32.44,76.62; Kugti@32.50,76.68; Kugti Pass@32.57,76.75; Rape@32.65,76.78
 shingo-la|p|Padum@33.465,76.88; Raru@33.33213,76.96918!; Purne@33.26,77.12; Kargyak@33.07,77.22; Shingo La@32.91,77.20; Darcha@32.67,77.20
 mesokanto-la|p|Manang@28.665,84.02; Khangsar@28.66,83.96; Tilicho Base Camp@28.66,83.89; Tilicho Lake@28.69,83.85; Mesokanto La@28.70,83.80; Jomsom@28.78,83.72
-manaslu-circuit|p|Soti Khola@28.17,84.87; Machha Khola@28.23,84.87; Jagat@28.35,84.90; Deng@28.50,84.88; Namrung@28.53,84.78; Lho@28.56,84.73; Samagaon@28.59,84.64; Samdo@28.64,84.65; Larkya La@28.67,84.55; Bimthang@28.63,84.47; Dharapani@28.52,84.36
+manaslu-circuit|p|Soti Khola@28.15868,84.86851!; Machha Khola@28.23,84.87; Jagat@28.35,84.90; Deng@28.50,84.88; Namrung@28.53,84.78; Lho@28.56,84.73; Samagaon@28.59,84.64; Samdo@28.64,84.65; Dharamsala@28.65896,84.58428!; Larkya La@28.67,84.55; Bimthang@28.63,84.47; Dharapani@28.52,84.36
 ganja-la|p|Syabrubesi@28.16,85.34; Langtang@28.21,85.52; Kyanjin Gompa@28.21,85.565; Ganja La@28.155,85.565; Tarkeghyang@28.00,85.55; Sermathang@27.95,85.58; Melamchi Bazar@27.83,85.58
 kanchenjunga-circuit|p|Suketar@27.35,87.69; Chirwa@27.47,87.76; Sekathum@27.52,87.80; Gyabla@27.60,87.88; Ghunsa@27.66,87.935; Kambachen@27.72,87.98; Lhonak@27.78,88.05; Pangpema@27.79,88.10; Ghunsa@27.66,87.935; Cheram@27.55,88.01; Ramche@27.59407,88.03138!; Oktang@27.60881,88.05818!; Ramche@27.59407,88.03138!; Cheram@27.55,88.01; Yamphudin@27.45131,87.90851!; Suketar@27.35,87.69
 kanchenjunga-north-bc|o|Suketar@27.35,87.69; Chirwa@27.47,87.76; Sekathum@27.52,87.80; Gyabla@27.60,87.88; Ghunsa@27.66,87.935; Kambachen@27.72,87.98; Lhonak@27.78,88.05; Pangpema@27.79,88.10
@@ -224,3 +224,15 @@ gaumukh-gangotri|o|Gangotri@30.994,78.94; Chirbasa@30.98,79.02; Bhojbasa@30.95,7
 mukta-top|l|Kuflon@30.80455,78.45132!; Mukta Tal@30.81783,78.50817!; Mukta Top@30.81602,78.52433!; Kuflon@30.80455,78.45132!
 pir-panjal-lakes|p|Chandimarh@33.61578,74.42308!; Neel Sar@33.54128,74.50806!; Chandan Sar@33.54959,74.54238!; Nandan Sar@33.55865,74.52597!; Peer Ki Gali@33.62989,74.5192!
 gurez-patalwan-lakes|o|Dawar@34.63338,74.82936!; Patalwan Sar@34.54776,74.8187!
+nar-phu-teri-la-mustang|p|Koto@28.55,84.26; Meta@28.65,84.25; Phu@28.77,84.29; Nar@28.68108,84.19863!; Teri La@28.82703,84.04651!; Tange@28.89,83.95; Yara@29.10,84.00; Lo Manthang@29.18,83.96; Tsarang@29.10,83.93; Ghami@29.06308,83.87301!; Ghiling@29.03,83.85; Chhusang@28.91437,83.81992!; Kagbeni@28.836,83.78; Jomsom@28.78,83.72
+dolpo-to-mustang|p|Juphal@28.98,82.82; Dunai@28.97,82.90; Ringmo@29.16,82.95; Kang La@29.32,82.95; Shey Gompa@29.36,82.95; Namgung@29.38,83.02; Saldang@29.41,83.07; Shimen@29.44657,83.19141!; Tinje@29.37204,83.29123!; Chharka Bhot@29.08989,83.4154!; Nekhem Khola@29.0768,83.5288!; Upper Nekhem Khola@29.1184,83.58!; Below the Ghami pass@29.1408,83.6208!; Ghami pass@29.1520,83.6704!; East of the pass@29.1712,83.7312!; High ridge@29.188,83.7984!; Way down to Ghami@29.136,83.8728!; Ghami@29.06308,83.87301!; Tsarang@29.10,83.93; Lo Manthang@29.18,83.96; Yara@29.10,84.00; Tange@28.89,83.95; Tetang@28.90829,83.83509!; Muktinath@28.817,83.871; Jomsom@28.78,83.72
+dolpo-to-rara|p|Juphal@28.98,82.82; Dunai@28.97,82.90; Ringmo@29.16,82.95; Kang La@29.32,82.95; Shey Gompa@29.36,82.95; Bhijer@29.45183,82.91977!; Pho@29.51989,82.86503!; Shilenchaur@29.65504,82.52058!; Gamgadhi@29.54803,82.1544!; Rara Lake@29.5282,82.0926!; Talcha@29.52,82.14
+bhairav-kunda|p|Jalbire@27.83,85.75; Chanaute@27.87123,85.76029!; Khanigau@27.89777,85.79496!; Bhairab Kunda@27.9899,85.8794!; Chhagam@27.92394,85.86464!; Larcha@27.93309,85.93534!
+panchase|p|Pumdi Bhumdi@28.21003,83.89647!; Panchase Bhanjyang@28.21859,83.81149!; Panchase Peak@28.23003,83.79509!; Bhadaure@28.26448,83.82052!
+royal-trek|p|Bijayapur@28.19062,84.03067!; Kalikasthan@28.21406,84.07447!; Syaklung@28.18758,84.16564!; Begnas Tal@28.16898,84.09052!
+ama-yangri|o|Tarkeghyang@28.00,85.55; Ama Yangri@28.01425,85.56929!
+panch-pokhari|o|Bhotang@27.96618,85.64633!; Nasim Pati@28.00936,85.72839!; Panch Pokhari@28.04194,85.71767!
+tilman-pass|p|Syabrubesi@28.16,85.34; Lama Hotel@28.165,85.43; Langtang@28.21,85.52; Kyanjin Gompa@28.21,85.565; Tilman Pass@28.16282,85.70199!; Panch Pokhari@28.04194,85.71767!; Nasim Pati@28.00936,85.72839!; Bhotang@27.96618,85.64633!
+lapchi-kang|o|Lamabagar@27.91537,86.20883!; Lapchi@28.12035,86.16453!
+lower-manaslu|p|Baluwa@28.167,84.70523!; Barpak@28.20291,84.74451!; Laprak@28.2163,84.80226!; Khorlabesi@28.2544,84.88314!; Soti Khola@28.15868,84.86851!
+chisapani-nagarkot|p|Sundarijal@27.75801,85.41919!; Chisapani@27.82555,85.44839!; Jhule@27.77494,85.49012!; Nagarkot@27.71851,85.51973!; Changunarayan@27.71627,85.42928!

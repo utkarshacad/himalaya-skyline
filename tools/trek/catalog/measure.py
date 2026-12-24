@@ -91,6 +91,14 @@ def read_aside(text):
     return {'side': side}
 
 
+class BeforeTop(int):
+    """A height written as 4801<: the camp lies before the highest ground of that stretch, not at the same height behind it."""
+
+
+def read_height(text):
+    return None if text == '?' else BeforeTop(text[:-1]) if text[-1] == '<' else int(text)
+
+
 def read_nights():
     out = {}
     with open(os.path.join(HERE, 'nights.txt'), encoding='utf8') as f:
@@ -104,7 +112,7 @@ def read_nights():
                     if aside:
                         asides[len(places) + 1] = read_aside(aside)
                     name, height = x.strip().rsplit(' ', 1)
-                    places.append((name, None if height == '?' else int(height)))
+                    places.append((name, read_height(height)))
                 out[trek] = (source, start, places, asides)
     return out
 
@@ -260,7 +268,11 @@ def locate(line, start, nights, places):
             spots[k] = spots[k - 1]  # a rest day
             continue
         share = 1 / (nxt - k + 1)
-        at = by_height(line, h, min(prev, end), max(prev, end), share if end >= prev else 1 - share)
+        lo, hi = min(prev, end), max(prev, end)
+        if isinstance(h, BeforeTop):
+            i = np.where((line.s >= lo) & (line.s <= hi))[0]
+            hi = float(line.s[i[line.h[i].argmax()]])
+        at = by_height(line, h, lo, hi, share if end >= prev else 1 - share)
         spots[k] = (at, 'estimated') if at is not None and h else (prev + (end - prev) * share, 'rough')
     if sum(s[1] == 'rough' for s in spots) > len(spots) / 3:
         return None, 'enough nights'

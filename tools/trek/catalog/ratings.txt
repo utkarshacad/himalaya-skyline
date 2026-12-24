@@ -244,3 +244,16 @@ bodpathri-lakes|2|Meadow paths, one long day past the lakes
 gurez-patalwan-lakes|3|Rocky, one day full of boulders
 marchoi|2|Riverside path, boulders higher up
 animal-pass|3|Uneven, rough climb to the pass
+nar-phu-teri-la-mustang|3|Scree and loose rock on the pass, snow or ice at times
+dolpo-to-mustang|3|Remote high passes, little-used trail to the Ghami pass
+dolpo-to-rara|3|Scree, narrow ledges and river crossings with no clear path
+great-himalaya-trail|4|Glaciers, ropes and passes above 6,000 m
+bhairav-kunda|2|Steep, uneven paths through forest and pasture
+panchase|2|Clear path with a long climb on stone steps
+royal-trek|1|Village paths with short climbs
+ama-yangri|2|Forest and ridge path, steep to the top
+panch-pokhari|2|Long steep forest and ridge path
+tilman-pass|4|Moraine, boulders and an icy pass with crampons and rope
+lapchi-kang|2|Steep, narrow and rocky valley path
+lower-manaslu|2|Village paths with long steep climbs
+chisapani-nagarkot|1|Forest paths, steps and dirt road
