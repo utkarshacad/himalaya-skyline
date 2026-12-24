@@ -117,6 +117,7 @@ check(routes['hampta-pass'].line.length > 100 && Math.abs(routes['hampta-pass'].
 check(Math.abs(by('triund').highPoint.m - 2850) < 60 && by('everest-base-camp').highPoint.m === 5545, 'Triund and Everest Base Camp have their known heights');
 check(['kalpeshwar-rudranath', 'panch-kedar-circuit'].every(i => { const p = routes[i].points.find(p => p.name === 'Rudranath'); return Math.abs(p.m - 3600) < 100; }), 'Rudranath is at the temple, not at the bridge "Dumak to Rudranath" below it');
 check((p => p.indexOf('Panar') >= 0 && p.indexOf('Panar') < p.indexOf('Rudranath'))(routes['kalpeshwar-rudranath'].points.map(p => p.name)), 'the Kalpeshwar line reaches the Panar camp before Rudranath, as its day plan does');
+check(by('kuari-pass').line === 'mapped' && Math.abs(routes['kuari-pass'].points.find(p => p.name === 'Kuari Pass').m - 3815) < 60, 'the Kuari Pass line crosses the pass on the mapped trail, not a slope south of it');
 check(by('aancha-top').start === 'Ranachatti' && by('aancha-top').line !== 'mapped', 'Aancha Top starts in the Yamunotri valley, not at Lohajung');
 check(routes['nandi-kund'].points.at(-1).m < 2300 && !routes['manimahesh-lake'].points.some(p => p.name === 'Dhancho'), 'the Nandi Kund line ends in Urgam village, and no trail sign stands in for Dhancho');
 check(!by('georgia-atsunta-pass'), 'no trek from another mountain range');

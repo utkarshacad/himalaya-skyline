@@ -47,7 +47,7 @@ dev-kyara|o|Jakhol@31.11117,78.22918!; Dev Kyara@31.1685,78.3186!
 jomsom-muktinath|o|Jomsom@28.78,83.72; Kagbeni@28.836,83.78; Jharkot@28.82,83.85; Muktinath@28.817,83.87
 sham-valley|p|Likir@34.28,77.21; Yangthang@34.28,77.15; Hemis Shukpachan@34.32,77.08; Temisgam@34.32,76.99
 kedarkantha|o|Sankri@31.078,78.183; Kedarkantha@31.0225,78.1719!
-kuari-pass|p|Dhak@30.51,79.63; Gulling@30.48,79.62; Khullara@30.45968,79.58748!; Kuari Pass@30.4300,79.5752!; Tali@30.47377,79.57295!; Auli@30.53779,79.56572!
+kuari-pass|p|Dhak@30.51,79.63; Gulling@30.48,79.62; Khullara@30.45968,79.58748!; Kuari Pass@30.4453,79.5753!; Tali@30.47377,79.57295!; Auli@30.53779,79.56572!
 ali-bedni-bugyal|p|Wan@30.20,79.62; Ghairoli Patal@30.19,79.65; Bedni Bugyal@30.20,79.66; Ali Bugyal@30.18,79.67; Didna@30.17,79.63; Wan@30.20,79.62
 kalinchowk|o|Kuri@27.74,86.03; Kalinchok@27.76,86.04
 ruby-valley|p|Syabrubesi@28.16,85.34; Gatlang@28.16,85.27; Pansang Bhanjyang@28.16,85.17; Somdang@28.17,85.20; Tipling@28.17,85.09; Chalish@28.17,85.07; Borang@28.15,85.05

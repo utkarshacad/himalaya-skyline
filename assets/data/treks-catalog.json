@@ -3989,8 +3989,7 @@
    },
    "highPoint": {
     "m": 3815,
-    "text": "3,815",
-    "measured": 4036
+    "text": "3,815"
    },
    "days": {
     "min": 6,
@@ -4004,11 +4003,11 @@
      26.0,
      55.0
     ],
-    "measured": 29.3,
+    "measured": 24.9,
     "fits": true
    },
    "shape": "one way",
-   "climb": 2419,
+   "climb": 2020,
    "season": [
     1,
     2,
@@ -4017,16 +4016,17 @@
     11,
     12
    ],
-   "line": "mostly",
+   "line": "mapped",
    "nights": 4,
    "status": "open",
    "closure": null,
    "permits": "forest permit",
    "notes": null,
    "operatorGrades": "IH Moderate; BRS 3",
-   "verified": false,
+   "verified": true,
    "agree": [
-    "TrekUp India"
+    "TrekUp India",
+    "map"
    ],
    "sources": [
     {
