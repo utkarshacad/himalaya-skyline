@@ -109,7 +109,7 @@ shimshal-pass|~nazirsabir:pamir|Shimshal|Zardgarben 4075 > Shuwerth 4348 > Shuwe
 shingo-la|~tmitrek:darcha-lamayuru-trek|Padum|Raru 3700 > Gyalbokh ? > Purne 3650 > Kargyak ? > Lukung 4400 > Chuminakpo 4800 > Zanskar Sumdo 4000 > Palemo ? > Darcha 3400
 jomsom-muktinath|kimkim:jomsom-muktinath-trek|Jomsom|Kagbeni 2900 > Jharkot ? > Jharkot ? > Jomsom 2790
 dodital|bikat:dodital-Trek|Agoda|Manjhi 2880 > Dodital 3024 > Dodital 3024 {Darwa Pass; 12; 4151} > Agoda 2251
-kalpeshwar-rudranath|~ihdoc:kalpeshwar-rudranath-trek|Kalpeshwar|Bansi Narayan 3500 > Dumak 2400 > Panar 3400 > Panar 3400 {Rudranath; 14; 3600} > Sagar ?
+kalpeshwar-rudranath|~ihdoc:kalpeshwar-rudranath-trek|Kalpeshwar|Bansi Narayan 3500 > Dumak 2400 > Panar 3400 > Panar 3400 > Sagar ?
 mera-la-trek|~hmasters:mera-peak-climbing|Lukla|Chhuthang 3020 > Chatrabuk 4200 > Kothe 3680 > Thangnak 4350 > Thangnak 4350 {rest} > Khare 5045 > Khare 5045 > Kothe 3691 > Thuli Kharka 4300 > Lukla 2860
 numbur-cheese-circuit|~breeze:numbur-cheese-circuit-trek|Shivalaya|Khahare 2175 > Panipakha 3105 > Mane Danda 3940 > Panch Pokhari 4515 > Tare Kharka 4140 > Ngeju Kharka 4325 > Lhachhewar 2665 > Kyama 2380 > Gumdel 2255 > Serding 3360 > Lapchane 2875 > Those 1740
 dodital-darwa-top|~bikat:dodital-Trek|Agoda|Manjhi 2880 > Dodital 3024 > Hanuman Chatti ?
@@ -138,7 +138,7 @@ haramosh-kutwal-lake|~apricottours:kutwal-lake-trek-haramosh-valley|Dassu|Kutwal
 ganja-la|~langtang:ganja-la-pass-trek|Syabrubesi|Lama Hotel 2470 > Langtang 3430 > Kyanjin Gompa 3870 > Kyanjin Gompa 3870 {rest} > Kyanjin Gompa 3870 {Tserko Ri; 10; 5033} > Ngegang 4000 > Keldang ? > Dukpu 4080 > Tarkeghyang 2740 > Shermathang 2621 > Melamchi Bazar 846
 bailey-trail|~bikat:gorichen-trek-arunachal-pradesh|Changla|Nyang 4500 > Lurthim 4350 > Mago 3600 > Jang ?
 snow-leopard-trek|~julehtrek:winter-snow-leopard|Zingchen|Rumbak ? > Rumbak ? {Rumbak valley; ?; ?} > Rumbak ? {Rumbak valley; ?; ?} > Rumbak ? {Rumbak valley; ?; ?} > Rumbak ? {Rumbak valley; ?; ?} > Rumbak ? > Zingchen ?
-nandi-kund|~hhigh:nandi-kund-ghiya-vinayak-pass-trek|Ransi|Bantoli 2700 > Madhyamaheshwar ? > Kachni Khal ? > Pandavsera ? > Nandi Kund ? > Nandi Kund ? {rest} > Barma Bugyal 4100 > Bansi Narayan ? > Urgam 2000
+nandi-kund|~hhigh:nandi-kund-ghiya-vinayak-pass-trek|Ransi|Bantoli 2700 > Madhyamaheshwar ? > Kachni Khal ? > Pandavsera ? > Nandi Kund ? > Nandi Kund ? {rest} > Barma Bugyal 4100 > Bansi Narayan 3500 > Urgam 2000
 kareri-lake|ihdoc:kareri-lake-trek|Kareri|Reoti 2450 > Kareri 1800
 tirich-mir-bc|apricot:tirich|Shagrom|Sheniak 3540 > Shughur Baisun 4038 > Tirich Mir Base Camp 4700 > Tirich Mir Base Camp 4700 {rest} > Shughur Baisun 4038 > Sheniak 3540 > Shagrom ?
 kanamo-peak|ihtrek:kanamo-peak-trek|Kibber|Kanamo Base Camp 4831 > Kanamo Base Camp 4831 {rest} > Kanamo Base Camp 4831 > Kibber 4115

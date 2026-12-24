@@ -3690,7 +3690,8 @@
    "highPoint": {
     "m": 3780,
     "text": "3,780",
-    "why": "measured on the ridge above Rudranath, which itself is at 3,600 m"
+    "why": "measured on the ridge above Rudranath, which itself is at 3,600 m",
+    "measured": 3945
    },
    "days": {
     "min": 4,
@@ -3704,11 +3705,11 @@
      62.0,
      62.0
     ],
-    "measured": 40.4,
+    "measured": 54.2,
     "fits": true
    },
    "shape": "one way",
-   "climb": 3375,
+   "climb": 4323,
    "season": [
     5,
     6,
@@ -3716,7 +3717,7 @@
     10,
     11
    ],
-   "line": "mostly",
+   "line": "mapped",
    "nights": 5,
    "status": "open",
    "closure": null,

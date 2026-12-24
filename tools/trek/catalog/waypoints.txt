@@ -24,7 +24,7 @@ madhyamaheshwar|o|Ransi@30.58,79.15; Gaundar@30.60,79.17; Madhyamaheshwar@30.635
 har-ki-dun|o|Taluka@31.08,78.25; Osla@31.12,78.35; Har Ki Dun@31.15,78.42
 gangabal-naranag|o|Naranag@34.355,74.975; Gangabal Lake@34.43,74.92
 helambu|l|Sundarijal@27.77,85.42; Chisapani@27.81,85.45; Kutumsang@27.93,85.48; Tharepati@28.00,85.50; Melamchigaon@28.02,85.53; Tarkeghyang@28.00,85.55; Sermathang@27.95,85.58; Melamchi Bazar@27.83,85.58
-kalpeshwar-rudranath|p|Urgam@30.55,79.46; Kalpeshwar@30.58,79.42; Dumak@30.53,79.42; Rudranath@30.520,79.318!; Panar@30.50,79.32; Sagar@30.43,79.32
+kalpeshwar-rudranath|p|Urgam@30.55,79.46; Kalpeshwar@30.58,79.42; Bansi Narayan@30.53929,79.41056!; Mainwa Khal@30.5567,79.3896!; Dumak@30.53,79.42; Panar@30.46981,79.34701!; Rudranath@30.520,79.318!; Panar@30.46981,79.34701!; Sagar@30.43,79.32
 ratti-gali-lake|o|Dowarian@34.75,74.01; Ratti Gali Lake@34.83,74.06
 ruinsara-tal|o|Taluka@31.08,78.25; Seema@31.12,78.36; Ruinsara Tal@31.08,78.50
 shalu-nartang-and-lhasa-day-walks|p|Shalu Monastery@29.13,88.99; Ngor@29.10,88.85; Narthang@29.19,88.77
@@ -133,7 +133,7 @@ shimshal-pass|o|Shimshal@36.44,75.30; Shuwerth@36.45,75.67; Shimshal Pass@36.46,
 kinner-kailash-shivling|o|Tangling@31.5288,78.2823!; Kinnaur Kailash@31.5365,78.3538!
 ripchar-valley|p|Hinju@34.18704,76.93533!; Konze La@34.1110,76.9673!; Ripchar La@34.0140,77.0886!; Chilling@34.03852,77.20285!
 thamsar-pass|p|Bir@32.04,76.72; Rajgundha@32.09,76.77; Palachak@32.13,76.82; Thamsar Pass@32.20,76.83; Bara Bhangal@32.28,76.85
-nandi-kund|p|Ransi@30.58,79.15; Madhyamaheshwar@30.635,79.222!; Nandi Kund@30.6043,79.3252!; Ghiya Vinayak Pass@30.5998,79.3406!; Bansi Narayan@30.5567,79.3896!; Urgam@30.5401,79.4566!
+nandi-kund|p|Ransi@30.58,79.15; Madhyamaheshwar@30.635,79.222!; Nandi Kund@30.6043,79.3252!; Ghiya Vinayak Pass@30.5998,79.3406!; Mainwa Khal@30.5567,79.3896!; Urgam@30.5401,79.4566!
 jomolhari-main|p|Sharna Zampa@27.60099,89.29094!; Shing Karap@27.63925,89.25835!; Thangthangkha@27.69637,89.28716!; Jangothang@27.77288,89.33878!; Lingshi@27.86062,89.43675!; Shodu@27.80,89.52; Barshong@27.73028,89.58267!; Dodena@27.58,89.63!
 spituk-stok-via-stok-la|p|Spituk@34.12,77.52; Zingchen@34.11,77.41; Rumbak@34.06,77.42; Stok La@34.04,77.47; Stok@34.07,77.54
 makalu-bc|o|Num@27.55,87.28; Seduwa@27.57,87.25; Tashigaon@27.62,87.24; Khongma@27.66,87.22; Shipton La@27.70,87.20; Dobato@27.71,87.18; Yangle Kharka@27.76,87.17; Langmale@27.80,87.13; Makalu Base Camp@27.85,87.09
