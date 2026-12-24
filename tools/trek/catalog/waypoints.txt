@@ -151,7 +151,7 @@ bali-pass|p|Taluka@31.08,78.25; Seema@31.12,78.36; Ruinsara Tal@31.08,78.50; Bal
 bailey-trail|p|Changla@27.50174,92.37936!; Poshing La@27.54948,92.3712!; Tse La@27.65599,92.38747!; Mago@27.68834,92.20811!; Jang@27.58,91.98
 k2-bc-concordia|o|Askole@35.68,75.82; Paiju@35.68,76.12; Urdukas@35.73,76.29; Concordia@35.74,76.51; K2 Base Camp@35.83,76.51
 khatling-sahasratal-masar-tal|p|Ghuttu@30.53,78.74; Gangi@30.62,78.75; Khatling Glacier@30.78,78.92; Masar Tal@30.76,78.98; Vasuki Tal@30.76,79.02; Kedarnath@30.735,79.067
-lamayuru-padum|p|Lamayuru@34.28,76.77; Wanla@34.25,76.83; Hanupatta@34.10,76.78; Sirsir La@34.05,76.80; Photoksar@34.03,76.83; Singe La@33.95,76.85; Lingshed@33.90,76.82; Hanuma La@33.85,76.82; Parfi La@33.80,76.82; Pishu@33.63,76.88; Karsha@33.54,76.89; Padum@33.465,76.88
+lamayuru-padum|p|Lamayuru@34.28,76.77; Wanla@34.25,76.83; Hanupatta@34.10,76.78; Sirsir La@34.05,76.80; Photoksar@34.03,76.83; Camp below Singe La@33.99428,76.88792!; Singe La@33.95,76.85; Lingshed@33.90,76.82; Hanuma La@33.85,76.82; Parfi La@33.80,76.82; Pishu@33.63,76.88; Karsha@33.54,76.89; Padum@33.465,76.88
 laya-gasa|p|Sharna Zampa@27.60099,89.29094!; Jangothang@27.79366,89.36651!; Lingshi@27.86062,89.43675!; Chebisa@27.90,89.50; Sinche La@28.02,89.63; Laya@28.07,89.68; Gasa@27.90,89.73
 shishapangma-bc|o|Selung@28.55,85.75; Shishapangma Base Camp@28.47,85.78
 roopkund|o|Wan@30.20,79.62; Bedni Bugyal@30.206,79.667!; Roopkund@30.2611,79.7329!
@@ -174,7 +174,7 @@ mayali-pass|p|Ghuttu@30.53,78.74; Gangi@30.62,78.75; Masar Tal@30.76,78.98; Maya
 lower-dolpo|p|Juphal@28.98,82.82; Dunai@28.97,82.90; Tarakot@28.93,83.02; Dho Tarap@29.15,83.17; Numa La@29.18,83.08; Baga La@29.17,83.02; Ringmo@29.16,82.95; Chhepka@29.05,82.94; Juphal@28.98,82.82
 nar-phu|p|Koto@28.55,84.26; Meta@28.65,84.25; Phu@28.77,84.29; Nar@28.68,84.21; Kang La@28.67,84.11; Ngawal@28.65,84.10
 gama-kharta-valley|l|Youpa@28.05,87.31; Shao La@28.0055,87.2724!; Langma La@28.03958,87.19924!; Kharta@28.10,87.20; Youpa@28.05,87.31
-lamayuru-darcha|p|Lamayuru@34.28,76.77; Photoksar@34.03,76.83; Singe La@33.95,76.85; Lingshed@33.90,76.82; Pishu@33.63,76.88; Padum@33.465,76.88; Purne@33.26,77.12; Kargyak@33.07,77.22; Shingo La@32.91,77.20; Darcha@32.67,77.20
+lamayuru-darcha|p|Lamayuru@34.28,76.77; Photoksar@34.03,76.83; Camp below Singe La@33.99428,76.88792!; Singe La@33.95,76.85; Lingshed@33.90,76.82; Pishu@33.63,76.88; Padum@33.465,76.88; Raru@33.33213,76.96918!; Purne@33.26,77.12; Kargyak@33.07,77.22; Shingo La@32.91,77.20; Darcha@32.67,77.20
 gokyo-lakes-and-gokyo-ri|o|Lukla@27.687,86.731; Phakding@27.74,86.713; Namche Bazaar@27.804,86.710; Dole@27.87,86.73; Machhermo@27.90,86.715; Gokyo@27.954,86.695; Gokyo Ri@27.96,86.68
 renjo-la|p|Lukla@27.687,86.731; Namche Bazaar@27.804,86.710; Thame@27.83,86.65; Lungden@27.92,86.63; Renjo La@27.948,86.658; Gokyo@27.954,86.695; Dole@27.87,86.73; Namche Bazaar@27.804,86.710; Lukla@27.687,86.731
 nubra|p|Sabu@34.13,77.63; Digar La@34.22,77.73; Digar@34.28,77.77; Khalsar@34.50,77.68; Diskit@34.54,77.56

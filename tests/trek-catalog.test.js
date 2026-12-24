@@ -106,6 +106,8 @@ every(D2, r => {
 }, 'the days add up to the trek');
 every(D2, r => r.days.rows.every(d => d.km === null || d.up + d.down <= d.km * 700 + 100), 'no day climbs more than its distance allows');
 every(D2, r => r.days.rows.every(d => d.km === null || (d.km >= 0 && d.km <= 35 && d.up >= 0 && d.down >= 0)), 'no day is longer than 35 km');
+every(D2, r => r.days.rows.every((d, i) => i === 0 || d.km !== 0 || !!d.rest + !!d.side + !!d.stay === 1), 'a day without distance is a rest, a side walk, or marked as not checked');
+check(routes['valley-of-flowers-hemkund'].days.rows.some(d => d.side && d.side.name === 'Valley of Flowers'), 'the Valley of Flowers trek visits the valley');
 
 // spot checks against the sources (Dec 2026)
 check(['kgl', 'kalindi-khal', 'kedartal'].every(i => by(i).status === 'closed'), 'Kashmir Great Lakes, Kalindi Khal and Kedartal are closed');

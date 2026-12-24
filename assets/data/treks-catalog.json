@@ -407,7 +407,7 @@
     11
    ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 2,
    "status": "restricted",
    "closure": {
     "kind": "season",
@@ -2666,7 +2666,7 @@
     10
    ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 4,
    "status": "open",
    "closure": null,
    "permits": "forest permit",
@@ -2745,7 +2745,7 @@
     11
    ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 6,
    "status": "open",
    "closure": null,
    "permits": "conservation area permit and TIMS",
@@ -3518,7 +3518,7 @@
     11
    ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 4,
    "status": "open",
    "closure": null,
    "permits": "forest permit",
@@ -5464,10 +5464,10 @@
    "end": "Motithang",
    "km": {
     "published": null,
-    "measured": 58.0
+    "measured": 37.6
    },
    "shape": "one way",
-   "climb": 3439,
+   "climb": 2621,
    "season": [
     3,
     4,
@@ -5477,8 +5477,8 @@
     10,
     11
    ],
-   "line": "mapped",
-   "nights": 0,
+   "line": "mostly",
+   "nights": 6,
    "status": "open",
    "closure": null,
    "permits": "Bhutan visa and daily fee",
@@ -6690,7 +6690,7 @@
    "climb": 7919,
    "season": [],
    "line": "mostly",
-   "nights": 0,
+   "nights": 9,
    "status": "restricted",
    "closure": null,
    "permits": "forest permit",
@@ -7055,7 +7055,7 @@
     10
    ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 4,
    "status": "open",
    "closure": null,
    "permits": "Inner Line Permit from Joshimath",
@@ -7781,7 +7781,7 @@
    "climb": 6964,
    "season": [],
    "line": "mostly",
-   "nights": 0,
+   "nights": 11,
    "status": "open",
    "closure": null,
    "permits": null,
@@ -7892,18 +7892,18 @@
      100.0,
      110.0
     ],
-    "measured": 308.4,
+    "measured": 291.1,
     "fits": false
    },
    "shape": "one way",
-   "climb": 10053,
+   "climb": 9988,
    "season": [
     7,
     8,
     9
    ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 20,
    "status": "open",
    "closure": null,
    "permits": null,
@@ -10786,7 +10786,7 @@
     10
    ],
    "line": "mostly",
-   "nights": 0,
+   "nights": 5,
    "status": "closed",
    "closure": {
     "kind": "closed",
@@ -11609,7 +11609,7 @@
    "climb": 2236,
    "season": [],
    "line": "mapped",
-   "nights": 0,
+   "nights": 5,
    "status": "open",
    "closure": null,
    "permits": null,
@@ -12712,7 +12712,7 @@
     10
    ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 7,
    "status": "restricted",
    "closure": null,
    "permits": "forest permit",
@@ -12991,7 +12991,7 @@
    "climb": 2918,
    "season": [],
    "line": "mapped",
-   "nights": 0,
+   "nights": 15,
    "status": "open",
    "closure": null,
    "permits": "restricted zone permit",

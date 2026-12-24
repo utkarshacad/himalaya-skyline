@@ -76,17 +76,35 @@ def simplify(xy, keep):
     return np.where(on)[0]
 
 
+def read_aside(text):
+    if text == 'rest':
+        return {'rest': True}
+    name, km, top = (x.strip() for x in text.split(';'))
+    side = {'name': name.lstrip('?')}
+    if km != '?':
+        side['km'] = float(km)
+    if top != '?':
+        side['topM'] = int(top)
+    if name[0] == '?':
+        side['optional'] = True
+    return {'side': side}
+
+
 def read_nights():
     out = {}
     with open(os.path.join(HERE, 'nights.txt'), encoding='utf8') as f:
         for row in f:
             if row.strip() and row[0] != '#':
                 trek, source, start, nights = row.strip().split('|')
-                places = []
+                places, asides = [], {}
                 for x in nights.split('>'):
+                    # {rest} or {Valley of Flowers; 7.5; 3505}: what a second night in one place is for
+                    x, _, aside = x.strip().rstrip('}').partition('{')
+                    if aside:
+                        asides[len(places) + 1] = read_aside(aside)
                     name, height = x.strip().rsplit(' ', 1)
                     places.append((name, None if height == '?' else int(height)))
-                out[trek] = (source, start, places)
+                out[trek] = (source, start, places, asides)
     return out
 
 
@@ -239,12 +257,12 @@ def locate(line, start, nights, places):
     return spots, None
 
 
-def days(line, spots, start, nights):
+def days(line, spots, start, nights, asides):
     """One row per walking day. On a there-and-back trek whose goal lies beyond the last camp, one day goes there and back."""
     names, out = [start] + [n for n, _ in nights], []
     far = max(range(len(spots)), key=lambda k: (spots[k][0], k))
     beyond = line.shape == 'o' and line.length - spots[far][0] > 700
-    rest = [k for k in range(1, len(spots)) if spots[k][0] == spots[k - 1][0] and spots[k][0] == spots[far][0]]
+    rest = [k for k in range(1, len(spots)) if spots[k][0] == spots[k - 1][0] and spots[k][0] == spots[far][0] and k not in asides]
     goal_day = (rest[0] if rest else far + 1) if beyond else None
     goal = line.points[-1][0]['name']
     for k in range(1, len(spots) + (1 if goal_day == len(spots) else 0)):
@@ -259,11 +277,12 @@ def days(line, spots, start, nights):
         else:
             km, up, down, top = line.walk(a, b)
         if km < 0.3 or (names[k] if k < len(names) else '') == names[k - 1] and km < 1.5 and k != goal_day:
-            row['rest'] = True
+            row.update(asides.get(k, {'stay': True}))  # stay: the source has not been asked if it is a rest or a side walk
             km = up = down = 0
         row.update(km=round(km, 1), up=up, down=down, top=round(top))
         if k == 1 and spots[0][1] is None:  # the published start is not on our line
-            row.pop('rest', None)
+            for key in ('rest', 'stay', 'side'):
+                row.pop(key, None)
             row.update(km=None, up=None, down=None)
         if k < len(spots):
             row['sleep'] = {'name': name, 'at': round(b), 'lonLat': line.place(b), 'm': round(line.height(b)), 'position': how}
@@ -321,12 +340,12 @@ def measure(t, trace, ele, places, nights):
     }
     remark = None
     if t['id'] in nights and row['unmapped'] <= .5:      # no days on a line that is only a sketch
-        source, start, sleeps = nights[t['id']]
+        source, start, sleeps, asides = nights[t['id']]
         (w, s), (e, n) = line.xy.min(0) - 0.02, line.xy.max(0) + 0.02
         close = [p for p in places if w < p[1] < e and s < p[2] < n]
         spots, lost = locate(line, start, sleeps, close)
         if spots:
-            row['days'] = {'source': plan(source), 'start': start, 'rows': days(line, spots, start, sleeps)}
+            row['days'] = {'source': plan(source), 'start': start, 'rows': days(line, spots, start, sleeps, asides)}
             steps = [b[0] - a[0] for a, b in zip(spots, spots[1:])]
             if min(steps) < -2000 and line.shape == 'p' or max(map(abs, steps)) > 32000:
                 remark = f'{t["id"]} odd days: {[round(s / 1000, 1) for s in steps]}'
@@ -353,7 +372,7 @@ def show(row):
             'km',
             d['up'],
             d['down'],
-            'rest' if d.get('rest') else '',
+            'rest' if d.get('rest') else d.get('side') or ('stay' if d.get('stay') else ''),
             d.get('via', ''),
             s.get('m'),
             s.get('publishedM'),

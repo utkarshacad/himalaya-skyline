@@ -6,14 +6,14 @@ upper-mustang|kimkim:upper-mustang-trek|Jomsom|Kagbeni 2847 > Chele 3050 > Zhait
 mardi-himal|~kimkim:mardi-himal-base-camp-trek-9-day-itinerary|Kande|Pothana 1900 > Forest Camp 2600 > Badal Danda 3210 > High Camp 3580 > High Camp 3580 > Forest Camp 2600 > Kande ?
 tamang-heritage-trail|kimkim:tamang-heritage-trail|Syabrubesi|Gatlang 2238 > Tatopani 2380 > Thuman 2238 > Briddim 2239 > Syabrubesi 1460
 kanchenjunga-circuit|kimkim:kanchenjunga|Taplejung|Mitlung 996 > Chiruwa 1270 > Sekathum 1660 > Amjilosa 2510 > Gyabla 2730 > Ghunsa 3595 > Ghunsa 3595 > Khambachen 4100 > Khambachen 4100 > Lhonak 4785 > Pangpema 5200 > Pangpema 5200 > Khambachen 4100 > Ghunsa 3595 > Sele La camp 4130 > Tseram 3868 > Ramche 4610 > Ramche 4610 > Tortong 2980 > Yamphudin 1692 > Mamanke 2000 > Kesuwa 2100 > Lalikharka 2220 > Taplejung ?
-everest-three-passes|kimkim:three-passes-trek|Lukla|Phakding 2610 > Namche Bazaar 3440 > Namche Bazaar 3440 > Tengboche 3870 > Dingboche 4410 > Dingboche 4410 > Chhukhung 4730 > Chhukhung 4730 > Lobuche 4940 > Gorak Shep 5164 > Lobuche 4940 > Dzonglha 4830 > Gokyo 4750 > Gokyo 4750 > Lungden ? > Thame 3800 > Namche Bazaar 3440 > Phakding 2610 > Lukla 2850
+everest-three-passes|kimkim:three-passes-trek|Lukla|Phakding 2610 > Namche Bazaar 3440 > Namche Bazaar 3440 {rest} > Tengboche 3870 > Dingboche 4410 > Dingboche 4410 {rest} > Chhukhung 4730 > Chhukhung 4730 {rest} > Lobuche 4940 > Gorak Shep 5164 > Lobuche 4940 > Dzonglha 4830 > Gokyo 4750 > Gokyo 4750 {Gokyo Ri; ?; 5330} > Lungden ? > Thame 3800 > Namche Bazaar 3440 > Phakding 2610 > Lukla 2850
 nar-phu|~kimkim:nar-phu-valley-trek-9-days|Koto|Meta 3560 > Phu 4080 > Phu 4080 > Nar Phedi 3490 > Nar 4110 > Ngawal 3660
 gokyo-lakes-and-gokyo-ri|kimkim:gokyo-lakes-trek|Lukla|Phakding 2610 > Namche Bazaar 3440 > Namche Bazaar 3440 > Dole 4200 > Machhermo 4470 > Machhermo 4470 > Gokyo 4790 > Gokyo 4790 > Phanga ? > Khumjung ? > Namche Bazaar 3440 > Phakding 2610 > Lukla ?
 bagini-glacier|ihdoc:bagini-glacier-trek|Jumma|Dronagiri ? > Longatulli ? > Bagini Base Camp ?
 mayali-pass|ihdoc:mayali-pass-trek|Ghuttu|Reeh ? > Gangi 2590 > Kharsoli ? > Chowki 3690 > Masar Tal 4570 > Vasuki Tal ? > Kedarnath ?
 jomolhari-main|trekup:jomolhari-trek|Sharna Zampa|Thangthangkha 3750 > Jangothang 4040 > Lingshi 4000 > Shodu 4100 > Barshong 3600 > Dodena ?
 snowman-trek|trekup:snowman-trek|Sharna Zampa|Soi Thangthangkha 3750 > Jangothang 4040 > Jangothang 4040 > Lingshi 4010 > Chebisa 3850 > Shomuthang 4250 > Robluthang 4200 > Limithang 4140 > Laya 3800 > Laya 3800 > Rodophu 4160 > Narithang 4900 > Tarina 4350 > Woche 4000 > Lhedi 3700 > Thanza 4150 > Thanza 4150 > Tshochena 5000 > Jichu Dramo 5050 > Thongsa Thang 4400 > Tampetsho 4320 > Maurothang 3620 > Nikachhu ?
-everest-base-camp|kimkim:everest-base-camp-trek|Lukla|Phakding 2610 > Namche Bazaar 3440 > Namche Bazaar 3440 > Tengboche 3870 > Dingboche 4410 > Dingboche 4410 > Lobuche 4940 > Gorak Shep 5164 > Lobuche 4940 > Tengboche 3870 > Namche Bazaar 3440 > Lukla 2850
+everest-base-camp|kimkim:everest-base-camp-trek|Lukla|Phakding 2610 > Namche Bazaar 3440 > Namche Bazaar 3440 {?Everest View Hotel; ?; ?} > Tengboche 3870 > Dingboche 4410 > Dingboche 4410 {?Nangar Dzong; ?; ?} > Lobuche 4940 > Gorak Shep 5164 > Lobuche 4940 > Tengboche 3870 > Namche Bazaar 3440 > Lukla 2850
 annapurna-base-camp|kimkim:annapurna-base-camp-trek|Dhampus|Landruk 1550 > Chhomrong 2040 > Himalaya Hotel 2680 > Machhapuchhre Base Camp 3600 > Annapurna Base Camp 4130 > Annapurna Base Camp 4130 > Himalaya Hotel 2680 > Chhomrong 2040 > Ghandruk 2050
 dhaulagiri-circuit|~kimkim:dhaulagiri-circuit-trek|Darbang|Dharapani 1470 > Muri 1850 > Boghara 2080 > Dobang 2520 > Choriban Khola 3110 > Italian Base Camp 3660 > Italian Base Camp 3660 > Glacier Camp 4210 > Dhaulagiri Base Camp 4740 > Dhaulagiri Base Camp 4740 > Hidden Valley 5200 > Hidden Valley 5200 > Yak Kharka 3680 > Jomsom 2700
 ruby-valley|~ahtrip:ruby-valley-trek|Syabrubesi|Gatlang 2338 > Somdang ? > Tipling 1875 > Chalish ? > Borang ?
@@ -26,7 +26,7 @@ goechala|~bikat:goechala-trek|Yuksom|Sachen 2195 > Tshoka 2900 > Dzongri 3970 > 
 rupin-pass|~bikat:rupin-pass-trek|Dhaula|Jiskun 2099 > Jhaka 2750 > Dhanderas Thatch 3566 > Dhanderas Thatch 3566 > Upper Waterfall 4080 > Ronti Gad 4005 > Sangla ?
 har-ki-dun|~bikat:Har-Ki-Dun-Trek|Taluka|Pauni Garaat 2500 > Seematra 3250 > Seematra 3250 > Pauni Garaat 2500 > Taluka ?
 limi-valley|~kimkim:limi-valley-trek-18-days|Simikot|Dharapori ? > Kermi ? > Yalbang ? > Tumkot ? > Thado Dunga ? > Hilsa ? > Manipeme 3930 > Til 4100 > Chagzur ? > Chagzur ? > Nyalu Base Camp ? > Sheng Jungma ? > Langdogd ? > Lekh Dinga 3890 > Simikot 3000
-kgl|trekup:kashmir-great-lakes|Shitkari|Nichnai 3505 > Vishansar 3658 > Vishansar 3658 > Gadsar 3353 > Satsar 3658 > Gangabal 3505 > Naranag ?
+kgl|trekup:kashmir-great-lakes|Shitkari|Nichnai 3505 > Vishansar 3658 > Vishansar 3658 {rest} > Gadsar 3353 > Satsar 3658 > Gangabal 3505 > Naranag ?
 pin-parvati-pass|trekup:pin-parvati-pass|Barshaini|Kalga ? > Kheerganga ? > Tunda Bhuj ? > Thakur Kuan ? > Odi Thach ? > Mantalai ? > Parvati Base Camp ? > Pin Base Camp ? > Tiya ? > Mud ?
 shrikhand-mahadev|justwravel|Jaon|Singhad ? > Thachru ? > Bhim Dwar 3800 > Bhim Dwar 3800 > Singhad ? > Jaon ?
 trans-bhutan-trail|~tbt|Haa|Paro 2375 > Paro 2375 > Tsalunang 2777 > Thimphu 2609 > Hongtsho 2780 > Thinleygang 1770 > Punakha 1288 > Punakha 1288 > Lingmukha 2147 > Samtengang 1950 > Razawo 1934 > Longtey 3174 > Chendebji 2470 > Tshangkha 2278 > Kewathang 2374 > Geytsa 2889 > Bumthang 2580 > Bumthang 2580 > Ura 3150 > Gayzamchu 3447 > Sengor 2982 > Latonga 2650 > Lingmithang 739 > Mongar 1601 > Korila 2324 > Sherizampa 882 > Drametse 2112 > Gongthung 1781 > Trashigang 1049
@@ -51,11 +51,24 @@ saribung-pass|~ntr|Kagbeni|Chele ? > Syangboche 3600 > Dhakmar ? > Yara ? > Luri
 dhorpatan|~kimkim:dhorpatan-trek|Beni|Dharapani 1859 > Lamsung 2160 > Jaljala 3430 > Dhorpatan 2860
 bali-pass|trekup:bali-pass|Dharkot|Seema 2591 > Rainbasera 3094 > Ruinsara Tal 3597 > Odari 3993 > Bali Col Camp 4602 > Lower Dhamni 3383 > Janki Chatti ?
 tarsar-marsar|~trekup:tarsar-marsar|Aru|Lidderwat 2789 > Shekwas 3353 > Tarsar 3810 > Sundersar 3962 > Homwas 3475 > Aru ?
-valley-of-flowers-hemkund|~trekup:valley-of-flowers|Pulna|Ghangaria 3200 > Ghangaria 3200 > Ghangaria 3200 > Pulna ?
-buran-ghati|trekup:buran-ghati|Janglik|Dayara Thatch 3399 > Litham 3597 > Litham 3597 > Dhunda 3993 > Munirang 4572 > Barua ?
-dayara-bugyal|~trekup:dayara-bugyal|Raithal|Gui 2896 > Gui 2896 > Barsu ?
-gaumukh-tapovan|trekup:gaumukh-tapovan|Gangotri|Chirbasa 3566 > Bhojbasa 3810 > Bhojbasa 3810 > Tapovan 4450 > Bhojbasa 3810 > Gangotri 3109
+valley-of-flowers-hemkund|~trekup:valley-of-flowers|Pulna|Ghangaria 3200 > Ghangaria 3200 {Valley of Flowers; 7.5; 3505} > Ghangaria 3200 > Pulna ?
+buran-ghati|trekup:buran-ghati|Janglik|Dayara Thatch 3399 > Litham 3597 > Litham 3597 {Chandranahan Lake; 7; 4023} > Dhunda 3993 > Munirang 4572 > Barua ?
+dayara-bugyal|~trekup:dayara-bugyal|Raithal|Gui 2896 > Gui 2896 {Dayara Bugyal; 10; 3688} > Barsu ?
+gaumukh-tapovan|trekup:gaumukh-tapovan|Gangotri|Chirbasa 3566 > Bhojbasa 3810 > Bhojbasa 3810 {rest} > Tapovan 4450 > Bhojbasa 3810 > Gangotri 3109
 sar-pass|~trekup:sar-pass|Kasol|Grahan 2347 > Min Thach 3399 > Nagaru 3780 > Biskeri Thach 3353 > Barshaini ?
 parang-la|trekup:parang-la|Chicham|Thaltak ? > Borochin ? > Kharsa Yongma ? > Kapapuche ? > Kitpodansa ? > Chumik Shilde ? > Kiangdom ? > Karzok ?
 warwan-valley|~trekup:warwan-valley|Panikhar|Denora ? > Kalapari ? > Kaintal ? > Humpet ? > Sukhnai ? > Inshan ?
-pangarchulla-peak|~trekup:pangarchulla-peak|Dhak|Gulling 2926 > Khullara 3353 > Khullara 3353 > Khullara 3353 > Dhak ?
+pangarchulla-peak|~trekup:pangarchulla-peak|Dhak|Gulling 2926 > Khullara 3353 > Khullara 3353 {Kuari meadows; 7.5; 3810} > Khullara 3353 > Dhak ?
+ali-bedni-bugyal|~trekup:ali-bedni-bugyal|Wan|Ghairoli Patal 3200 > Khobal Tal 3444 > Didna 2469 > Wan ?
+satopanth-tal|~trekup:satopanth-lake|Mana|Laxmivan ? > Chakrateertha ? > Chakrateertha ? > Mana ?
+lamkhaga-pass|trekup:lamkhaga-pass|Harsil|Kyarkoti 3840 > Lamkhaga Base Camp 4420 > Lamkhaga Base Camp 4420 {rest} > Gundar ? > Dumti 4035 > Rani Kanda 3680 > Chitkul 3435
+nanda-devi-east-bc|~trekup:nanda-devi-base-camp|Munsiari|Lilam ? > Bogdiyar ? > Rilkote ? > Ganghar ? > Nanda Devi East Base Camp 4200 > Martoli ? > Bogdiyar ? > Lilam ? > Munsiari ?
+chandrakhani-pass|trekup:chandrakhani-pass|Rumsu|Naya Tapru 3179 > Chaklani 3463 > Nagruni 3395 > Malana ?
+vasuki-tal|~trekup:vasuki-tal|Gangotri|Bhojbasa ? > Nandanvan ? > Nandanvan ? > Chirbasa ? > Gangotri ?
+triund|ihdoc:triund-trek|Dharamkot|Triund 2850 > Dharamkot ?
+mesokanto-la|~unique:mesokanta-pass-adventure-trek|Manang|Khangsar ? > Tilicho Base Camp ? > Tilicho Lake 4919 > Nam Phu Kharka ? > Jomsom ?
+gondogoro-la|bookatrekking:k2-concordia-gondogoro-la-22-days|Askole|Korofon 3075 > Jhola ? > Paiju 3420 > Paiju 3420 {?Hill above the camp; ?; ?} > Horbose 3795 > Urdukas 3900 > Goro II 4295 > Concordia 4500 > Concordia 4500 {?K2 or Broad Peak Base Camp; ?; ?} > Ali Camp 4800 > Khuspang 4600 > Dalsan 4150 > Saicho 3350 > Saicho 3350 {?Charakusa Valley; ?; ?} > Hushe ?
+lamayuru-darcha|~tmitrek:darcha-lamayuru-trek|Lamayuru|Shilla ? > Hanupatta ? > Photoksar ? > Camp below Singe La ? > Lingshed 3800 > Snertse ? > Hanumil ? > Pishu ? > Rinam ? > Padum 3650 > Padum 3650 > Raru 3700 > Gyalbokh ? > Purne 3650 > Kargyak ? > Lukung 4400 > Chuminakpo 4800 > Zanskar Sumdo 4000 > Palemo ? > Darcha 3400
+lamayuru-padum|tmitrek:lamayuru-padum-trek|Lamayuru|Wanla 3250 > Hanupatta ? > Photoksar ? > Camp below Singe La ? > Lingshed ? > Lingshed ? > Snertse ? > Hanumil ? > Pishu ? > Karsha ? > Padum ?
+druk-path|ttravel:druk|Paro|Jele Dzong 3400 > Jangchulakha 3770 > Jimilang Tsho 3870 > Simkotra Tsho 4180 > Phajoding 3640 > Motithang 2320
+khopra-danda|~kimkim:khopra-danda-trek-11-days|Ghandruk|Tadapani 2650 > Dobato 3420 > Upper Chistibung 2975 > Khopra 3660 > Khopra 3660 > Ghorepani ?
