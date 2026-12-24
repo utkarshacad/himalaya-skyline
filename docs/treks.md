@@ -23,7 +23,7 @@ Two things live here: the **trek database** (every trek, its line, days and sour
 
 **Days.** `days.rows` has one row per day: `from`, `to`, `km`, `up`, `down`, `top` (metres), `rest: true` on a rest day, `via` when the day goes out to the goal and comes back. `sleep` is the night: `at` (metres along the line, so the line can be cut there), `lonLat`, `m` (measured) and `publishedM`. `position` says how the place was found: `mapped` (its name is on the map), `near` (close to where we expect it), `estimated` (the spot at the published height between two known places), `rough` (a guess by distance: do not name it as an exact spot). `km` is null when the published start is not on our line. `days.source` is the itinerary to credit and link (`name`, `url`); `adapted: true` means it was shortened to fit our line. A `sketch` never has days.
 
-**What is still thin (24 Dec 2026).** Of 221 treks, 26 have no source page yet and 90 have one; 123 path levels are "estimated" and 102 high points are not confirmed twice; 44 have days. To add one, put a row in `facts.txt` or `nights.txt` and rebuild.
+**What is still thin (24 Dec 2026).** Of 221 treks, 26 have no source page yet and 90 have one; 123 path levels are "estimated" and 102 high points are not confirmed twice; 53 have days. To add one, put a row in `facts.txt` or `nights.txt` and rebuild.
 
 **Rebuild** (`tools/trek/catalog/`): the text files there are the hand-kept part, one row per fact.
 

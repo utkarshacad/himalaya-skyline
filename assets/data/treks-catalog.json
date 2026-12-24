@@ -1225,10 +1225,10 @@
    "end": "Ghorepani",
    "km": {
     "published": null,
-    "measured": 23.4
+    "measured": 26.1
    },
    "shape": "one way",
-   "climb": 2677,
+   "climb": 2868,
    "season": [],
    "line": "mostly",
    "nights": 0,
@@ -1356,7 +1356,7 @@
     12
    ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 3,
    "status": "open",
    "closure": null,
    "permits": "forest permit",
@@ -3212,11 +3212,11 @@
      62.0,
      62.0
     ],
-    "measured": 39.9,
+    "measured": 40.4,
     "fits": true
    },
    "shape": "one way",
-   "climb": 3345,
+   "climb": 3375,
    "season": [
     5,
     6,
@@ -4339,7 +4339,7 @@
     9
    ],
    "line": "mostly",
-   "nights": 0,
+   "nights": 4,
    "status": "open",
    "closure": null,
    "permits": "no camping inside the park",
@@ -4507,11 +4507,11 @@
      108.0,
      108.0
     ],
-    "measured": 200.1,
+    "measured": 200.7,
     "fits": false
    },
    "shape": "one way",
-   "climb": 13052,
+   "climb": 13082,
    "season": [
     5,
     6,
@@ -4949,7 +4949,7 @@
     9
    ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 6,
    "status": "closed",
    "closure": {
     "kind": "closed",
@@ -6795,7 +6795,7 @@
     10
    ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 5,
    "status": "open",
    "closure": null,
    "permits": "forest permit",
@@ -9678,7 +9678,7 @@
     10
    ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 6,
    "status": "closed",
    "closure": {
     "kind": "closed",
@@ -9750,7 +9750,7 @@
     9
    ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 6,
    "status": "restricted",
    "closure": {
     "kind": "partly",
@@ -9883,7 +9883,7 @@
     11
    ],
    "line": "mostly",
-   "nights": 0,
+   "nights": 5,
    "status": "open",
    "closure": null,
    "permits": "forest permit",
@@ -10705,7 +10705,7 @@
     11
    ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 16,
    "status": "open",
    "closure": null,
    "permits": "national park permit",
@@ -11853,7 +11853,7 @@
     10
    ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 6,
    "status": "open",
    "closure": null,
    "permits": "forest permit",
