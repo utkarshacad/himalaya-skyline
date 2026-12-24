@@ -16,6 +16,7 @@ import math
 import multiprocessing
 import os
 import pickle
+import re
 import sys
 
 import numpy as np
@@ -175,12 +176,17 @@ def candidates(line, name, height, places):
     from resolve import norm, sim
 
     want, out = norm(name), []
-    def alike(other):                # a camp named after a pass is not on the pass
+    if re.fullmatch(r'(high|base|interim|advanced?|lower|upper)?\s*camp\s*\w?', name.lower()):
+        places = []                  # "Camp 3" is a different camp in every valley: only its height can place it
+
+    def alike(other):                # a camp named after a pass, or at its foot, is not on the pass
+        if 'base' in name.lower() and 'base' not in other.lower():
+            return 0
         other = norm(other)
         return 0 if ('pas' in want.split()) != ('pas' in other.split()) else sim(want, other)
 
     for wp, i in line.points:
-        if sim(want, norm(wp['name'])) >= 0.84:
+        if alike(wp['name']) >= 0.84:
             how = 'mapped' if wp['src'] == 'osm' or wp['src'] == 'set' else 'near'
             out.append((float(line.at[i]), 0, how))
             out += [(at, off, how) for at, off in line.passes(*line.xy[i], 300)]
@@ -215,6 +221,7 @@ def effort(step, back):
 def locate(line, start, nights, places):
     """Put every night on the line. Picks the combination that walks least, and walks backwards only on there-and-back treks."""
     first = candidates(line, start, None, places)
+    first = [c for c in first if c[1] <= 300] or first  # the start is a place we know well: no look-alikes far off the line
     rows = [first or [(0.0, 0, None)]]
     rows += [candidates(line, n, h, places) for n, h in nights]
     known = [k for k, r in enumerate(rows) if r]
@@ -234,6 +241,9 @@ def locate(line, start, nights, places):
         if not spots[high] and nights[high - 1][1]:
             at = by_height(line, nights[high - 1][1], 0, line.length, 0.9)
             spots[high] = (at, 'estimated') if at is not None else None
+    # a walk that ends where its last night was, after a round trip to a summit: the last day reaches the end of the line
+    if line.shape == 'p' and len(nights) > 1 and nights[-1][0] == nights[-2][0] == line.points[-1][0]['name']:
+        spots[-1] = (line.length, 'mapped')
     for k in range(1, len(rows)):
         if spots[k]:
             continue

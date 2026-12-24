@@ -35,8 +35,8 @@ def norm(s):
 GEN = {'pass', 'lake', 'base', 'camp', 'glacier', 'top', 'peak', 'village', 'campsite', 'camping', 'the', 'to'}
 grid = {}
 for g in G:
-    # "Dumak to Rudranath" is a bridge or a signpost on the way there, not the place itself
-    ns = [norm(a) for a in g[0] if ' to ' not in a.lower()]
+    # "Dumak to Rudranath" or "Manimahesh Lake Dhanchho Trail" is a bridge or a signpost on the way there, not the place itself
+    ns = [norm(a) for a in g[0] if not re.search(r' to |\b(trail|path|road)\b', a.lower())]
     ns = [n for n in ns if n]
     if ns:
         grid.setdefault((int(g[3] * 5), int(g[4] * 5)), []).append((ns, g))
