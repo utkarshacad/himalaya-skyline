@@ -203,7 +203,7 @@ kailash-kora|l|Darchen@30.975,81.31; Dirapuk@31.10504,81.31691!; Drolma La@31.10
 tashi-lapcha|p|Jagat@27.80,86.20; Simigaon@27.87,86.23; Beding@27.90,86.38; Na@27.88,86.44; Trakarding Glacier@27.86,86.50; Tashi Labsa@27.88,86.56; Thyangbo@27.84,86.61; Thame@27.83,86.65; Namche Bazaar@27.804,86.710; Lukla@27.687,86.731
 amphu-labtsa|p|Lukla@27.687,86.731; Kothe@27.68,86.85; Khare@27.743,86.87; Mera La@27.728,86.90; Seto Pokhari@27.80,86.95; Panch Pokhari@27.86,86.94; Amphu Labtsa@27.888,86.925; Chhukung@27.904,86.87; Dingboche@27.892,86.83; Namche Bazaar@27.804,86.710; Lukla@27.687,86.731
 kalindi-khal|p|Gangotri@30.994,78.94; Bhojbasa@30.95,79.05; Nandanvan@30.90,79.12; Vasuki Tal@30.88,79.17; Kalindi Khal@30.92,79.28; Ghastoli@30.87,79.47; Mana@30.77,79.495; Badrinath@30.744,79.49
-saribung-pass|p|Kagbeni@28.836,83.78; Tsarang@29.10,83.93; Yara@29.10,84.00; Ghuma Tanti@29.02862,84.06537!; Damodar Kunda@28.97597,84.16627!; Saribung La@28.88986,84.17512!; Phu@28.77,84.29; Koto@28.55,84.26
+saribung-pass|p|Kagbeni@28.836,83.78; Chele@28.93106,83.827!; Tsarang@29.10,83.93; Yara@29.10,84.00; Ghuma Tanti@29.02862,84.06537!; Damodar Kunda@28.97597,84.16627!; Saribung La@28.88986,84.17512!; Phu@28.77,84.29; Koto@28.55,84.26
 makalu-to-everest|p|Num@27.55,87.28; Tashigaon@27.62,87.24; Yangle Kharka@27.76,87.17; Makalu Base Camp@27.85,87.09; Sherpani Col@27.86,87.01; West Col@27.86,86.98; Panch Pokhari@27.86,86.94; Amphu Labtsa@27.888,86.925; Chhukung@27.904,86.87; Namche Bazaar@27.804,86.710; Lukla@27.687,86.731
 ebc-to-advanced-bc|o|Everest Base Camp@28.14,86.85; Intermediate Camp@28.09,86.90; Advanced Base Camp@28.03,86.94
 shrikhand-mahadev|o|Jaon@31.564,77.572!; Thachru@31.60839,77.59543!; Shrikhand Mahadev@31.6588,77.6470!

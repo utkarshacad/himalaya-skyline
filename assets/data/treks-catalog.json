@@ -899,24 +899,34 @@
    "start": "Gaurikund",
    "end": "Gaurikund",
    "km": {
-    "published": null,
-    "measured": 28.6
+    "published": [
+     32.0,
+     32.0
+    ],
+    "measured": 28.6,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 1511,
    "season": [],
    "line": "mapped",
-   "nights": 0,
+   "nights": 2,
    "status": "open",
    "closure": null,
    "permits": null,
    "notes": "Pilgrim path, very busy when the temple is open (about May to early November)",
    "operatorGrades": "",
-   "verified": false,
+   "verified": true,
    "agree": [
+    "Tour My India",
     "map"
    ],
-   "sources": []
+   "sources": [
+    {
+     "name": "Tour My India",
+     "url": "https://www.tourmyindia.com/treks/treking_in_kedaranth.html"
+    }
+   ]
   },
   {
    "id": "khaliya-top",
@@ -2025,17 +2035,23 @@
    "climb": 3084,
    "season": [],
    "line": "mapped",
-   "nights": 0,
+   "nights": 6,
    "status": "open",
    "closure": null,
    "permits": null,
    "notes": null,
    "operatorGrades": null,
-   "verified": false,
+   "verified": true,
    "agree": [
+    "Nepal Hiking Team",
     "map"
    ],
-   "sources": []
+   "sources": [
+    {
+     "name": "Nepal Hiking Team",
+     "url": "https://www.nepalhikingteam.com/package/everest-panorama-trek"
+    }
+   ]
   },
   {
    "id": "sham-valley",
@@ -2678,7 +2694,7 @@
    "climb": 2375,
    "season": [],
    "line": "mostly",
-   "nights": 0,
+   "nights": 3,
    "status": "open",
    "closure": null,
    "permits": null,
@@ -2686,12 +2702,17 @@
    "operatorGrades": "BRS 3",
    "verified": false,
    "agree": [
-    "Indiahikes"
+    "Indiahikes",
+    "TrekUp India"
    ],
    "sources": [
     {
      "name": "Indiahikes",
      "url": "https://indiahikes.com/documented-trek/panwali-kantha-trek"
+    },
+    {
+     "name": "TrekUp India",
+     "url": "https://trekupindia.com/documented-trek/panwali-kantha-trek"
     }
    ]
   },
@@ -4334,7 +4355,7 @@
    "climb": 1196,
    "season": [],
    "line": "mapped",
-   "nights": 0,
+   "nights": 4,
    "status": "restricted",
    "closure": {
     "kind": "partly",
@@ -4993,7 +5014,7 @@
     9
    ],
    "line": "mostly",
-   "nights": 0,
+   "nights": 3,
    "status": "open",
    "closure": null,
    "permits": null,
@@ -6962,7 +6983,7 @@
    "climb": 3028,
    "season": [],
    "line": "mapped",
-   "nights": 0,
+   "nights": 3,
    "status": "open",
    "closure": null,
    "permits": null,
@@ -6971,12 +6992,17 @@
    "verified": true,
    "agree": [
     "Adventure Alternative",
+    "Himalayan Recreation",
     "map"
    ],
    "sources": [
     {
      "name": "Adventure Alternative",
      "url": "https://www.adventurealternative.com/nepal/trekking/pikey-peak-dudhkunda-lake-trek/"
+    },
+    {
+     "name": "Himalayan Recreation",
+     "url": "https://www.himalayanrecreation.com/tours/pikey-peak-and-dudhkunda-lake-trek"
     }
    ]
   },
@@ -8812,20 +8838,25 @@
     10
    ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 4,
    "status": "open",
    "closure": null,
    "permits": null,
    "notes": "Three steps above the operator, if the height is right",
    "operatorGrades": "TMI Easy",
-   "verified": false,
+   "verified": true,
    "agree": [
+    "Outlook Traveller",
     "map"
    ],
    "sources": [
     {
      "name": "Tour My India",
      "url": "https://www.tourmyindia.com/blog/top-25-treks-in-ladakh-himalaya-region/"
+    },
+    {
+     "name": "Outlook Traveller",
+     "url": "https://www.outlookindia.com/traveller/ot-getaway-guides/trek-spituk-stok/"
     }
    ]
   },
@@ -9032,7 +9063,7 @@
    "climb": 8096,
    "season": [],
    "line": "mostly",
-   "nights": 0,
+   "nights": 13,
    "status": "restricted",
    "closure": null,
    "permits": "restricted area permit",
@@ -9040,6 +9071,7 @@
    "operatorGrades": "kimkim moderate to strenuous",
    "verified": true,
    "agree": [
+    "Magical Nepal",
     "kimkim",
     "map"
    ],
@@ -9047,6 +9079,10 @@
     {
      "name": "kimkim",
      "url": "https://www.kimkim.com/c/limi-valley-trek-18-days"
+    },
+    {
+     "name": "Magical Nepal",
+     "url": "https://www.magicalnepal.com/trip/humla-limi-valley-trek/"
     }
    ]
   },
@@ -9632,7 +9668,7 @@
     10
    ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 5,
    "status": "open",
    "closure": null,
    "permits": null,
@@ -9644,6 +9680,10 @@
     {
      "name": "Go2Ladakh",
      "url": "https://www.go2ladakh.in/blogs/trekking-in-ladakh/"
+    },
+    {
+     "name": "Outlook Traveller",
+     "url": "https://www.outlookindia.com/traveller/ot-getaway-guides/gompa-trek-lamayuru-alchi/"
     }
    ]
   },
@@ -11125,7 +11165,7 @@
    "climb": 3028,
    "season": [],
    "line": "mapped",
-   "nights": 0,
+   "nights": 3,
    "status": "open",
    "closure": null,
    "permits": "none",
@@ -12458,7 +12498,7 @@
    "climb": 2539,
    "season": [],
    "line": "mapped",
-   "nights": 0,
+   "nights": 11,
    "status": "restricted",
    "closure": null,
    "permits": "restricted zone permit",
@@ -12466,6 +12506,7 @@
    "operatorGrades": "IG Difficult; BBP Hard; Dawn \"Amateur\"",
    "verified": true,
    "agree": [
+    "Ian Taylor Trekking",
     "Indy Guide",
     "map"
    ],
@@ -12481,6 +12522,10 @@
     {
      "name": "Hunza Guides Pakistan",
      "url": "https://hunzaguidespakistan.com/trekking-programs-list/"
+    },
+    {
+     "name": "Ian Taylor Trekking",
+     "url": "https://iantaylortrekking.com/blog/daily-distances-on-the-k2-base-camp-trek/"
     }
    ]
   },
@@ -12729,7 +12774,7 @@
    "km": {
     "published": [
      60.0,
-     70.0
+     72.0
     ],
     "measured": 35.4,
     "fits": false
@@ -12741,7 +12786,7 @@
     8
    ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 5,
    "status": "open",
    "closure": null,
    "permits": "yatra registration and medical certificate",
@@ -12749,6 +12794,7 @@
    "operatorGrades": "",
    "verified": true,
    "agree": [
+    "Bikat Adventures",
     "JustWravel",
     "map"
    ],
@@ -12756,6 +12802,10 @@
     {
      "name": "JustWravel",
      "url": "https://www.justwravel.com/blog/shrikhand-mahadev-trek-guide/"
+    },
+    {
+     "name": "Bikat Adventures",
+     "url": "https://www.bikatadventures.com/Home/Itinerary/shrikhand-mahadev-trek"
     }
    ]
   },
@@ -14353,7 +14403,7 @@
     9
    ],
    "line": "mostly",
-   "nights": 0,
+   "nights": 11,
    "status": "open",
    "closure": null,
    "permits": null,
@@ -14373,6 +14423,10 @@
     {
      "name": "Bikat Adventures",
      "url": "https://www.bikatadventures.com/Home/Itinerary/Audens-col-trek"
+    },
+    {
+     "name": "Bikat Adventures",
+     "url": "https://www.bikatadventures.com/Home/Itinerary/Audens-Col-Trek"
     }
    ]
   },
@@ -14537,7 +14591,7 @@
    "climb": 6092,
    "season": [],
    "line": "mapped",
-   "nights": 0,
+   "nights": 12,
    "status": "open",
    "closure": null,
    "permits": null,
@@ -14546,12 +14600,17 @@
    "verified": true,
    "agree": [
     "Horizon Guides",
+    "Nepal Trekking Routes",
     "map"
    ],
    "sources": [
     {
      "name": "Horizon Guides",
      "url": "https://horizonguides.com/nepal/trekking/treks-in-makalu"
+    },
+    {
+     "name": "Nepal Trekking Routes",
+     "url": "https://nepaltrekkingroutes.com/trip/amphu-lapcha-pass-trek/"
     }
    ]
   },
@@ -14598,7 +14657,7 @@
     10
    ],
    "line": "mostly",
-   "nights": 0,
+   "nights": 10,
    "status": "closed",
    "closure": {
     "kind": "closed",
@@ -14610,6 +14669,7 @@
    "operatorGrades": "TMI tough; BRS 6",
    "verified": true,
    "agree": [
+    "Bikat Adventures",
     "Tour My India",
     "TrekUp India",
     "map"
@@ -14622,6 +14682,10 @@
     {
      "name": "Tour My India",
      "url": "https://www.tourmyindia.com/treks/tough-treks-in-uttarakhand.html"
+    },
+    {
+     "name": "Bikat Adventures",
+     "url": "https://www.bikatadventures.com/Home/Itinerary/kalindi-khal-trek"
     }
    ]
   },
@@ -14653,10 +14717,10 @@
    "end": "Koto",
    "km": {
     "published": null,
-    "measured": 162.8
+    "measured": 154.0
    },
    "shape": "one way",
-   "climb": 10310,
+   "climb": 9641,
    "season": [
     3,
     4,
@@ -14674,6 +14738,7 @@
    "operatorGrades": null,
    "verified": true,
    "agree": [
+    "Himalayan Adventure International",
     "Nepal Trekking Routes",
     "map"
    ],
@@ -14681,6 +14746,10 @@
     {
      "name": "Nepal Trekking Routes",
      "url": "https://nepaltrekkingroutes.com/trip/saribung-pass-trek"
+    },
+    {
+     "name": "Himalayan Adventure International",
+     "url": "https://www.himalayanadventureintl.com/trip/saribung-pass-trek"
     }
    ]
   },
@@ -14766,7 +14835,7 @@
    "climb": 8357,
    "season": [],
    "line": "mapped",
-   "nights": 0,
+   "nights": 19,
    "status": "open",
    "closure": null,
    "permits": null,
@@ -14775,12 +14844,17 @@
    "verified": true,
    "agree": [
     "Horizon Guides",
+    "Magical Nepal",
     "map"
    ],
    "sources": [
     {
      "name": "Horizon Guides",
      "url": "https://horizonguides.com/nepal/trekking/treks-in-makalu"
+    },
+    {
+     "name": "Magical Nepal",
+     "url": "https://www.magicalnepal.com/trip/sherpani-col-pass-trek/"
     }
    ]
   }

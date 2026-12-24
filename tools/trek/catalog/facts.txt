@@ -418,3 +418,18 @@ bodpathri-lakes|trekup:bodpathri-lakes|Doodhpathri|Tosamaidan|50|7|3981|Jul-Aug|
 gurez-patalwan-lakes|bikat:gurez-valley-trek|Dawar|Dawar|38|7|3900|Jun-Sep|rocky and uneven, a day of boulders|permits through the operator
 marchoi|himalayashelter:Marchoi-Trek|Naranag|Naranag|20|4|3200|Nov-Apr|slippery riverside path, boulders|forest entry fee
 animal-pass|trekup:animal-pass|Tosh|Tosh|?|6|4560|Jun-Sep|rough, uneven climb to the pass|forest permit
+kedarnath|tmitrek:treking_in_kedaranth|Gaurikund|Gaurikund|32|2|3600|?|?|?
+k2-bc-concordia|iantaylor:blog/daily-distances-on-the-k2-base-camp-trek/|Askole|?|?|?|5100|?|?|?
+shrikhand-mahadev|bikat:shrikhand-mahadev-trek|Jaon|Jaon|72|6|5155|?|?|?
+auden-s-col|bikat:Audens-Col-Trek|Gangotri|Gaurikund|?|16|5490|?|?|?
+kalindi-khal|bikat:kalindi-khal-trek|Gangotri|Badrinath|?|15|5940|?|?|?
+limi-valley|magical:humla-limi-valley-trek|Simikot|Simikot|?|18|4900|?|?|?
+amphu-labtsa|ntrtrip:amphu-lapcha-pass-trek|Lukla|Lukla|?|16|5845|?|?|?
+dudh-kunda|himrec:pikey-peak-and-dudhkunda-lake-trek|Dhap|Phaplu|?|10|4560|?|?|?
+kinner-kailash-shivling|ihdoc:kinner-kailash-shivlingam-trek|Tangling|Tangling|?|?|4574|?|?|?
+lamayuru-alchi|outlook:gompa-trek-lamayuru-alchi|Lamayuru|Alchi|?|5|4950|?|?|?
+makalu-to-everest|magical:sherpani-col-pass-trek|Chichila|Lukla|?|22|6155|?|?|?
+everest-view-panorama|nhteam:everest-panorama-trek|Lukla|Lukla|?|9|3880|?|?|?
+saribung-pass|hadvintl:saribung-pass-trek|Jomsom|Koto|?|23|6042|?|?|?
+spituk-stok-via-stok-la|outlook:trek-spituk-stok|Spituk|Stok|?|4|4900|?|?|?
+panwali-kantha|trekupdoc:panwali-kantha-trek|Ghuttu|Ghuttu|?|5|3400|?|?|?

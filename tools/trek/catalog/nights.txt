@@ -46,7 +46,6 @@ lower-dolpo|ahtrip:lower-dolpo-circuit-trek|Juphal|Dunai ? > Tarakot ? > Khani G
 khaliya-top|~himalayashelter:khaliya-top-trek|Munsiari|Bhujani 2700 > Munsiari ?
 arun-valley-salpa-pass|~hat:arun-valley-trek|Tumlingtar|Kariki Ghat 351 > Gothe Bazaar 685 > Salpa Phedi 1520 > Guranse 3000 > Sanam 2840 > Gudel 1965 > Kiraunle Gompa 2540 > Sibuje 2686 > Pangum 2850 > Painya 2730 > Lukla 2860
 khaptad|~marvel:khaptad-trek|Silgadhi|Jhigrana ? > Bichpani ? > Khaptad ?
-saribung-pass|~ntr|Kagbeni|Chele ? > Syangboche 3600 > Dhakmar ? > Yara ? > Luri Cave ? > Ghuma Thanti ? > Namta Khola ? > Saribung Base Camp ? > Saribung Base Camp ? > Nagoru ? > Phu ? > Meta ? > Koto ?
 dhorpatan|~kimkim:dhorpatan-trek|Beni|Dharapani 1859 > Lamsung 2160 > Jaljala 3430 > Dhorpatan 2860
 bali-pass|trekup:bali-pass|Dharkot|Seema 2591 > Rainbasera 3094 > Ruinsara Tal 3597 > Odari 3993 > Bali Col Camp 4602 > Lower Dhamni 3383 > Janki Chatti ?
 tarsar-marsar|~trekup:tarsar-marsar|Aru|Lidderwat 2789 > Shekwas 3353 > Tarsar 3810 > Sundersar 3962 > Homwas 3475 > Aru ?
@@ -150,3 +149,19 @@ binsar-jageshwar|tth:binsar-trek|Binsar|Dhaulchina 1860 > Jageshwar 1830
 mukta-top|tth:mukta-top-trek|Kuflon|Shiladhuni 2100 > Chaiththar 3000 > Mukta Tal 3300 > Kuari Camp 2390 > Kuflon 1500
 pir-panjal-lakes|ihtrek:pir-panjal-lakes-trek|Chandimarh|Thera 2852 > Khuan 3322 > Neel Sar 3710 > Chandan Sar 3939 > Nandan Sar 3753 > Peer Ki Gali 3490
 parang-la|~bikat:parang-la-trek|Kibber|Thaltak 4693 > Borochin 5100 > Kharsa Gongma 4850 > Kapapuche ? > Kitpodansa ? > Chumik Shilde ? > Kiangdom 4588 > Korzok 4615
+k2-bc-concordia|~iantaylor:blog/daily-distances-on-the-k2-base-camp-trek/|Askole|Jhola 3200 > Paiju 3450 > Khoburste 3930 > Urdukas 4130 > Goro 4350 > Concordia 4500 > Concordia 4500 > Urdukas 4130 > Paiju 3450 > Jhola 3200 > Askole ?
+kedarnath|tmitrek:treking_in_kedaranth|Gaurikund|Kedarnath 3600 > Gaurikund ?
+shrikhand-mahadev|~shrikhand|Jaon|Thachru 3353 > Kunsha 3810 > Kunsha 3810 > Thachru 3353 > Jaon ?
+gaumukh-gangotri|~trekup:gaumukh-tapovan|Gangotri|Chirbasa 3566 > Bhojbasa 3810 > Bhojbasa 3810 > Gangotri ?
+auden-s-col|bikat:Audens-Col-Trek|Gangotri|Nala Camp 3760 > Rudugaira Camp 4350 > Rudugaira Camp 4350 {rest} > Auden's Col Base Camp 4720 > Khatling Glacier Camp 5000 > Zero Point 3870 > Zero Point 3870 {rest} > Chowki 3580 > Masar Tal 4135 > Vasuki Tal 4135 > Kedarnath 3590
+kalindi-khal|~bikat:kalindi-khal-trek|Gangotri|Bhojbasa 3801 > Nandanvan 4350 > Vasuki Tal 4880 > Vasuki Tal 4880 {rest} > Khara Patthar 5200 > Sweta Glacier 5450 > Kalindi Base Camp 5660 > Rajaparav 4900 > Arwa Tal 4500 > Badrinath 3000
+limi-valley|~magical:humla-limi-valley-trek|Simikot|Dharapuri 2270 > Kermi 2629 > Palbang 3389 > Hilsa 3740 > Manepeme 3970 > Til 3700 > Halji 3670 > Jang 4070 > Jang 4070 {rest} > Talung 4380 > Dharmashala 4000 > Chumsa Khola 3400 > Simikot 2910
+amphu-labtsa|~ntrtrip:amphu-lapcha-pass-trek|Lukla|Chutunga 3020 > Thulikharka 4300 > Thangnak 4356 > Khare 5045 > Khare 5045 {rest} > Kongme Dingma 4850 > Seto Pokhari 5035 > Amphu Lapcha South Base Camp 5650 > Chhukung ? > Tengboche 3860 > Namche Bazaar 3440 > Lukla 2860
+dudh-kunda|~himrec:pikey-peak-and-dudhkunda-lake-trek|Phaplu|Sasharbeni 3900 > Sasharbeni 3900 > Phaplu 2469
+kinner-kailash-shivling|ihdoc:kinner-kailash-shivlingam-trek|Tangling|Ashiqui Park 3590 > Ashiqui Park 3590 > Tangling 2149
+lamayuru-alchi|outlook:gompa-trek-lamayuru-alchi|Lamayuru|Wanla 3200 > Hinju 3750 > Sumdah Chenmo 3900 > Sumdah Chun 3850 > Alchi 3150
+makalu-to-everest|~magical:sherpani-col-pass-trek|Num|Seduwa 1500 > Tashi Gaon 2100 > Khongma Danda 3500 > Khongma Danda 3500 {rest} > Dobato 3500 > Yangle Kharka 3557 > Langmale Kharka 4410 > Makalu Base Camp 4870 > Swiss Base Camp 5150 > Swiss Base Camp 5150 {rest} > Sherpani Col Base Camp 5688 > Baruntse Camp ? > Honku Basin 5500 > Amphu Laptsa Base Camp 5527 > Amphu Laptsa Base Camp 5527 {rest} > Chhukung 4730 > Tengboche 3867 > Monjo 2835 > Lukla 2860
+everest-view-panorama|nhteam:everest-panorama-trek|Lukla|Phakding 2652 > Namche Bazaar 3440 > Namche Bazaar 3440 {Everest View Hotel; ?; 3880} > Tengboche 3860 > Namche Bazaar ? > Lukla 2860
+chandratal|~tmitrek:chandratal-trek|Batal|Chandratal 4250 > Chandratal 4250 {rest} > Batal ?
+spituk-stok-via-stok-la|outlook:trek-spituk-stok|Spituk|Sumdzom ? > Rumbak ? > Stok La camp ? > Stok ?
+panwali-kantha|~trekupdoc:panwali-kantha-trek|Ghuttu|Gaurmanda 2525 > Panwali Kantha 3400 > Triyuginarayan ?
