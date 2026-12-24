@@ -46,7 +46,6 @@ bumthang-owl-trek|p|Dhur@27.62,90.68; Drangela@27.59,90.60; Tharpaling@27.52,90.
 dev-kyara|o|Jakhol@31.11117,78.22918!; Dev Kyara@31.1685,78.3186!
 jomsom-muktinath|o|Jomsom@28.78,83.72; Kagbeni@28.836,83.78; Jharkot@28.82,83.85; Muktinath@28.817,83.87
 sham-valley|p|Likir@34.28,77.21; Yangthang@34.28,77.15; Hemis Shukpachan@34.32,77.08; Temisgam@34.32,76.99
-aancha-top|o|Lohajung@30.13,79.62; Aancha Top@30.1900,79.5800!
 kedarkantha|o|Sankri@31.078,78.183; Kedarkantha@31.0225,78.1719!
 kuari-pass|p|Dhak@30.51,79.63; Gulling@30.48,79.62; Khullara@30.45968,79.58748!; Kuari Pass@30.4300,79.5752!; Tali@30.47377,79.57295!; Auli@30.53779,79.56572!
 ali-bedni-bugyal|p|Wan@30.20,79.62; Ghairoli Patal@30.19,79.65; Bedni Bugyal@30.20,79.66; Ali Bugyal@30.18,79.67; Didna@30.17,79.63; Wan@30.20,79.62
@@ -102,6 +101,7 @@ deo-tibba-bc|o|Khanol@32.1975,77.2052!; Seri@32.18263,77.33225!; Deo Tibba Base 
 dagala-thousand-lakes|l|Gynekha@27.32,89.60; Genekha@27.32,89.60; Labatama@27.32,89.68; Panka@27.35,89.70; Chamgang@27.42,89.66
 mardi-himal|o|Kande@28.30,83.83; Pothana@28.32,83.83; Low Camp@28.41,83.85; High Camp@28.44,83.87; Mardi Himal Base Camp@28.4685,83.9040!
 snow-leopard-trek|o|Zingchen@34.11,77.41; Rumbak@34.06,77.42; Stok La@34.04,77.47
+kanamo-peak|o|Kibber@32.33,78.01; Kanamo Base Camp@32.34945,78.0533!; Kanamo Peak@32.37038,78.0848!
 spiti-left-bank|p|Kaza@32.225,78.07; Langza@32.28,78.08; Komic@32.24,78.11; Demul@32.17,78.18; Lhalung@32.15,78.24; Dhankar@32.09,78.21; Tabo@32.09,78.38
 kanari-khal|p|Jumma@30.61,79.82; Dronagiri@30.59917,79.86804!; Longatulli@30.58523,79.91442!; Jumma@30.61,79.82
 tsho-rolpa|o|Jagat@27.80,86.20; Gongar@27.84,86.21; Simigaon@27.87,86.23; Beding@27.90,86.38; Na@27.88,86.44; Tsho Rolpa@27.87,86.47

@@ -4,7 +4,7 @@ Two things live here: the **trek database** (every trek, its line, days and sour
 
 ## The trek database
 
-221 treks of the Himalaya, Karakoram and Hindu Kush. Data only, for the painted (2D) and the 3D version alike. Nothing in the game loads it yet.
+222 treks of the Himalaya, Karakoram and Hindu Kush. Data only, for the painted (2D) and the 3D version alike. Nothing in the game loads it yet.
 
 | File | What is in it | Load it |
 |---|---|---|
@@ -23,7 +23,7 @@ Two things live here: the **trek database** (every trek, its line, days and sour
 
 **Days.** `days.rows` has one row per day: `from`, `to`, `km`, `up`, `down`, `top` (metres), `rest: true` on a rest day, `side` when the day is a side walk from the same camp that our line does not hold (`name`, and `km` there and back and `topM` when the source gives them; `optional: true` when it is only offered; the row's own `km` is 0), `stay: true` when it is a second night in one place and we have not yet checked if it is a rest or a side walk (do not call it a rest day), `via` when the day goes out to the goal and comes back. `sleep` is the night: `at` (metres along the line, so the line can be cut there), `lonLat`, `m` (measured) and `publishedM`. `position` says how the place was found: `mapped` (its name is on the map), `near` (close to where we expect it), `estimated` (the spot at the published height between two known places), `rough` (a guess by distance: do not name it as an exact spot). `km` is null when the published start is not on our line. `days.source` is the itinerary to credit and link (`name`, `url`); `adapted: true` means it was shortened to fit our line. A `sketch` never has days.
 
-**What is still thin (24 Dec 2026).** Of 221 treks, 26 have no source page yet and 90 have one; 123 path levels are "estimated" and 102 high points are not confirmed twice; 135 have days. To add one, put a row in `facts.txt` or `nights.txt` and rebuild.
+**What is still thin (24 Dec 2026).** Of 222 treks, 25 have no source page yet and 90 have one; 123 path levels are "estimated" and 101 high points are not confirmed twice; 139 have days. To add one, put a row in `facts.txt` or `nights.txt` and rebuild.
 
 **Rebuild** (`tools/trek/catalog/`): the text files there are the hand-kept part, one row per fact.
 

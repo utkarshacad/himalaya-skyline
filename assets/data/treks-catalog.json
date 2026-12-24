@@ -2,7 +2,7 @@
  "about": "Himalayan treks: facts, path difficulty and sources. Format: docs/treks.md. Built by tools/trek/catalog/build.py.",
  "checked": "2026-12-24",
  "credit": "© OpenStreetMap contributors (ODbL). Heights: Copernicus GLO-30.",
- "count": 221,
+ "count": 222,
  "levels": {
   "1": "Easy",
   "2": "Easy-Moderate",
@@ -780,7 +780,7 @@
     10
    ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 2,
    "status": "restricted",
    "closure": {
     "kind": "season",
@@ -3301,8 +3301,8 @@
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
-   "region": "Uttarakhand",
-   "area": "Nanda Devi",
+   "region": "Uttarakhand, Yamunotri",
+   "area": "Gangotri",
    "range": "himalaya",
    "path": {
     "level": 2,
@@ -3319,25 +3319,42 @@
     "max": 6
    },
    "daysText": "6",
-   "start": "Lohajung",
-   "end": "Lohajung",
+   "start": "Ranachatti",
+   "end": "Ranachatti",
    "km": {
-    "published": null,
-    "measured": 20.6
+    "published": [
+     24.0,
+     24.0
+    ]
    },
-   "shape": "there and back",
-   "climb": 1441,
-   "season": [],
-   "line": "mapped",
+   "season": [
+    1,
+    2,
+    3,
+    12
+   ],
+   "line": "none",
    "nights": 0,
    "status": "open",
    "closure": null,
-   "permits": null,
+   "permits": "forest permit",
    "notes": null,
    "operatorGrades": "IH Easy-Moderate",
-   "verified": false,
-   "agree": [],
-   "sources": []
+   "verified": true,
+   "agree": [
+    "Indiahikes",
+    "Trek The Himalayas"
+   ],
+   "sources": [
+    {
+     "name": "Indiahikes",
+     "url": "https://indiahikes.com/trek/aancha-top-yamunotri-trek"
+    },
+    {
+     "name": "Trek The Himalayas",
+     "url": "https://www.trekthehimalayas.com/aancha-top-trek"
+    }
+   ]
   },
   {
    "id": "kedarkantha",
@@ -4444,8 +4461,12 @@
    "start": "Kaza",
    "end": "Tabo",
    "km": {
-    "published": null,
-    "measured": 74.1
+    "published": [
+     41.0,
+     41.0
+    ],
+    "measured": 74.1,
+    "fits": false
    },
    "shape": "one way",
    "climb": 2036,
@@ -4457,7 +4478,7 @@
     9
    ],
    "line": "mostly",
-   "nights": 0,
+   "nights": 5,
    "status": "open",
    "closure": null,
    "permits": "forest entry fee",
@@ -4466,12 +4487,17 @@
    "verified": true,
    "agree": [
     "Himalaya Shelter",
+    "Indiahikes",
     "map"
    ],
    "sources": [
     {
      "name": "Himalaya Shelter",
      "url": "https://himalayashelter.com/trek/spiti-left-bank-trek"
+    },
+    {
+     "name": "Indiahikes",
+     "url": "https://www.indiahikes.com/spiti-monastery-trek"
     }
    ]
   },
@@ -10280,7 +10306,7 @@
    "climb": 1907,
    "season": [],
    "line": "mostly",
-   "nights": 0,
+   "nights": 7,
    "status": "restricted",
    "closure": null,
    "permits": "restricted zone permit",
@@ -12315,6 +12341,65 @@
     {
      "name": "TrekUp India",
      "url": "https://trekupindia.com/trek/snowman-trek"
+    }
+   ]
+  },
+  {
+   "id": "kanamo-peak",
+   "name": "Kanamo Peak",
+   "level": 5,
+   "levelLabel": "Very hard",
+   "country": "India",
+   "region": "Himachal, Spiti",
+   "area": "Spiti",
+   "range": "himalaya",
+   "path": {
+    "level": 3,
+    "label": "Rough ground",
+    "why": "Steep scree for hours to a summit near 6,000 m",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 5960,
+    "text": "5,960"
+   },
+   "days": {
+    "min": 7,
+    "max": 7
+   },
+   "daysText": "7",
+   "start": "Kibber",
+   "end": "Kibber",
+   "km": {
+    "published": [
+     22.0,
+     22.0
+    ],
+    "measured": 20.0,
+    "fits": true
+   },
+   "shape": "there and back",
+   "climb": 1833,
+   "season": [
+    7,
+    8
+   ],
+   "line": "mapped",
+   "nights": 4,
+   "status": "open",
+   "closure": null,
+   "permits": null,
+   "notes": "A walk-up summit near 6,000 m: scree and altitude, no ropes",
+   "operatorGrades": "IH Difficult",
+   "verified": true,
+   "agree": [
+    "Indiahikes",
+    "map"
+   ],
+   "sources": [
+    {
+     "name": "Indiahikes",
+     "url": "https://indiahikes.com/trek/kanamo-peak-trek"
     }
    ]
   },

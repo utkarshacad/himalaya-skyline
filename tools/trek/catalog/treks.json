@@ -1062,7 +1062,7 @@
   "level": 2,
   "levelLabel": "Easy-Moderate",
   "country": "India",
-  "region": "Uttarakhand",
+  "region": "Uttarakhand, Yamunotri",
   "range": "himalaya",
   "highPoint": {
    "m": 3810,
@@ -1076,7 +1076,8 @@
   "operatorGrades": "IH Easy-Moderate",
   "notes": null,
   "status": "open",
-  "verified": true
+  "verified": true,
+  "area": "Gangotri"
  },
  {
   "id": "kedarkantha",
@@ -3254,6 +3255,28 @@
   "daysText": "7-9",
   "operatorGrades": "IH Difficult; TTH Moderate-Difficult; TT Difficult",
   "notes": "Steep snow descents†",
+  "status": "open",
+  "verified": false
+ },
+ {
+  "id": "kanamo-peak",
+  "name": "Kanamo Peak",
+  "level": 5,
+  "levelLabel": "Very hard",
+  "country": "India",
+  "region": "Himachal, Spiti",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 5960,
+   "text": "5,960"
+  },
+  "days": {
+   "min": 7,
+   "max": 7
+  },
+  "daysText": "7",
+  "operatorGrades": "IH Difficult",
+  "notes": "A walk-up summit near 6,000 m: scree and altitude, no ropes",
   "status": "open",
   "verified": false
  },

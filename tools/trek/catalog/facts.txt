@@ -389,3 +389,7 @@ arun-valley-salpa-pass|hat:arun-valley-trek|Tumlingtar|Lukla|?|15|3000|Mar-May, 
 khaptad|marvel:khaptad-trek|Silgadhi|Tamail|?|6|3050|Mar-May, Sep-Nov|?|national park permit and TIMS
 saribung-pass|ntr|?|?|?|22|6042|Mar-May, Sep-Nov|steep, rocky, snow and loose rock near the pass|restricted area permits for Mustang and Nar Phu
 dhorpatan|kimkim:dhorpatan-trek|Beni|Beni|?|11|3850|Mar-May, Sep-Nov|?|hunting reserve entry fee
+aancha-top|ihtrek:aancha-top-yamunotri-trek|Ranachatti|Ranachatti|24|6|3818|Dec-Feb|?|?
+aancha-top|tth:aancha-top-trek|Ranachatti|Ranachatti|24|6|3810|Dec-Mar|?|forest permit
+kanamo-peak|ihtrek:kanamo-peak-trek|Kibber|Kibber|22|7|5960|Jul-Aug|steep scree for hours on summit day|?
+spiti-left-bank|ihspiti|Hikkim|Dhankar|41|7|4767|Jul-Sep|?|?

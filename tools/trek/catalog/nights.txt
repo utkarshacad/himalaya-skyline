@@ -141,3 +141,7 @@ ganja-la|~langtang:ganja-la-pass-trek|Syabrubesi|Lama Hotel 2470 > Langtang 3430
 bailey-trail|~bikat:gorichen-trek-arunachal-pradesh|Changla|Nyang 4500 > Lurthim 4350 > Mago 3600 > Jang ?
 snow-leopard-trek|~julehtrek:winter-snow-leopard|Zingchen|Rumbak ? > Rumbak ? {Rumbak valley; ?; ?} > Rumbak ? {Rumbak valley; ?; ?} > Rumbak ? {Rumbak valley; ?; ?} > Rumbak ? {Rumbak valley; ?; ?} > Rumbak ? > Zingchen ?
 nandi-kund|~hhigh:nandi-kund-ghiya-vinayak-pass-trek|Ransi|Bantoli 2700 > Madhyamaheshwar ? > Kachni Khal ? > Pandavsera ? > Nandi Kund ? > Nandi Kund ? {rest} > Barma Bugyal 4100 > Bansi Narayan ? > Urgam 2000
+kareri-lake|ihdoc:kareri-lake-trek|Kareri|Reoti 2450 > Kareri 1800
+tirich-mir-bc|apricot:tirich|Shagrom|Sheniak 3540 > Shughur Baisun 4038 > Tirich Mir Base Camp 4700 > Tirich Mir Base Camp 4700 {rest} > Shughur Baisun 4038 > Sheniak 3540 > Shagrom ?
+kanamo-peak|ihtrek:kanamo-peak-trek|Kibber|Kanamo Base Camp 4831 > Kanamo Base Camp 4831 {rest} > Kanamo Base Camp 4831 > Kibber 4115
+spiti-left-bank|~ihspiti|Kaza|Komic 4511 > Demul 4328 > Lhalung 3719 > Dhankar 3871 > Tabo ?

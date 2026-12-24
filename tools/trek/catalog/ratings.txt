@@ -220,3 +220,4 @@ mundum-trail|2|Ridge paths, few signs
 dhorpatan|2|Village paths and open ridges, few signs
 trans-bhutan-trail|2|Old trade path across the country, signed, muddy
 sandakphu-phalut|1|Jeep track and ridge path; steep steps on the way down
+kanamo-peak|3|Steep scree for hours to a summit near 6,000 m

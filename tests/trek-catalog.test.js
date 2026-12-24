@@ -116,6 +116,7 @@ check(by('triund').path.level === 1 && by('everest-base-camp').path.level === 2 
 check(routes['hampta-pass'].line.length > 100 && Math.abs(routes['hampta-pass'].top - 4287) < 60, 'the Hampta line crosses the pass at its published height');
 check(Math.abs(by('triund').highPoint.m - 2850) < 60 && by('everest-base-camp').highPoint.m === 5545, 'Triund and Everest Base Camp have their known heights');
 check(['kalpeshwar-rudranath', 'panch-kedar-circuit'].every(i => { const p = routes[i].points.find(p => p.name === 'Rudranath'); return Math.abs(p.m - 3600) < 100; }), 'Rudranath is at the temple, not at the bridge "Dumak to Rudranath" below it');
+check(by('aancha-top').start === 'Ranachatti' && by('aancha-top').line !== 'mapped', 'Aancha Top starts in the Yamunotri valley, not at Lohajung');
 check(routes['nandi-kund'].points.at(-1).m < 2300 && !routes['manimahesh-lake'].points.some(p => p.name === 'Dhancho'), 'the Nandi Kund line ends in Urgam village, and no trail sign stands in for Dhancho');
 check(!by('georgia-atsunta-pass'), 'no trek from another mountain range');
 console.log(fails ? `\n${fails} failed` : '\ntrek-catalog: all passed');
