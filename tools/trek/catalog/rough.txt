@@ -4,4 +4,3 @@ barah-broq
 api-saipal-bc
 surya-top
 milke-danda-jaljale
-kuari-pass

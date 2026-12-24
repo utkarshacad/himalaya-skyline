@@ -45,10 +45,14 @@ def read(name):
         return json.load(f)
 
 
-def number(text):
-    """The upper end of '5' or '4-6'; None for '?'."""
-    m = re.fullmatch(r'(?:[\d.]+-)?([\d.]+)', text)
-    return float(m[1]) if m else None
+def numbers(text):
+    """[5, 5] for '5', [4, 6] for '4-6', [] for '?'."""
+    m = re.fullmatch(r'([\d.]+)(?:-([\d.]+))?', text)
+    return [float(m[1]), float(m[2] or m[1])] if m else []
+
+
+def height(fact):
+    return (numbers(fact['height']) or [0])[-1]
 
 
 def months(text):
@@ -165,10 +169,14 @@ def main():
         said = {
             link(f['source'], sites)['name']
             for f in mine
-            if (number(f['height']) or 0) and high['m'] and abs(number(f['height']) - high['m']) <= AGREE
+            if height(f) and high['m'] and abs(height(f) - high['m']) <= AGREE
         }
-        if surveyed and high['m'] and abs(route['top'] - high['m']) <= AGREE:
+        # a figure measured on our own line cannot be confirmed by that line
+        if surveyed and high['m'] and abs(route['top'] - high['m']) <= AGREE and not high.get('why', '').startswith('measured'):
             said.add('map')
+        over = bool(surveyed and high['m'] and route['top'] - high['m'] > AGREE)
+        if over:                        # the path goes higher than the guides say: show both, trust neither
+            high['measured'] = route['top']
         out = {
             'id': i,
             'name': t['name'],
@@ -189,25 +197,29 @@ def main():
             'daysText': t['daysText'],
         }
         start, end = commonest(f['start'] for f in mine), commonest(f['end'] for f in mine)
-        if surveyed:
-            start = start or route['points'][0]['name']
-            end = end or (route['points'][-1]['name'] if route['shape'] == 'one way' else start)
+        if surveyed:                    # the line is what people see, so it decides where the trek starts and ends
+            start = route['points'][0]['name']
+            end = route['points'][-1]['name'] if route['shape'] == 'one way' else start
         out['start'], out['end'] = start, end
-        published = sorted(x for x in (number(f['km']) for f in mine) if x)
+        published = sorted(x for f in mine for x in numbers(f['km']))
         out['km'] = {'published': [published[0], published[-1]] if published else None}
         if surveyed:
             back = route['shape'] == 'there and back'
+            km = round(route['km'] * (2 if back else 1), 1)
             out['shape'] = route['shape']
-            out['km']['measured'] = round(route['km'] * (2 if back else 1), 1)
+            out['km']['measured'] = km
+            if published:
+                out['km']['fits'] = published[0] * .6 <= km <= published[-1] * 1.5
             out['climb'] = route['up'] + (route['down'] if back else 0)
         out['season'] = season(mine)
         out['line'] = kind
         out['nights'] = sum('sleep' in d for d in route['days']['rows']) if route and 'days' in route else 0
-        out['status'] = 'closed' if closed.get(i, {}).get('kind') == 'closed' else t['status']
+        limit = closed.get(i, {}).get('kind')
+        out['status'] = 'closed' if limit == 'closed' else 'restricted' if limit else t['status']
         out['closure'] = closed.get(i)
         out['permits'] = max((f['permits'] for f in mine if f['permits'] != '?'), key=len, default=None)
         out['notes'], out['operatorGrades'] = t['notes'], t['operatorGrades']
-        out['verified'], out['agree'] = len(said) >= 2, sorted(said)
+        out['verified'], out['agree'] = len(said) >= 2 and not over, sorted(said)
         seen = {}
         for f in mine:
             s = link(f['source'], sites)

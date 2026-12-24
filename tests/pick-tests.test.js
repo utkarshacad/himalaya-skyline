@@ -24,6 +24,8 @@ check(docs.mode === 'none' && docs.tests.length === 0, 'docs-only change runs no
 const trek = pick(['assets/treks/annapurna-base-camp/trek.json', 'tools/trek/build.py', 'docs/treks.md'], ALL);
 check(trek.mode === 'some' && !trek.wide && same(trek.tests, ['trek-abc.test.js', 'trek-data.test.js']), 'trek data runs only the trek tests: ' + trek.tests.join(', '));
 
+const db = pick(['assets/data/trek-routes/everest.json', 'assets/data/treks-catalog.json'], [...ALL, 'trek-catalog.test.js']);
+check(!db.wide && same(db.tests, ['trek-catalog.test.js']), 'the trek database runs its own test: ' + db.tests.join(', '));
 const mixed = pick(['assets/treks/x/trek.json', 'index.html'], ALL);
 check(mixed.tests.includes('trek-data.test.js') && mixed.tests.includes('smoke.test.js'), 'trek data plus an app change runs both sets');
 

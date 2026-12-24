@@ -37,8 +37,12 @@ every(T, t => D.pathLevels[t.path.level] === t.path.label && t.path.why.length >
 every(T, t => t.sources.every(s => s.name && /^https:\/\/\S+$/.test(s.url) && !s.url.includes('{')), 'every source has a name and an https link');
 every(T.filter(t => t.verified), t => t.agree.length >= 2 && t.agree.every(a => a === 'map' || t.sources.some(s => s.name === a)),
   'verified means two of its own sources, or one and the map, agree');
+check(T.filter(t => t.verified).length >= 110 && T.filter(t => t.sources.length).length >= 190 && T.filter(t => t.season.length).length >= 125,
+  'at least 110 treks verified, 190 with a source, 125 with a season');
 every(T, t => t.season.every(m => m >= 1 && m <= 12) && new Set(t.season).size === t.season.length, 'seasons are month numbers');
-every(T, t => ['open', 'restricted', 'closed'].includes(t.status) && (t.status !== 'closed' || t.closure || t.notes), 'closed treks say why');
+every(T, t => ['open', 'restricted', 'closed'].includes(t.status), 'the status is a known one');
+every(T, t => t.status !== 'closed' || (t.closure && t.closure.kind === 'closed'), 'closed treks say why, with a source');
+every(T, t => !t.closure || t.status !== 'open', 'a trek with a limit is not listed as open');
 every(T, t => !t.closure || (t.closure.text && /^https:/.test(t.closure.source)), 'closures have a source');
 
 // lines and days
@@ -51,6 +55,17 @@ for (const f of fs.readdirSync(path.join(data, 'trek-routes'))) {
 const R = Object.values(routes);
 every(T, t => (t.line === 'none') === !routes[t.id] && (t.line === 'none') === !L[t.id], 'a line in the catalog means a line in both files');
 every(R, r => by(r.id) && by(r.id).area === r.area, 'routes sit in the file of their area');
+every(R, r => {
+  const t = by(r.id), good = t.line === 'mapped' || t.line === 'mostly', limits = { mapped: [0, .05], mostly: [.05, .25], partly: [.25, .5], sketch: [0, 1] }[t.line];
+  return r.unmapped >= limits[0] && r.unmapped <= limits[1] && good === ('measured' in t.km);
+}, 'line quality fits the unmapped share, and only good lines give a distance');
+every(R, r => {
+  const t = by(r.id), k = r.shape === 'there and back' ? 2 : 1;
+  return !('measured' in t.km) || (Math.abs(t.km.measured - r.km * k) < .2 && t.climb === r.up + (k === 2 ? r.down : 0) && t.start === r.points[0].name && t.shape === r.shape);
+}, 'distance, climb and start in the catalog are those of the line, there and back');
+every(T, t => t.highPoint.m === null || !routes[t.id] || t.line === 'sketch' || t.line === 'partly' || t.highPoint.measured || routes[t.id].top - t.highPoint.m <= 120,
+  'a line that goes higher than the published figure says so');
+every(T, t => !(t.highPoint.measured && t.verified), 'and is not called verified');
 const metres = (a, b) => Math.hypot((a[0] - b[0]) * Math.cos((a[1] + b[1]) / 2 * Math.PI / 180), a[1] - b[1]) * 111195;
 for (const r of R) {
   const p = [0, 0, 0];
@@ -65,11 +80,18 @@ every(R, r => {
   const km = r.pts.reduce((s, p, i) => s + (i ? metres(r.pts[i - 1], p) : 0), 0) / 1000;
   return km <= r.km * 1.01 + .1 && km >= r.km * .87;
 }, 'the drawn line is as long as it says');
+every(R, r => {
+  const gap = r.gaps.reduce((s, [a, b]) => { for (let i = a + 1; i <= b; i++) s += metres(r.pts[i - 1], r.pts[i]); return s; }, 0) / 1000 / r.km;
+  return Math.abs(gap - r.unmapped) < .09;
+}, 'the gaps add up to the unmapped share');
 every(R, r => r.gaps.every(([a, b]) => a < b && b < r.pts.length) && r.points.every(p => r.pts[p.i]), 'gaps and named points are on the line');
 every(R, r => {
   const [flat, gaps] = L[r.id], n = flat.length / 2;
-  return Math.abs(flat[0] / 1e4 - r.pts[0][0]) < .001 && Math.abs(flat[1] / 1e4 - r.pts[0][1]) < .001 && gaps.every(([a, b]) => a < b && b < n);
-}, 'the overview line starts where the detailed one does');
+  let x = 0, y = 0;
+  for (let i = 0; i < flat.length; i += 2) { x += flat[i]; y += flat[i + 1]; }
+  const end = r.pts[r.pts.length - 1];
+  return gaps.length === r.gaps.length && Math.abs(x / 1e4 - end[0]) < .001 && Math.abs(y / 1e4 - end[1]) < .001 && Math.abs(flat[0] / 1e4 - r.pts[0][0]) < .001 && Math.abs(flat[1] / 1e4 - r.pts[0][1]) < .001 && gaps.every(([a, b]) => a < b && b < n);
+}, 'the overview line starts and ends where the detailed one does, with the same gaps');
 const D2 = R.filter(r => r.days);
 check(D2.length >= 30, `${D2.length} treks are split into days`);
 every(D2, r => by(r.id).nights > 0 && r.days.rows.every((d, i) => d.day === i + 1 && (!i || d.from === r.days.rows[i - 1].to)), 'every day starts where the last one ended');
@@ -77,13 +99,20 @@ every(D2, r => r.days.rows.every(d => !d.sleep || (d.sleep.at >= 0 && d.sleep.at
   r.pts.some((p, i) => { const q = r.pts[i - 1] || p; return metres(p, d.sleep.lonLat) + metres(q, d.sleep.lonLat) < metres(p, q) + 60; }))), 'every sleeping place is on the line');
 every(D2, r => r.days.rows.every(d => !d.sleep || !d.sleep.publishedM || d.sleep.position === 'rough' || Math.abs(d.sleep.m - d.sleep.publishedM) <= 330),
   'measured and published sleeping heights fit together');
+every(D2, r => r.days.source && /^https:/.test(r.days.source.url) && by(r.id).line !== 'sketch', 'every day plan links its itinerary, none on a mere sketch');
+every(D2, r => {
+  const full = r.days.rows.every(d => d.km !== null) && !r.days.source.adapted, sum = r.days.rows.reduce((s, d) => s + d.km, 0);
+  return !full || (sum > r.km * .85 && sum < r.km * 2.4);
+}, 'the days add up to the trek');
+every(D2, r => r.days.rows.every(d => d.km === null || d.up + d.down <= d.km * 700 + 100), 'no day climbs more than its distance allows');
 every(D2, r => r.days.rows.every(d => d.km === null || (d.km >= 0 && d.km <= 35 && d.up >= 0 && d.down >= 0)), 'no day is longer than 35 km');
 
 // spot checks against the sources (Dec 2026)
-check(by('kgl').status === 'closed' && by('kalindi-khal').status === 'closed', 'Kashmir Great Lakes and Kalindi Khal are closed');
+check(['kgl', 'kalindi-khal', 'kedartal'].every(i => by(i).status === 'closed'), 'Kashmir Great Lakes, Kalindi Khal and Kedartal are closed');
 check(by('everest-base-camp').level === 4 && by('snowman-trek').level === 5 && by('triund').level === 1, 'overall: EBC 4, Snowman 5, Triund 1');
-check(by('triund').path.level === 1 && by('everest-base-camp').path.level === 2 && by('kalindi-khal').path.level === 4, 'path: Triund easy, EBC mountain path, Kalindi Khal glacier');
+check(by('triund').path.level === 1 && by('everest-base-camp').path.level === 2 && ['kalindi-khal', 'gondogoro-la', 'pin-parvati-pass', 'biafo-hispar-snow-lake'].every(i => by(i).path.level === 4), 'path: Triund easy, EBC mountain path, the glacier treks level 4');
 check(routes['hampta-pass'].line.length > 100 && Math.abs(routes['hampta-pass'].top - 4287) < 60, 'the Hampta line crosses the pass at its published height');
+check(Math.abs(by('triund').highPoint.m - 2850) < 60 && by('everest-base-camp').highPoint.m === 5545, 'Triund and Everest Base Camp have their known heights');
 check(!by('georgia-atsunta-pass'), 'no trek from another mountain range');
 console.log(fails ? `\n${fails} failed` : '\ntrek-catalog: all passed');
 process.exit(fails ? 1 : 0);

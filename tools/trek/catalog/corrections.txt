@@ -3,11 +3,10 @@
 lidderwat|2870|measured; 3,000 was never sourced
 naltar-lakes|3270|measured at the upper lakes
 passu-glacier-borith-lake|2700|measured; no published figure
-panwali-kantha|3660|measured; 3,300 was never sourced
+panwali-kantha|3505|published; the ridge path measures 3,660 m
 kalpeshwar-rudranath|3780|measured on the ridge above Rudranath, which itself is at 3,600 m
 shalu-nartang-and-lhasa-day-walks|3990|measured; no published figure
 rara-lake|3120|measured; the lake is at 2,990 m, 3,700 was never sourced
-tsum-valley|4030|measured above Mu Gompa; 3,700 is the monastery
 dev-kyara|4100|the itinerary's own figure; 4,950 is a peak nearby
 sham-valley|3950|measured on the passes
 milam-glacier|4010|measured at the end of the path
@@ -38,3 +37,8 @@ snowman-trek|5460|measured; published figures run from 5,000 to 5,470
 borasu-pass|5200|guide and map agree
 dhumdhar-kandi-pass|5270|measured; two guides disagree with each other (5,490 and 5,608)
 ebc-to-advanced-bc|6420|measured at the camp
+mesokanto-la|5330|guide and map agree
+renjo-la|5380|measured; published figures run from 5,360 to 5,435
+ganja-la|5130|two guides agree
+kinner-kailash-shivling|4573|published
+masherbrum-bc|4900|measured at the base camp; 4,200 was never sourced

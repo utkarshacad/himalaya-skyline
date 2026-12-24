@@ -157,17 +157,21 @@ def candidates(line, name, height, places):
     from resolve import norm, sim
 
     want, out = norm(name), []
+    def alike(other):                # a camp named after a pass is not on the pass
+        other = norm(other)
+        return 0 if ('pas' in want.split()) != ('pas' in other.split()) else sim(want, other)
+
     for wp, i in line.points:
         if sim(want, norm(wp['name'])) >= 0.84:
             how = 'mapped' if wp['src'] == 'osm' or wp['src'] == 'set' else 'near'
             out.append((float(line.at[i]), 0, how))
             out += [(at, off, how) for at, off in line.passes(*line.xy[i], 300)]
     for names, lon, lat in places:
-        s = max((sim(want, norm(n)) for n in names), default=0)
+        s = max((alike(n) for n in names), default=0)
         if s >= 0.86:
             out += [(at, off + (1 - s) * 5000, 'mapped') for at, off in line.passes(lon, lat, 1200)]
     if height:
-        out = [c for c in out if abs(line.height(c[0]) - height) < (150 if c[2] == 'near' else 330)]
+        out = [c for c in out if abs(line.height(c[0]) - height) < (150 if c[2] == 'near' else 200)]
     return out
 
 
@@ -289,6 +293,12 @@ def encode(line):
     return flat, unmapped, points
 
 
+def plan(source):
+    """Name and address of the itinerary; "adapted" when it was shortened to fit our line."""
+    from build import link, read
+    return dict(link(source.lstrip('~'), read('sites.json')), adapted=source.startswith('~'))
+
+
 def measure(t, trace, ele, places, nights):
     """Everything about one trek as a row for its area file, with the area and a remark when its days could not be placed."""
     line = Line(trace, ele)
@@ -310,13 +320,13 @@ def measure(t, trace, ele, places, nights):
         'line': flat,
     }
     remark = None
-    if t['id'] in nights:
+    if t['id'] in nights and row['unmapped'] <= .5:      # no days on a line that is only a sketch
         source, start, sleeps = nights[t['id']]
         (w, s), (e, n) = line.xy.min(0) - 0.02, line.xy.max(0) + 0.02
         close = [p for p in places if w < p[1] < e and s < p[2] < n]
         spots, lost = locate(line, start, sleeps, close)
         if spots:
-            row['days'] = {'source': source, 'start': start, 'rows': days(line, spots, start, sleeps)}
+            row['days'] = {'source': plan(source), 'start': start, 'rows': days(line, spots, start, sleeps)}
             steps = [b[0] - a[0] for a, b in zip(spots, spots[1:])]
             if min(steps) < -2000 and line.shape == 'p' or max(map(abs, steps)) > 32000:
                 remark = f'{t["id"]} odd days: {[round(s / 1000, 1) for s in steps]}'

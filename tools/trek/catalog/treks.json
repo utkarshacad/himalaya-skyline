@@ -2612,7 +2612,7 @@
   "daysText": "7-9†",
   "operatorGrades": null,
   "notes": "Exposure†; next to the closed Nanda Devi core",
-  "status": "closed",
+  "status": "open",
   "verified": false
  },
  {
@@ -4835,5 +4835,28 @@
   "notes": "The old road across the country, reopened in 2022; can be walked in parts. Bhutan fee and guide rules",
   "status": "restricted",
   "verified": false
+ },
+ {
+  "id": "sandakphu-phalut",
+  "name": "Sandakphu and Phalut",
+  "level": 2,
+  "levelLabel": "Easy-Moderate",
+  "country": "India",
+  "region": "West Bengal, Singalila",
+  "range": "himalaya",
+  "highPoint": {
+   "m": 3636,
+   "text": "3,636"
+  },
+  "days": {
+   "min": 5,
+   "max": 7
+  },
+  "daysText": "5-7",
+  "operatorGrades": "IH Moderate",
+  "notes": "Singalila ridge on the border of West Bengal and Nepal; carry an ID",
+  "status": "open",
+  "verified": false,
+  "area": "Sikkim"
  }
 ]

@@ -2,7 +2,7 @@
  "about": "Himalayan treks: facts, path difficulty and sources. Format: docs/treks.md. Built by tools/trek/catalog/build.py.",
  "checked": "2026-12-24",
  "credit": "© OpenStreetMap contributors (ODbL). Heights: Copernicus GLO-30.",
- "count": 220,
+ "count": 221,
  "levels": {
   "1": "Easy",
   "2": "Easy-Moderate",
@@ -133,8 +133,8 @@
     "max": 0.5
    },
    "daysText": "½ (IH 3-day version)",
-   "start": "Chansari",
-   "end": "Chansari",
+   "start": "Kullu",
+   "end": "Kullu",
    "km": {
     "published": null,
     "measured": 14.0
@@ -255,14 +255,15 @@
     "max": 2
    },
    "daysText": "1-2",
-   "start": "Kantlu",
-   "end": "Kantlu",
+   "start": "Bagi",
+   "end": "Bagi",
    "km": {
     "published": [
      14.0,
      14.0
     ],
-    "measured": 11.4
+    "measured": 11.4,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 994,
@@ -328,8 +329,8 @@
     "max": 0.5
    },
    "daysText": "½",
-   "start": "Dalhousie",
-   "end": "Dalhousie",
+   "start": "Lakkar Mandi",
+   "end": "Lakkar Mandi",
    "km": {
     "published": null,
     "measured": 7.6
@@ -388,8 +389,8 @@
     "max": 2
    },
    "daysText": "2",
-   "start": "McLeod Ganj",
-   "end": "McLeod Ganj",
+   "start": "Dharamkot",
+   "end": "Dharamkot",
    "km": {
     "published": null,
     "measured": 9.0
@@ -470,9 +471,7 @@
    "notes": "Aru area; 2026 status not confirmed",
    "operatorGrades": null,
    "verified": false,
-   "agree": [
-    "map"
-   ],
+   "agree": [],
    "sources": []
   },
   {
@@ -603,8 +602,8 @@
     "max": 1
    },
    "daysText": "day",
-   "start": "Naltar",
-   "end": "Naltar",
+   "start": "Naltar Bala",
+   "end": "Naltar Bala",
    "km": {
     "published": null,
     "measured": 29.0
@@ -620,9 +619,7 @@
    "notes": "On the 3,000 m line",
    "operatorGrades": "BBP Easy",
    "verified": false,
-   "agree": [
-    "map"
-   ],
+   "agree": [],
    "sources": [
     {
      "name": "The Broke Backpacker",
@@ -689,7 +686,7 @@
     "level": 1,
     "label": "Easy path",
     "why": "Clear path to a meadow ridge",
-    "basis": "estimated"
+    "basis": "described"
    },
    "highPoint": {
     "m": 3710,
@@ -703,24 +700,41 @@
    "start": "Munsiari",
    "end": "Munsiari",
    "km": {
-    "published": null,
-    "measured": 15.0
+    "published": [
+     12.0,
+     15.0
+    ],
+    "measured": 15.0,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 1575,
-   "season": [],
+   "season": [
+    4,
+    5,
+    6,
+    9,
+    10,
+    11
+   ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 2,
    "status": "open",
    "closure": null,
-   "permits": null,
+   "permits": "forest entry fee",
    "notes": "Meadow ridge above Munsiyari facing the Panchachuli peaks",
    "operatorGrades": "",
-   "verified": false,
+   "verified": true,
    "agree": [
+    "Himalaya Shelter",
     "map"
    ],
-   "sources": []
+   "sources": [
+    {
+     "name": "Himalaya Shelter",
+     "url": "https://himalayashelter.com/trek/khaliya-top-trek"
+    }
+   ]
   },
   {
    "id": "kareri-lake",
@@ -753,7 +767,8 @@
      28.0,
      35.0
     ],
-    "measured": 16.6
+    "measured": 16.6,
+    "fits": false
    },
    "shape": "there and back",
    "climb": 1157,
@@ -885,7 +900,8 @@
      20.0,
      40.0
     ],
-    "measured": 16.6
+    "measured": 16.6,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 1592,
@@ -975,9 +991,7 @@
    "notes": null,
    "operatorGrades": null,
    "verified": false,
-   "agree": [
-    "map"
-   ],
+   "agree": [],
    "sources": [
     {
      "name": "Rough Guides",
@@ -1017,19 +1031,32 @@
    },
    "shape": "one way",
    "climb": 2293,
-   "season": [],
+   "season": [
+    3,
+    4,
+    5,
+    9,
+    10,
+    11
+   ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 3,
    "status": "open",
    "closure": null,
-   "permits": null,
+   "permits": "national park permit and TIMS",
    "notes": "Meadows and forest of Khaptad National Park",
    "operatorGrades": "",
-   "verified": false,
+   "verified": true,
    "agree": [
+    "Marvel Treks",
     "map"
    ],
-   "sources": []
+   "sources": [
+    {
+     "name": "Marvel Treks",
+     "url": "https://marveltreks.com/trip/khaptad-trek/"
+    }
+   ]
   },
   {
    "id": "tamang-heritage-trail",
@@ -1117,10 +1144,10 @@
    "end": "Nayapul",
    "km": {
     "published": null,
-    "measured": 35.5
+    "measured": 47.1
    },
-   "shape": "one way",
-   "climb": 3018,
+   "shape": "loop",
+   "climb": 3030,
    "season": [
     1,
     2,
@@ -1235,7 +1262,7 @@
     "level": 1,
     "label": "Easy path",
     "why": "Paved mule path to the temple",
-    "basis": "estimated"
+    "basis": "described"
    },
    "highPoint": {
     "m": 3497,
@@ -1246,22 +1273,39 @@
     "max": 5
    },
    "daysText": "4-5†",
-   "start": null,
-   "end": null,
+   "start": "Ransi",
+   "end": "Ransi",
    "km": {
-    "published": null
+    "published": [
+     32.0,
+     32.0
+    ]
    },
-   "season": [],
+   "season": [
+    3,
+    4,
+    5,
+    6,
+    9,
+    10
+   ],
    "line": "partly",
-   "nights": 0,
+   "nights": 3,
    "status": "open",
    "closure": null,
-   "permits": null,
+   "permits": "none",
    "notes": null,
    "operatorGrades": null,
    "verified": false,
-   "agree": [],
-   "sources": []
+   "agree": [
+    "Indiahikes"
+   ],
+   "sources": [
+    {
+     "name": "Indiahikes",
+     "url": "https://indiahikes.com/documented-trek/madmaheshwar-trek"
+    }
+   ]
   },
   {
    "id": "dayara-bugyal",
@@ -1288,13 +1332,14 @@
    },
    "daysText": "4-6",
    "start": "Raithal",
-   "end": "Raithal",
+   "end": "Barsu",
    "km": {
     "published": [
      20.0,
      20.0
     ],
-    "measured": 21.7
+    "measured": 21.7,
+    "fits": true
    },
    "shape": "one way",
    "climb": 1530,
@@ -1330,13 +1375,13 @@
    ]
   },
   {
-   "id": "sandakpur",
-   "name": "Sandakpur (Ilam)",
+   "id": "sandakphu-phalut",
+   "name": "Sandakphu and Phalut",
    "level": 2,
    "levelLabel": "Easy-Moderate",
-   "country": "Nepal",
-   "region": "East Nepal",
-   "area": "Kangchenjunga",
+   "country": "India",
+   "region": "West Bengal, Singalila",
+   "area": "Sikkim",
    "range": "himalaya",
    "path": {
     "level": 1,
@@ -1346,13 +1391,13 @@
    },
    "highPoint": {
     "m": 3636,
-    "text": "3,636†"
+    "text": "3,636"
    },
    "days": {
-    "min": 3,
-    "max": 5
+    "min": 5,
+    "max": 7
    },
-   "daysText": "3-5†",
+   "daysText": "5-7",
    "start": "Sepi",
    "end": "Srikhola",
    "km": {
@@ -1360,10 +1405,11 @@
      60.0,
      70.0
     ],
-    "measured": 65.2
+    "measured": 45.9,
+    "fits": true
    },
-   "shape": "there and back",
-   "climb": 6322,
+   "shape": "one way",
+   "climb": 2916,
    "season": [
     1,
     2,
@@ -1376,13 +1422,13 @@
     11,
     12
    ],
-   "line": "mostly",
-   "nights": 0,
+   "line": "mapped",
+   "nights": 6,
    "status": "open",
    "closure": null,
    "permits": "forest permit",
-   "notes": null,
-   "operatorGrades": null,
+   "notes": "Singalila ridge on the border of West Bengal and Nepal; carry an ID",
+   "operatorGrades": "IH Moderate",
    "verified": true,
    "agree": [
     "Indiahikes",
@@ -1404,6 +1450,52 @@
      "url": "https://www.indiahikes.com/indiahikes-trek-index"
     }
    ]
+  },
+  {
+   "id": "sandakpur",
+   "name": "Sandakpur (Ilam)",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Nepal",
+   "region": "East Nepal",
+   "area": "Kangchenjunga",
+   "range": "himalaya",
+   "path": {
+    "level": 1,
+    "label": "Easy path",
+    "why": "Jeep track and ridge path; steep steps on the way down",
+    "basis": "estimated"
+   },
+   "highPoint": {
+    "m": 3636,
+    "text": "3,636†"
+   },
+   "days": {
+    "min": 3,
+    "max": 5
+   },
+   "daysText": "3-5†",
+   "start": "Chintapu",
+   "end": "Chintapu",
+   "km": {
+    "published": null,
+    "measured": 65.2
+   },
+   "shape": "there and back",
+   "climb": 6322,
+   "season": [],
+   "line": "mostly",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": null,
+   "notes": null,
+   "operatorGrades": null,
+   "verified": false,
+   "agree": [
+    "map"
+   ],
+   "sources": []
   },
   {
    "id": "shandur",
@@ -1630,7 +1722,8 @@
      42.0,
      42.0
     ],
-    "measured": 47.0
+    "measured": 47.0,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 1098,
@@ -1731,7 +1824,8 @@
      32.0,
      58.0
     ],
-    "measured": 36.4
+    "measured": 36.4,
+    "fits": true
    },
    "shape": "one way",
    "climb": 1505,
@@ -1751,9 +1845,7 @@
    "notes": null,
    "operatorGrades": "G2L Easy",
    "verified": false,
-   "agree": [
-    "map"
-   ],
+   "agree": [],
    "sources": [
     {
      "name": "Tour My India",
@@ -1791,13 +1883,14 @@
    },
    "daysText": "1-4",
    "start": "Shalu Monastery",
-   "end": "Nartang",
+   "end": "Narthang",
    "km": {
     "published": [
      45.0,
      45.0
     ],
-    "measured": 54.3
+    "measured": 54.3,
+    "fits": true
    },
    "shape": "one way",
    "climb": 174,
@@ -1817,9 +1910,7 @@
    "notes": "Level provisional until altitude is known; Tibet permits",
    "operatorGrades": "TTO \"moderately long\", \"relatively simple\"",
    "verified": false,
-   "agree": [
-    "map"
-   ],
+   "agree": [],
    "sources": [
     {
      "name": "Tibet Travel",
@@ -1869,9 +1960,7 @@
    "notes": "Inner Line Permit; foreigners restricted",
    "operatorGrades": "TMI moderate",
    "verified": false,
-   "agree": [
-    "map"
-   ],
+   "agree": [],
    "sources": [
     {
      "name": "Tour My India",
@@ -1944,14 +2033,15 @@
     "max": 6
    },
    "daysText": "5-6†",
-   "start": "Agoda",
-   "end": "Agoda",
+   "start": "Sangam Chatti",
+   "end": "Sangam Chatti",
    "km": {
     "published": [
      40.0,
      40.0
     ],
-    "measured": 31.0
+    "measured": 31.0,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 1970,
@@ -2054,19 +2144,31 @@
    },
    "shape": "one way",
    "climb": 7908,
-   "season": [],
+   "season": [
+    3,
+    4,
+    5,
+    9,
+    10,
+    11
+   ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 11,
    "status": "open",
    "closure": null,
-   "permits": null,
+   "permits": "TIMS and national park permit",
    "notes": "Long; some camping†",
    "operatorGrades": null,
    "verified": false,
    "agree": [
     "map"
    ],
-   "sources": []
+   "sources": [
+    {
+     "name": "Himalayan Adventure Treks",
+     "url": "https://himalayanadventuretreks.com/tours/arun-valley-trek"
+    }
+   ]
   },
   {
    "id": "dhorpatan",
@@ -2100,19 +2202,88 @@
    },
    "shape": "one way",
    "climb": 4562,
-   "season": [],
+   "season": [
+    3,
+    4,
+    5,
+    9,
+    10,
+    11
+   ],
    "line": "mostly",
-   "nights": 0,
+   "nights": 4,
    "status": "open",
    "closure": null,
-   "permits": null,
+   "permits": "hunting reserve entry fee",
    "notes": "Village paths to the Dhorpatan valley",
    "operatorGrades": "",
    "verified": false,
    "agree": [
     "map"
    ],
-   "sources": []
+   "sources": [
+    {
+     "name": "kimkim",
+     "url": "https://www.kimkim.com/c/dhorpatan-trek"
+    }
+   ]
+  },
+  {
+   "id": "panwali-kantha",
+   "name": "Panwali Kantha",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "India",
+   "region": "Uttarakhand",
+   "area": "Gangotri",
+   "range": "himalaya",
+   "path": {
+    "level": 2,
+    "label": "Mountain path",
+    "why": "Forest and meadow paths, long climbs",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 3505,
+    "text": "3,505",
+    "why": "published; the ridge path measures 3,660 m",
+    "measured": 3658
+   },
+   "days": {
+    "min": 4,
+    "max": 6
+   },
+   "daysText": "4-6†",
+   "start": "Ghuttu",
+   "end": "Triyuginarayan",
+   "km": {
+    "published": [
+     46.0,
+     46.0
+    ],
+    "measured": 31.1,
+    "fits": true
+   },
+   "shape": "one way",
+   "climb": 2375,
+   "season": [],
+   "line": "mostly",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": null,
+   "notes": null,
+   "operatorGrades": "BRS 3",
+   "verified": false,
+   "agree": [
+    "Indiahikes"
+   ],
+   "sources": [
+    {
+     "name": "Indiahikes",
+     "url": "https://indiahikes.com/documented-trek/panwali-kantha-trek"
+    }
+   ]
   },
   {
    "id": "har-ki-dun",
@@ -2138,14 +2309,15 @@
     "max": 7
    },
    "daysText": "7",
-   "start": "Dharkot",
-   "end": "Sankri",
+   "start": "Taluka",
+   "end": "Taluka",
    "km": {
     "published": [
      39.0,
      39.0
     ],
-    "measured": 45.2
+    "measured": 45.2,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 1917,
@@ -2473,14 +2645,15 @@
     "max": 5
    },
    "daysText": "3-5",
-   "start": "Naggar",
+   "start": "Rumsu",
    "end": "Malana",
    "km": {
     "published": [
      45.0,
      45.0
     ],
-    "measured": 12.0
+    "measured": 12.0,
+    "fits": false
    },
    "shape": "one way",
    "climb": 1580,
@@ -2551,13 +2724,14 @@
    },
    "daysText": "7-8+",
    "start": "Ghandruk",
-   "end": "Tatopani",
+   "end": "Ghorepani",
    "km": {
     "published": [
      54.0,
      54.0
     ],
-    "measured": 36.5
+    "measured": 36.5,
+    "fits": true
    },
    "shape": "one way",
    "climb": 3092,
@@ -2603,53 +2777,6 @@
    ]
   },
   {
-   "id": "panwali-kantha",
-   "name": "Panwali Kantha",
-   "level": 2,
-   "levelLabel": "Easy-Moderate",
-   "country": "India",
-   "region": "Uttarakhand",
-   "area": "Gangotri",
-   "range": "himalaya",
-   "path": {
-    "level": 2,
-    "label": "Mountain path",
-    "why": "Forest and meadow paths, long climbs",
-    "basis": "estimated"
-   },
-   "highPoint": {
-    "m": 3660,
-    "text": "3,660",
-    "why": "measured; 3,300 was never sourced"
-   },
-   "days": {
-    "min": 4,
-    "max": 6
-   },
-   "daysText": "4-6†",
-   "start": "Ghuttu",
-   "end": "Triyuginarayan",
-   "km": {
-    "published": null,
-    "measured": 31.1
-   },
-   "shape": "one way",
-   "climb": 2375,
-   "season": [],
-   "line": "mostly",
-   "nights": 0,
-   "status": "open",
-   "closure": null,
-   "permits": null,
-   "notes": null,
-   "operatorGrades": "BRS 3",
-   "verified": false,
-   "agree": [
-    "map"
-   ],
-   "sources": []
-  },
-  {
    "id": "pindari-glacier",
    "name": "Pindari Glacier (Zero Point)",
    "level": 2,
@@ -2666,7 +2793,8 @@
    },
    "highPoint": {
     "m": 3660,
-    "text": "~3,660†"
+    "text": "~3,660†",
+    "measured": 3811
    },
    "days": {
     "min": 6,
@@ -2680,7 +2808,8 @@
      56.0,
      60.0
     ],
-    "measured": 43.6
+    "measured": 43.6,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 2263,
@@ -2736,14 +2865,15 @@
     "max": 6
    },
    "daysText": "3-6",
-   "start": "Chopta",
-   "end": "Chopta",
+   "start": "Sari",
+   "end": "Chandrashila",
    "km": {
     "published": [
      10.0,
      30.0
     ],
-    "measured": 18.0
+    "measured": 18.0,
+    "fits": true
    },
    "shape": "one way",
    "climb": 1984,
@@ -2810,7 +2940,8 @@
      16.0,
      30.0
     ],
-    "measured": 27.8
+    "measured": 27.8,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 1363,
@@ -2860,6 +2991,69 @@
    ]
   },
   {
+   "id": "tsum-valley",
+   "name": "Tsum Valley",
+   "level": 2,
+   "levelLabel": "Easy-Moderate",
+   "country": "Nepal",
+   "region": "Nepal, Gorkha",
+   "area": "Langtang",
+   "range": "himalaya",
+   "path": {
+    "level": 2,
+    "label": "Mountain path",
+    "why": "Clear valley path, landslide areas in the gorge",
+    "basis": "estimated"
+   },
+   "highPoint": {
+    "m": 3700,
+    "text": "~3,700†"
+   },
+   "days": {
+    "min": 12,
+    "max": 16
+   },
+   "daysText": "12-16†",
+   "start": "Machha Khola",
+   "end": "Machha Khola",
+   "km": {
+    "published": null,
+    "measured": 128.8
+   },
+   "shape": "there and back",
+   "climb": 5863,
+   "season": [
+    3,
+    4,
+    5,
+    9,
+    10,
+    11
+   ],
+   "line": "mapped",
+   "nights": 9,
+   "status": "restricted",
+   "closure": null,
+   "permits": "restricted area and conservation area permits",
+   "notes": "Restricted area: guide and agency required",
+   "operatorGrades": null,
+   "verified": true,
+   "agree": [
+    "Altitude Himalaya",
+    "THN Nepal trek comparison"
+   ],
+   "sources": [
+    {
+     "name": "THN Nepal trek comparison",
+     "url": "https://thn-frontend.pages.dev/nepal-trek-comparison"
+    },
+    {
+     "name": "Altitude Himalaya",
+     "url": "https://www.altitudehimalaya.com/trip/tsum-valley-trek"
+    }
+   ]
+  },
+  {
    "id": "brahmatal",
    "name": "Brahmatal",
    "level": 2,
@@ -2876,7 +3070,8 @@
    },
    "highPoint": {
     "m": 3734,
-    "text": "3,734"
+    "text": "3,734",
+    "measured": 4025
    },
    "days": {
     "min": 6,
@@ -2890,7 +3085,8 @@
      24.0,
      26.0
     ],
-    "measured": 29.4
+    "measured": 29.4,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 1959,
@@ -2910,7 +3106,7 @@
    "permits": "forest permit",
    "notes": null,
    "operatorGrades": "IH Easy-Moderate; BRS 3",
-   "verified": true,
+   "verified": false,
    "agree": [
     "Tour My India",
     "TrekUp India"
@@ -3009,14 +3205,15 @@
     "max": 6
    },
    "daysText": "4-6†",
-   "start": "Devgram",
+   "start": "Urgam",
    "end": "Sagar",
    "km": {
     "published": [
      62.0,
      62.0
     ],
-    "measured": 39.9
+    "measured": 39.9,
+    "fits": true
    },
    "shape": "one way",
    "climb": 3345,
@@ -3035,9 +3232,7 @@
    "notes": null,
    "operatorGrades": null,
    "verified": false,
-   "agree": [
-    "map"
-   ],
+   "agree": [],
    "sources": [
     {
      "name": "Indiahikes",
@@ -3069,8 +3264,8 @@
     "max": 3
    },
    "daysText": "3",
-   "start": "Jakar",
-   "end": "Jakar",
+   "start": "Dhur",
+   "end": "Tharpaling",
    "km": {
     "published": null,
     "measured": 21.7
@@ -3175,7 +3370,8 @@
      24.0,
      24.0
     ],
-    "measured": 18.0
+    "measured": 18.0,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 1832,
@@ -3227,21 +3423,26 @@
    },
    "highPoint": {
     "m": 3815,
-    "text": "3,815"
+    "text": "3,815",
+    "measured": 4036
    },
    "days": {
     "min": 6,
     "max": 6
    },
    "daysText": "6",
-   "start": "Tugasi",
-   "end": "Joshimath",
+   "start": "Dhak",
+   "end": "Auli",
    "km": {
     "published": [
      26.0,
      55.0
-    ]
+    ],
+    "measured": 29.3,
+    "fits": true
    },
+   "shape": "one way",
+   "climb": 2419,
    "season": [
     1,
     2,
@@ -3250,7 +3451,7 @@
     11,
     12
    ],
-   "line": "sketch",
+   "line": "mostly",
    "nights": 4,
    "status": "open",
    "closure": null,
@@ -3296,14 +3497,15 @@
     "max": 6
    },
    "daysText": "6",
-   "start": "Lohajung",
-   "end": "Lohajung",
+   "start": "Wan",
+   "end": "Wan",
    "km": {
     "published": [
      30.0,
      30.0
     ],
-    "measured": 26.0
+    "measured": 26.0,
+    "fits": true
    },
    "shape": "one way",
    "climb": 1713,
@@ -3363,7 +3565,7 @@
    },
    "daysText": "7-12",
    "start": "Syabrubesi",
-   "end": "Darkha Phedi",
+   "end": "Borang",
    "km": {
     "published": null,
     "measured": 58.4
@@ -3396,7 +3598,7 @@
    "sources": [
     {
      "name": "Altitude Himalaya",
-     "url": "https://altitudehimalaya.com/nepal/treks/eastern-nepal"
+     "url": "https://www.altitudehimalaya.com/trip/ruby-valley-trek"
     },
     {
      "name": "THN Nepal trek comparison",
@@ -3633,7 +3835,8 @@
      28.0,
      28.0
     ],
-    "measured": 134.0
+    "measured": 134.0,
+    "fits": false
    },
    "shape": "there and back",
    "climb": 7948,
@@ -3652,71 +3855,11 @@
    "notes": "Landslide-prone gorge; Inner Line Permit plus ITBP clearance",
    "operatorGrades": null,
    "verified": false,
-   "agree": [
-    "map"
-   ],
+   "agree": [],
    "sources": [
     {
      "name": "Thrillophilia",
      "url": "https://www.thrillophilia.com/cities/himalayas/tags/trekking"
-    }
-   ]
-  },
-  {
-   "id": "tsum-valley",
-   "name": "Tsum Valley",
-   "level": 2,
-   "levelLabel": "Easy-Moderate",
-   "country": "Nepal",
-   "region": "Nepal, Gorkha",
-   "area": "Langtang",
-   "range": "himalaya",
-   "path": {
-    "level": 2,
-    "label": "Mountain path",
-    "why": "Clear valley path, landslide areas in the gorge",
-    "basis": "estimated"
-   },
-   "highPoint": {
-    "m": 4030,
-    "text": "4,030",
-    "why": "measured above Mu Gompa; 3,700 is the monastery"
-   },
-   "days": {
-    "min": 12,
-    "max": 16
-   },
-   "daysText": "12-16†",
-   "start": "Machha Khola",
-   "end": "Machha Khola",
-   "km": {
-    "published": null,
-    "measured": 132.2
-   },
-   "shape": "there and back",
-   "climb": 6360,
-   "season": [
-    3,
-    4,
-    5,
-    10,
-    11
-   ],
-   "line": "mapped",
-   "nights": 0,
-   "status": "restricted",
-   "closure": null,
-   "permits": "restricted area and conservation area permits",
-   "notes": "Restricted area: guide and agency required",
-   "operatorGrades": null,
-   "verified": false,
-   "agree": [
-    "map"
-   ],
-   "sources": [
-    {
-     "name": "THN Nepal trek comparison",
-     "url": "https://thn-frontend.pages.dev/nepal-trek-comparison"
     }
    ]
   },
@@ -3811,7 +3954,7 @@
    },
    "daysText": "day (3-6 h)",
    "start": "Borith Lake",
-   "end": "Borith Lake",
+   "end": "Passu",
    "km": {
     "published": null,
     "measured": 10.8
@@ -3827,9 +3970,7 @@
    "notes": "Loose moraine scramble",
    "operatorGrades": "Dawn Novice; BBP Easy/intermediate",
    "verified": false,
-   "agree": [
-    "map"
-   ],
+   "agree": [],
    "sources": [
     {
      "name": "Dawn",
@@ -4187,7 +4328,8 @@
      40.0,
      40.0
     ],
-    "measured": 34.6
+    "measured": 34.6,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 2645,
@@ -4299,8 +4441,8 @@
     "max": 6
    },
    "daysText": "5-6†",
-   "start": "Langza",
-   "end": "Kaza",
+   "start": "Kaza",
+   "end": "Tabo",
    "km": {
     "published": null,
     "measured": 74.1
@@ -4359,13 +4501,14 @@
    },
    "daysText": "12",
    "start": "Gaurikund",
-   "end": "Badrinath",
+   "end": "Kalpeshwar",
    "km": {
     "published": [
      108.0,
      108.0
     ],
-    "measured": 200.1
+    "measured": 200.1,
+    "fits": false
    },
    "shape": "one way",
    "climb": 13052,
@@ -4384,10 +4527,9 @@
    "permits": "forest permit",
    "notes": null,
    "operatorGrades": null,
-   "verified": true,
+   "verified": false,
    "agree": [
-    "TrekUp India",
-    "map"
+    "TrekUp India"
    ],
    "sources": [
     {
@@ -4428,7 +4570,8 @@
      82.0,
      82.0
     ],
-    "measured": 56.4
+    "measured": 56.4,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 2542,
@@ -4501,8 +4644,8 @@
     "max": 3
    },
    "daysText": "2-3",
-   "start": "Fairy Meadows",
-   "end": "Fairy Meadows",
+   "start": "Tato",
+   "end": "Tato",
    "km": {
     "published": null,
     "measured": 33.0
@@ -4675,7 +4818,8 @@
      54.0,
      54.0
     ],
-    "measured": 20.2
+    "measured": 20.2,
+    "fits": false
    },
    "shape": "there and back",
    "climb": 1967,
@@ -4687,10 +4831,9 @@
    "permits": null,
    "notes": "Pilgrimage season†",
    "operatorGrades": null,
-   "verified": true,
+   "verified": false,
    "agree": [
-    "Tour My India",
-    "map"
+    "Tour My India"
    ],
    "sources": [
     {
@@ -4723,14 +4866,15 @@
     "max": 7
    },
    "daysText": "7",
-   "start": "Shukto",
-   "end": "Shukto",
+   "start": "Khanjar",
+   "end": "Khanjar",
    "km": {
     "published": [
      60.0,
      60.0
     ],
-    "measured": 54.2
+    "measured": 54.2,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 715,
@@ -4794,10 +4938,11 @@
      46.0,
      48.0
     ],
-    "measured": 31.8
+    "measured": 60.6,
+    "fits": true
    },
-   "shape": "one way",
-   "climb": 1949,
+   "shape": "loop",
+   "climb": 2493,
    "season": [
     7,
     8,
@@ -4869,14 +5014,15 @@
     "max": 10
    },
    "daysText": "8-10+",
-   "start": "Ghandruk",
-   "end": "Jhinu",
+   "start": "Nayapul",
+   "end": "Nayapul",
    "km": {
     "published": [
      70.0,
      70.0
     ],
-    "measured": 81.8
+    "measured": 81.8,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 5431,
@@ -4956,8 +5102,8 @@
     "max": 5
    },
    "daysText": "3-5†",
-   "start": "Skardu",
-   "end": "Astore",
+   "start": "Sadpara",
+   "end": "Chilam",
    "km": {
     "published": null,
     "measured": 75.2
@@ -5115,14 +5261,15 @@
     "max": 6
    },
    "daysText": "5-6†",
-   "start": "Agoda",
-   "end": "Agoda",
+   "start": "Sangam Chatti",
+   "end": "Hanuman Chatti",
    "km": {
     "published": [
      40.0,
      40.0
     ],
-    "measured": 36.0
+    "measured": 36.0,
+    "fits": true
    },
    "shape": "one way",
    "climb": 3075,
@@ -5234,14 +5381,15 @@
     "max": 8
    },
    "daysText": "6-8",
-   "start": "Shitkadi",
+   "start": "Sonamarg",
    "end": "Naranag",
    "km": {
     "published": [
      69.0,
      76.0
     ],
-    "measured": 71.2
+    "measured": 71.2,
+    "fits": true
    },
    "shape": "one way",
    "climb": 3091,
@@ -5313,7 +5461,7 @@
    },
    "daysText": "4-6",
    "start": "Paro",
-   "end": "Thimphu",
+   "end": "Motithang",
    "km": {
     "published": null,
     "measured": 58.0
@@ -5383,7 +5531,8 @@
      50.0,
      50.0
     ],
-    "measured": 35.2
+    "measured": 35.2,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 2826,
@@ -5448,9 +5597,7 @@
    "notes": "Pilgrimage, ran 3 Jul – 28 Aug 2026",
    "operatorGrades": "not graded",
    "verified": false,
-   "agree": [
-    "map"
-   ],
+   "agree": [],
    "sources": []
   },
   {
@@ -5547,7 +5694,8 @@
      22.0,
      48.0
     ],
-    "measured": 14.6
+    "measured": 14.6,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 1276,
@@ -5616,13 +5764,14 @@
    },
    "daysText": "5-6",
    "start": "Jobra",
-   "end": "Chatru",
+   "end": "Chhatru",
    "km": {
     "published": [
      26.0,
      50.0
     ],
-    "measured": 20.2
+    "measured": 20.2,
+    "fits": true
    },
    "shape": "one way",
    "climb": 1456,
@@ -5894,7 +6043,7 @@
    },
    "daysText": "4-7",
    "start": "Kande",
-   "end": "Lwang",
+   "end": "Kande",
    "km": {
     "published": null,
     "measured": 56.0
@@ -6029,7 +6178,8 @@
      85.0,
      85.0
     ],
-    "measured": 58.6
+    "measured": 58.6,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 3028,
@@ -6140,7 +6290,7 @@
     "max": 10
    },
    "daysText": "7-10†",
-   "start": "Syabrubesi",
+   "start": "Thulo Syabru",
    "end": "Melamchi Bazar",
    "km": {
     "published": null,
@@ -6193,14 +6343,15 @@
     "max": 12
    },
    "daysText": "10-12",
-   "start": "Rumbak",
-   "end": "Rumbak",
+   "start": "Zingchen",
+   "end": "Zingchen",
    "km": {
     "published": [
      80.0,
      80.0
     ],
-    "measured": 21.2
+    "measured": 21.2,
+    "fits": false
    },
    "shape": "there and back",
    "climb": 1201,
@@ -6217,10 +6368,9 @@
    "permits": null,
    "notes": "Jan–Feb cold",
    "operatorGrades": "G2L Moderate",
-   "verified": true,
+   "verified": false,
    "agree": [
-    "Go2Ladakh",
-    "map"
+    "Go2Ladakh"
    ],
    "sources": [
     {
@@ -6261,8 +6411,8 @@
     "max": 15
    },
    "daysText": "12-15†",
-   "start": "Taplejung",
-   "end": "Taplejung",
+   "start": "Suketar",
+   "end": "Suketar",
    "km": {
     "published": null,
     "measured": 136.6
@@ -6346,9 +6496,7 @@
    "notes": "Level 3 or 4 depending on the unverified pass height",
    "operatorGrades": "kimkim Easy; LP Medium",
    "verified": false,
-   "agree": [
-    "map"
-   ],
+   "agree": [],
    "sources": [
     {
      "name": "Lonely Planet",
@@ -6503,50 +6651,6 @@
    "sources": []
   },
   {
-   "id": "masherbrum-bc",
-   "name": "Masherbrum BC",
-   "level": 3,
-   "levelLabel": "Moderate",
-   "country": "Pakistan",
-   "region": "Gilgit-Baltistan / Chitral",
-   "area": "Nanga Parbat",
-   "range": "karakoram",
-   "path": {
-    "level": 3,
-    "label": "Rough ground",
-    "why": "Glacier edge and moraine",
-    "basis": "estimated"
-   },
-   "highPoint": {
-    "m": 4200,
-    "text": "~4,200-4,500†"
-   },
-   "days": {
-    "min": 5,
-    "max": 7
-   },
-   "daysText": "5-7†",
-   "start": "Hushe",
-   "end": "Hushe",
-   "km": {
-    "published": null,
-    "measured": 34.0
-   },
-   "shape": "there and back",
-   "climb": 1777,
-   "season": [],
-   "line": "mostly",
-   "nights": 0,
-   "status": "restricted",
-   "closure": null,
-   "permits": null,
-   "notes": "Restricted (Hushe)",
-   "operatorGrades": null,
-   "verified": false,
-   "agree": [],
-   "sources": []
-  },
-  {
    "id": "nanda-devi-east-bc",
    "name": "Nanda Devi East BC",
    "level": 3,
@@ -6564,21 +6668,23 @@
    "highPoint": {
     "m": 4200,
     "text": "4,200",
-    "why": "the guide's own figure"
+    "why": "the guide's own figure",
+    "measured": 4381
    },
    "days": {
     "min": 17,
     "max": 17
    },
    "daysText": "17 (pkg)",
-   "start": "Lilam",
+   "start": "Munsiari",
    "end": "Munsiari",
    "km": {
     "published": [
      107.0,
      150.0
     ],
-    "measured": 129.6
+    "measured": 129.6,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 7919,
@@ -6677,7 +6783,8 @@
      28.0,
      33.0
     ],
-    "measured": 25.8
+    "measured": 25.8,
+    "fits": true
    },
    "shape": "one way",
    "climb": 2777,
@@ -6743,10 +6850,10 @@
    "end": "McLeod Ganj",
    "km": {
     "published": null,
-    "measured": 24.0
+    "measured": 26.2
    },
-   "shape": "one way",
-   "climb": 2804,
+   "shape": "there and back",
+   "climb": 2872,
    "season": [
     5,
     6,
@@ -6755,7 +6862,7 @@
    ],
    "line": "mapped",
    "nights": 0,
-   "status": "closed",
+   "status": "restricted",
    "closure": {
     "kind": "season",
     "text": "Kangra winter ban above 2,500 m from 20 December 2026",
@@ -6801,13 +6908,14 @@
    },
    "daysText": "5-6",
    "start": "Khanol",
-   "end": "Jagatsukh",
+   "end": "Khanol",
    "km": {
     "published": [
      32.0,
      37.0
     ],
-    "measured": 42.8
+    "measured": 42.8,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 2692,
@@ -6933,7 +7041,8 @@
      41.0,
      41.0
     ],
-    "measured": 41.0
+    "measured": 41.0,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 1585,
@@ -7023,6 +7132,51 @@
    ]
   },
   {
+   "id": "masherbrum-bc",
+   "name": "Masherbrum BC",
+   "level": 3,
+   "levelLabel": "Moderate",
+   "country": "Pakistan",
+   "region": "Gilgit-Baltistan / Chitral",
+   "area": "Nanga Parbat",
+   "range": "karakoram",
+   "path": {
+    "level": 3,
+    "label": "Rough ground",
+    "why": "Glacier edge and moraine",
+    "basis": "estimated"
+   },
+   "highPoint": {
+    "m": 4900,
+    "text": "4,900",
+    "why": "measured at the base camp; 4,200 was never sourced"
+   },
+   "days": {
+    "min": 5,
+    "max": 7
+   },
+   "daysText": "5-7†",
+   "start": "Hushe",
+   "end": "Hushe",
+   "km": {
+    "published": null,
+    "measured": 34.0
+   },
+   "shape": "there and back",
+   "climb": 1777,
+   "season": [],
+   "line": "mostly",
+   "nights": 0,
+   "status": "restricted",
+   "closure": null,
+   "permits": null,
+   "notes": "Restricted (Hushe)",
+   "operatorGrades": null,
+   "verified": false,
+   "agree": [],
+   "sources": []
+  },
+  {
    "id": "tingri-to-everest-bc",
    "name": "Tingri → Everest BC (north)",
    "level": 4,
@@ -7047,13 +7201,14 @@
    },
    "daysText": "4 (70 km)",
    "start": "Tingri",
-   "end": "Everest Base Camp (north)",
+   "end": "Everest Base Camp",
    "km": {
     "published": [
      70.0,
      70.0
     ],
-    "measured": 75.6
+    "measured": 75.6,
+    "fits": true
    },
    "shape": "one way",
    "climb": 1444,
@@ -7115,7 +7270,8 @@
      403.0,
      403.0
     ],
-    "measured": 392.5
+    "measured": 392.5,
+    "fits": true
    },
    "shape": "one way",
    "climb": 20814,
@@ -7166,7 +7322,7 @@
    "end": null,
    "km": {
     "published": [
-     50.0,
+     45.0,
      50.0
     ]
    },
@@ -7218,7 +7374,7 @@
     "max": 4
    },
    "daysText": "4",
-   "start": "Thalle Broq",
+   "start": "Khasumik",
    "end": "Shigar",
    "km": {
     "published": null,
@@ -7291,7 +7447,7 @@
     11
    ],
    "line": "sketch",
-   "nights": 6,
+   "nights": 0,
    "status": "open",
    "closure": null,
    "permits": "Bhutan visa and daily fee",
@@ -7395,13 +7551,14 @@
    },
    "daysText": "11-15",
    "start": "Shivalaya",
-   "end": "Those",
+   "end": "Shivalaya",
    "km": {
     "published": [
      116.0,
      116.0
     ],
-    "measured": 110.4
+    "measured": 110.4,
+    "fits": true
    },
    "shape": "loop",
    "climb": 8438,
@@ -7438,7 +7595,7 @@
     "level": 2,
     "label": "Mountain path",
     "why": "Valley path with cold streams to wade",
-    "basis": "estimated"
+    "basis": "described"
    },
    "highPoint": {
     "m": 4890,
@@ -7459,17 +7616,23 @@
    "climb": 993,
    "season": [],
    "line": "mapped",
-   "nights": 0,
+   "nights": 3,
    "status": "open",
    "closure": null,
    "permits": null,
    "notes": null,
    "operatorGrades": null,
-   "verified": false,
+   "verified": true,
    "agree": [
+    "Indiahikes",
     "map"
    ],
-   "sources": []
+   "sources": [
+    {
+     "name": "Indiahikes",
+     "url": "https://indiahikes.com/documented-trek/chandratal-baralachala-trek"
+    }
+   ]
   },
   {
    "id": "lamayuru-chilling",
@@ -7499,10 +7662,11 @@
    "end": "Chilling",
    "km": {
     "published": [
-     70.0,
+     65.0,
      70.0
     ],
-    "measured": 64.6
+    "measured": 64.6,
+    "fits": true
    },
    "shape": "one way",
    "climb": 3046,
@@ -7725,10 +7889,11 @@
    "end": "Darcha",
    "km": {
     "published": [
-     110.0,
+     100.0,
      110.0
     ],
-    "measured": 308.4
+    "measured": 308.4,
+    "fits": false
    },
    "shape": "one way",
    "climb": 10053,
@@ -7788,10 +7953,11 @@
    "end": "Darcha",
    "km": {
     "published": [
-     100.0,
+     90.0,
      100.0
     ],
-    "measured": 161.1
+    "measured": 161.1,
+    "fits": false
    },
    "shape": "one way",
    "climb": 4101,
@@ -7850,13 +8016,14 @@
    },
    "daysText": "14 (10-18)",
    "start": "Soti Khola",
-   "end": "Syange",
+   "end": "Dharapani",
    "km": {
     "published": [
      174.0,
      174.0
     ],
-    "measured": 132.4
+    "measured": 132.4,
+    "fits": true
    },
    "shape": "one way",
    "climb": 7636,
@@ -7877,6 +8044,7 @@
    "operatorGrades": "LWH Moderate",
    "verified": true,
    "agree": [
+    "Altitude Himalaya",
     "Majestic Trails Nepal",
     "Nepal Hiking Team",
     "Rough Guides",
@@ -7914,6 +8082,10 @@
     {
      "name": "Rough Guides",
      "url": "https://www.roughguides.com/destinations/asia/nepal/trekking/treks-at-a-glance"
+    },
+    {
+     "name": "Altitude Himalaya",
+     "url": "https://altitudehimalaya.com/blog/high-trekking-passes-in-nepal"
     }
    ]
   },
@@ -7941,14 +8113,15 @@
     "max": 25
    },
    "daysText": "20-25",
-   "start": "Taplejung",
-   "end": "Taplejung",
+   "start": "Suketar",
+   "end": "Suketar",
    "km": {
     "published": [
-     185.0,
+     175.0,
      185.0
     ],
-    "measured": 211.9
+    "measured": 211.9,
+    "fits": true
    },
    "shape": "one way",
    "climb": 11334,
@@ -8012,8 +8185,8 @@
     "max": 19
    },
    "daysText": "15-19†",
-   "start": "Taplejung",
-   "end": "Taplejung",
+   "start": "Suketar",
+   "end": "Suketar",
    "km": {
     "published": null,
     "measured": 173.2
@@ -8068,7 +8241,8 @@
    },
    "highPoint": {
     "m": 5150,
-    "text": "5,150"
+    "text": "5,150",
+    "measured": 5272
    },
    "days": {
     "min": 14,
@@ -8079,10 +8253,11 @@
    "end": "Padum",
    "km": {
     "published": [
-     160.0,
+     140.0,
      160.0
     ],
-    "measured": 156.1
+    "measured": 156.1,
+    "fits": true
    },
    "shape": "one way",
    "climb": 5679,
@@ -8138,10 +8313,11 @@
    "end": "Alchi",
    "km": {
     "published": [
-     60.0,
+     55.0,
      60.0
     ],
-    "measured": 74.0
+    "measured": 74.0,
+    "fits": true
    },
    "shape": "one way",
    "climb": 3855,
@@ -8160,9 +8336,7 @@
    "notes": "Two steps above the operator",
    "operatorGrades": "G2L Easy-Moderate",
    "verified": false,
-   "agree": [
-    "map"
-   ],
+   "agree": [],
    "sources": [
     {
      "name": "Go2Ladakh",
@@ -8188,7 +8362,8 @@
    "highPoint": {
     "m": 5190,
     "text": "5,190",
-    "why": "published"
+    "why": "published",
+    "measured": 5342
    },
    "days": {
     "min": 27,
@@ -8211,7 +8386,7 @@
    "permits": "restricted area permit",
    "notes": "Camping; US$500 for 10 days then US$50/day; 4↑",
    "operatorGrades": "kimkim \"challenging\" and \"strenuous\"",
-   "verified": true,
+   "verified": false,
    "agree": [
     "Majestic Trails Nepal",
     "kimkim"
@@ -8258,7 +8433,8 @@
      53.0,
      85.0
     ],
-    "measured": 70.6
+    "measured": 70.6,
+    "fits": true
    },
    "shape": "one way",
    "climb": 2218,
@@ -8333,7 +8509,8 @@
      80.0,
      80.0
     ],
-    "measured": 59.3
+    "measured": 59.3,
+    "fits": true
    },
    "shape": "one way",
    "climb": 1687,
@@ -8383,7 +8560,7 @@
     "level": 2,
     "label": "Mountain path",
     "why": "Remote paths and two high passes",
-    "basis": "estimated"
+    "basis": "described"
    },
    "highPoint": {
     "m": 5309,
@@ -8402,19 +8579,32 @@
    },
    "shape": "one way",
    "climb": 6675,
-   "season": [],
+   "season": [
+    3,
+    4,
+    5,
+    9,
+    10,
+    11
+   ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 14,
    "status": "restricted",
    "closure": null,
-   "permits": null,
+   "permits": "restricted area and national park permits",
    "notes": "Camping; restricted area; 4↑",
    "operatorGrades": "TIN Strenuous (4 of 5)",
-   "verified": false,
+   "verified": true,
    "agree": [
+    "Altitude Himalaya",
     "map"
    ],
-   "sources": []
+   "sources": [
+    {
+     "name": "Altitude Himalaya",
+     "url": "https://www.altitudehimalaya.com/trip/lower-dolpo-circuit-trek"
+    }
+   ]
   },
   {
    "id": "nar-phu",
@@ -8441,7 +8631,7 @@
    },
    "daysText": "9",
    "start": "Koto",
-   "end": "Pisang",
+   "end": "Ngawal",
    "km": {
     "published": null,
     "measured": 70.0
@@ -8465,6 +8655,7 @@
    "operatorGrades": "LWH Moderate to Challenging",
    "verified": true,
    "agree": [
+    "Altitude Himalaya",
     "The Longest Way Home",
     "kimkim",
     "map"
@@ -8477,6 +8668,10 @@
     {
      "name": "kimkim",
      "url": "https://www.kimkim.com/c/nar-phu-valley-trek-9-days"
+    },
+    {
+     "name": "Altitude Himalaya",
+     "url": "https://altitudehimalaya.com/blog/high-trekking-passes-in-nepal"
     }
    ]
   },
@@ -8511,10 +8706,11 @@
      110.0,
      111.0
     ],
-    "measured": 46.6
+    "measured": 52.8,
+    "fits": false
    },
-   "shape": "one way",
-   "climb": 3461,
+   "shape": "loop",
+   "climb": 2832,
    "season": [
     4,
     5,
@@ -8628,11 +8824,12 @@
     "level": 2,
     "label": "Mountain path",
     "why": "Stone steps on the pass, icy in snow",
-    "basis": "estimated"
+    "basis": "described"
    },
    "highPoint": {
-    "m": 5360,
-    "text": "~5,360†"
+    "m": 5380,
+    "text": "5,380",
+    "why": "measured; published figures run from 5,360 to 5,435"
    },
    "days": {
     "min": 12,
@@ -8657,9 +8854,14 @@
    "operatorGrades": null,
    "verified": false,
    "agree": [
-    "map"
+    "Altitude Himalaya"
    ],
-   "sources": []
+   "sources": [
+    {
+     "name": "Altitude Himalaya",
+     "url": "https://altitudehimalaya.com/blog/high-trekking-passes-in-nepal"
+    }
+   ]
   },
   {
    "id": "nubra",
@@ -8809,7 +9011,8 @@
      158.0,
      230.0
     ],
-    "measured": 143.9
+    "measured": 143.9,
+    "fits": true
    },
    "shape": "one way",
    "climb": 7034,
@@ -8830,6 +9033,7 @@
    "operatorGrades": "LWH Moderate to Challenging; BRS 5",
    "verified": true,
    "agree": [
+    "Altitude Himalaya",
     "Majestic Trails Nepal",
     "Rough Guides",
     "THN Nepal trek comparison",
@@ -8867,6 +9071,10 @@
     {
      "name": "Rough Guides",
      "url": "https://www.roughguides.com/destinations/asia/nepal/trekking/treks-at-a-glance"
+    },
+    {
+     "name": "Altitude Himalaya",
+     "url": "https://altitudehimalaya.com/blog/high-trekking-passes-in-nepal"
     }
    ]
   },
@@ -8896,13 +9104,14 @@
    },
    "daysText": "7-8†",
    "start": "Rumtse",
-   "end": "Karzok",
+   "end": "Korzok",
    "km": {
     "published": [
      106.0,
      106.0
     ],
-    "measured": 97.4
+    "measured": 97.4,
+    "fits": true
    },
    "shape": "one way",
    "climb": 2856,
@@ -8962,7 +9171,8 @@
      110.5,
      112.0
     ],
-    "measured": 106.8
+    "measured": 106.8,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 4531,
@@ -9094,9 +9304,7 @@
    "notes": "Access not researched",
    "operatorGrades": null,
    "verified": false,
-   "agree": [
-    "map"
-   ],
+   "agree": [],
    "sources": []
   },
   {
@@ -9187,9 +9395,7 @@
    "notes": "Glacier-snout crossings (T4)",
    "operatorGrades": "A&B Moderate-hard; Apricot \"moderate expertise\"",
    "verified": false,
-   "agree": [
-    "map"
-   ],
+   "agree": [],
    "sources": [
     {
      "name": "Apricot Tours",
@@ -9226,14 +9432,15 @@
     "max": 9
    },
    "daysText": "8-9",
-   "start": "Shingra Koma",
-   "end": "Shingra Koma",
+   "start": "Chilling",
+   "end": "Chilling",
    "km": {
     "published": [
      60.0,
      80.0
     ],
-    "measured": 93.0
+    "measured": 93.0,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 2789,
@@ -9243,7 +9450,7 @@
    ],
    "line": "mostly",
    "nights": 0,
-   "status": "closed",
+   "status": "restricted",
    "closure": {
     "kind": "season",
     "text": "The 2026 season was cancelled because the river did not freeze; 2027 not announced",
@@ -9414,7 +9621,7 @@
    "season": [],
    "line": "sketch",
    "nights": 0,
-   "status": "closed",
+   "status": "open",
    "closure": null,
    "permits": null,
    "notes": "Exposure†; next to the closed Nanda Devi core",
@@ -9459,7 +9666,8 @@
      41.0,
      115.0
     ],
-    "measured": 41.0
+    "measured": 41.0,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 1501,
@@ -9525,16 +9733,17 @@
    },
    "daysText": "7",
    "start": "Panikhar",
-   "end": "Chaudraman",
+   "end": "Margan Top",
    "km": {
     "published": [
      75.0,
      95.0
     ],
-    "measured": 101.7
+    "measured": 101.7,
+    "fits": true
    },
    "shape": "one way",
-   "climb": 2675,
+   "climb": 3013,
    "season": [
     7,
     8,
@@ -9542,7 +9751,7 @@
    ],
    "line": "mapped",
    "nights": 0,
-   "status": "closed",
+   "status": "restricted",
    "closure": {
     "kind": "partly",
     "text": "The Kishtwar side is closed",
@@ -9574,6 +9783,63 @@
    ]
   },
   {
+   "id": "kinner-kailash-shivling",
+   "name": "Kinner Kailash shivling",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "India",
+   "region": "Himachal, Kinnaur",
+   "area": "Spiti",
+   "range": "himalaya",
+   "path": {
+    "level": 3,
+    "label": "Rough ground",
+    "why": "Extremely steep, loose, boulders near the top",
+    "basis": "described"
+   },
+   "highPoint": {
+    "m": 4573,
+    "text": "4,573",
+    "why": "published",
+    "measured": 4818
+   },
+   "days": {
+    "min": 2,
+    "max": 3
+   },
+   "daysText": "2-3",
+   "start": "Tangling",
+   "end": "Tangling",
+   "km": {
+    "published": [
+     17.0,
+     19.0
+    ],
+    "measured": 18.2,
+    "fits": true
+   },
+   "shape": "there and back",
+   "climb": 3028,
+   "season": [],
+   "line": "mapped",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": "none",
+   "notes": null,
+   "operatorGrades": null,
+   "verified": false,
+   "agree": [
+    "Indiahikes"
+   ],
+   "sources": [
+    {
+     "name": "Indiahikes",
+     "url": "https://indiahikes.com/documented-trek/kinner-kailash-shivlingam-trek"
+    }
+   ]
+  },
+  {
    "id": "pangarchulla-peak",
    "name": "Pangarchulla Peak",
    "level": 4,
@@ -9597,14 +9863,15 @@
     "max": 7
    },
    "daysText": "7",
-   "start": "Tugasi",
-   "end": "Tugasi",
+   "start": "Dhak",
+   "end": "Dhak",
    "km": {
     "published": [
      40.0,
      40.0
     ],
-    "measured": 25.0
+    "measured": 25.0,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 2433,
@@ -9665,7 +9932,8 @@
      73.0,
      86.0
     ],
-    "measured": 63.0
+    "measured": 63.0,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 4368,
@@ -9678,7 +9946,7 @@
    ],
    "line": "mapped",
    "nights": 8,
-   "status": "open",
+   "status": "restricted",
    "closure": {
     "kind": "partly",
     "text": "The pass is closed; the trek ends at Viewpoint 1",
@@ -9737,14 +10005,15 @@
     "max": 8
    },
    "daysText": "6-8",
-   "start": "Jiskun",
+   "start": "Dhaula",
    "end": "Sangla",
    "km": {
     "published": [
      41.0,
      44.0
     ],
-    "measured": 52.2
+    "measured": 52.2,
+    "fits": true
    },
    "shape": "one way",
    "climb": 3605,
@@ -9807,8 +10076,8 @@
     "max": 6
    },
    "daysText": "4-6†",
-   "start": "Nagar",
-   "end": "Nagar",
+   "start": "Hoper",
+   "end": "Hoper",
    "km": {
     "published": null,
     "measured": 33.6
@@ -9856,21 +10125,23 @@
    },
    "highPoint": {
     "m": 4700,
-    "text": "~4,700†"
+    "text": "~4,700†",
+    "measured": 5015
    },
    "days": {
     "min": 9,
     "max": 11
    },
    "daysText": "9-11†",
-   "start": "Sangchar",
-   "end": "Bir",
+   "start": "Bir",
+   "end": "Manali",
    "km": {
     "published": [
      41.0,
      41.0
     ],
-    "measured": 129.5
+    "measured": 129.5,
+    "fits": false
    },
    "shape": "one way",
    "climb": 8770,
@@ -9884,7 +10155,7 @@
    ],
    "line": "mapped",
    "nights": 0,
-   "status": "open",
+   "status": "restricted",
    "closure": {
     "kind": "season",
     "text": "Kangra winter ban above 2,500 m from 20 December 2026",
@@ -9893,7 +10164,7 @@
    "permits": "forest permit",
    "notes": "Long and remote",
    "operatorGrades": "BRS 5",
-   "verified": true,
+   "verified": false,
    "agree": [
     "Thrillophilia",
     "TrekUp India"
@@ -9996,8 +10267,8 @@
     "max": 8
    },
    "daysText": "~8",
-   "start": "Zani Pass",
-   "end": "Zani Pass",
+   "start": "Shagrom",
+   "end": "Shagrom",
    "km": {
     "published": null,
     "measured": 64.0
@@ -10127,7 +10398,8 @@
      28.0,
      38.0
     ],
-    "measured": 20.8
+    "measured": 20.8,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 2346,
@@ -10166,52 +10438,6 @@
    ]
   },
   {
-   "id": "kinner-kailash-shivling",
-   "name": "Kinner Kailash shivling",
-   "level": 4,
-   "levelLabel": "Hard",
-   "country": "India",
-   "region": "Himachal, Kinnaur",
-   "area": "Spiti",
-   "range": "himalaya",
-   "path": {
-    "level": 3,
-    "label": "Rough ground",
-    "why": "Extremely steep, loose, boulders near the top",
-    "basis": "estimated"
-   },
-   "highPoint": {
-    "m": 4800,
-    "text": "~4,800†"
-   },
-   "days": {
-    "min": 2,
-    "max": 3
-   },
-   "daysText": "2-3",
-   "start": "Tangling",
-   "end": "Tangling",
-   "km": {
-    "published": null,
-    "measured": 18.2
-   },
-   "shape": "there and back",
-   "climb": 3028,
-   "season": [],
-   "line": "mapped",
-   "nights": 0,
-   "status": "open",
-   "closure": null,
-   "permits": null,
-   "notes": null,
-   "operatorGrades": null,
-   "verified": false,
-   "agree": [
-    "map"
-   ],
-   "sources": []
-  },
-  {
    "id": "thamsar-pass",
    "name": "Thamsar Pass",
    "level": 4,
@@ -10228,7 +10454,8 @@
    },
    "highPoint": {
     "m": 4800,
-    "text": "~4,800†"
+    "text": "~4,800†",
+    "measured": 5015
    },
    "days": {
     "min": 6,
@@ -10290,7 +10517,8 @@
      120.0,
      120.0
     ],
-    "measured": 39.8
+    "measured": 39.8,
+    "fits": false
    },
    "shape": "one way",
    "climb": 4780,
@@ -10354,7 +10582,7 @@
     10
    ],
    "line": "sketch",
-   "nights": 3,
+   "nights": 0,
    "status": "open",
    "closure": null,
    "permits": "forest permit",
@@ -10396,14 +10624,15 @@
     "max": 8
    },
    "daysText": "8",
-   "start": "Lohajung",
-   "end": "Lohajung",
+   "start": "Wan",
+   "end": "Wan",
    "km": {
     "published": [
      55.0,
      55.0
     ],
-    "measured": 42.8
+    "measured": 42.8,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 2755,
@@ -10460,10 +10689,11 @@
    "end": "Num",
    "km": {
     "published": [
-     160.0,
+     150.0,
      160.0
     ],
-    "measured": 104.6
+    "measured": 104.6,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 7244,
@@ -10540,7 +10770,8 @@
      63.0,
      66.0
     ],
-    "measured": 60.8
+    "measured": 60.8,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 2436,
@@ -10612,7 +10843,8 @@
      48.0,
      51.0
     ],
-    "measured": 49.2
+    "measured": 49.2,
+    "fits": true
    },
    "shape": "one way",
    "climb": 2711,
@@ -10729,7 +10961,8 @@
      92.0,
      92.0
     ],
-    "measured": 70.8
+    "measured": 70.8,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 2777,
@@ -10777,14 +11010,15 @@
     "max": 8
    },
    "daysText": "8",
-   "start": "Sankri",
+   "start": "Taluka",
    "end": "Janki Chatti",
    "km": {
     "published": [
      50.0,
      105.0
     ],
-    "measured": 42.9
+    "measured": 42.9,
+    "fits": true
    },
    "shape": "one way",
    "climb": 3009,
@@ -10795,7 +11029,7 @@
     10
    ],
    "line": "mapped",
-   "nights": 0,
+   "nights": 7,
    "status": "open",
    "closure": null,
    "permits": "forest permit",
@@ -10914,7 +11148,8 @@
      180.0,
      180.0
     ],
-    "measured": 178.2
+    "measured": 178.2,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 2539,
@@ -10977,7 +11212,8 @@
      120.0,
      120.0
     ],
-    "measured": 70.8
+    "measured": 70.8,
+    "fits": false
    },
    "shape": "one way",
    "climb": 6037,
@@ -11025,8 +11261,8 @@
     "max": 7
    },
    "daysText": "6-7†",
-   "start": "Bharmour",
-   "end": "Lahaul",
+   "start": "Hadsar",
+   "end": "Rape",
    "km": {
     "published": null,
     "measured": 41.5
@@ -11060,47 +11296,6 @@
    ]
   },
   {
-   "id": "mesokanto-la",
-   "name": "Mesokanto La",
-   "level": 4,
-   "levelLabel": "Hard",
-   "country": "Nepal",
-   "region": "Nepal, Manang",
-   "area": "Annapurna",
-   "range": "himalaya",
-   "path": {
-    "level": 3,
-    "label": "Rough ground",
-    "why": "Steep loose slopes, ice and snow on the pass",
-    "basis": "estimated"
-   },
-   "highPoint": {
-    "m": 5100,
-    "text": "~5,100+†"
-   },
-   "days": null,
-   "daysText": "—",
-   "start": "Manang",
-   "end": "Jomsom",
-   "km": {
-    "published": null,
-    "measured": 50.7
-   },
-   "shape": "one way",
-   "climb": 2236,
-   "season": [],
-   "line": "mapped",
-   "nights": 0,
-   "status": "open",
-   "closure": null,
-   "permits": null,
-   "notes": null,
-   "operatorGrades": null,
-   "verified": false,
-   "agree": [],
-   "sources": []
-  },
-  {
    "id": "lumba-sumba",
    "name": "Lumba Sumba",
    "level": 4,
@@ -11124,14 +11319,15 @@
     "max": 25
    },
    "daysText": "18-25 (~200 km)",
-   "start": "Taplejung",
+   "start": "Suketar",
    "end": "Num",
    "km": {
     "published": [
      200.0,
      200.0
     ],
-    "measured": 148.4
+    "measured": 148.4,
+    "fits": true
    },
    "shape": "one way",
    "climb": 8479,
@@ -11229,10 +11425,11 @@
    "end": "Jaon",
    "km": {
     "published": [
-     70.0,
+     60.0,
      70.0
     ],
-    "measured": 35.4
+    "measured": 35.4,
+    "fits": false
    },
    "shape": "there and back",
    "climb": 4306,
@@ -11381,6 +11578,56 @@
    ]
   },
   {
+   "id": "mesokanto-la",
+   "name": "Mesokanto La",
+   "level": 4,
+   "levelLabel": "Hard",
+   "country": "Nepal",
+   "region": "Nepal, Manang",
+   "area": "Annapurna",
+   "range": "himalaya",
+   "path": {
+    "level": 3,
+    "label": "Rough ground",
+    "why": "Steep loose slopes, ice and snow on the pass",
+    "basis": "estimated"
+   },
+   "highPoint": {
+    "m": 5330,
+    "text": "5,330",
+    "why": "guide and map agree"
+   },
+   "days": null,
+   "daysText": "—",
+   "start": "Manang",
+   "end": "Jomsom",
+   "km": {
+    "published": null,
+    "measured": 50.7
+   },
+   "shape": "one way",
+   "climb": 2236,
+   "season": [],
+   "line": "mapped",
+   "nights": 0,
+   "status": "open",
+   "closure": null,
+   "permits": null,
+   "notes": null,
+   "operatorGrades": null,
+   "verified": true,
+   "agree": [
+    "Altitude Himalaya",
+    "map"
+   ],
+   "sources": [
+    {
+     "name": "Altitude Himalaya",
+     "url": "https://altitudehimalaya.com/blog/high-trekking-passes-in-nepal"
+    }
+   ]
+  },
+  {
    "id": "mera-la-trek",
    "name": "Mera La trek (no summit)",
    "level": 4,
@@ -11457,7 +11704,8 @@
      128.0,
      128.0
     ],
-    "measured": 120.3
+    "measured": 120.3,
+    "fits": true
    },
    "shape": "one way",
    "climb": 5370,
@@ -11493,7 +11741,7 @@
     "level": 3,
     "label": "Rough ground",
     "why": "Boulders, ice and glacier on two of the passes",
-    "basis": "estimated"
+    "basis": "described"
    },
    "highPoint": {
     "m": 5550,
@@ -11508,10 +11756,11 @@
    "end": "Lukla",
    "km": {
     "published": [
-     160.0,
+     130.0,
      160.0
     ],
-    "measured": 132.3
+    "measured": 132.3,
+    "fits": true
    },
    "shape": "loop",
    "climb": 6275,
@@ -11531,6 +11780,7 @@
    "operatorGrades": "NHT Challenging",
    "verified": true,
    "agree": [
+    "Altitude Himalaya",
     "Nepal Hiking Team",
     "THN Nepal trek comparison",
     "The Longest Way Home",
@@ -11553,6 +11803,10 @@
     {
      "name": "THN Nepal trek comparison",
      "url": "https://thn-frontend.pages.dev/nepal-trek-comparison"
+    },
+    {
+     "name": "Altitude Himalaya",
+     "url": "https://altitudehimalaya.com/blog/high-trekking-passes-in-nepal"
     }
    ]
   },
@@ -11587,7 +11841,8 @@
      38.0,
      38.0
     ],
-    "measured": 27.9
+    "measured": 27.9,
+    "fits": true
    },
    "shape": "one way",
    "climb": 1858,
@@ -11642,8 +11897,9 @@
     "basis": "described"
    },
    "highPoint": {
-    "m": 5122,
-    "text": "5,122 / 5,132"
+    "m": 5130,
+    "text": "5,130",
+    "why": "two guides agree"
    },
    "days": {
     "min": 11,
@@ -11668,6 +11924,7 @@
    "operatorGrades": "LWH Challenging / Difficult",
    "verified": true,
    "agree": [
+    "Altitude Himalaya",
     "Rough Guides",
     "map"
    ],
@@ -11675,6 +11932,10 @@
     {
      "name": "Rough Guides",
      "url": "https://www.roughguides.com/destinations/asia/nepal/trekking/treks-at-a-glance"
+    },
+    {
+     "name": "Altitude Himalaya",
+     "url": "https://altitudehimalaya.com/blog/high-trekking-passes-in-nepal"
     }
    ]
   },
@@ -11757,7 +12018,8 @@
      76.0,
      98.0
     ],
-    "measured": 73.7
+    "measured": 73.7,
+    "fits": true
    },
    "shape": "one way",
    "climb": 5596,
@@ -11806,7 +12068,7 @@
    },
    "days": null,
    "daysText": "—",
-   "start": "Changut",
+   "start": "Shukto",
    "end": "Padum",
    "km": {
     "published": null,
@@ -11864,14 +12126,15 @@
     "max": 9
    },
    "daysText": "7-9†",
-   "start": "Chicham",
-   "end": "Karzok",
+   "start": "Kibber",
+   "end": "Korzok",
    "km": {
     "published": [
      128.0,
      134.0
     ],
-    "measured": 101.9
+    "measured": 101.9,
+    "fits": true
    },
    "shape": "one way",
    "climb": 2425,
@@ -11941,7 +12204,8 @@
      52.0,
      52.0
     ],
-    "measured": 46.5
+    "measured": 46.5,
+    "fits": true
    },
    "shape": "loop",
    "climb": 1054,
@@ -12002,14 +12266,15 @@
     "max": 30
    },
    "daysText": "24-30 (347 km, 11 passes)",
-   "start": "Paro",
-   "end": "Nikachhu",
+   "start": "Sharna Zampa",
+   "end": "Dhur",
    "km": {
     "published": [
      347.0,
      347.0
     ],
-    "measured": 270.4
+    "measured": 270.4,
+    "fits": true
    },
    "shape": "one way",
    "climb": 14873,
@@ -12027,10 +12292,9 @@
    "permits": "Bhutan visa and daily fee",
    "notes": "Camps above 5,000 m; \"fewer than half\" finish",
    "operatorGrades": "LP Hard; kimkim Challenging",
-   "verified": true,
+   "verified": false,
    "agree": [
-    "TrekUp India",
-    "map"
+    "TrekUp India"
    ],
    "sources": [
     {
@@ -12076,14 +12340,15 @@
     "max": 5
    },
    "daysText": "5",
-   "start": "Everest Base Camp (north)",
-   "end": "Advanced Base Camp",
+   "start": "Everest Base Camp",
+   "end": "Everest Base Camp",
    "km": {
     "published": [
      22.0,
      22.0
     ],
-    "measured": 34.8
+    "measured": 34.8,
+    "fits": false
    },
    "shape": "there and back",
    "climb": 1291,
@@ -12099,10 +12364,9 @@
    "permits": "permit not given since 2018",
    "notes": "Closed: no permits since 2018",
    "operatorGrades": null,
-   "verified": true,
+   "verified": false,
    "agree": [
-    "Tibet Travel",
-    "map"
+    "Tibet Travel"
    ],
    "sources": [
     {
@@ -12247,7 +12511,8 @@
      63.0,
      63.0
     ],
-    "measured": 53.4
+    "measured": 53.4,
+    "fits": true
    },
    "shape": "one way",
    "climb": 3685,
@@ -12367,13 +12632,14 @@
    },
    "daysText": "14-15",
    "start": "Taluka",
-   "end": "Jhala",
+   "end": "Sukhi",
    "km": {
     "published": [
      75.0,
      130.0
     ],
-    "measured": 57.4
+    "measured": 57.4,
+    "fits": true
    },
    "shape": "one way",
    "climb": 3502,
@@ -12391,9 +12657,7 @@
    "notes": "Glacier pass",
    "operatorGrades": "TMI tough",
    "verified": false,
-   "agree": [
-    "map"
-   ],
+   "agree": [],
    "sources": [
     {
      "name": "TrekUp India",
@@ -12436,7 +12700,8 @@
      75.0,
      115.0
     ],
-    "measured": 67.2
+    "measured": 67.2,
+    "fits": true
    },
    "shape": "one way",
    "climb": 2941,
@@ -12501,7 +12766,8 @@
      82.0,
      105.0
     ],
-    "measured": 80.4
+    "measured": 80.4,
+    "fits": true
    },
    "shape": "one way",
    "climb": 3525,
@@ -12563,7 +12829,7 @@
     "max": 23
    },
    "daysText": "14-23",
-   "start": "Beni",
+   "start": "Darbang",
    "end": "Marpha",
    "km": {
     "published": null,
@@ -12588,6 +12854,7 @@
    "operatorGrades": "LWH Challenging+; MIQ \"one of Nepal's most demanding\"",
    "verified": true,
    "agree": [
+    "Altitude Himalaya",
     "Majestic Trails Nepal",
     "Mountain IQ",
     "THN Nepal trek comparison",
@@ -12615,6 +12882,10 @@
     {
      "name": "THN Nepal trek comparison",
      "url": "https://thn-frontend.pages.dev/nepal-trek-comparison"
+    },
+    {
+     "name": "Altitude Himalaya",
+     "url": "https://altitudehimalaya.com/blog/high-trekking-passes-in-nepal"
     }
    ]
   },
@@ -12643,13 +12914,14 @@
    },
    "daysText": "18 (pkg)",
    "start": "Gangotri",
-   "end": "Gaurikund",
+   "end": "Kedarnath",
    "km": {
     "published": [
      75.0,
      115.0
     ],
-    "measured": 61.2
+    "measured": 61.2,
+    "fits": true
    },
    "shape": "one way",
    "climb": 6474,
@@ -12712,7 +12984,8 @@
      160.0,
      160.0
     ],
-    "measured": 123.7
+    "measured": 123.7,
+    "fits": true
    },
    "shape": "one way",
    "climb": 2918,
@@ -12775,7 +13048,7 @@
     "max": 18
    },
    "daysText": "15-18",
-   "start": "Gongar",
+   "start": "Jagat",
    "end": "Lukla",
    "km": {
     "published": null,
@@ -12890,7 +13163,8 @@
      89.0,
      100.0
     ],
-    "measured": 79.0
+    "measured": 79.0,
+    "fits": true
    },
    "shape": "one way",
    "climb": 3248,
@@ -12941,7 +13215,7 @@
     "level": 4,
     "label": "Glacier or ropes",
     "why": "Crevassed glacier at over 6,000 m",
-    "basis": "estimated"
+    "basis": "described"
    },
    "highPoint": {
     "m": 6042,
@@ -12960,19 +13234,32 @@
    },
    "shape": "one way",
    "climb": 10310,
-   "season": [],
+   "season": [
+    3,
+    4,
+    5,
+    9,
+    10,
+    11
+   ],
    "line": "mostly",
    "nights": 0,
    "status": "open",
    "closure": null,
-   "permits": null,
+   "permits": "restricted area permits for Mustang and Nar Phu",
    "notes": "Technical†",
    "operatorGrades": null,
-   "verified": false,
+   "verified": true,
    "agree": [
+    "Nepal Trekking Routes",
     "map"
    ],
-   "sources": []
+   "sources": [
+    {
+     "name": "Nepal Trekking Routes",
+     "url": "https://nepaltrekkingroutes.com/trip/saribung-pass-trek"
+    }
+   ]
   },
   {
    "id": "ght-east-high-route",

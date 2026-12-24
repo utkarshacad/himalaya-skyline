@@ -8,10 +8,10 @@ What changed lately and what must not be undone, newest first. Several of the ow
 
 ## 2026-12-24, owner's agent: the trek database
 
-- `assets/data/treks-catalog.json` is rebuilt: 220 treks with path difficulty (4 levels, the only filter the owner wants), season, start and end, closures, sources and how far the sources agree. Old fields are kept.
+- `assets/data/treks-catalog.json` is rebuilt: 221 treks with path difficulty (4 levels, the only filter the owner wants), season, start and end, closures, sources and how far the sources agree. The old fields stay, except `levelRange`, `likelyHarder` and `asOf` (now `checked`), which nothing read.
 - New: `assets/data/trek-lines.json` (all lines, coarse) and `assets/data/trek-routes/<area>.json` (exact lines with heights, and days with sleeping places). Nothing in the game loads them yet. Format and how to rebuild: `docs/treks.md`.
 - Lines marked `sketch` must not be shown as real routes; gaps are to be drawn dashed. Show "© OpenStreetMap contributors" wherever a line is drawn.
-- `tools/trek/build-catalog.py` is gone; the hand-kept rows are in `tools/trek/catalog/*.txt`. Georgia's Atsunta Pass is out (it is in the Caucasus); eight treks are new.
+- `tools/trek/build-catalog.py` is gone; the hand-kept rows are in `tools/trek/catalog/*.txt`. Georgia's Atsunta Pass is out (it is in the Caucasus); nine treks are new. 26 treks still have no source page, and about 45 have days: `docs/treks.md` says how to add more.
 
 ## 2026-12-23, owner's agent: shorter docs
 
