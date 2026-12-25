@@ -4,6 +4,7 @@
 // Pull requests stay fast (owner, 14 Dec: small merges must not wait 20 minutes). The whole 3D suite runs only after
 // a merge, on every push to main, or when a pull request edits dozens of tests (MANY). On a pull request:
 //   - docs and notes (*.md, docs/, LICENSE)                      -> nothing
+//   - the trek database (assets/data/trek*)                    -> trek-catalog.test.js
 //   - trek data and its tools (assets/treks/, tools/trek/)     -> the trek tests (trek*.test.js)
 //   - a test file itself (tests/<name>.test.js)                -> that test
 //   - app files with a short test of their own (RELATED)      -> that test too, at most 3
@@ -29,6 +30,7 @@ function pick(changed, all) {
   for (const f of changed) {
     if (/\.md$/i.test(f) || f.startsWith('docs/') || /^LICENSE/.test(f)) continue;
     if (f.startsWith('assets/treks/') || f.startsWith('tools/trek/')) { all.filter((t) => t.startsWith('trek')).forEach((t) => tests.add(t)); continue; }
+    if (f.startsWith('assets/data/trek')) { all.filter((t) => t === 'trek-catalog.test.js').forEach((t) => tests.add(t)); continue; }
     const m = /^tests\/([^/]+\.test\.js)$/.exec(f);
     if (m && all.includes(m[1])) { tests.add(m[1]); continue; }
     if (m) continue;                       // a deleted test: nothing to run for it

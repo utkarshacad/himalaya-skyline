@@ -18,6 +18,7 @@
 - **Design tokens:** colours, fonts, sizes and motion live in `design/tokens.json` (build with `node tools/build-tokens.js`, preview `design/board.html`). Take values from there, don't invent hex codes or easing curves.
 - Rivers are a core feature: traced from terrain, and glinting (switched off for now).
 - **Peak facts** live in `assets/data/peaks.json`, the one source for peak positions too: after a change run `node tools/sync-peaks.js`, and check with `node tests/peaks-data.test.js` and `node tools/check-peaks.js`. The quiz must never show a name or story before the player names the peak.
+- **Trek database** (258 treks, 69 of them `shown` in the game: path difficulty, lines, days, sources): `assets/data/treks-catalog.json`, `trek-lines.json`, `trek-routes/`, summit flags in `trek-summits.json`, kept by hand in `tools/trek/catalog/*.txt`, built from there (`docs/treks.md`). Test: `tests/trek-catalog.test.js`.
 - **Trek films** are data only, no engine code, in `assets/treks/<trek>/`, built by `tools/trek/` (`docs/treks.md`). OSM is the only trail source. Tests: `tests/trek-data.test.js`, `tests/trek-abc.test.js`.
 
 ## Tests

@@ -1,0 +1,44 @@
+# High points put right after comparing the published heights with the height measured along the traced line.
+# trek | metres | why
+lidderwat|2870|measured; 3,000 was never sourced
+naltar-lakes|3270|measured at the upper lakes
+passu-glacier-borith-lake|2700|measured; no published figure
+panwali-kantha|3505|published; the ridge path measures 3,660 m
+kalpeshwar-rudranath|3780|measured on the ridge above Rudranath, which itself is at 3,600 m
+shalu-nartang-and-lhasa-day-walks|3990|measured; no published figure
+rara-lake|3120|measured; the lake is at 2,990 m, 3,700 was never sourced
+dev-kyara|4100|the itinerary's own figure; 4,950 is a peak nearby
+sham-valley|3950|measured on the passes
+milam-glacier|4010|measured at the end of the path
+beas-kund|3700|two guides and the map agree; 3,893 did not fit
+adi-kailash-om-parvat|4540|measured above Jolingkong
+amarnath-yatra-route|4210|measured on Mahagunas
+nanda-devi-east-bc|4200|the guide's own figure
+panch-kedar-circuit|3780|measured above Rudranath, the highest of the five
+jomolhari-short-loop|4890|measured on the pass; 4,080 is the base camp
+manimahesh-lake|4020|measured at the lake, between the published 3,970 and 4,080
+langtang-valley|3870|Kyanjin Gompa, where the path ends; side trips go to 4,773 m (Kyanjin Ri) and 4,984 m (Tserko Ri)
+snow-leopard-trek|4610|measured
+spiti-left-bank|4770|guide and map agree
+chadar|3850|published for the walk; the river itself lies at 3,100 to 3,700 m
+vasuki-tal|4880|this is the lake above Gangotri, not the 4,150 m lake of the same name at Kedarnath
+sunderdhunga|4100|published
+bagini-glacier|4820|published
+thalle-la|4820|guide and map agree
+kedartal|4750|two guides and the map agree
+lamayuru-alchi|5160|measured on Tar La
+rumtse-tso-moriri|5440|guide and map agree
+shishapangma-bc|5690|measured; 5,000 was never sourced
+roopkund|4830|guide and map agree on the lake; 5,029 is the old figure
+upper-dolpo|5190|published
+lamayuru-darcha|5090|Shingo La, the highest pass
+rupal-face-herrligkoffer-bc|3660|measured at Herrligkoffer camp; 5,400 is for climbers
+snowman-trek|5460|measured; published figures run from 5,000 to 5,470
+borasu-pass|5200|guide and map agree
+dhumdhar-kandi-pass|5270|measured; two guides disagree with each other (5,490 and 5,608)
+ebc-to-advanced-bc|6420|measured at the camp
+mesokanto-la|5330|guide and map agree
+renjo-la|5380|measured; published figures run from 5,360 to 5,435
+ganja-la|5130|two guides agree
+kinner-kailash-shivling|4573|published
+masherbrum-bc|4900|measured at the base camp; 4,200 was never sourced

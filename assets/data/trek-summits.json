@@ -1,0 +1,230 @@
+{
+ "about": "Summits that get a flag on the map. Format: docs/treks.md. Built by tools/trek/catalog/build.py.",
+ "credit": "© OpenStreetMap contributors (ODbL)",
+ "summits": [
+  {
+   "id": "kedarkantha",
+   "name": "Kedarkantha",
+   "kind": "walk",
+   "m": 3810,
+   "lonLat": [
+    78.17184,
+    31.02262
+   ],
+   "trek": "kedarkantha",
+   "status": "open",
+   "closure": null
+  },
+  {
+   "id": "pangarchulla",
+   "name": "Pangarchulla",
+   "kind": "walk",
+   "m": 4593,
+   "lonLat": [
+    79.59214,
+    30.42367
+   ],
+   "trek": "pangarchulla-peak",
+   "status": "open",
+   "closure": null
+  },
+  {
+   "id": "kanamo",
+   "name": "Kanamo",
+   "kind": "walk",
+   "m": 5960,
+   "lonLat": [
+    78.08476,
+    32.37029
+   ],
+   "trek": "kanamo-peak",
+   "status": "open",
+   "closure": null
+  },
+  {
+   "id": "chandrashila",
+   "name": "Chandrashila",
+   "kind": "walk",
+   "m": 3683,
+   "lonLat": [
+    79.22121,
+    30.48644
+   ],
+   "trek": "deoriatal-chandrashila",
+   "status": "open",
+   "closure": null
+  },
+  {
+   "id": "nag-tibba",
+   "name": "Nag Tibba",
+   "kind": "walk",
+   "m": 3022,
+   "lonLat": [
+    78.15149,
+    30.58646
+   ],
+   "trek": "nag-tibba",
+   "status": "open",
+   "closure": null
+  },
+  {
+   "id": "pikey-peak",
+   "name": "Pikey Peak",
+   "kind": "walk",
+   "m": 4065,
+   "lonLat": [
+    86.47299,
+    27.53273
+   ],
+   "trek": "pikey-peak",
+   "status": "open",
+   "closure": null
+  },
+  {
+   "id": "poon-hill",
+   "name": "Poon Hill",
+   "kind": "walk",
+   "m": 3210,
+   "lonLat": [
+    83.68954,
+    28.40004
+   ],
+   "trek": "poon-hill-ghorepani",
+   "status": "open",
+   "closure": null
+  },
+  {
+   "id": "friendship-peak",
+   "name": "Friendship Peak",
+   "kind": "climb",
+   "m": 5289,
+   "lonLat": [
+    77.1093,
+    32.39669
+   ],
+   "trek": null,
+   "status": "open",
+   "closure": null
+  },
+  {
+   "id": "black-peak",
+   "name": "Black Peak (Kalanag)",
+   "kind": "climb",
+   "m": 6387,
+   "lonLat": [
+    78.57324,
+    31.02741
+   ],
+   "trek": null,
+   "status": "open",
+   "closure": null
+  },
+  {
+   "id": "yunam",
+   "name": "Yunam",
+   "kind": "climb",
+   "m": 6111,
+   "lonLat": [
+    77.40456,
+    32.81876
+   ],
+   "trek": null,
+   "status": "open",
+   "closure": null
+  },
+  {
+   "id": "kang-yatse-2",
+   "name": "Kang Yatse II",
+   "kind": "climb",
+   "m": 6200,
+   "lonLat": [
+    77.55123,
+    33.75498
+   ],
+   "trek": null,
+   "status": "open",
+   "closure": null
+  },
+  {
+   "id": "stok-kangri",
+   "name": "Stok Kangri",
+   "kind": "climb",
+   "m": 6153,
+   "lonLat": [
+    77.4425,
+    33.98611
+   ],
+   "trek": null,
+   "status": "closed",
+   "closure": {
+    "text": "Closed to all expeditions until further notice, to protect its glaciers (Leh hill council, December 2023)",
+    "source": "https://www.tribuneindia.com/news/j-k/trekking-expeditions-to-stok-kangri-banned-over-depleting-glaciers-574219"
+   }
+  },
+  {
+   "id": "island-peak",
+   "name": "Island Peak (Imja Tse)",
+   "kind": "climb",
+   "m": 6189,
+   "lonLat": [
+    86.93465,
+    27.92001
+   ],
+   "trek": null,
+   "status": "open",
+   "closure": null
+  },
+  {
+   "id": "mera-peak",
+   "name": "Mera Peak",
+   "kind": "climb",
+   "m": 6476,
+   "lonLat": [
+    86.86866,
+    27.70984
+   ],
+   "trek": null,
+   "status": "open",
+   "closure": null
+  },
+  {
+   "id": "lobuche-east",
+   "name": "Lobuche East",
+   "kind": "climb",
+   "m": 6119,
+   "lonLat": [
+    86.79249,
+    27.95761
+   ],
+   "trek": null,
+   "status": "open",
+   "closure": null
+  },
+  {
+   "id": "tharpu-chuli",
+   "name": "Tharpu Chuli (Tent Peak)",
+   "kind": "climb",
+   "m": 5695,
+   "lonLat": [
+    83.8897,
+    28.56172
+   ],
+   "trek": null,
+   "status": "open",
+   "closure": null
+  },
+  {
+   "id": "pisang-peak",
+   "name": "Pisang Peak",
+   "kind": "climb",
+   "m": 6091,
+   "lonLat": [
+    84.18809,
+    28.64865
+   ],
+   "trek": null,
+   "status": "open",
+   "closure": null
+  }
+ ]
+}

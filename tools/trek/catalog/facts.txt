@@ -1,0 +1,477 @@
+# trek | source (sites.json) | start | end | km | trek days | highest point m | good months | hardest ground in our words | permits; ? = not stated
+bali-pass|trekup:bali-pass|Sankri|Janki Chatti|50|8|4938|May-Jun, Sep-Oct|snow and scree on the pass day|forest permit
+bali-pass|bikat:bali-pass-trek|Sankri|Janki Chatti|56|8|4950|May-Jun, Sep-Oct|near-vertical scree descent, very narrow goat path|forest permit
+kedarkantha|trekup:kedarkantha|Sankri|Sankri|24|5|3810|Nov-Mar|steep icy snow on summit day|forest permit
+kuari-pass|trekup:kuari-pass|Tugasi|Joshimath|26|6|3815|Oct-Mar|snow on upper trail, steep descent|forest permit
+har-ki-dun|trekup:har-ki-dun|Dharkot|Sankri|39|7|3810|Mar-Jun, Sep-Nov|steep rocky sections|forest permit
+brahmatal|trekup:brahmatal|Lohajung|Lohajung|26|6|3734|Oct-Apr|snow, icy in parts|forest permit
+dayara-bugyal|trekup:dayara-bugyal|Raithal|Raithal|20|4|3690|Sep-Jun|snow on the meadow in winter|forest permit
+roopkund|trekup:roopkund|Lohajung|Lohajung|55|8|4800|May-Jun, Sep-Oct|steep climb, long summit day|forest permit
+valley-of-flowers-hemkund|trekup:valley-of-flowers|Govindghat|Govindghat|40|6|4329|Jul-Sep|stone-paved switchbacks, wet slippery rocks|no camping inside the park
+deoriatal-chandrashila|trekup:chopta-chandrashila-tungnath|Chopta|Chopta|10|3|3683|Mar-May, Sep-Nov|snow and ice in winter near the top|forest permit
+chadar|trekup:chadar|Shingra Koma|Shingra Koma|60|9|3383|Jan-Feb|walking on river ice|wildlife permit and ALTOA clearance
+pangarchulla-peak|trekup:pangarchulla-peak|Tugasi|Tugasi|40|7|4593|Mar-Apr, Sep-Nov|snow slope, ridge, steep descent|forest permit
+sar-pass|trekup:sar-pass|Kasol|Barshaini|33|5|4206|May-Jun, Sep-Oct|snow slide on the descent|forest permit
+ranthan-kharak|trekup:ranthan-kharak|Gogina|Gogina|38|7|3932|Mar-Apr, Sep-Nov|steep climbs, snow possible near the top|forest permit
+everest-base-camp|trekup:everest-base-camp|Lukla|Lukla|112|14|5547|Mar-Jun, Sep-Nov|rock, ice and glacier moraine higher up|Sagarmatha park and local permits
+annapurna-base-camp|trekup:annapurna-base-camp|Ghandruk|Jhinu|70|9|4130|Apr-Jun, Sep-Oct|steep steps and loose stones|conservation area permit and TIMS
+phulara-ridge|trekup:phulara-ridge|Sankri|Taluka|29|6|3734|Apr-Jun, Sep-Nov|steep climb and descent, no snow or rope|forest permit
+rupin-pass|trekup:rupin-pass|Jiskun|Sangla|41|7|4648|May-Jun, Sep-Oct|loose stones and steep steps|forest permit
+buran-ghati|trekup:buran-ghati|Janglik|Barua|38|7|4572|May-Jun, Sep-Oct|400 m near-vertical snow wall with ropes and rappel; boulders and moraine|forest permit
+kareri-lake|trekup:kareri-lake|Kareri|Kareri|28|3|2951|Apr-Jun, Sep-Oct|stream crossings|forest permit
+gaumukh-tapovan|trekup:gaumukh-tapovan|Gangotri|Gangotri|41|8|4450|May-Jun, Sep-Oct|glacier boulders, steep climb to Tapovan|forest permit
+manaslu-circuit|trekup:manaslu-circuit|Soti Khola|Syange|174|15|5135|Mar-May, Sep-Nov|high pass, snow near the top|restricted area permit
+annapurna-circuit|trekup:annapurna-circuit-trek-with-tilicho-lake|Besisahar|Jomsom|158|14|5416|Mar-May, Sep-Nov|high pass, ice and rock near Tilicho|conservation area permit and TIMS
+langtang-valley|trekup:langtang-valley|Syabrubesi|Syabrubesi|82|9|3870|Mar-Jun, Sep-Dec|steps and loose rock|national park permit and TIMS
+deo-tibba-bc|trekup:deo-tibba-base-camp|Khanol|Jagatsukh|32|6|?|?|boulders, moraine, loose footing, stream crossings|forest permit
+kedartal|trekup:kedartal|Gangotri|Gangotri|28|7|4749|?|steep boulders, loose rock, snow, streams, 60-degree slab (spider wall)|forest permit
+parang-la|trekup:parang-la|Chicham|Karzok|134|12|5600|Jun-Sep|glacier crossing|Inner Line Permit
+pin-parvati-pass|trekup:pin-parvati-pass|Barshaini|Mud|105|11|5334|Jul-Sep|?|forest permit
+satopanth-tal|trekup:satopanth-lake|Mana|Mana|41|6|4420|May-Sep|glacier valley, steep climb|forest permit
+vasuki-tal|trekup:vasuki-tal|Gangotri|Gangotri|66|8|4136|Mar-Oct|glacier crossing, rough ground near Gaumukh|forest permit
+markha-valley|trekup:markha-valley|Chilling|Shang Sumdo|53|8|5273|Jun-Sep|high pass|forest permit
+pindari-glacier|trekup:pindari-glacier|Khati|Khati|56|6|?|?|rockfall section, icy patches, loose rocks and boulders, landslides|forest permit
+surya-top|trekup:surya-top|Raithal|Raithal|?|7|3947|?|snow, stream crossings, exposed ridge sections|forest permit
+nanda-devi-east-bc|trekup:nanda-devi-base-camp|Lilam|Munsiari|107|12|4200|?|glacier, steep climbs, snow, stream crossings|forest permit
+borasu-pass|trekup:borasu-pass|Taluka|Chitkul|63|7|5200|Jul-Sep|snow near the pass|forest permit
+khopra-danda|trekup:khopra-ridge|Ghandruk|Tatopani|54|9|4663|Mar-Jun, Sep-Nov|?|conservation area permit and TIMS
+goechala|trekup:goechala|Yuksom|Yuksom|81|11|4600|Apr-May, Sep-Oct|?|Sikkim permits for foreigners
+warwan-valley|trekup:warwan-valley|Panikhar|Chaudraman|75|9|4418|Jul-Sep|?|forest permit
+miyar-valley|trekup:miyar-valley|Shukto|Shukto|?|8|4450|May-Jun, Sep-Oct|boulders|forest permit
+ali-bedni-bugyal|trekup:ali-bedni-bugyal|Lohajung|Lohajung|30|6|3810|Apr-Jun, Sep-Nov|steep climb and descent, no snow or streams|forest permit
+hampta-pass|trekup:hampta-pass|Jobra|Chatru|26|5|4298|Jun-Sep|?|forest permit
+chandrakhani-pass|trekup:chandrakhani-pass|Sarsai|Malana|?|5|3712|?|snow, streams, exposed|forest permit
+chandrabhaga-glaciers|trekup:chandrabhaga-glaciers|Baralacha La|Baralacha La|?|6|5330|Jun-Oct|moraine boulder fields|forest permit
+beas-kund|trekup:beas-kund|Solang|Solang|16|4|3900|?|snow bridge over the glacier stream, zig-zag trail|forest permit
+bhrigu-lake|trekup:bhrigu-lake|Gulaba|Gulaba|22|3|4270|May-Jun, Sep|?|forest permit
+nag-tibba|trekup:nag-tibba|Pantwari|Pantwari|20|2|3022|Sep-Jun|village fields, oak forest and meadow|forest permit
+prashar-lake|trekup:prashar-lake|Kantlu|Kantlu|14|4|2713|May-Jun, Sep-Oct|?|forest permit
+bailey-trail|trekup:bailey-trail|Lagaam|Tawang|69|10|4970|May-Jun, Sep-Nov|two high passes, snow possible|Inner Line Permit, sometimes Protected Area Permit
+bharadsar-lake|trekup:bharadsar-lake|Himri|Jakhol|43|9|4600|Jul-Sep|steep descent, slippery in monsoon|forest permit
+dev-kyara|trekup:devkayara|Sankri|Sankri|34|10|4950|Apr-Oct|wet stones along a stream, snow possible|forest permit
+kalindi-khal|trekup:kalindi-khal|Gangotri|Badrinath|89|14|5940|May-Jun, Sep-Oct|glacier, rope, snow|forest permit
+bara-bhangal|trekup:bara-bhangal|Sangchar|Bir|41|9|4800|May-Jun, Sep-Oct|?|forest permit
+dhumdhar-kandi-pass|trekup:dhumdhar-kandi-pass|Taluka|Jhala|75|14|5490|May-Jun, Sep-Oct|snow near the pass|forest permit
+pin-bhaba-pass|trekup:pin-bhaba-pass|Kafnu|Mud|51|8|4950|Jul-Sep|boulders, loose scree, moraine, snow patches, streams, log bridges|forest permit
+lamkhaga-pass|trekup:lamkhaga-pass|Harsil|Chitkul|75|9|5280|May-Jun, Sep-Oct|loose stones|forest permit
+kgl|trekup:kashmir-great-lakes|Shitkadi|Naranag|72|8|4191|Jul-Sep|steep descents, snow possible near Gadsar Pass|forest permit
+tarsar-marsar|trekup:tarsar-marsar|Aru|Aru|48|7|4115|Jul-Sep|steep descent|forest permit
+panch-kedar-circuit|trekup:panch-kedar-yatra|Gaurikund|Badrinath|108|12|3680|May-Oct|steep climbs and descents|forest permit
+sandakphu-phalut|trekup:sandakphu-phalut|Sepi|Srikhola|68|7|3642|Oct-May|loose stones, steep steps, river crossing, snow in winter|forest permit
+everest-base-camp|majestic|?|?|?|14|5364|?|?|?
+annapurna-base-camp|majestic|?|?|?|14|4130|?|?|?
+annapurna-circuit|majestic|?|?|?|15|5416|?|?|?
+manaslu-circuit|majestic|?|?|?|15|5106|?|?|restricted area permit
+poon-hill-ghorepani|majestic|?|?|?|8|3210|?|?|?
+mardi-himal|majestic|?|?|?|9|4500|?|?|?
+langtang-valley|majestic|?|?|?|10|4984|?|?|?
+pikey-peak|majestic|?|?|?|10|4065|?|?|?
+kanchenjunga-circuit|majestic|?|?|?|20-25|5143|?|?|?
+makalu-bc|majestic|?|?|?|17|4870|?|?|?
+dhaulagiri-circuit|majestic|?|?|?|16-18|5360|?|?|?
+upper-dolpo|majestic|?|?|?|18-24|5190|?|?|restricted area permit
+gosainkunda|roughguides|?|?|?|4|4610|?|?|?
+tarsar-marsar|tmi:list|?|?|?|8|?|?|?|?
+kuari-pass|tmi:list|?|?|55|9|4150|?|?|?
+deoriatal-chandrashila|tmi:list|?|?|30|5|4090|?|?|?
+hampta-pass|tmi:list|?|?|50|9|4227|?|?|?
+chadar|tmi:list|?|?|80|13|3850|?|?|?
+brahmatal|tmi:list|?|?|24|6|3733|?|?|?
+green-lake|tmi:list|?|?|92|16|4935|?|?|?
+dzongri|tmi:list|?|?|50|7|4200|?|?|?
+kareri-lake|tmi:list|?|?|35|7|3100|?|?|?
+nag-tibba|tmi:list|?|?|40|5|3050|?|?|?
+sunderdhunga|tmi:list|?|?|?|13|4100|?|?|?
+panchachuli-bc|tmi:list|?|?|110|12|4260|?|?|?
+kafni-glacier|tmi:list|?|?|85|11|4150|?|?|?
+sham-valley|tmi:list|?|?|58|7|3750|?|?|?
+markha-valley|tmi:list|?|?|85|11|5150|?|?|?
+snow-leopard-trek|tmi:list|?|?|80|13|3800|?|?|?
+lamayuru-darcha|tmi:list|?|?|?|25|5090|?|?|?
+singba-rhododendron|tmi:list|?|?|42|9|3850|?|?|?
+sandakphu-phalut|tmi:list|?|?|60|7|3640|?|?|?
+goechala|tmi:list|?|?|86|11|4940|?|?|?
+beas-kund|tmi:list|?|?|30|6|3650|?|?|?
+manimahesh-lake|tmi:list|?|?|54|11|3970|?|?|?
+kinner-kailash-parikrama|tmi:list|?|?|35|11|5242|?|?|?
+bhrigu-lake|tmi:list|?|?|48|8|4235|?|?|?
+kgl|tmi:list|?|?|76|8|4300|?|?|?
+kalindi-khal|tmi:tough|?|?|100|18|5946|?|?|?
+adi-kailash-om-parvat|tmi:tough|?|?|?|9|3987|?|?|?
+gaumukh-tapovan|tmi:tough|?|?|115|13|4880|?|?|?
+nanda-devi-east-bc|tmi:tough|?|?|150|17|4000|?|?|?
+khatling-sahasratal-masar-tal|tmi:tough|?|?|120|16|5000|?|?|?
+bali-pass|tmi:tough|?|?|105|13|4800|?|?|?
+kanari-khal|tmi:tough|?|?|96|12|4515|?|?|?
+nandi-kund|tmi:tough|?|?|120|13|4805|?|?|?
+panpatia-col|tmi:tough|?|?|135|14|5260|?|?|?
+chenap-valley|tmi:tough|?|?|60|9|4750|?|?|?
+mayali-pass|tmi:tough|?|?|98|12|5300|?|?|?
+lamkhaga-pass|tmi:tough|?|?|115|11|5286|?|?|?
+dhumdhar-kandi-pass|tmi:tough|?|?|130|15|5608|?|?|?
+auden-s-col|tmi:tough|?|?|115|18|5490|?|?|?
+kedarkantha|thrillo|?|?|?|7|3810|?|?|?
+panchachuli-bc|thrillo|?|?|?|7-10|4260|May-Oct|?|?
+milam-glacier|thrillo|?|?|28|13-15|4150|Jun-Oct|?|?
+kafni-glacier|thrillo|?|?|?|9-11|3892|May-Oct|?|?
+kinner-kailash-parikrama|thrillo|?|?|?|15|5260|May-Sep|?|?
+shingo-la|thrillo|?|?|?|9-12|4950|Jun-Oct|?|?
+panpatia-col|thrillo|?|?|?|12|5260|Jun, Sep|?|?
+parang-la|thrillo|Kibber|?|?|9|5578|Aug-Oct|?|?
+snow-leopard-trek|thrillo|?|?|?|9|?|Dec-Mar|?|?
+bara-bhangal|thrillo|?|?|?|12|4800|Jun-Oct|?|?
+dodital-darwa-top|thrillo|?|?|?|9|4150|?|?|?
+prashar-lake|thrillo|?|?|?|2|2730|?|?|?
+chandrakhani-pass|thrillo|Naggar|Malana|?|5|3600|May-Nov|?|?
+poon-hill-ghorepani|thrillo|?|?|?|7|3210|Jan-May, Oct-Dec|?|?
+beas-kund|thrillo|?|?|?|4|?|May-Oct|?|?
+bhrigu-lake|thrillo|?|?|?|4|4240|May-Nov|?|?
+rara-lake|roughguides|?|?|?|8|?|Apr-Jun, Sep-Nov|?|?
+gaumukh-tapovan|indiahikes|?|?|?|8|4329|May-Jun, Sep-Oct|?|?
+chandrabhaga-glaciers|indiahikes|?|?|?|7|5243|Jun-Sep|?|?
+buran-ghati|indiahikes|Janglik|?|?|8|4572|May-Jun, Sep-Oct|?|?
+rupin-pass|indiahikes|Jiskun|?|?|7|4657|Jun-Sep|?|?
+mohare-danda|longestwayhome|?|?|?|2-5|3313|?|?|permit-free
+mundum-trail|longestwayhome|?|?|?|10-12|4153|?|?|?
+mardi-himal|longestwayhome|?|?|?|4-7|4500|Mar-May, Sep-Dec|?|?
+gosainkunda|longestwayhome|?|?|?|10-14|4610|Mar-May, Sep-Nov|?|?
+gokyo-lakes-and-gokyo-ri|longestwayhome|Lukla|Lukla|?|10-12|5357|?|?|?
+khopra-danda|longestwayhome|?|?|?|7-8|3660|?|?|?
+poon-hill-ghorepani|longestwayhome|?|?|?|4-5|3210|?|?|?
+nar-phu|longestwayhome|Koto|?|?|9|5322|?|?|restricted area permit
+everest-three-passes|longestwayhome|Lukla|Lukla|?|18-21|5545|?|?|?
+dhaulagiri-circuit|longestwayhome|?|?|?|14-18|5360|?|?|?
+upper-mustang|longestwayhome|Jomsom|Jomsom|?|10-16|4230|?|?|restricted area permit, US$50 a day
+annapurna-circuit|longestwayhome|?|?|?|10-21|5416|?|?|?
+manaslu-circuit|longestwayhome|Soti Khola|?|?|10-18|5213|?|?|restricted area permit
+langtang-valley|longestwayhome|?|?|?|7-10|4300|?|?|?
+annapurna-base-camp|longestwayhome|?|?|?|8-10|4090|?|?|?
+everest-base-camp|longestwayhome|?|?|?|12|5545|?|?|?
+jomsom-muktinath|longestwayhome|?|Muktinath|?|9-10|3800|?|?|?
+ali-bedni-bugyal|bikat:ali-bedni-bugyal-trek|Kulling|Wan|30|6|3803|May-Jun, Sep-Nov|steep narrow trail with loose rock|?
+auden-s-col|bikat:Audens-col-trek|Gangotri|Gaurikund|75|16|5490|May, Sep|crevassed glacier, rope, boulders, snow|?
+bharadsar-lake|bikat:baraadsar-lake-trek|Sankri|Bhitri|43|8|4600|May-Jun, Sep-Oct|ridge walks in strong wind, a small glacier crossing|?
+beas-kund|bikat:Beas-kund-trek|Dhundi|Dhundi|20|3|3700|May-Oct|boulders on old moraine, stream crossings|?
+borasu-pass|bikat:borasu-pass-trek|Sankri|Chitkul|63|9|5360|May-Jun, Sep-Oct|boulders, crevassed glacier, snow, rope|?
+chandrakhani-pass|bikat:Chandrakhani-Pass-Trek|Rumsu|Jari|45|4|3660|Jun-Sep|steep climb to the pass|?
+deo-tibba-bc|bikat:deo-tibba-base-camp-trek|Khanol|Khanol|37|6|4480|May-Oct|boulders and moraine, streams|?
+dev-kyara|bikat:dev-kyara-trek|Boincha|Boincha|36|7|4100|May-Jun, Sep-Nov|boulders, snow possible in spring|?
+dodital-darwa-top|bikat:dodital-Trek|Agoda|Agoda|40|6|4151|Apr-Jun, Oct-Dec|snow, boulders, streams|?
+goechala|bikat:goechala-trek|Yuksom|Yuksom|85|10|4600|Mar-Apr, Oct-Dec|boulders, snow|?
+hampta-pass|bikat:Hampta-Pass-Chandratal-Lake-Trek|Jobra|Chatru|35|5|4200|Jun-Oct|snow, boulders, streams|?
+kedartal|bikat:kedar-taal-trek|Gangotri|Gangotri|38|7|4800|May-Jun, Sep-Oct|boulders, streams|?
+markha-valley|bikat:markha-valley-trek|Zingchen|Shang Sumdo|65|10|5200|Jun-Sep|streams, stony paths|?
+miyar-valley|bikat:Miyar-Valley-Trek|Khanjar|Khanjar|60|7|4024|May-Jun, Sep-Oct|boulders, streams|?
+parang-la|bikat:parang-la-trek|Chicham|Karzok|128|12|5580|Jun-Sep|crevassed glacier below the pass|?
+pin-bhaba-pass|bikat:Pin-Bhaba-Pass-Trek|Kafnu|Mud|48|7|4915|May-Sep|knee-deep snow, boulders|?
+pin-parvati-pass|bikat:Pin-parwati-pass-trek|Barshaini|Mud|82|12|5298|Jun-Sep|glacier with crevasses|?
+rumtse-tso-moriri|bikat:rumtse-to-tso-moriri-lake-trek|Rumtse|Karzok|106|11|5440|Jun-Sep|cold river crossings, no technical ground|Inner Line Permit
+rupin-pass|bikat:rupin-pass-trek|Jiskun|Sangla|44|7|4632|May-Jun, Sep-Oct|steep snow|?
+sar-pass|bikat:Sar-Pass-Trek|Grahan|Barshaini|28|5|4223|Apr-Jun|snow slopes, rope at times|?
+tarsar-marsar|bikat:tarsar-marsar-trek|Aru|Aru|46|7|4024|Jul-Aug|rocky paths, steep|?
+vasuki-tal|bikat:gangotri-tapovan-vasuki-tal-trek|Gangotri|Gangotri|63|9|4880|May-Jun, Sep-Oct|glacier|?
+warwan-valley|bikat:warwan-valley-kashmir-trek|Panikhar|Sukhnai|95|8|4410|Jul-Sep|glacier|?
+kgl|bikat:kashmir-great-lakes-trek|Sonamarg|Naranag|69|8|4175|Jul-Sep|boulders|?
+mayali-pass|ihdoc:mayali-pass-trek|Ghuttu|Kedarnath|76|7|5425|?|glacier crossing, boulders, snow, very steep climb|forest permit
+bagini-glacier|ihdoc:bagini-glacier-trek|Jumma|Jumma|26|7|4820|May-Jun, Sep-Oct|scree, boulders, snow slopes|forest permit
+kanari-khal|ihdoc:kanari-khal-trek|Jumma|Jumma|35|5|4150|?|steep scree, slippery grass descent|?
+kalpeshwar-rudranath|ihdoc:kalpeshwar-rudranath-trek|Devgram|Sagar|62|7|3600|May-Jun, Sep-Nov|boulders, steep climbs|?
+dharansi-pass|ihdoc:dharansi-pass-trek|Lata|Surai Thota|40|7|?|?|loose scree, slippery descents, rocky ridge|?
+chenap-valley|ihdoc:chenap-bugyal-trek|Thaing|Joshimath|27|5|3720|?|exposed, boulders, mud, steep|?
+satopanth-tal|ihdoc:satopanth-tal-trek|Badrinath|Badrinath|41|4|4600|May-Jul, Sep-Oct|moraine, boulders, scree, snow near the lake|Inner Line Permit from Joshimath
+pindari-glacier|ihdoc:pindari-glacier|Loharkhet|Loharkhet|60|6|3750|May-Jun, Sep-Oct|landslide zones, moraine detours, snow ridges|?
+triund|traveltriangle|McLeod Ganj|McLeod Ganj|?|2|2850|Mar-Jun, Sep-Nov|?|?
+prashar-lake|traveltriangle|Bagi|Bagi|?|1-2|2730|Mar-Jun, Sep-Nov|?|?
+kheerganga|traveltriangle|Barshaini|Barshaini|?|1-2|2960|Apr-Jun, Sep-Nov|?|?
+bijli-mahadev|traveltriangle|Chansari|Chansari|?|1|2460|Mar-Nov|?|?
+dainkund|traveltriangle|Dalhousie|Dalhousie|?|1|2755|Mar-Jun, Sep-Nov|?|?
+kareri-lake|traveltriangle|Kareri|Kareri|?|3|2934|May-Jun, Sep-Oct|?|?
+malana|traveltriangle|Jari|Jari|?|1-2|2650|Mar-Jun, Sep-Nov|?|?
+chandrakhani-pass|traveltriangle|Naggar|Malana|?|3|3660|May-Oct|?|?
+beas-kund|traveltriangle|Solang|Solang|?|2-3|3700|?|?|?
+bhrigu-lake|traveltriangle|Gulaba|Gulaba|?|3|4300|May-Jun, Sep-Oct|?|?
+hampta-pass|traveltriangle|Jobra|Chatru|?|5|4270|Jun-Sep|?|?
+sar-pass|traveltriangle|Kasol|Barshaini|?|4-5|4220|May-Jun, Sep-Oct|?|?
+chandratal|traveltriangle|Batal|Batal|?|2-4|4300|Jun-Sep|?|?
+indrahar-pass|traveltriangle|McLeod Ganj|McLeod Ganj|?|4-5|4342|May-Jun, Sep-Oct|?|?
+deo-tibba-bc|traveltriangle|Jagatsukh|Jagatsukh|?|5-6|4480|Jun-Oct|?|?
+buran-ghati|traveltriangle|Janglik|Barua|?|7-8|4590|?|?|?
+pin-bhaba-pass|traveltriangle|Kafnu|Mud|?|7-8|4915|Jul-Sep|?|?
+pin-parvati-pass|traveltriangle|Barshaini|Mud|?|8-10|5319|Jul-Sep|?|?
+sham-valley|go2ladakh|?|?|32|3-4|3800|May-Oct|?|?
+lamayuru-alchi|go2ladakh|Lamayuru|Alchi|55-60|4-5|4900|Jun-Oct|?|?
+ripchar-valley|go2ladakh|Lamayuru|?|45-50|4-5|4800|Jul-Sep|?|?
+lamayuru-chilling|go2ladakh|Lamayuru|Chilling|65-70|6-7|4900|Jun-Sep|?|?
+markha-valley|go2ladakh|?|?|70-80|7-8|5200|Jun-Sep|?|?
+snow-leopard-trek|go2ladakh|Rumbak|Rumbak|?|10-12|4500|Jan-Feb|?|?
+chadar|go2ladakh|?|?|62|8-9|3900|Jan-Feb|frozen river ice|?
+hemis-padum|go2ladakh|Hemis|Padum|140-160|14-16|5150|Jul-Sep|?|?
+shingo-la|go2ladakh|Padum|Darcha|90-100|8-10|5090|Jul-Sep|?|?
+lamayuru-darcha|go2ladakh|Lamayuru|Darcha|100-110|10-12|5350|Jul-Sep|?|?
+spituk-stok-via-stok-la|tmi:ladakh|Spituk|Stok|?|6|?|May-Oct|?|?
+lamayuru-padum|tmi:ladakh|Lamayuru|Padum|?|18-20|?|?|?|?
+nubra|tmi:ladakh|Sabu|Diskit|?|10-12|?|Jun, Sep|?|?
+kgl|travelihood|Shitkadi|Naranag|?|7-8|4200|Jul-Sep|?|?
+tarsar-marsar|travelihood|Aru|Aru|?|?|4000|?|?|?
+gangabal-naranag|travelihood|Naranag|Naranag|?|3-4|3600|Jun-Sep|steep first day|?
+kolahoi-glacier|travelihood|Aru|Aru|?|3-4|?|Jun-Sep|?|?
+tarsar-marsar|indiahikes|Aru|Aru|47.6|6|4024|Jul-Sep|?|?
+warwan-valley|indiahikes|Panikhar|?|84.5|7|4418|Jul-Aug|?|?
+goechala|indiahikes|Yuksom|Yuksom|73|10|4600|Apr-May, Sep-Nov|?|?
+sandakphu-phalut|indiahikes|Sepi|Srikhola|64-70|7|3636|Sep-Jun|?|?
+everest-base-camp|indiahikes|Lukla|Lukla|110.5|15|5545|?|?|?
+ebc-gokyo-cho-la|bikat:ebc-gokyo|Lukla|Lukla|128|17|5545|?|?|?
+everest-three-passes|nht:compare|Lukla|Lukla|130-160|20-23|5550|?|?|?
+kanchenjunga-circuit|nht:compare|Taplejung|Taplejung|175-185|20-25|5143|?|?|restricted area permit
+kanchenjunga-north-bc|nht:compare|Taplejung|Taplejung|?|?|5143|?|?|restricted area permit
+makalu-bc|nht:compare|Num|Num|150-160|16-21|4870|?|?|?
+makalu-bc|horizon:makalu|?|?|?|14|4870|?|?|?
+lumba-sumba|horizon:makalu|?|?|?|25|5160|?|?|?
+lumba-sumba|breeze:lumba|Taplejung|?|200|18-22|5177|?|?|?
+amphu-labtsa|horizon:makalu|?|?|?|?|5850|?|?|?
+makalu-to-everest|horizon:makalu|Num|Lukla|?|21|6143|?|glacier cols, ropes|?
+ght-east-high-route|horizon:makalu|?|?|?|?|6143|?|?|?
+tashi-lapcha|tin:tashi|Gongar|Lukla|?|18|5755|?|?|?
+tashi-lapcha|ah:east|?|?|?|15|?|?|?|?
+tsho-rolpa|tin:tashi|?|?|?|?|4540|?|?|?
+tsho-rolpa|ah:east|?|?|?|7|4700|?|?|?
+timbung-pokhari|ah:east|?|?|?|?|4335|?|?|?
+pathibhara-temple|ah:east|?|?|?|?|3794|?|?|?
+pikey-peak|ah:east|?|?|?|10|?|?|?|?
+pikey-peak|aa:pikey|?|Phaplu|?|?|4065|?|?|?
+dudh-kunda|aa:pikey|?|Phaplu|85|16-18|4600|?|?|?
+numbur-cheese-circuit|breeze:numbur|Shivalaya|Those|116|11-15|4880|?|?|?
+annapurna-circuit|wikipedia:annapurna|Besisahar|?|160-230|15-20|5416|?|?|conservation area permit
+manaslu-circuit|nht:manaslu|?|?|?|14|5106|?|?|restricted area permit
+dhaulagiri-circuit|mountainiq|Beni|Marpha|?|15|5360|?|?|?
+upper-dolpo|kimkim:upper-dolpo-trek|Juphal|Juphal|?|27|5151|?|?|restricted area permit
+limi-valley|kimkim:limi-valley-trek-18-days|Simikot|Simikot|?|15|4990|?|?|restricted area permit
+api-saipal-bc|wnt|?|?|?|28|4930|?|?|?
+druk-path|kimkim:best-multi-day-treks-in-bhutan|Paro|Thimphu|?|4-6|4200|Mar-Jun, Sep-Nov|?|Bhutan visa and daily fee
+druk-path|lp:bhutan|Paro|Thimphu|?|5|?|?|?|?
+dagala-thousand-lakes|lp:bhutan|?|?|?|5-6|?|Apr-Jun, Sep-Oct|?|?
+dagala-thousand-lakes|kimkim:best-multi-day-treks-in-bhutan|?|?|?|5-6|?|Apr-Jun, Sep-Oct|?|Bhutan visa and daily fee
+merak-sakteng|lp:bhutan|?|?|?|3-4|?|Mar-May, Sep-Nov|?|?
+bumthang-owl-trek|kimkim:best-multi-day-treks-in-bhutan|Jakar|Jakar|?|3|?|Apr-Jun|?|Bhutan visa and daily fee
+jomolhari-short-loop|lp:bhutan|?|?|?|6|?|Apr-Jun, Sep-Nov|?|?
+jomolhari-short-loop|kimkim:best-multi-day-treks-in-bhutan|?|?|?|6|?|Feb-May, Sep-Dec|?|Bhutan visa and daily fee
+jomolhari-main|lp:bhutan|?|?|?|7|?|Apr-Jun, Sep-Nov|?|?
+laya-gasa|lp:bhutan|?|Gasa|?|12|?|Mar-May, Sep-Nov|?|?
+laya-gasa|kimkim:best-multi-day-treks-in-bhutan|?|Gasa|?|10|?|?|?|Bhutan visa and daily fee
+snowman-trek|wikipedia:snowman|Paro|?|347|?|5230|Jun-Oct|?|?
+snowman-trek|lp:bhutan|Paro|?|?|24|?|Sep-Oct|?|?
+snowman-trek|kimkim:best-multi-day-treks-in-bhutan|Paro|?|?|27-30|5000|Jun-Nov|?|Bhutan visa and daily fee
+shalu-nartang-and-lhasa-day-walks|ttravel:top10|Shalu Monastery|Nartang|45|1-2|?|Mar-May, Sep-Nov|?|Tibet permits
+tsurphu-yangpachen|windhorse|Tsurphu|Yangpachen|45|3-4|5400|Apr-Oct|?|Tibet permits
+tsurphu-yangpachen|ttravel:top10|Tsurphu|Yangpachen|45|3-4|?|Apr-Oct|?|Tibet permits
+ganden-samye|windhorse|Ganden|Samye|80|4-5|5250|Apr-Oct|?|Tibet permits
+ganden-samye|ttravel:top10|Ganden|Samye|80|4-5|5250|Apr-Oct|?|Tibet permits
+namtso-kora|ttravel:top10|?|?|?|3-7|?|Apr-Oct|?|Tibet permits
+tingri-to-everest-bc|ttravel:ebc|Tingri|Everest Base Camp (north)|70|4|5150|Apr-Jun, Sep-Nov|?|Tibet permits
+gama-kharta-valley|ttravel:ebc|Youpa|Youpa|111|8|5344|Apr-Jun, Sep-Oct|?|Tibet permits
+gama-kharta-valley|windhorse|Kharta|Kharta|110|7-8|5344|?|?|Tibet permits
+kailash-kora|gtibet|Darchen|Darchen|52|3|5650|May-Oct|?|Tibet permits
+kailash-kora|windhorse|Darchen|Darchen|52|3|5630|?|?|Tibet permits
+ebc-to-advanced-bc|ttravel:ebc|Everest Base Camp (north)|Advanced Base Camp|22|5|6500|?|?|permit not given since 2018
+bailey-trail|trekupdoc:gorichen-trek|Lagaam|Tawang|69|10|4980|May-Jun, Sep-Nov|?|?
+biafo-hispar-snow-lake|atlasboots|Askole|Hispar|?|13|5151|?|?|?
+biafo-hispar-snow-lake|brokebackpacker|Askole|Hispar|?|10-14|5120|?|?|guide needed
+biafo-hispar-snow-lake|dawn|?|?|?|20|5150|?|crevasses, roped travel|?
+gondogoro-la|fridaytimes|?|Hushe|?|?|5585|?|fixed ropes, slopes to 50 degrees|restricted zone permit
+gondogoro-la|atlasboots|Askole|Hushe|?|14|5560|?|?|restricted zone permit
+gondogoro-la|journeyera|Askole|Hushe|160|12-14|5585|?|?|?
+k2-bc-concordia|indyguide|Askole|Askole|180|12-14|5000|?|?|restricted zone permit
+k2-bc-concordia|dawn|Askole|Askole|?|11-14|4600|?|long uphill glacier walking|restricted zone permit
+shimshal-pass|indyguide|Shimshal|Shimshal|?|?|4735|?|?|?
+shimshal-pass|dawn|Shimshal|Shimshal|?|15-18|4745|?|steep, precarious slopes|?
+shimshal-pass|brokebackpacker|Shimshal|Shimshal|?|6|4700|?|?|?
+rush-lake|indyguide|Nagar|Nagar|?|?|4694|?|?|?
+tirich-mir-bc|apricot:tirich|Zani Pass|?|?|8|4700|?|glacier moraine|restricted zone permit
+rupal-face-herrligkoffer-bc|apricot:rupal|Tarashing|Tarashing|?|?|?|?|three easy glacier crossings|?
+rupal-face-herrligkoffer-bc|atlasboots|Tarashing|Tarashing|?|6-9|?|?|?|?
+patundas|brokebackpacker|Passu|Passu|?|2-3|4170|Jul|glacier crossing|?
+broghil-to-karambar-lake|brokebackpacker|Broghil|Broghil|?|2-3|?|?|?|?
+chitta-katha-lake|brokebackpacker|Shounter|Shounter|?|2-3|4000|?|unmarked trail|foreigners may be refused
+thalle-la|apricot:thalle|Thalle Broq|?|?|7-10|4800|?|streams|?
+barah-broq|brokebackpacker|?|?|?|4|4300|?|?|?
+rakaposhi-bc|atlasboots|Minapin|Minapin|?|3-4|4000|?|?|?
+rakaposhi-bc|brokebackpacker|Minapin|Minapin|?|2-3|?|?|steep moraine|?
+fairy-meadows-nanga-parbat-bc|atlasboots|Fairy Meadows|Fairy Meadows|?|2-3|4000|?|?|?
+fairy-meadows-nanga-parbat-bc|brokebackpacker|Raikot Bridge|Raikot Bridge|?|3|?|?|?|?
+ratti-gali-lake|indyguide|Dowarian|Dowarian|?|1|3683|?|?|?
+ratti-gali-lake|pakhighlands|Noori Top|Dowarian|?|3|3600|?|snow scramble at the pass|?
+deosai-traverse-on-foot|indyguide|Skardu|Astore|?|?|?|Jul-Sep|?|?
+passu-glacier-borith-lake|dawn|Borith Lake|Borith Lake|?|1|?|?|?|?
+passu-glacier-borith-lake|brokebackpacker|Borith Lake|Borith Lake|?|1|?|?|loose moraine|?
+naltar-lakes|brokebackpacker|Naltar|Naltar|?|1|3000|?|?|?
+baskochi-meadows|brokebackpacker|?|?|?|1|?|?|?|?
+manaslu-circuit|kimkim:the-manaslu-circuit-trek|Soti Khola|Dharapani|?|14|5106|Feb-Jun, Sep-Nov|moraine and snow at Larkya La|restricted area permit, group of two or more
+langtang-valley|kimkim:langtang-trek-8-day-itinerary|Syabrubesi|Syabrubesi|?|7|4773|Mar-Jun, Sep-Nov|steep forest sections|national park permit
+upper-mustang|kimkim:upper-mustang-trek|Jomsom|Jomsom|?|11|3820|Mar-Nov|?|restricted area permit
+mardi-himal|kimkim:mardi-himal-base-camp-trek-9-day-itinerary|Kande|Lwang|?|7|4500|Mar-Apr|steep forest climb, grassy ridge, snow at times|?
+tamang-heritage-trail|kimkim:tamang-heritage-trail|Syabrubesi|Syabrubesi|?|7|3300|Mar-May, Sep-Nov|?|?
+kanchenjunga-circuit|kimkim:kanchenjunga|Taplejung|Taplejung|?|24|5200|Mar-May, Oct-Nov|steep descent from Sele La|?
+kanchenjunga-north-bc|kimkim:kanchenjunga|Taplejung|Taplejung|?|18|5200|Mar-May, Oct-Nov|?|?
+kanchenjunga-south-bc|kimkim:kanchenjunga|Taplejung|Taplejung|?|20|?|Mar-May, Oct-Nov|?|?
+everest-three-passes|kimkim:three-passes-trek|Lukla|Lukla|?|19|5545|Mar-May, Oct-Nov|?|national park permit
+nar-phu|kimkim:nar-phu-valley-trek-9-days|Koto|Pisang|?|7|5240|Mar-May, Sep-Nov|long, steep descent from Kang La|restricted area permit
+gokyo-lakes-and-gokyo-ri|kimkim:gokyo-lakes-trek|Lukla|Lukla|?|13|5400|Mar-May, Sep-Nov|?|national park permit
+jomolhari-main|trekup:jomolhari-trek|Sharna Zampa|Dodena|135|8|4950|Apr-Jun, Sep-Nov|?|Bhutan visa and daily fee
+snowman-trek|trekup:snowman-trek|Sharna Zampa|Nikachhu|?|23|5350|Apr-Jun, Sep-Oct|?|Bhutan visa and daily fee
+spiti-left-bank|himalayashelter:spiti-left-bank-trek|Langza|Kaza|?|5|4770|May-Sep|?|forest entry fee
+everest-base-camp|kimkim:everest-base-camp-trek|Lukla|Lukla|?|12|?|Mar-May, Sep-Nov|steep climbs|national park permit
+annapurna-base-camp|kimkim:annapurna-base-camp-trek|Dhampus|Ghandruk|?|11|4130|Mar-May, Sep-Nov|?|conservation area permit
+dhaulagiri-circuit|kimkim:dhaulagiri-circuit-trek|Beni|Jomsom|?|16|5360|Mar-May, Sep-Nov|snow above 5,000 m for three days in a row|conservation area permit
+ruby-valley|ahtrip:ruby-valley-trek|Syabrubesi|Darkha Phedi|?|5|3845|Feb-May, Sep-Dec|?|national park permit
+kugti-pass|trekup:kugti-pass-trek|Bharmour|Lahaul|?|5|5060|Jun-Oct|snowfields, boulders, scree, glacial moraine|?
+kang-la|trekup:kang-la-trek|Changut|Padum|?|9|5465|Jun-Oct|glacier with crevasses, moraine and scree|?
+gosainkunda-helambu-via-laurebina-la|kimkim:langtang-gosaikunda-helambu-trek-17-days|Syabrubesi|Melamchi Bazar|?|13|4610|?|?|?
+annapurna-circuit|kimkim:annapurna-circuit-trek|Bhulbhule|Tatopani|?|20|5400|Mar-May, Sep-Nov|?|conservation area permit
+khopra-danda|kimkim:khopra-danda-trek-11-days|Kimche|Tatopani|?|6|4665|?|?|?
+shey-phoksundo|kimkim:phoksundotrek-dolpo-10-day-itinerary|Juphal|Juphal|?|7|3460|?|?|?
+churdhar|trekupdoc:churdhar-peak-trek|Nohradhar|Nohradhar|?|2|3658|May-Jun, Sep-Nov|boulders below the summit|?
+shrikhand-mahadev|justwravel|Jaon|Jaon|60-70|5-6|5227|Jul-Aug|very steep climbs, near 70 degrees|yatra registration and medical certificate
+trans-bhutan-trail|tbt|Haa|Trashigang|403|32|3994|?|?|?
+poon-hill-ghorepani|kimkim:ghorepani-trek|Nayapul|Nayapul|?|5|3210|?|steep stone staircase|?
+pikey-peak|kimkim:pikey-peak-trek-7-days|Dhap|Shivalaya|?|4|4065|?|steep sections|?
+helambu|thn|?|?|?|5-7|3640|Mar-May, Oct-Nov|?|national park permit and TIMS
+khopra-danda|thn|?|?|?|6-9|3660|Mar-Apr, Oct-Nov|?|conservation area permit and TIMS
+tsum-valley|thn|?|?|?|14-19|3700|Mar-May, Oct-Nov|?|restricted area and conservation area permits
+ruby-valley|thn|?|?|?|7-10|3830|Mar-May, Oct-Nov|?|?
+upper-mustang|thn|?|?|?|10-14|3840|Mar-Nov|?|restricted area and conservation area permits
+langtang-valley|thn|?|?|?|7-10|3870|Mar-May, Oct-Nov|?|national park permit and TIMS
+pikey-peak|thn|?|?|?|5-7|4065|Oct-May|?|?
+annapurna-base-camp|thn|?|?|?|7-9|4130|Mar-May, Oct-Nov|?|?
+mardi-himal|thn|?|?|?|4-7|4500|Mar-May, Oct-Nov|?|?
+makalu-bc|thn|?|?|?|18-22|4870|Mar-May, Oct-Nov|?|national park permit
+manaslu-circuit|thn|?|?|?|14-16|5106|Mar-May, Oct-Nov|?|?
+gokyo-lakes-and-gokyo-ri|thn|?|?|?|11-13|5357|Mar-May, Oct-Nov|?|?
+dhaulagiri-circuit|thn|?|?|?|18-21|5360|Oct-Nov|?|?
+annapurna-circuit|thn|?|?|?|13-17|5416|Mar-May, Oct-Nov|?|?
+everest-three-passes|thn|?|?|?|18-20|5535|Mar-May, Oct-Nov|?|?
+poon-hill-ghorepani|thn|?|?|?|4-5|3210|Mar-May, Oct-Nov|?|?
+helambu|roughguides|?|?|?|5-7|3200|?|?|?
+ganja-la|roughguides|?|?|?|3|5130|?|serious high crossing|?
+milke-danda-jaljale|roughguides|?|?|?|7|3500|?|?|?
+rara-lake|roughguides|?|?|?|8|3500|Mar-Jun, Sep-Nov|?|?
+annapurna-circuit|roughguides|?|?|?|?|5416|?|snow can block the pass|?
+manaslu-circuit|roughguides|?|?|?|13-18|5100|?|?|?
+annapurna-base-camp|roughguides|?|?|?|8-12|4100|?|avalanche risk after heavy snow|?
+dodital|bikat:dodital-Trek|Agoda|Agoda|40|?|?|Apr-Jun, Oct-Dec|snow, boulders, streams|?
+k2-bc-concordia|hunzaguides|?|?|?|?|5135|?|?|?
+gondogoro-la|hunzaguides|?|?|?|?|5680|?|?|?
+biafo-hispar-snow-lake|hunzaguides|?|?|?|?|5151|?|?|?
+fairy-meadows-nanga-parbat-bc|hunzaguides|?|?|?|?|4200|?|?|?
+chillinji-karambar-crossing|hunzaguides|?|?|?|?|5200|?|?|?
+patundas|hunzaguides|?|?|?|?|4100|?|?|?
+thalle-la|hunzaguides|?|?|?|?|4600|?|?|?
+batura-glacier|hunzaguides|?|?|?|?|4733|?|?|?
+rush-lake|hunzaguides|?|?|?|?|5058|?|?|?
+tirich-mir-bc|hunzaguides|?|?|?|?|4650|?|?|?
+rakaposhi-bc|hunzaguides|?|?|?|?|4300|?|?|?
+shimshal-pass|hunzaguides|?|?|?|?|4600|?|?|?
+chandratal-baralacha-la|ihdoc:chandratal-baralachala-trek|Chandratal|Sarchu|?|4|4950|?|boulder fields, scree, stream crossings|?
+madhyamaheshwar|ihdoc:madmaheshwar-trek|Ransi|Ransi|32|3|3478|Mar-Jun, Sep-Oct|long steep climb|none
+panwali-kantha|ihdoc:panwali-kantha-trek|Sonprayag|Ghuttu|46|4|3505|?|snow slopes and ice from November to April|?
+kinner-kailash-shivling|ihdoc:kinner-kailash-shivlingam-trek|Tangling|Tangling|17-19|2-3|4573|?|very steep, moraine, boulders, slippery patches|none
+renjo-la|ah:passes|?|?|?|?|5435|?|snow|?
+annapurna-circuit|ah:passes|?|?|?|?|5416|?|?|?
+everest-three-passes|ah:passes|?|?|?|?|5535|?|glacier, snow, scree|?
+dhaulagiri-circuit|ah:passes|?|?|?|?|5360|?|glacier, steep hillside|?
+manaslu-circuit|ah:passes|?|?|?|?|5200|?|snow|?
+nar-phu|ah:passes|?|?|?|?|5320|?|?|?
+ganja-la|ah:passes|?|?|?|?|5132|?|snow, rope|?
+mesokanto-la|ah:passes|?|?|?|?|5330|?|?|?
+tsum-valley|ahtrip:tsum-valley-trek|Machha Khola|Jagat|?|9|3700|Mar-May, Sep-Nov|?|restricted area and conservation area permits
+lower-dolpo|ahtrip:lower-dolpo-circuit-trek|Juphal|Juphal|?|14|5310|Mar-May, Sep-Nov|high pass Numa La|restricted area and national park permits
+khaliya-top|himalayashelter:khaliya-top-trek|Munsiari|Munsiari|12-15|2|3600|Apr-Jun, Sep-Nov|steady climb, snow possible in spring|forest entry fee
+arun-valley-salpa-pass|hat:arun-valley-trek|Tumlingtar|Lukla|?|15|3000|Mar-May, Sep-Nov|?|TIMS and national park permit
+khaptad|marvel:khaptad-trek|Silgadhi|Tamail|?|6|3050|Mar-May, Sep-Nov|?|national park permit and TIMS
+saribung-pass|ntr|?|?|?|22|6042|Mar-May, Sep-Nov|steep, rocky, snow and loose rock near the pass|restricted area permits for Mustang and Nar Phu
+dhorpatan|kimkim:dhorpatan-trek|Beni|Beni|?|11|3850|Mar-May, Sep-Nov|?|hunting reserve entry fee
+aancha-top|ihtrek:aancha-top-yamunotri-trek|Ranachatti|Ranachatti|24|6|3818|Dec-Feb|?|?
+aancha-top|tth:aancha-top-trek|Ranachatti|Ranachatti|24|6|3810|Dec-Mar|?|forest permit
+kanamo-peak|ihtrek:kanamo-peak-trek|Kibber|Kibber|22|7|5960|Jul-Aug|steep scree for hours on summit day|?
+spiti-left-bank|ihspiti|Hikkim|Dhankar|41|7|4767|Jul-Sep|?|?
+gulabi-kantha|himalayashelter:gulabi-kantha-trek|Nishni|Nishni|24|5|4023|Oct-Apr|steep near the summit, snow in winter|forest entry fee
+kalihani-pass|bikat:Kalihani-Pass-Trek|Sangchar|Manali|45|8|4800|Jul-Oct|steep scree, moraine and snow, glacier crossing|permits through the operator
+ghepan-ghat|bikat:Ghepan-Ghat-Lake-Trek|Sissu|Sissu|28|5|4146|May-Oct|loose rock, scree, long slippery glacier|permits through the operator
+spiti-winter-homestay|bikat:Spiti-Winter-Homestay-Trail|?|?|30|9|4587|Nov-Apr|snow and scree, an unmarked cave route|permits through the operator
+sumda-chey-winter|bikat:sumda-chey-winter-trek|Rangdo|Rangdo|52|9|4541|Jan-Mar|slippery frozen river, rocky ground|permits through the operator
+nafran-valley|ihtrek:nafran-valley-trek|?|?|41|7|4202|Jul-Sep|steep climbs, stream crossings, huge boulders|?
+nafran-valley|trekup:nafran-valley|Aru|Aru|25|7|4206|Jul-Aug|?|forest permit
+bagji-bugyal|ihdoc:bagji-bugyal-trek|Ghes|Himni|?|6|3383|?|steep forest with rocky patches|?
+bajre-dara|tth:Bajre-Dara-trek|Yuksom|Khecheopalri|22|5|3400|Mar-Jun, Sep-Nov|steep descents|?
+binsar-jageshwar|tth:binsar-trek|Binsar|Jageshwar|20|2|2250|Jan-Jun, Sep-Dec|?|?
+chirbatiya|tth:ChirbatiyaWeekendTrek|Chirbatiya|Kund|13|3|2530|Jan-Apr, Sep-Dec|?|?
+deoban|tth:deoban-trek|Lokhandi|Koti Kanasar|19|2|2900|Jan-Apr, Sep-Dec|?|?
+doodhpathri|ihdoc:doodhpatri-trek|Doodhpathri|Palmaidan|38.5|7|4031|Jul|boulder fields without a trail between the lakes|?
+doodhpathri|tthlist|?|?|?|?|?|?|?|?
+dudhatoli|tth:dudhatoli-trek|Peethsain|Bhararisain|33|5|3042|Apr-Jun, Sep-Nov|?|?
+gaumukh-gangotri|tthlist|Gangotri|Gangotri|?|?|?|?|?|?
+mukta-top|tth:mukta-top-trek|Kuflon|Kuflon|27|6|3600|May-Jun, Oct-Nov|a few steep climbs on the ridge|?
+vijay-top|trekup:vijay-top|Khanyasni|Bhitri|36|6|3801|Dec-Mar|snow, long summit day|forest permit
+rupin-supin|himalayashelter:rupin-supin-trek|Himri|Sankri|30|6|3878|Mar-Oct|steep climbs and descents, snow patches in season|forest entry fee
+pir-panjal-lakes|ihtrek:pir-panjal-lakes-trek|Chandimarh|Peer Ki Gali|48.3|7|4184|Jun-Sep|big boulders and loose rock, no marked trail over the pass|photo ID
+dafeybhir-pass|trekup:dafeybhir-pass|Uttarey|Senkhola|67|10|4530|Apr-May, Oct-Nov|11 to 12 hour pass day, wet stones going down|forest permit
+bodpathri-lakes|trekup:bodpathri-lakes|Doodhpathri|Tosamaidan|50|7|3981|Jul-Aug|?|forest permit
+gurez-patalwan-lakes|bikat:gurez-valley-trek|Dawar|Dawar|38|7|3900|Jun-Sep|rocky and uneven, a day of boulders|permits through the operator
+marchoi|himalayashelter:Marchoi-Trek|Naranag|Naranag|20|4|3200|Nov-Apr|slippery riverside path, boulders|forest entry fee
+animal-pass|trekup:animal-pass|Tosh|Tosh|?|6|4560|Jun-Sep|rough, uneven climb to the pass|forest permit
+kedarnath|tmitrek:treking_in_kedaranth|Gaurikund|Gaurikund|32|2|3600|?|?|?
+k2-bc-concordia|iantaylor:blog/daily-distances-on-the-k2-base-camp-trek/|Askole|?|?|?|5100|?|?|?
+shrikhand-mahadev|bikat:shrikhand-mahadev-trek|Jaon|Jaon|72|6|5155|?|?|?
+auden-s-col|bikat:Audens-Col-Trek|Gangotri|Gaurikund|?|16|5490|?|?|?
+kalindi-khal|bikat:kalindi-khal-trek|Gangotri|Badrinath|?|15|5940|?|?|?
+limi-valley|magical:humla-limi-valley-trek|Simikot|Simikot|?|18|4900|?|?|?
+amphu-labtsa|ntrtrip:amphu-lapcha-pass-trek|Lukla|Lukla|?|16|5845|?|?|?
+dudh-kunda|himrec:pikey-peak-and-dudhkunda-lake-trek|Dhap|Phaplu|?|10|4560|?|?|?
+kinner-kailash-shivling|ihdoc:kinner-kailash-shivlingam-trek|Tangling|Tangling|?|?|4574|?|?|?
+lamayuru-alchi|outlook:gompa-trek-lamayuru-alchi|Lamayuru|Alchi|?|5|4950|?|?|?
+makalu-to-everest|magical:sherpani-col-pass-trek|Chichila|Lukla|?|22|6155|?|?|?
+everest-view-panorama|nhteam:everest-panorama-trek|Lukla|Lukla|?|9|3880|?|?|?
+saribung-pass|hadvintl:saribung-pass-trek|Jomsom|Koto|?|23|6042|?|?|?
+spituk-stok-via-stok-la|outlook:trek-spituk-stok|Spituk|Stok|?|4|4900|?|?|?
+panwali-kantha|trekupdoc:panwali-kantha-trek|Ghuttu|Ghuttu|?|5|3400|?|?|?
+nar-phu-teri-la-mustang|magical:nar-phu-teri-la-upper-mustang-trek|Khudi|Jomsom|?|21|5595|Mar-May, Sep-Nov|scree, loose rock, possible snow and ice on the pass|Mustang and Nar Phu restricted area permits, Annapurna permit
+dolpo-to-mustang|magical:upper-dolpo-upper-mustang-traverse-trek|Juphal|Jomsom|?|28|5694|Mar-Nov|lightly used trail over the pass|Dolpo restricted area permit, Shey Phoksundo and Annapurna permits
+dolpo-to-mustang|hcompanion:upper-dolpo-upper-mustang-via-ghami-pass-1|?|?|?|?|5694|?|?|?
+dolpo-to-rara|magical:upper-dolpo-rara-lake-traverse-trek|Juphal|Talcha|?|20|5563|Apr-May, Sep-Oct|steep scree, narrow ledges, river fords with no trail|Dolpo restricted area permit, Shey Phoksundo and Rara park permits
+dolpo-to-rara|projecthimalaya:mugu|?|?|?|?|5563|?|?|?
+great-himalaya-trail|wikipedia:ght|Kanchenjunga|Hilsa|1700|150|6146|?|more than 22 passes above 5,000 m|?
+great-himalaya-trail|wex:ght|?|?|1700|150|6180|?|crevassed glaciers, fixed ropes and abseiling|?
+bhairav-kunda|nhteam:bhairav-kunda-trek|Jalbire|Larcha|?|8|4250|Mar-May, Sep-Dec|long steep climb through forest|TIMS card
+bhairav-kunda|nepalhiking:bhairav-kunda-trek|Jalbire|Larcha|?|7|4250|?|steep, uneven paths|?
+bhairav-kunda|ratopati:bhairavkunda|?|?|?|?|4124|?|?|?
+panchase|nepalgram:panchase-trekking-near-pokhara|Bhumdi|Bhadaure|?|4|2500|Mar-May, Sep-Nov|?|Annapurna permit, TIMS card
+panchase|kimkim:panchase-trek-4-day-itinerary|Bhumdi|Naudanda|?|4|2500|Mar-May, Sep-Nov|500 m of stone steps|Annapurna permit, TIMS card
+royal-trek|nat:the-royal-trek|Bijayapur|Begnas Tal|45|4|1730|Mar-May, Sep-Nov|short climbs through terraces|Annapurna permit
+royal-trek|hglacier:the-royal-trek|?|Begnas Tal|?|4|1730|?|?|?
+ama-yangri|himrec:ama-yangri-trek|Tarkeghyang|Tarkeghyang|?|3|3771|Mar-May, Sep-Nov|steady climb to the top|Langtang park permit, TIMS card
+ama-yangri|nepalgram:ama-yangri-trek-helambu-nepal|Tarkeghyang|Tarkeghyang|?|2|3646|Mar-May, Sep-Nov|3 to 4 hours uphill through thick forest|TIMS card
+panch-pokhari|nepalgram:short-panchpokhari-trekking-in-sindhupalchwok|Tuppi Danda|Tuppi Danda|?|5|4100|Mar-Jun, Sep-Nov|one 8 hour day down|Langtang park permit, TIMS card
+tilman-pass|nepalgram:tilmang-pass-trekking-langtang-via-helambu|Syabrubesi|Tuppi Danda|?|9|5320|Mar-May, Sep-Nov|moraine, boulders, loose rock and ice|Langtang park permit
+tilman-pass|nomad:tilman|Syabrubesi|Chautara|?|16|5320|Mar-Jun, Sep-Nov|icy pass with crampons, ice axe and rope|Langtang park permit, TIMS card
+lapchi-kang|nat:lapchi-kang-milarepa-cave-trek|Lamabagar|Lamabagar|?|9|4500|Mar-May, Sep-Nov|steep, rough paths, remote|Gaurishankar permit, TIMS card
+lapchi-kang|nepalgram:milarepa-cave-trek-lapchi-kang|Lumnan|Lumnan|?|5|3776|Mar-May, Sep-Nov|steep slopes, narrow and rocky paths|Gaurishankar permit, TIMS card
+lower-manaslu|nepalgram:manaslu-cultural-circuit-trek|Baluwa|Soti Khola|?|4|2800|Mar-May, Sep-Nov|long climbs and descents|?
+lower-manaslu|nat:lower-manaslu-trek|Gorkha|Ghyampesal|?|6|2800|Mar-May, Sep-Nov|steep, some rocky or narrow parts|TIMS card
+chisapani-nagarkot|natx:chisapani|Sundarijal|Changunarayan|?|3|2175|Mar-May, Sep-Nov|some uphill stretches|Shivapuri park permit
+snowman-trek|wex:snowman|Shana|Marothang|247|23|5326|?|steep scree and sand, snow and fog on long high passes|trekking permit
+upper-dolpo|ace:upper-dolpo-trek|Juphal|Juphal|?|20|5306|Mar-May, Sep-Nov|high passes, snow possible|restricted area permit
+ebc-gokyo-cho-la|weseek:everest-base-camp-gokyo-lakes-trek|Lukla|Lukla|150|14|5644|Mar-May, Oct-Nov|steep loose side and icy glacier edge at Cho La|?
+tamang-heritage-trail|nhteam:tamang-heritage-trail|Syabrubesi|Syabrubesi|?|5|3165|Mar-May, Sep-Nov|?|?
+k2-bc-concordia|lonelyplanet:k2|Askole|Askole|?|14|5150|Jun-Sep|shifting ice and crevasses on the Baltoro glacier|restricted zone permit, licensed guide
+fairy-meadows-nanga-parbat-bc|bucketlistly:fairy|Tato|Nanga Parbat Base Camp|?|3|3967|Jun-Sep|steep, rocky moraine with ice blocks near base camp|?
+tashi-lapcha|magical:tashi-lapcha-pass-trek|Shigati|Lukla|?|14|5755|Mar-May, Sep-Nov|glacier ice, scree, loose moraine, fixed ropes on the pass|restricted area, Gaurishankar and Sagarmatha permits
+roopkund|ihtrek:roopkund|Lohajung|Lohajung|47|7|4800|May-Jun, Sep-Oct|steep climbs, snow and scree|?
+dayara-bugyal|bikat:Dayara-Bugyal-Trek|Raithal|Raithal|21|4|3750|Dec-Mar|snow walk in winter|forest permit
+har-ki-dun|tth:har-ki-dun-trek|Sankri|Sankri|43|7|3566|Mar-Jun, Sep-Nov|steep, rocky parts|forest permit
+pangarchulla-peak|ihtrek:pangarchulla-peak-trek|Auli|Karchi|37.5|5|4594|Apr|steep snow over boulders, exposed ridge|?
+kanamo-peak|trekup:kanamo-peak|Kibber|Kibber|27|7|5975|Jul-Sep|?|forest permit
+triund|trekupdoc:triund-trek|Dharamkot|Dharamkot|10|2|2828|Mar-Jun, Sep-Nov|steep climbs, rocks and boulders|photo ID at the forest checkpoint
+renjo-la|hadvintl:renjola-pass-trek|Lukla|Lukla|?|11|5360|Mar-May, Sep-Nov|steep high climb to the pass|Sagarmatha park and local permits
+valley-of-flowers-hemkund|tth:valley-of-flowers-trek|Pulna|Pulna|37|4|4300|Jul-Sep|steep 6 km climb to Hemkund, slippery in the rain|park permits and registration
+gondogoro-la|hgp:k2-base-camp-and-gondogoro-la-trek|Askole|Hushe|?|20|5680|Jun-Sep|glacier with crevasses, steep pass, harness and crampons|national park and trekking permits
+jiri-shivalaya-to-ebc|magical:jiri-to-everest-base-camp-trek|Jiri|Lukla|?|20|5545|Mar-May, Sep-Nov|forest paths and farmland, long climbs, icy above Namche in winter|Gaurishankar, Sagarmatha and Khumbu permits
+jiri-shivalaya-to-ebc|ace:classical-everest-base-camp-trek|?|?|?|21|5555|Feb-May, Oct-Dec|?|?

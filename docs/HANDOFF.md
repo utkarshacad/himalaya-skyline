@@ -6,6 +6,15 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
+## 2026-12-24, owner's agent: the trek database
+
+- `assets/data/treks-catalog.json` is rebuilt: 258 treks with path difficulty (4 levels, the only filter the owner wants), season, start and end, closures, sources and how far the sources agree. The old fields stay, except `levelRange`, `likelyHarder` and `asOf` (now `checked`), which nothing read.
+- `shown` is true for 69 treks: popular or praised by those who walked them, and well documented (`tools/trek/catalog/shortlist.txt`, rules in `docs/treks.md`). The game should show only those and keep the other 189 hidden. The owner chose "about 60" and does not mind if it moves a little; the names are our proposal. Closed treks are shown on purpose: they get a closed stamp.
+- New: `assets/data/trek-summits.json`, 17 summits for flags on the map (owner, 25 Dec): 7 walk-up tops of shown treks and 10 climbing peaks, which stay out of the trek list. How the flag and the stamp look is not decided.
+- New: `assets/data/trek-lines.json` (all lines, coarse) and `assets/data/trek-routes/<area>.json` (exact lines with heights, and days with sleeping places). Nothing in the game loads them yet. Format and how to rebuild: `docs/treks.md`.
+- Lines marked `sketch` must not be shown as real routes; gaps are to be drawn dashed. Show "© OpenStreetMap contributors" wherever a line is drawn.
+- `tools/trek/build-catalog.py` is gone; the hand-kept rows are in `tools/trek/catalog/*.txt`. Georgia's Atsunta Pass is out (it is in the Caucasus); 46 treks are new, 36 of them because Indian or Nepali companies sell them. 22 treks still have no source page, and 171 have days so far: `docs/treks.md` says how to add more. Climbs that need gear or a permit (summits) stay out of this list. A height written `4801<` in `nights.txt` puts that camp before the pass; four last camps had landed behind theirs.
+
 ## 2026-12-23, owner's agent: shorter docs
 
 - `docs/architecture.md` has the only table of files; the copy in `technical-design.md` is gone.

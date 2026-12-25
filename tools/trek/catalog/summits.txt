@@ -1,0 +1,21 @@
+# Summits that get a flag on the map: id | name | kind | published height | latitude | longitude | trek that goes there | closed text | source of the closure
+# kind "walk": the top is the goal of one of the treks the game shows, no gear needed. kind "climb": rope, crampons or a climbing permit; it has no trail in our data.
+# Climbs are those that at least 3 of the 4 companies on their side of the border sell, plus Stok Kangri. Positions: OpenStreetMap;
+# Lobuche East is moved 200 m to the ridge, because the mapped point lies on the slope. Left out: Yala and Dzo Jongo (unclear which top), Brahmatal (height disputed).
+kedarkantha|Kedarkantha|walk|3810|31.02262|78.17184|kedarkantha||
+pangarchulla|Pangarchulla|walk|4593|30.42367|79.59214|pangarchulla-peak||
+kanamo|Kanamo|walk|5960|32.37029|78.08476|kanamo-peak||
+chandrashila|Chandrashila|walk|3683|30.48644|79.22121|deoriatal-chandrashila||
+nag-tibba|Nag Tibba|walk|3022|30.58646|78.15149|nag-tibba||
+pikey-peak|Pikey Peak|walk|4065|27.53273|86.47299|pikey-peak||
+poon-hill|Poon Hill|walk|3210|28.40004|83.68954|poon-hill-ghorepani||
+friendship-peak|Friendship Peak|climb|5289|32.39669|77.10930|||
+black-peak|Black Peak (Kalanag)|climb|6387|31.02741|78.57324|||
+yunam|Yunam|climb|6111|32.81876|77.40456|||
+kang-yatse-2|Kang Yatse II|climb|6200|33.75498|77.55123|||
+stok-kangri|Stok Kangri|climb|6153|33.98611|77.44250||Closed to all expeditions until further notice, to protect its glaciers (Leh hill council, December 2023)|https://www.tribuneindia.com/news/j-k/trekking-expeditions-to-stok-kangri-banned-over-depleting-glaciers-574219
+island-peak|Island Peak (Imja Tse)|climb|6189|27.92001|86.93465|||
+mera-peak|Mera Peak|climb|6476|27.70984|86.86866|||
+lobuche-east|Lobuche East|climb|6119|27.95761|86.79249|||
+tharpu-chuli|Tharpu Chuli (Tent Peak)|climb|5695|28.56172|83.88970|||
+pisang-peak|Pisang Peak|climb|6091|28.64865|84.18809|||
