@@ -121,6 +121,9 @@ check(by('kuari-pass').line === 'mapped' && Math.abs(routes['kuari-pass'].points
 check((d => d.top < 4600 && d.sleep.m < 4600 && routes['manaslu-circuit'].points[0].m < 800)(routes['manaslu-circuit'].days.rows.find(d => d.to === 'Dharamsala')), 'the Manaslu Circuit starts in the valley at Soti Khola and sleeps at Dharamsala before Larkya La');
 check((d => d.top > 5600 && d.top < 5750)(routes['dolpo-to-mustang'].days.rows.find(d => d.to === 'Camp below the pass')) && routes['dolpo-to-mustang'].gaps.length > 0, 'Dolpo to Mustang crosses the Ghami pass near its published 5,694 m and marks that stretch as unmapped');
 check([['kang-la', 'Kang La Base Camp', 5000], ['dhumdhar-kandi-pass', 'Camp 2', 5100], ['kalindi-khal', 'Kalindi Base Camp', 5750], ['dolpo-to-mustang', 'High Camp', 5550]].every(([id, camp, limit]) => routes[id].days.rows.find(d => d.to === camp).top < limit), 'the last camp before a pass is not placed behind it');
+const shown = T.filter(t => t.shown);
+check(shown.length >= 50 && shown.length <= 70, `the game shows about 60 treks (${shown.length}), the rest stay hidden`);
+every(shown, t => (t.line === 'mapped' || t.line === 'mostly') && t.nights && t.season.length && t.sources.length && t.status !== 'closed', 'every trek the game shows has a real trail, a day plan, months and a source, and is not closed');
 check(by('aancha-top').start === 'Ranachatti' && by('aancha-top').line !== 'mapped', 'Aancha Top starts in the Yamunotri valley, not at Lohajung');
 check(routes['nandi-kund'].points.at(-1).m < 2300 && !routes['manimahesh-lake'].points.some(p => p.name === 'Dhancho'), 'the Nandi Kund line ends in Urgam village, and no trail sign stands in for Dhancho');
 check(!by('georgia-atsunta-pass'), 'no trek from another mountain range');

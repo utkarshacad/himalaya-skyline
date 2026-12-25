@@ -457,3 +457,18 @@ lapchi-kang|nepalgram:milarepa-cave-trek-lapchi-kang|Lumnan|Lumnan|?|5|3776|Mar-
 lower-manaslu|nepalgram:manaslu-cultural-circuit-trek|Baluwa|Soti Khola|?|4|2800|Mar-May, Sep-Nov|long climbs and descents|?
 lower-manaslu|nat:lower-manaslu-trek|Gorkha|Ghyampesal|?|6|2800|Mar-May, Sep-Nov|steep, some rocky or narrow parts|TIMS card
 chisapani-nagarkot|natx:chisapani|Sundarijal|Changunarayan|?|3|2175|Mar-May, Sep-Nov|some uphill stretches|Shivapuri park permit
+snowman-trek|wex:snowman|Shana|Marothang|247|23|5326|?|steep scree and sand, snow and fog on long high passes|trekking permit
+upper-dolpo|ace:upper-dolpo-trek|Juphal|Juphal|?|20|5306|Mar-May, Sep-Nov|high passes, snow possible|restricted area permit
+ebc-gokyo-cho-la|weseek:everest-base-camp-gokyo-lakes-trek|Lukla|Lukla|150|14|5644|Mar-May, Oct-Nov|steep loose side and icy glacier edge at Cho La|?
+tamang-heritage-trail|nhteam:tamang-heritage-trail|Syabrubesi|Syabrubesi|?|5|3165|Mar-May, Sep-Nov|?|?
+k2-bc-concordia|lonelyplanet:k2|Askole|Askole|?|14|5150|Jun-Sep|shifting ice and crevasses on the Baltoro glacier|restricted zone permit, licensed guide
+fairy-meadows-nanga-parbat-bc|bucketlistly:fairy|Tato|Nanga Parbat Base Camp|?|3|3967|Jun-Sep|steep, rocky moraine with ice blocks near base camp|?
+tashi-lapcha|magical:tashi-lapcha-pass-trek|Shigati|Lukla|?|14|5755|Mar-May, Sep-Nov|glacier ice, scree, loose moraine, fixed ropes on the pass|restricted area, Gaurishankar and Sagarmatha permits
+roopkund|ihtrek:roopkund|Lohajung|Lohajung|47|7|4800|May-Jun, Sep-Oct|steep climbs, snow and scree|?
+dayara-bugyal|bikat:Dayara-Bugyal-Trek|Raithal|Raithal|21|4|3750|Dec-Mar|snow walk in winter|forest permit
+har-ki-dun|tth:har-ki-dun-trek|Sankri|Sankri|43|7|3566|Mar-Jun, Sep-Nov|steep, rocky parts|forest permit
+pangarchulla-peak|ihtrek:pangarchulla-peak-trek|Auli|Karchi|37.5|5|4594|Apr|steep snow over boulders, exposed ridge|?
+kanamo-peak|trekup:kanamo-peak|Kibber|Kibber|27|7|5975|Jul-Sep|?|forest permit
+triund|trekupdoc:triund-trek|Dharamkot|Dharamkot|10|2|2828|Mar-Jun, Sep-Nov|steep climbs, rocks and boulders|photo ID at the forest checkpoint
+renjo-la|hadvintl:renjola-pass-trek|Lukla|Lukla|?|11|5360|Mar-May, Sep-Nov|steep high climb to the pass|Sagarmatha park and local permits
+valley-of-flowers-hemkund|tth:valley-of-flowers-trek|Pulna|Pulna|37|4|4300|Jul-Sep|steep 6 km climb to Hemkund, slippery in the rain|park permits and registration

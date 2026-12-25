@@ -20,6 +20,7 @@
   {
    "id": "baskochi-meadows",
    "name": "Baskochi Meadows",
+   "shown": false,
    "level": 1,
    "levelLabel": "Easy",
    "country": "Pakistan",
@@ -66,6 +67,7 @@
   {
    "id": "royal-trek",
    "name": "Royal Trek",
+   "shown": false,
    "level": 1,
    "levelLabel": "Easy",
    "country": "Nepal",
@@ -133,6 +135,7 @@
   {
    "id": "chisapani-nagarkot",
    "name": "Chisapani and Nagarkot",
+   "shown": false,
    "level": 1,
    "levelLabel": "Easy",
    "country": "Nepal",
@@ -192,6 +195,7 @@
   {
    "id": "binsar-jageshwar",
    "name": "Binsar to Jageshwar",
+   "shown": false,
    "level": 1,
    "levelLabel": "Easy",
    "country": "India",
@@ -259,6 +263,7 @@
   {
    "id": "deoriatal",
    "name": "Deoriatal (lake only)",
+   "shown": false,
    "level": 1,
    "levelLabel": "Easy",
    "country": "India",
@@ -305,6 +310,7 @@
   {
    "id": "bijli-mahadev",
    "name": "Bijli Mahadev",
+   "shown": false,
    "level": 1,
    "levelLabel": "Easy",
    "country": "India",
@@ -367,6 +373,7 @@
   {
    "id": "chirbatiya",
    "name": "Chirbatiya",
+   "shown": false,
    "level": 1,
    "levelLabel": "Easy",
    "country": "India",
@@ -427,6 +434,7 @@
   {
    "id": "malana",
    "name": "Malana",
+   "shown": false,
    "level": 1,
    "levelLabel": "Easy",
    "country": "India",
@@ -487,6 +495,7 @@
   {
    "id": "prashar-lake",
    "name": "Prashar Lake",
+   "shown": false,
    "level": 1,
    "levelLabel": "Easy",
    "country": "India",
@@ -561,6 +570,7 @@
   {
    "id": "dainkund",
    "name": "Dainkund",
+   "shown": false,
    "level": 1,
    "levelLabel": "Easy",
    "country": "India",
@@ -621,6 +631,7 @@
   {
    "id": "triund",
    "name": "Triund",
+   "shown": true,
    "level": 1,
    "levelLabel": "Easy",
    "country": "India",
@@ -631,7 +642,7 @@
     "level": 1,
     "label": "Easy path",
     "why": "Well-worn path, steeper near the top",
-    "basis": "estimated"
+    "basis": "described"
    },
    "highPoint": {
     "m": 2850,
@@ -645,8 +656,12 @@
    "start": "Dharamkot",
    "end": "Dharamkot",
    "km": {
-    "published": null,
-    "measured": 9.0
+    "published": [
+     10.0,
+     10.0
+    ],
+    "measured": 9.0,
+    "fits": true
    },
    "shape": "there and back",
    "climb": 962,
@@ -667,24 +682,30 @@
     "text": "Kangra winter rule from 20 December 2026: only with police approval",
     "source": "https://www.uniindia.com/north-india/himachal-kangra-trekking-ban/273362"
    },
-   "permits": null,
+   "permits": "photo ID at the forest checkpoint",
    "notes": "From 20 Dec 2026, winter trekking only with prior approval from the Kangra police chief (SP)",
    "operatorGrades": "TT Easy",
    "verified": true,
    "agree": [
     "TravelTriangle",
+    "TrekUp India",
     "map"
    ],
    "sources": [
     {
      "name": "TravelTriangle",
      "url": "https://traveltriangle.com/blog/trekking-places-in-himachal/"
+    },
+    {
+     "name": "TrekUp India",
+     "url": "https://trekupindia.com/documented-trek/triund-trek"
     }
    ]
   },
   {
    "id": "lidderwat",
    "name": "Lidderwat",
+   "shown": false,
    "level": 1,
    "levelLabel": "Easy",
    "country": "India",
@@ -730,6 +751,7 @@
   {
    "id": "deoban",
    "name": "Deoban",
+   "shown": false,
    "level": 1,
    "levelLabel": "Easy",
    "country": "India",
@@ -790,6 +812,7 @@
   {
    "id": "kheerganga",
    "name": "Kheerganga",
+   "shown": false,
    "level": 1,
    "levelLabel": "Easy",
    "country": "India",
@@ -852,6 +875,7 @@
   {
    "id": "varsey-rhododendron",
    "name": "Varsey (Barsey) Rhododendron",
+   "shown": false,
    "level": 1,
    "levelLabel": "Easy",
    "country": "India",
@@ -893,6 +917,7 @@
   {
    "id": "dudhatoli",
    "name": "Dudhatoli",
+   "shown": false,
    "level": 1,
    "levelLabel": "Easy",
    "country": "India",
@@ -951,6 +976,7 @@
   {
    "id": "naltar-lakes",
    "name": "Naltar Lakes",
+   "shown": false,
    "level": 1,
    "levelLabel": "Easy",
    "country": "Pakistan",
@@ -1001,6 +1027,7 @@
   {
    "id": "kedarnath",
    "name": "Kedarnath",
+   "shown": false,
    "level": 1,
    "levelLabel": "Easy",
    "country": "India",
@@ -1057,6 +1084,7 @@
   {
    "id": "khaliya-top",
    "name": "Khaliya Top",
+   "shown": false,
    "level": 1,
    "levelLabel": "Easy",
    "country": "India",
@@ -1120,6 +1148,7 @@
   {
    "id": "panchase",
    "name": "Panchase",
+   "shown": false,
    "level": 1,
    "levelLabel": "Easy",
    "country": "Nepal",
@@ -1184,6 +1213,7 @@
   {
    "id": "kareri-lake",
    "name": "Kareri Lake",
+   "shown": true,
    "level": 1,
    "levelLabel": "Easy",
    "country": "India",
@@ -1259,6 +1289,7 @@
   {
    "id": "churdhar",
    "name": "Churdhar",
+   "shown": false,
    "level": 1,
    "levelLabel": "Easy",
    "country": "India",
@@ -1317,6 +1348,7 @@
   {
    "id": "nag-tibba",
    "name": "Nag Tibba",
+   "shown": true,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -1389,6 +1421,7 @@
   {
    "id": "rara-lake",
    "name": "Rara Lake",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Nepal",
@@ -1447,6 +1480,7 @@
   {
    "id": "khaptad",
    "name": "Khaptad",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Nepal",
@@ -1506,6 +1540,7 @@
   {
    "id": "tamang-heritage-trail",
    "name": "Tamang Heritage Trail",
+   "shown": true,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Nepal",
@@ -1550,20 +1585,26 @@
    "permits": null,
    "notes": null,
    "operatorGrades": "NHT Easy to Moderate",
-   "verified": false,
+   "verified": true,
    "agree": [
+    "Nepal Hiking Team",
     "map"
    ],
    "sources": [
     {
      "name": "kimkim",
      "url": "https://www.kimkim.com/c/tamang-heritage-trail"
+    },
+    {
+     "name": "Nepal Hiking Team",
+     "url": "https://www.nepalhikingteam.com/package/tamang-heritage-trail"
     }
    ]
   },
   {
    "id": "poon-hill-ghorepani",
    "name": "Poon Hill / Ghorepani",
+   "shown": true,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Nepal",
@@ -1645,6 +1686,7 @@
   {
    "id": "mohare-danda",
    "name": "Mohare Danda",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Nepal",
@@ -1697,6 +1739,7 @@
   {
    "id": "madhyamaheshwar",
    "name": "Madhyamaheshwar (+ Budha)",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -1755,6 +1798,7 @@
   {
    "id": "dayara-bugyal",
    "name": "Dayara Bugyal",
+   "shown": true,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -1781,7 +1825,7 @@
    "km": {
     "published": [
      20.0,
-     20.0
+     21.0
     ],
     "measured": 21.7,
     "fits": true
@@ -1816,12 +1860,17 @@
     {
      "name": "TrekUp India",
      "url": "https://trekupindia.com/trek/dayara-bugyal"
+    },
+    {
+     "name": "Bikat Adventures",
+     "url": "https://www.bikatadventures.com/Home/Itinerary/Dayara-Bugyal-Trek"
     }
    ]
   },
   {
    "id": "sandakphu-phalut",
    "name": "Sandakphu and Phalut",
+   "shown": true,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -1899,6 +1948,7 @@
   {
    "id": "sandakpur",
    "name": "Sandakpur (Ilam)",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Nepal",
@@ -1945,6 +1995,7 @@
   {
    "id": "shandur",
    "name": "Shandur",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Pakistan",
@@ -1991,6 +2042,7 @@
   {
    "id": "pathibhara-temple",
    "name": "Pathibhara Temple",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Nepal",
@@ -2043,6 +2095,7 @@
   {
    "id": "jomsom-muktinath",
    "name": "Jomsom–Muktinath",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Nepal",
@@ -2095,6 +2148,7 @@
   {
    "id": "kalinchowk",
    "name": "Kalinchowk",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Nepal",
@@ -2139,6 +2193,7 @@
   {
    "id": "singba-rhododendron",
    "name": "Singba Rhododendron",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -2194,6 +2249,7 @@
   {
    "id": "everest-view-panorama",
    "name": "Everest View / Panorama",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Nepal",
@@ -2246,6 +2302,7 @@
   {
    "id": "sham-valley",
    "name": "Sham Valley",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -2311,6 +2368,7 @@
   {
    "id": "shalu-nartang-and-lhasa-day-walks",
    "name": "Shalu–Nartang and Lhasa day walks",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "China (Tibet)",
@@ -2372,6 +2430,7 @@
   {
    "id": "adi-kailash-om-parvat",
    "name": "Adi Kailash / Om Parvat",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -2422,6 +2481,7 @@
   {
    "id": "lower-manaslu",
    "name": "Lower Manaslu villages",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Nepal",
@@ -2486,6 +2546,7 @@
   {
    "id": "kalash-valleys",
    "name": "Kalash valleys",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Pakistan",
@@ -2527,6 +2588,7 @@
   {
    "id": "dodital",
    "name": "Dodital (lake)",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -2589,6 +2651,7 @@
   {
    "id": "marchoi",
    "name": "Marchoi",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -2647,6 +2710,7 @@
   {
    "id": "ultar-meadows",
    "name": "Ultar Meadows",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Pakistan",
@@ -2688,6 +2752,7 @@
   {
    "id": "arun-valley-salpa-pass",
    "name": "Arun Valley / Salpa Pass",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Nepal",
@@ -2746,6 +2811,7 @@
   {
    "id": "bagji-bugyal",
    "name": "Bagji Bugyal",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -2794,6 +2860,7 @@
   {
    "id": "bajre-dara",
    "name": "Bajre Dara",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -2853,6 +2920,7 @@
   {
    "id": "dhorpatan",
    "name": "Dhorpatan",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Nepal",
@@ -2911,6 +2979,7 @@
   {
    "id": "panwali-kantha",
    "name": "Panwali Kantha",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -2973,6 +3042,7 @@
   {
    "id": "har-ki-dun",
    "name": "Har Ki Dun",
+   "shown": true,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -2999,7 +3069,7 @@
    "km": {
     "published": [
      39.0,
-     39.0
+     43.0
     ],
     "measured": 45.2,
     "fits": true
@@ -3022,20 +3092,26 @@
    "permits": "forest permit",
    "notes": "Govind Pashu Vihar park permit",
    "operatorGrades": "IH Moderate; BRS 4",
-   "verified": false,
+   "verified": true,
    "agree": [
+    "Trek The Himalayas",
     "map"
    ],
    "sources": [
     {
      "name": "TrekUp India",
      "url": "https://trekupindia.com/trek/har-ki-dun"
+    },
+    {
+     "name": "Trek The Himalayas",
+     "url": "https://www.trekthehimalayas.com/har-ki-dun-trek"
     }
    ]
   },
   {
    "id": "gangabal-naranag",
    "name": "Gangabal / Naranag",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -3093,6 +3169,7 @@
   {
    "id": "helambu",
    "name": "Helambu",
+   "shown": true,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Nepal",
@@ -3155,6 +3232,7 @@
   {
    "id": "ratti-gali-lake",
    "name": "Ratti Gali Lake",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Pakistan",
@@ -3212,6 +3290,7 @@
   {
    "id": "ruinsara-tal",
    "name": "Ruinsara Tal",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -3258,6 +3337,7 @@
   {
    "id": "mukta-top",
    "name": "Mukta Top",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -3319,6 +3399,7 @@
   {
    "id": "shey-phoksundo",
    "name": "Shey Phoksundo (short)",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Nepal",
@@ -3370,6 +3451,7 @@
   {
    "id": "chandrakhani-pass",
    "name": "Chandrakhani Pass",
+   "shown": true,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -3448,6 +3530,7 @@
   {
    "id": "khopra-danda",
    "name": "Khopra Danda",
+   "shown": true,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Nepal",
@@ -3525,6 +3608,7 @@
   {
    "id": "pindari-glacier",
    "name": "Pindari Glacier (Zero Point)",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -3590,6 +3674,7 @@
   {
    "id": "deoriatal-chandrashila",
    "name": "Deoriatal–Chandrashila",
+   "shown": true,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -3657,6 +3742,7 @@
   {
    "id": "beas-kund",
    "name": "Beas Kund",
+   "shown": true,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -3739,6 +3825,7 @@
   {
    "id": "tsum-valley",
    "name": "Tsum Valley",
+   "shown": true,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Nepal",
@@ -3802,6 +3889,7 @@
   {
    "id": "brahmatal",
    "name": "Brahmatal",
+   "shown": true,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -3871,6 +3959,7 @@
   {
    "id": "phulara-ridge",
    "name": "Phulara Ridge",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -3929,6 +4018,7 @@
   {
    "id": "ama-yangri",
    "name": "Ama Yangri",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Nepal",
@@ -3991,6 +4081,7 @@
   {
    "id": "kalpeshwar-rudranath",
    "name": "Kalpeshwar–Rudranath",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -4052,6 +4143,7 @@
   {
    "id": "bumthang-owl-trek",
    "name": "Bumthang Owl Trek",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Bhutan",
@@ -4107,6 +4199,7 @@
   {
    "id": "vijay-top",
    "name": "Vijay Top",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -4163,6 +4256,7 @@
   {
    "id": "aancha-top",
    "name": "Aancha Top",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -4224,6 +4318,7 @@
   {
    "id": "kedarkantha",
    "name": "Kedarkantha",
+   "shown": true,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -4291,6 +4386,7 @@
   {
    "id": "kuari-pass",
    "name": "Kuari Pass",
+   "shown": true,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -4358,6 +4454,7 @@
   {
    "id": "ali-bedni-bugyal",
    "name": "Ali–Bedni Bugyal",
+   "shown": true,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -4425,6 +4522,7 @@
   {
    "id": "ruby-valley",
    "name": "Ruby Valley (Pangsang La)",
+   "shown": true,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Nepal",
@@ -4491,6 +4589,7 @@
   {
    "id": "api-base-camp-only",
    "name": "Api Base Camp only",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Nepal",
@@ -4537,6 +4636,7 @@
   {
    "id": "lapchi-kang",
    "name": "Lapchi Kang (Milarepa cave)",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Nepal",
@@ -4600,6 +4700,7 @@
   {
    "id": "rupin-supin",
    "name": "Rupin Supin",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -4660,6 +4761,7 @@
   {
    "id": "makra-peak",
    "name": "Makra Peak",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Pakistan",
@@ -4706,6 +4808,7 @@
   {
    "id": "gaumukh-gangotri",
    "name": "Gaumukh from Gangotri",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -4739,7 +4842,7 @@
    "status": "restricted",
    "closure": {
     "kind": "partly",
-    "text": "No new permits above 4,000 m in Gangotri National Park since November 2026; ask if Gaumukh itself is open",
+    "text": "No new permits above 4,000 m in Gangotri National Park since November 2026, until the weather improves; ask if Gaumukh itself is open",
     "source": "https://theprint.in/india/sdrf-to-send-reinforcements-as-search-for-eight-missing-kedartal-trekkers-continues/3089174/"
    },
    "permits": null,
@@ -4757,6 +4860,7 @@
   {
    "id": "ranthan-kharak",
    "name": "Ranthan Kharak",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -4814,6 +4918,7 @@
   {
    "id": "surya-top",
    "name": "Surya Top",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -4862,6 +4967,7 @@
   {
    "id": "milam-glacier",
    "name": "Milam Glacier",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -4922,6 +5028,7 @@
   {
    "id": "gulabi-kantha",
    "name": "Gulabi Kantha",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -4981,6 +5088,7 @@
   {
    "id": "dev-kyara",
    "name": "Dev Kyara",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -5046,6 +5154,7 @@
   {
    "id": "passu-glacier-borith-lake",
    "name": "Passu Glacier / Borith Lake",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Pakistan",
@@ -5100,6 +5209,7 @@
   {
    "id": "haramosh-kutwal-lake",
    "name": "Haramosh / Kutwal Lake",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "Pakistan",
@@ -5146,6 +5256,7 @@
   {
    "id": "kafni-glacier",
    "name": "Kafni Glacier",
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -5208,6 +5319,7 @@
   {
    "id": "pikey-peak",
    "name": "Pikey Peak",
+   "shown": true,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Nepal",
@@ -5288,6 +5400,7 @@
   {
    "id": "upper-mustang",
    "name": "Upper Mustang",
+   "shown": true,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Nepal",
@@ -5358,6 +5471,7 @@
   {
    "id": "chandratal",
    "name": "Chandratal",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -5415,6 +5529,7 @@
   {
    "id": "valley-of-flowers-hemkund",
    "name": "Valley of Flowers + Hemkund",
+   "shown": true,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -5440,7 +5555,7 @@
    "end": "Govindghat",
    "km": {
     "published": [
-     40.0,
+     37.0,
      40.0
     ],
     "measured": 34.6,
@@ -5457,11 +5572,12 @@
    "nights": 4,
    "status": "open",
    "closure": null,
-   "permits": "no camping inside the park",
+   "permits": "park permits and registration",
    "notes": "Hemkund day is about +1,100 m†; day entry only in the national park",
    "operatorGrades": "IH Moderate",
    "verified": true,
    "agree": [
+    "Trek The Himalayas",
     "TrekUp India",
     "map"
    ],
@@ -5469,12 +5585,17 @@
     {
      "name": "TrekUp India",
      "url": "https://trekupindia.com/trek/valley-of-flowers"
+    },
+    {
+     "name": "Trek The Himalayas",
+     "url": "https://www.trekthehimalayas.com/valley-of-flowers-trek"
     }
    ]
   },
   {
    "id": "namtso-kora",
    "name": "Namtso kora",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "China (Tibet)",
@@ -5534,6 +5655,7 @@
   {
    "id": "spiti-left-bank",
    "name": "Spiti Left Bank",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -5602,6 +5724,7 @@
   {
    "id": "panch-kedar-circuit",
    "name": "Panch Kedar circuit",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -5665,6 +5788,7 @@
   {
    "id": "langtang-valley",
    "name": "Langtang Valley",
+   "shown": true,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Nepal",
@@ -5747,6 +5871,7 @@
   {
    "id": "bodpathri-lakes",
    "name": "Bodpathri Lakes",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -5801,6 +5926,7 @@
   {
    "id": "fairy-meadows-nanga-parbat-bc",
    "name": "Fairy Meadows – Nanga Parbat (Raikot) BC",
+   "shown": true,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Pakistan",
@@ -5811,7 +5937,7 @@
     "level": 2,
     "label": "Mountain path",
     "why": "Clear path to the meadows, rougher beside the glacier",
-    "basis": "estimated"
+    "basis": "described"
    },
    "highPoint": {
     "m": 4000,
@@ -5830,7 +5956,12 @@
    },
    "shape": "there and back",
    "climb": 1616,
-   "season": [],
+   "season": [
+    6,
+    7,
+    8,
+    9
+   ],
    "line": "mostly",
    "nights": 5,
    "status": "open",
@@ -5841,6 +5972,7 @@
    "verified": true,
    "agree": [
     "Atlas & Boots",
+    "BucketListly Blog",
     "map"
    ],
    "sources": [
@@ -5855,12 +5987,17 @@
     {
      "name": "Hunza Guides Pakistan",
      "url": "https://hunzaguidespakistan.com/trekking-programs-list/"
+    },
+    {
+     "name": "BucketListly Blog",
+     "url": "https://www.bucketlistly.blog/posts/fairy-meadows-hiking-nanga-parbat-base-camp-pakistan"
     }
    ]
   },
   {
    "id": "kolahoi-glacier",
    "name": "Kolahoi Glacier",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -5921,6 +6058,7 @@
   {
    "id": "milke-danda-jaljale",
    "name": "Milke Danda / Jaljale",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Nepal",
@@ -5967,6 +6105,7 @@
   {
    "id": "manimahesh-lake",
    "name": "Manimahesh lake",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -6023,6 +6162,7 @@
   {
    "id": "miyar-valley",
    "name": "Miyar Valley",
+   "shown": true,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -6088,6 +6228,7 @@
   {
    "id": "tarsar-marsar",
    "name": "Tarsar Marsar",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -6171,6 +6312,7 @@
   {
    "id": "annapurna-base-camp",
    "name": "Annapurna Base Camp",
+   "shown": true,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Nepal",
@@ -6259,6 +6401,7 @@
   {
    "id": "deosai-traverse-on-foot",
    "name": "Deosai traverse on foot",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Pakistan",
@@ -6314,6 +6457,7 @@
   {
    "id": "kailash-kund",
    "name": "Kailash Kund",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -6360,6 +6504,7 @@
   {
    "id": "merak-sakteng",
    "name": "Merak–Sakteng",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Bhutan",
@@ -6418,6 +6563,7 @@
   {
    "id": "panch-pokhari",
    "name": "Panch Pokhari",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Nepal",
@@ -6478,6 +6624,7 @@
   {
    "id": "bhairav-kunda",
    "name": "Bhairav Kunda",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Nepal",
@@ -6546,6 +6693,7 @@
   {
    "id": "dodital-darwa-top",
    "name": "Dodital–Darwa Top",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -6614,6 +6762,7 @@
   {
    "id": "mundum-trail",
    "name": "Mundum Trail",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Nepal",
@@ -6666,6 +6815,7 @@
   {
    "id": "kgl",
    "name": "KGL (Kashmir Great Lakes)",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -6745,6 +6895,7 @@
   {
    "id": "druk-path",
    "name": "Druk Path",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Bhutan",
@@ -6809,6 +6960,7 @@
   {
    "id": "dzongri",
    "name": "Dzongri",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -6864,6 +7016,7 @@
   {
    "id": "amarnath-yatra-route",
    "name": "Amarnath Yatra route",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -6909,6 +7062,7 @@
   {
    "id": "panchachuli-bc",
    "name": "Panchachuli BC",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -6972,6 +7126,7 @@
   {
    "id": "bhrigu-lake",
    "name": "Bhrigu Lake",
+   "shown": true,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -7048,6 +7203,7 @@
   {
    "id": "hampta-pass",
    "name": "Hampta Pass",
+   "shown": true,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -7124,6 +7280,7 @@
   {
    "id": "barah-broq",
    "name": "Barah Broq",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Pakistan",
@@ -7172,6 +7329,7 @@
   {
    "id": "broghil-to-karambar-lake",
    "name": "Broghil → Karambar Lake",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Pakistan",
@@ -7218,6 +7376,7 @@
   {
    "id": "timbung-pokhari",
    "name": "Timbung Pokhari",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Nepal",
@@ -7266,6 +7425,7 @@
   {
    "id": "dagala-thousand-lakes",
    "name": "Dagala Thousand Lakes",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Bhutan",
@@ -7327,6 +7487,7 @@
   {
    "id": "mardi-himal",
    "name": "Mardi Himal",
+   "shown": true,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Nepal",
@@ -7400,6 +7561,7 @@
   {
    "id": "tsho-rolpa",
    "name": "Tsho Rolpa",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Nepal",
@@ -7456,6 +7618,7 @@
   {
    "id": "dudh-kunda",
    "name": "Dudh Kunda (Solu)",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Nepal",
@@ -7517,6 +7680,7 @@
   {
    "id": "gosainkunda",
    "name": "Gosainkunda (with Langtang)",
+   "shown": true,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Nepal",
@@ -7580,6 +7744,7 @@
   {
    "id": "gosainkunda-helambu-via-laurebina-la",
    "name": "Gosainkunda–Helambu via Laurebina La",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Nepal",
@@ -7632,6 +7797,7 @@
   {
    "id": "snow-leopard-trek",
    "name": "Snow Leopard trek (Rumbak)",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -7701,6 +7867,7 @@
   {
    "id": "kanchenjunga-south-bc",
    "name": "Kanchenjunga South BC",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Nepal",
@@ -7758,6 +7925,7 @@
   {
    "id": "jomolhari-short-loop",
    "name": "Jomolhari short / Loop",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Bhutan",
@@ -7822,6 +7990,7 @@
   {
    "id": "gurez-patalwan-lakes",
    "name": "Gurez Valley and Patalwan Lakes",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -7878,6 +8047,7 @@
   {
    "id": "chitta-katha-lake",
    "name": "Chitta Katha Lake",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Pakistan",
@@ -7926,6 +8096,7 @@
   {
    "id": "rakaposhi-bc",
    "name": "Rakaposhi BC",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Pakistan",
@@ -7985,6 +8156,7 @@
   {
    "id": "doodhpathri",
    "name": "Doodhpathri",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -8042,6 +8214,7 @@
   {
    "id": "saipal-bc-only",
    "name": "Saipal BC only",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Nepal",
@@ -8080,6 +8253,7 @@
   {
    "id": "pir-panjal-lakes",
    "name": "Pir Panjal Lakes",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -8141,6 +8315,7 @@
   {
    "id": "nanda-devi-east-bc",
    "name": "Nanda Devi East BC",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -8202,6 +8377,7 @@
   {
    "id": "saiful-muluk-ansoo-lake",
    "name": "Saiful Muluk – Ansoo Lake",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Pakistan",
@@ -8243,6 +8419,7 @@
   {
    "id": "nafran-valley",
    "name": "Nafran Valley",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -8303,6 +8480,7 @@
   {
    "id": "sar-pass",
    "name": "Sar Pass",
+   "shown": true,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -8373,6 +8551,7 @@
   {
    "id": "indrahar-pass",
    "name": "Indrahar Pass",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -8434,6 +8613,7 @@
   {
    "id": "deo-tibba-bc",
    "name": "Deo Tibba BC",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -8506,6 +8686,7 @@
   {
    "id": "kanari-khal",
    "name": "Kanari Khal",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -8561,6 +8742,7 @@
   {
    "id": "dafeybhir-pass",
    "name": "Dafeybhir Pass",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -8617,6 +8799,7 @@
   {
    "id": "sumda-chey-winter",
    "name": "Sumda Chey winter trek",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -8676,6 +8859,7 @@
   {
    "id": "animal-pass",
    "name": "Animal Pass",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -8729,6 +8913,7 @@
   {
    "id": "spiti-winter-homestay",
    "name": "Spiti Winter Homestay Trail",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -8787,6 +8972,7 @@
   {
    "id": "satopanth-tal",
    "name": "Satopanth Tal",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -8853,6 +9039,7 @@
   {
    "id": "chenap-valley",
    "name": "Chenap Valley",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -8908,6 +9095,7 @@
   {
    "id": "masherbrum-bc",
    "name": "Masherbrum BC",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Pakistan",
@@ -8953,6 +9141,7 @@
   {
    "id": "ghepan-ghat",
    "name": "Ghepan Ghat",
+   "shown": false,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -9016,6 +9205,7 @@
   {
    "id": "tingri-to-everest-bc",
    "name": "Tingri → Everest BC (north)",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "China (Tibet)",
@@ -9079,6 +9269,7 @@
   {
    "id": "trans-bhutan-trail",
    "name": "Trans Bhutan Trail",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Bhutan",
@@ -9134,6 +9325,7 @@
   {
    "id": "ripchar-valley",
    "name": "Ripchar Valley",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -9189,6 +9381,7 @@
   {
    "id": "thalle-la",
    "name": "Thalle La",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Pakistan",
@@ -9246,6 +9439,7 @@
   {
    "id": "jomolhari-main",
    "name": "Jomolhari main (via Lingshi)",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Bhutan",
@@ -9308,6 +9502,7 @@
   {
    "id": "spituk-stok-via-stok-la",
    "name": "Spituk–Stok via Stok La",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -9371,6 +9566,7 @@
   {
    "id": "numbur-cheese-circuit",
    "name": "Numbur Cheese Circuit",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -9427,6 +9623,7 @@
   {
    "id": "chandratal-baralacha-la",
    "name": "Chandratal–Baralacha La",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -9479,6 +9676,7 @@
   {
    "id": "lamayuru-chilling",
    "name": "Lamayuru–Chilling",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -9540,6 +9738,7 @@
   {
    "id": "limi-valley",
    "name": "Limi Valley",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -9597,6 +9796,7 @@
   {
    "id": "lamayuru-padum",
    "name": "Lamayuru–Padum",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -9648,6 +9848,7 @@
   {
    "id": "laya-gasa",
    "name": "Laya–Gasa",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Bhutan",
@@ -9710,6 +9911,7 @@
   {
    "id": "lamayuru-darcha",
    "name": "Lamayuru–Darcha",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -9775,6 +9977,7 @@
   {
    "id": "shingo-la",
    "name": "Shingo La (Padum–Darcha)",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -9841,6 +10044,7 @@
   {
    "id": "manaslu-circuit",
    "name": "Manaslu Circuit",
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -9939,6 +10143,7 @@
   {
    "id": "kanchenjunga-circuit",
    "name": "Kanchenjunga Circuit",
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -10011,6 +10216,7 @@
   {
    "id": "kanchenjunga-north-bc",
    "name": "Kanchenjunga North BC",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -10074,6 +10280,7 @@
   {
    "id": "hemis-padum",
    "name": "Hemis–Padum",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -10134,6 +10341,7 @@
   {
    "id": "lamayuru-alchi",
    "name": "Lamayuru–Alchi",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -10198,6 +10406,7 @@
   {
    "id": "upper-dolpo",
    "name": "Upper Dolpo",
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -10208,7 +10417,7 @@
     "level": 2,
     "label": "Mountain path",
     "why": "Long remote paths over many high passes",
-    "basis": "estimated"
+    "basis": "described"
    },
    "highPoint": {
     "m": 5190,
@@ -10229,7 +10438,14 @@
    },
    "shape": "loop",
    "climb": 8734,
-   "season": [],
+   "season": [
+    3,
+    4,
+    5,
+    9,
+    10,
+    11
+   ],
    "line": "mapped",
    "nights": 19,
    "status": "open",
@@ -10239,6 +10455,7 @@
    "operatorGrades": "kimkim \"challenging\" and \"strenuous\"",
    "verified": false,
    "agree": [
+    "Ace the Himalaya",
     "Majestic Trails Nepal",
     "kimkim"
    ],
@@ -10250,12 +10467,17 @@
     {
      "name": "kimkim",
      "url": "https://www.kimkim.com/c/upper-dolpo-trek"
+    },
+    {
+     "name": "Ace the Himalaya",
+     "url": "https://www.acethehimalaya.com/trip/upper-dolpo-trek"
     }
    ]
   },
   {
    "id": "markha-valley",
    "name": "Markha Valley",
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -10332,6 +10554,7 @@
   {
    "id": "ganden-samye",
    "name": "Ganden–Samye",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "China (Tibet)",
@@ -10401,6 +10624,7 @@
   {
    "id": "lower-dolpo",
    "name": "Lower Dolpo",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -10460,6 +10684,7 @@
   {
    "id": "nar-phu",
    "name": "Nar Phu",
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -10529,6 +10754,7 @@
   {
    "id": "gama-kharta-valley",
    "name": "Gama / Kharta Valley",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "China (Tibet)",
@@ -10596,6 +10822,7 @@
   {
    "id": "gokyo-lakes-and-gokyo-ri",
    "name": "Gokyo Lakes & Gokyo Ri",
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -10665,6 +10892,7 @@
   {
    "id": "renjo-la",
    "name": "Renjo La",
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -10695,28 +10923,41 @@
    },
    "shape": "one way",
    "climb": 4147,
-   "season": [],
+   "season": [
+    3,
+    4,
+    5,
+    9,
+    10,
+    11
+   ],
    "line": "mapped",
    "nights": 11,
    "status": "open",
    "closure": null,
-   "permits": null,
+   "permits": "Sagarmatha park and local permits",
    "notes": null,
    "operatorGrades": null,
-   "verified": false,
+   "verified": true,
    "agree": [
-    "Altitude Himalaya"
+    "Altitude Himalaya",
+    "Himalayan Adventure International"
    ],
    "sources": [
     {
      "name": "Altitude Himalaya",
      "url": "https://altitudehimalaya.com/blog/high-trekking-passes-in-nepal"
+    },
+    {
+     "name": "Himalayan Adventure International",
+     "url": "https://www.himalayanadventureintl.com/trip/renjola-pass-trek"
     }
    ]
   },
   {
    "id": "nubra",
    "name": "Nubra (Sabu→Diskit)",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -10771,6 +11012,7 @@
   {
    "id": "tsurphu-yangpachen",
    "name": "Tsurphu–Yangpachen",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "China (Tibet)",
@@ -10834,6 +11076,7 @@
   {
    "id": "annapurna-circuit",
    "name": "Annapurna Circuit (incl. road-free NATT)",
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -10932,6 +11175,7 @@
   {
    "id": "rumtse-tso-moriri",
    "name": "Rumtse–Tso Moriri",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -10994,6 +11238,7 @@
   {
    "id": "everest-base-camp",
    "name": "Everest Base Camp",
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -11075,6 +11320,7 @@
   {
    "id": "jiri-shivalaya-to-ebc",
    "name": "Jiri / Shivalaya → EBC",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -11119,6 +11365,7 @@
   {
    "id": "shishapangma-bc",
    "name": "Shishapangma BC",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "China (Tibet)",
@@ -11161,6 +11408,7 @@
   {
    "id": "batura-glacier",
    "name": "Batura Glacier",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Pakistan",
@@ -11207,6 +11455,7 @@
   {
    "id": "rupal-face-herrligkoffer-bc",
    "name": "Rupal Face / Herrligkoffer BC",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Pakistan",
@@ -11261,6 +11510,7 @@
   {
    "id": "chadar",
    "name": "Chadar (frozen Zanskar)",
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -11333,6 +11583,7 @@
   {
    "id": "sunderdhunga",
    "name": "Sunderdhunga",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -11385,6 +11636,7 @@
   {
    "id": "patundas",
    "name": "Patundas",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Pakistan",
@@ -11440,6 +11692,7 @@
   {
    "id": "dharansi-pass",
    "name": "Dharansi Pass",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -11489,6 +11742,7 @@
   {
    "id": "gaumukh-tapovan",
    "name": "Gaumukh–Tapovan",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -11533,7 +11787,7 @@
    "status": "closed",
    "closure": {
     "kind": "closed",
-    "text": "No new permits above 4,000 m in Gangotri National Park since November 2026",
+    "text": "No new permits above 4,000 m in Gangotri National Park since November 2026, until the weather improves",
     "source": "https://theprint.in/india/sdrf-to-send-reinforcements-as-search-for-eight-missing-kedartal-trekkers-continues/3089174/"
    },
    "permits": "forest permit",
@@ -11562,6 +11816,7 @@
   {
    "id": "warwan-valley",
    "name": "Warwan Valley",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -11636,6 +11891,7 @@
   {
    "id": "kinner-kailash-shivling",
    "name": "Kinner Kailash shivling",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -11693,6 +11949,7 @@
   {
    "id": "pangarchulla-peak",
    "name": "Pangarchulla Peak",
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -11718,7 +11975,7 @@
    "end": "Dhak",
    "km": {
     "published": [
-     40.0,
+     37.5,
      40.0
     ],
     "measured": 25.0,
@@ -11742,6 +11999,7 @@
    "operatorGrades": "IH Difficult; BRS 5",
    "verified": true,
    "agree": [
+    "Indiahikes",
     "TrekUp India",
     "map"
    ],
@@ -11749,12 +12007,17 @@
     {
      "name": "TrekUp India",
      "url": "https://trekupindia.com/trek/pangarchulla-peak"
+    },
+    {
+     "name": "Indiahikes",
+     "url": "https://indiahikes.com/trek/pangarchulla-peak-trek"
     }
    ]
   },
   {
    "id": "goechala",
    "name": "Goechala (to Viewpoint 1)",
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -11835,6 +12098,7 @@
   {
    "id": "rupin-pass",
    "name": "Rupin Pass",
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -11906,6 +12170,7 @@
   {
    "id": "rush-lake",
    "name": "Rush Lake",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Pakistan",
@@ -11962,6 +12227,7 @@
   {
    "id": "bara-bhangal",
    "name": "Bara Bhangal (Kalihani Pass)",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -12034,6 +12300,7 @@
   {
    "id": "bharadsar-lake",
    "name": "Bharadsar Lake",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -12097,6 +12364,7 @@
   {
    "id": "tirich-mir-bc",
    "name": "Tirich Mir BC",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Pakistan",
@@ -12154,6 +12422,7 @@
   {
    "id": "shimshal-pass",
    "name": "Shimshal Pass",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Pakistan",
@@ -12220,6 +12489,7 @@
   {
    "id": "kedartal",
    "name": "Kedartal",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -12265,7 +12535,7 @@
    "status": "closed",
    "closure": {
     "kind": "closed",
-    "text": "No new permits above 4,000 m in Gangotri National Park since November 2026",
+    "text": "No new permits above 4,000 m in Gangotri National Park since November 2026, until the weather improves",
     "source": "https://theprint.in/india/sdrf-to-send-reinforcements-as-search-for-eight-missing-kedartal-trekkers-continues/3089174/"
    },
    "permits": "forest permit",
@@ -12291,6 +12561,7 @@
   {
    "id": "thamsar-pass",
    "name": "Thamsar Pass",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -12340,6 +12611,7 @@
   {
    "id": "nandi-kund",
    "name": "Nandi Kund",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -12396,6 +12668,7 @@
   {
    "id": "bagini-glacier",
    "name": "Bagini Glacier",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -12453,6 +12726,7 @@
   {
    "id": "roopkund",
    "name": "Roopkund",
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -12479,7 +12753,7 @@
    "end": "Wan",
    "km": {
     "published": [
-     55.0,
+     47.0,
      55.0
     ],
     "measured": 42.8,
@@ -12498,10 +12772,11 @@
    "status": "open",
    "closure": null,
    "permits": "forest permit",
-   "notes": "Steep snow and ice†; camping at Bedni allowed again",
+   "notes": "Open again since the Supreme Court lifted the meadow camping ban in July 2026",
    "operatorGrades": "IH formerly Moderate-Difficult†",
    "verified": true,
    "agree": [
+    "Indiahikes",
     "TrekUp India",
     "map"
    ],
@@ -12509,12 +12784,17 @@
     {
      "name": "TrekUp India",
      "url": "https://trekupindia.com/trek/roopkund"
+    },
+    {
+     "name": "Indiahikes",
+     "url": "https://indiahikes.com/trek/roopkund"
     }
    ]
   },
   {
    "id": "makalu-bc",
    "name": "Makalu BC",
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -12592,6 +12872,7 @@
   {
    "id": "vasuki-tal",
    "name": "Vasuki Tal",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -12641,7 +12922,7 @@
    "status": "closed",
    "closure": {
     "kind": "closed",
-    "text": "No new permits above 4,000 m in Gangotri National Park since November 2026",
+    "text": "No new permits above 4,000 m in Gangotri National Park since November 2026, until the weather improves",
     "source": "https://theprint.in/india/sdrf-to-send-reinforcements-as-search-for-eight-missing-kedartal-trekkers-continues/3089174/"
    },
    "permits": "forest permit",
@@ -12666,6 +12947,7 @@
   {
    "id": "pin-bhaba-pass",
    "name": "Pin Bhaba Pass",
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -12736,6 +13018,7 @@
   {
    "id": "api-saipal-bc",
    "name": "Api–Saipal BC",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -12784,6 +13067,7 @@
   {
    "id": "green-lake",
    "name": "Green Lake",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -12840,6 +13124,7 @@
   {
    "id": "bali-pass",
    "name": "Bali Pass",
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -12910,6 +13195,7 @@
   {
    "id": "bailey-trail",
    "name": "Bailey Trail (Tse La)",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -12971,6 +13257,7 @@
   {
    "id": "k2-bc-concordia",
    "name": "K2 BC / Concordia (out and back)",
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Pakistan",
@@ -13004,12 +13291,17 @@
    },
    "shape": "there and back",
    "climb": 2539,
-   "season": [],
+   "season": [
+    6,
+    7,
+    8,
+    9
+   ],
    "line": "mapped",
    "nights": 11,
    "status": "restricted",
    "closure": null,
-   "permits": "restricted zone permit",
+   "permits": "restricted zone permit, licensed guide",
    "notes": "Long glacier walk; CKNP core zone (no solo trekking); restricted",
    "operatorGrades": "IG Difficult; BBP Hard; Dawn \"Amateur\"",
    "verified": true,
@@ -13034,12 +13326,17 @@
     {
      "name": "Ian Taylor Trekking",
      "url": "https://iantaylortrekking.com/blog/daily-distances-on-the-k2-base-camp-trek/"
+    },
+    {
+     "name": "Lonely Planet",
+     "url": "https://www.lonelyplanet.com/articles/how-to-trek-to-k2-base-camp"
     }
    ]
   },
   {
    "id": "khatling-sahasratal-masar-tal",
    "name": "Khatling–Sahasratal / Masar Tal",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -13096,6 +13393,7 @@
   {
    "id": "kugti-pass",
    "name": "Kugti Pass",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -13154,6 +13452,7 @@
   {
    "id": "lumba-sumba",
    "name": "Lumba Sumba",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -13215,6 +13514,7 @@
   {
    "id": "kanchenjunga-bc",
    "name": "Kanchenjunga BC (Sikkim listing)",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -13256,6 +13556,7 @@
   {
    "id": "shrikhand-mahadev",
    "name": "Shrikhand Mahadev",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -13320,6 +13621,7 @@
   {
    "id": "kinner-kailash-parikrama",
    "name": "Kinner Kailash Parikrama",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -13382,6 +13684,7 @@
   {
    "id": "chandrabhaga-glaciers",
    "name": "Chandrabhaga Glaciers",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -13441,6 +13744,7 @@
   {
    "id": "mesokanto-la",
    "name": "Mesokanto La",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -13491,6 +13795,7 @@
   {
    "id": "mera-la-trek",
    "name": "Mera La trek (no summit)",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -13537,6 +13842,7 @@
   {
    "id": "ebc-gokyo-cho-la",
    "name": "EBC + Gokyo + Cho La",
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -13547,7 +13853,7 @@
     "level": 3,
     "label": "Rough ground",
     "why": "Icy glacier and boulders at Cho La",
-    "basis": "estimated"
+    "basis": "described"
    },
    "highPoint": {
     "m": 5545,
@@ -13563,14 +13869,20 @@
    "km": {
     "published": [
      128.0,
-     128.0
+     150.0
     ],
     "measured": 120.3,
     "fits": true
    },
    "shape": "one way",
    "climb": 5370,
-   "season": [],
+   "season": [
+    3,
+    4,
+    5,
+    10,
+    11
+   ],
    "line": "mapped",
    "nights": 14,
    "status": "open",
@@ -13578,20 +13890,26 @@
    "permits": null,
    "notes": "Icy Cho La; 4↑",
    "operatorGrades": "BRS 5",
-   "verified": false,
+   "verified": true,
    "agree": [
-    "Bikat Adventures"
+    "Bikat Adventures",
+    "We Seek Travel"
    ],
    "sources": [
     {
      "name": "Bikat Adventures",
      "url": "https://www.bikatadventures.com/Home/Itinerary/ebc-gokyo"
+    },
+    {
+     "name": "We Seek Travel",
+     "url": "https://www.weseektravel.com/everest-base-camp-gokyo-lakes-trek/"
     }
    ]
   },
   {
    "id": "everest-three-passes",
    "name": "Everest Three Passes",
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -13674,6 +13992,7 @@
   {
    "id": "nar-phu-teri-la-mustang",
    "name": "Nar Phu to Upper Mustang (Teri La)",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -13733,6 +14052,7 @@
   {
    "id": "buran-ghati",
    "name": "Buran Ghati",
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -13804,6 +14124,7 @@
   {
    "id": "kalihani-pass",
    "name": "Kalihani Pass",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -13865,6 +14186,7 @@
   {
    "id": "ganja-la",
    "name": "Ganja La",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -13923,6 +14245,7 @@
   {
    "id": "chillinji-karambar-crossing",
    "name": "Chillinji / Karambar crossing",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Pakistan",
@@ -13971,6 +14294,7 @@
   {
    "id": "mayali-pass",
    "name": "Mayali Pass",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -14031,6 +14355,7 @@
   {
    "id": "kang-la",
    "name": "Kang La (Miyar–Padum)",
+   "shown": false,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -14086,6 +14411,7 @@
   {
    "id": "parang-la",
    "name": "Parang La",
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -14157,6 +14483,7 @@
   {
    "id": "kailash-kora",
    "name": "Kailash kora",
+   "shown": true,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "China (Tibet)",
@@ -14225,6 +14552,7 @@
   {
    "id": "snowman-trek",
    "name": "Snowman Trek",
+   "shown": true,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "Bhutan",
@@ -14235,7 +14563,7 @@
     "level": 3,
     "label": "Rough ground",
     "why": "Eleven high passes, deep mud and snow, no way out for days",
-    "basis": "estimated"
+    "basis": "described"
    },
    "highPoint": {
     "m": 5460,
@@ -14251,7 +14579,7 @@
    "end": "Dhur",
    "km": {
     "published": [
-     347.0,
+     247.0,
      347.0
     ],
     "measured": 267.7,
@@ -14293,12 +14621,17 @@
     {
      "name": "TrekUp India",
      "url": "https://trekupindia.com/trek/snowman-trek"
+    },
+    {
+     "name": "World Expeditions",
+     "url": "https://www.worldexpeditions.com/Bhutan/Trekking-Exploratory/Bhutan-Snowman-Trek"
     }
    ]
   },
   {
    "id": "dolpo-to-rara",
    "name": "Dolpo to Rara Lake",
+   "shown": false,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "Nepal",
@@ -14361,6 +14694,7 @@
   {
    "id": "dolpo-to-mustang",
    "name": "Dolpo to Mustang",
+   "shown": false,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "Nepal",
@@ -14428,6 +14762,7 @@
   {
    "id": "kanamo-peak",
    "name": "Kanamo Peak",
+   "shown": true,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "India",
@@ -14454,7 +14789,7 @@
    "km": {
     "published": [
      22.0,
-     22.0
+     27.0
     ],
     "measured": 20.0,
     "fits": true
@@ -14463,30 +14798,37 @@
    "climb": 1833,
    "season": [
     7,
-    8
+    8,
+    9
    ],
    "line": "mapped",
    "nights": 4,
    "status": "open",
    "closure": null,
-   "permits": null,
+   "permits": "forest permit",
    "notes": "A walk-up summit near 6,000 m: scree and altitude, no ropes",
    "operatorGrades": "IH Difficult",
    "verified": true,
    "agree": [
     "Indiahikes",
+    "TrekUp India",
     "map"
    ],
    "sources": [
     {
      "name": "Indiahikes",
      "url": "https://indiahikes.com/trek/kanamo-peak-trek"
+    },
+    {
+     "name": "TrekUp India",
+     "url": "https://trekupindia.com/trek/kanamo-peak"
     }
    ]
   },
   {
    "id": "ebc-to-advanced-bc",
    "name": "EBC → Advanced BC (north)",
+   "shown": false,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "China (Tibet)",
@@ -14547,6 +14889,7 @@
   {
    "id": "snow-lake-out-and-back",
    "name": "Snow Lake out and back",
+   "shown": false,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "Pakistan",
@@ -14588,6 +14931,7 @@
   {
    "id": "biafo-hispar-snow-lake",
    "name": "Biafo–Hispar / Snow Lake",
+   "shown": false,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "Pakistan",
@@ -14651,6 +14995,7 @@
   {
    "id": "borasu-pass",
    "name": "Borasu Pass",
+   "shown": false,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "India",
@@ -14719,6 +15064,7 @@
   {
    "id": "panpatia-col",
    "name": "Panpatia Col",
+   "shown": false,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "India",
@@ -14778,6 +15124,7 @@
   {
    "id": "dhumdhar-kandi-pass",
    "name": "Dhumdhar Kandi Pass",
+   "shown": false,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "India",
@@ -14841,6 +15188,7 @@
   {
    "id": "lamkhaga-pass",
    "name": "Lamkhaga Pass",
+   "shown": false,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "India",
@@ -14883,7 +15231,11 @@
    "line": "mapped",
    "nights": 7,
    "status": "restricted",
-   "closure": null,
+   "closure": {
+    "kind": "partly",
+    "text": "The forest office named this trek: no permits above 4,000 m around Uttarkashi since November 2026, until the weather improves",
+    "source": "https://theprint.in/india/sdrf-to-send-reinforcements-as-search-for-eight-missing-kedartal-trekkers-continues/3089174/"
+   },
    "permits": "forest permit",
    "notes": "Glacier, crevasses, rope; very remote; foreigners need PAP/ILP",
    "operatorGrades": "TMI tough",
@@ -14907,6 +15259,7 @@
   {
    "id": "pin-parvati-pass",
    "name": "Pin Parvati Pass",
+   "shown": true,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "India",
@@ -14977,6 +15330,7 @@
   {
    "id": "tilman-pass",
    "name": "Panch Pokhari to Langtang (Tilman Pass)",
+   "shown": false,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "Nepal",
@@ -15042,6 +15396,7 @@
   {
    "id": "dhaulagiri-circuit",
    "name": "Dhaulagiri Circuit",
+   "shown": true,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "Nepal",
@@ -15126,6 +15481,7 @@
   {
    "id": "auden-s-col",
    "name": "Auden's Col",
+   "shown": true,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "India",
@@ -15165,8 +15521,12 @@
    ],
    "line": "mostly",
    "nights": 11,
-   "status": "open",
-   "closure": null,
+   "status": "restricted",
+   "closure": {
+    "kind": "partly",
+    "text": "No permits above 4,000 m around Uttarkashi since November 2026, until the weather improves; ask if this pass is included",
+    "source": "https://theprint.in/india/sdrf-to-send-reinforcements-as-search-for-eight-missing-kedartal-trekkers-continues/3089174/"
+   },
    "permits": null,
    "notes": "Crevassed Khatling glacier, technical col",
    "operatorGrades": "IH DIY \"difficult\"; BRS 6",
@@ -15194,6 +15554,7 @@
   {
    "id": "gondogoro-la",
    "name": "Gondogoro La (Baltoro → Hushe)",
+   "shown": false,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "Pakistan",
@@ -15265,6 +15626,7 @@
   {
    "id": "tashi-lapcha",
    "name": "Tashi Lapcha (Rolwaling)",
+   "shown": true,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "Nepal",
@@ -15275,7 +15637,7 @@
     "level": 4,
     "label": "Glacier or ropes",
     "why": "Glacier, rockfall and rope sections",
-    "basis": "estimated"
+    "basis": "described"
    },
    "highPoint": {
     "m": 5755,
@@ -15294,16 +15656,24 @@
    },
    "shape": "one way",
    "climb": 5719,
-   "season": [],
+   "season": [
+    3,
+    4,
+    5,
+    9,
+    10,
+    11
+   ],
    "line": "mapped",
    "nights": 13,
    "status": "open",
    "closure": null,
-   "permits": null,
+   "permits": "restricted area, Gaurishankar and Sagarmatha permits",
    "notes": "Glacier, rock scramble, tents",
    "operatorGrades": "TIN Very Strenuous (5 of 5)",
    "verified": true,
    "agree": [
+    "Magical Nepal",
     "Trekking in Nepal",
     "map"
    ],
@@ -15315,12 +15685,17 @@
     {
      "name": "Altitude Himalaya",
      "url": "https://altitudehimalaya.com/nepal/treks/eastern-nepal"
+    },
+    {
+     "name": "Magical Nepal",
+     "url": "https://www.magicalnepal.com/trip/tashi-lapcha-pass-trek/"
     }
    ]
   },
   {
    "id": "amphu-labtsa",
    "name": "Amphu Labtsa",
+   "shown": false,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "Nepal",
@@ -15378,6 +15753,7 @@
   {
    "id": "kalindi-khal",
    "name": "Kalindi Khal",
+   "shown": false,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "India",
@@ -15422,7 +15798,7 @@
    "status": "closed",
    "closure": {
     "kind": "closed",
-    "text": "No new permits above 4,000 m in Gangotri National Park since November 2026",
+    "text": "No new permits above 4,000 m in Gangotri National Park since November 2026, until the weather improves",
     "source": "https://theprint.in/india/sdrf-to-send-reinforcements-as-search-for-eight-missing-kedartal-trekkers-continues/3089174/"
    },
    "permits": "forest permit",
@@ -15453,6 +15829,7 @@
   {
    "id": "saribung-pass",
    "name": "Saribung Pass",
+   "shown": false,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "Nepal",
@@ -15517,6 +15894,7 @@
   {
    "id": "ght-east-high-route",
    "name": "GHT East high route",
+   "shown": false,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "Nepal",
@@ -15565,6 +15943,7 @@
   {
    "id": "makalu-to-everest",
    "name": "Makalu → Everest (Sherpani Col / West Col)",
+   "shown": false,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "Nepal",
@@ -15622,6 +16001,7 @@
   {
    "id": "great-himalaya-trail",
    "name": "Great Himalaya Trail (all of Nepal)",
+   "shown": false,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "Nepal",
