@@ -6228,7 +6228,7 @@
   {
    "id": "tarsar-marsar",
    "name": "Tarsar Marsar",
-   "shown": false,
+   "shown": true,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -6815,7 +6815,7 @@
   {
    "id": "kgl",
    "name": "KGL (Kashmir Great Lakes)",
-   "shown": false,
+   "shown": true,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -7925,7 +7925,7 @@
   {
    "id": "jomolhari-short-loop",
    "name": "Jomolhari short / Loop",
-   "shown": false,
+   "shown": true,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "Bhutan",
@@ -8972,7 +8972,7 @@
   {
    "id": "satopanth-tal",
    "name": "Satopanth Tal",
-   "shown": false,
+   "shown": true,
    "level": 3,
    "levelLabel": "Moderate",
    "country": "India",
@@ -11320,7 +11320,7 @@
   {
    "id": "jiri-shivalaya-to-ebc",
    "name": "Jiri / Shivalaya → EBC",
-   "shown": false,
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "Nepal",
@@ -11331,7 +11331,7 @@
     "level": 2,
     "label": "Mountain path",
     "why": "Clear paths with long climbs, moraine near the end",
-    "basis": "estimated"
+    "basis": "described"
    },
    "highPoint": {
     "m": 5545,
@@ -11350,17 +11350,38 @@
    },
    "shape": "one way",
    "climb": 10673,
-   "season": [],
+   "season": [
+    2,
+    3,
+    4,
+    5,
+    9,
+    10,
+    11,
+    12
+   ],
    "line": "mapped",
    "nights": 17,
    "status": "open",
    "closure": null,
-   "permits": null,
+   "permits": "Gaurishankar, Sagarmatha and Khumbu permits",
    "notes": null,
    "operatorGrades": null,
-   "verified": false,
-   "agree": [],
-   "sources": []
+   "verified": true,
+   "agree": [
+    "Ace the Himalaya",
+    "Magical Nepal"
+   ],
+   "sources": [
+    {
+     "name": "Magical Nepal",
+     "url": "https://www.magicalnepal.com/trip/jiri-to-everest-base-camp-trek/"
+    },
+    {
+     "name": "Ace the Himalaya",
+     "url": "https://www.acethehimalaya.com/trip/classical-everest-base-camp-trek"
+    }
+   ]
   },
   {
    "id": "shishapangma-bc",
@@ -11742,7 +11763,7 @@
   {
    "id": "gaumukh-tapovan",
    "name": "Gaumukh–Tapovan",
-   "shown": false,
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -12489,7 +12510,7 @@
   {
    "id": "kedartal",
    "name": "Kedartal",
-   "shown": false,
+   "shown": true,
    "level": 4,
    "levelLabel": "Hard",
    "country": "India",
@@ -15554,7 +15575,7 @@
   {
    "id": "gondogoro-la",
    "name": "Gondogoro La (Baltoro → Hushe)",
-   "shown": false,
+   "shown": true,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "Pakistan",
@@ -15588,12 +15609,17 @@
    },
    "shape": "one way",
    "climb": 2918,
-   "season": [],
+   "season": [
+    6,
+    7,
+    8,
+    9
+   ],
    "line": "mapped",
    "nights": 15,
    "status": "open",
    "closure": null,
-   "permits": "restricted zone permit",
+   "permits": "national park and trekking permits",
    "notes": "Up to 300 m of fixed rope, slopes to 50°; ropes in place only late June to late August",
    "operatorGrades": "A&B Very hard; GB Tourism \"Class 4 climbing with crampons\"",
    "verified": true,
@@ -15620,6 +15646,10 @@
     {
      "name": "Hunza Guides Pakistan",
      "url": "https://hunzaguidespakistan.com/trekking-programs-list/"
+    },
+    {
+     "name": "Hunza Guides Pakistan",
+     "url": "https://hunzaguidespakistan.com/tours/k2-base-camp-and-gondogoro-la-trek/"
     }
    ]
   },

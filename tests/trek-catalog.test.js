@@ -123,7 +123,14 @@ check((d => d.top > 5600 && d.top < 5750)(routes['dolpo-to-mustang'].days.rows.f
 check([['kang-la', 'Kang La Base Camp', 5000], ['dhumdhar-kandi-pass', 'Camp 2', 5100], ['kalindi-khal', 'Kalindi Base Camp', 5750], ['dolpo-to-mustang', 'High Camp', 5550]].every(([id, camp, limit]) => routes[id].days.rows.find(d => d.to === camp).top < limit), 'the last camp before a pass is not placed behind it');
 const shown = T.filter(t => t.shown);
 check(shown.length >= 50 && shown.length <= 70, `the game shows about 60 treks (${shown.length}), the rest stay hidden`);
-every(shown, t => (t.line === 'mapped' || t.line === 'mostly') && t.nights && t.season.length && t.sources.length && t.status !== 'closed', 'every trek the game shows has a real trail, a day plan, months and a source, and is not closed');
+check(['kgl', 'tarsar-marsar', 'gaumukh-tapovan', 'kedartal'].every(i => by(i).shown && by(i).status === 'closed' && by(i).closure.text), 'closed treks the owner wants are shown, with the reason for their stamp');
+every(shown, t => (t.line === 'mapped' || t.line === 'mostly') && t.nights && t.season.length && t.sources.length, 'every trek the game shows has a real trail, a day plan, months and a source');
+const flags = read('trek-summits.json').summits, walks = flags.filter(f => f.kind === 'walk'), climbs = flags.filter(f => f.kind === 'climb');
+check(walks.length >= 7 && climbs.length >= 8 && walks.length + climbs.length === flags.length && new Set(flags.map(f => f.id)).size === flags.length, `${walks.length} walk-up tops and ${climbs.length} climbing peaks get a flag`);
+every(walks, f => by(f.trek).shown && routes[f.trek].pts.some(p => metres(p, f.lonLat) < 300), 'every walk-up flag stands on the trail of a trek the game shows');
+every(climbs, f => f.trek === null && f.m > 5000, 'climbing peaks stay apart from the treks');
+every(flags, f => (f.status === 'closed') === !!(f.closure && f.closure.text && /^https:/.test(f.closure.source)), 'a closed summit says why, with a source');
+check(flags.find(f => f.id === 'stok-kangri').status === 'closed', 'Stok Kangri is closed');
 check(by('aancha-top').start === 'Ranachatti' && by('aancha-top').line !== 'mapped', 'Aancha Top starts in the Yamunotri valley, not at Lohajung');
 check(routes['nandi-kund'].points.at(-1).m < 2300 && !routes['manimahesh-lake'].points.some(p => p.name === 'Dhancho'), 'the Nandi Kund line ends in Urgam village, and no trail sign stands in for Dhancho');
 check(!by('georgia-atsunta-pass'), 'no trek from another mountain range');

@@ -8,11 +8,13 @@ Reads   treks.json        the list of treks: names, countries, overall level, da
         corrections.txt   high points put right
         rough.txt         lines that are only a sketch
         shortlist.txt     the treks the game shows
+        summits.txt       the summits that get a flag
         closures.txt      what is closed or limited
         sites.json        the sources: name and address
         assets/data/trek-routes/*.json   lines and days (measure.py)
 Writes  assets/data/treks-catalog.json   every trek with its facts and sources
         assets/data/trek-lines.json      all lines in one small file, for the map of the whole range
+        assets/data/trek-summits.json    the summit flags
 """
 
 import collections
@@ -135,6 +137,27 @@ def overview(route):
     return [flat, [[at[a], at[b]] for a, b in route['gaps']]]
 
 
+def flags(known):
+    """The summits that get a flag. A closed one carries its reason, like a closed trek."""
+    out = []
+    for i, name, kind, m, lat, lon, trek, text, url in rows('summits.txt', 9):
+        if kind not in ('walk', 'climb') or (trek and trek not in known) or (kind == 'walk') != bool(trek):
+            raise SystemExit(f'summits.txt: {i}: a walk names a known trek, a climb names none')
+        out.append(
+            {
+                'id': i,
+                'name': name,
+                'kind': kind,
+                'm': int(m),
+                'lonLat': [float(lon), float(lat)],
+                'trek': trek or None,
+                'status': 'closed' if text else 'open',
+                'closure': {'text': text, 'source': url} if text else None,
+            }
+        )
+    return out
+
+
 def main():
     sites = read('sites.json')
     names = 'source start end km days height months ground permits'.split()
@@ -255,6 +278,15 @@ def main():
     }
     with open(os.path.join(DATA, 'trek-lines.json'), 'w', encoding='utf8') as f:
         json.dump(about, f, ensure_ascii=False, separators=(',', ':'))
+        f.write('\n')
+
+    summits = {
+        'about': 'Summits that get a flag on the map. Format: docs/treks.md. Built by tools/trek/catalog/build.py.',
+        'credit': '© OpenStreetMap contributors (ODbL)',
+        'summits': flags(known),
+    }
+    with open(os.path.join(DATA, 'trek-summits.json'), 'w', encoding='utf8') as f:
+        json.dump(summits, f, ensure_ascii=False, indent=1)
         f.write('\n')
 
     count = collections.Counter

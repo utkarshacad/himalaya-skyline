@@ -1,4 +1,4 @@
-# The treks the game shows ("shown": true in the catalog). All others stay in the database, hidden. Rules: docs/treks.md
+# The treks the game shows ("shown": true in the catalog). Closed ones stay on the map with a closed stamp. All others stay hidden. Rules: docs/treks.md
 annapurna-base-camp
 annapurna-circuit
 dhaulagiri-circuit
@@ -59,3 +59,11 @@ pin-bhaba-pass
 pin-parvati-pass
 kailash-kora
 upper-dolpo
+kgl
+tarsar-marsar
+gaumukh-tapovan
+kedartal
+gondogoro-la
+satopanth-tal
+jomolhari-short-loop
+jiri-shivalaya-to-ebc

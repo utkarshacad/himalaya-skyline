@@ -472,3 +472,6 @@ kanamo-peak|trekup:kanamo-peak|Kibber|Kibber|27|7|5975|Jul-Sep|?|forest permit
 triund|trekupdoc:triund-trek|Dharamkot|Dharamkot|10|2|2828|Mar-Jun, Sep-Nov|steep climbs, rocks and boulders|photo ID at the forest checkpoint
 renjo-la|hadvintl:renjola-pass-trek|Lukla|Lukla|?|11|5360|Mar-May, Sep-Nov|steep high climb to the pass|Sagarmatha park and local permits
 valley-of-flowers-hemkund|tth:valley-of-flowers-trek|Pulna|Pulna|37|4|4300|Jul-Sep|steep 6 km climb to Hemkund, slippery in the rain|park permits and registration
+gondogoro-la|hgp:k2-base-camp-and-gondogoro-la-trek|Askole|Hushe|?|20|5680|Jun-Sep|glacier with crevasses, steep pass, harness and crampons|national park and trekking permits
+jiri-shivalaya-to-ebc|magical:jiri-to-everest-base-camp-trek|Jiri|Lukla|?|20|5545|Mar-May, Sep-Nov|forest paths and farmland, long climbs, icy above Namche in winter|Gaurishankar, Sagarmatha and Khumbu permits
+jiri-shivalaya-to-ebc|ace:classical-everest-base-camp-trek|?|?|?|21|5555|Feb-May, Oct-Dec|?|?
