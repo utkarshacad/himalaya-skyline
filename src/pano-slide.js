@@ -152,6 +152,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy) + uAt, t = (p / ivec2(${TW}, ${TH
       if (!r) return false;
       fill(r); return true;
     };
+    S.warm = () => { if (!prog) program(); };             // built on the map, not in the first frame of a dive (GLPano.prepare)
     // lay the tiles out on the canvas: one texture read per pixel
     S.show = () => {
       if (!prog) program();

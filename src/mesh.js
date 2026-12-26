@@ -135,8 +135,9 @@ function buildSector(levels, vp, o) {
   }
   for (let k = 0; k < n; k++) for (let r = 0; r < rows; r++) {
     const i = k * rows + r;
-    if (H[i] !== H[i]) A[i * 6 + 3] = -32768;
-    else if (bk[i] || (want[i] && k && k <= SECTOR)) M.look(r, wrapC(k), D[i], H[i], A, i, !!bk[i]);
+    if (H[i] !== H[i]) { A[i * 6 + 3] = -32768; continue; }
+    if (o.sun) A[i * 6 + 5] = 32767;                       // until it is looked at: open and unshadowed, so it does not stand out if the eye rises early
+    if (bk[i] || (want[i] && k && k <= SECTOR)) M.look(r, wrapC(k), D[i], H[i], A, i, !!bk[i]);
   }
   if (o.sun) for (const odd of [0, 1]) for (let k = 0; k < n; k++) if ((wrapC(k) & 1) === odd) for (let r = 0; r < rows; r++) {
     const i = k * rows + r;

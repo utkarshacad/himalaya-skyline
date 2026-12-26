@@ -12,7 +12,8 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - Zoom, eye height, light, theme or an `art` switch changes the picture: frames are then drawn straight, as before, and the tiles fill again within a few frames. A new thing that changes the picture must go into the list in `slideFrame` (`src/pano.js`), or old tiles stay up. Outline, camera, last light and the fly-in sweep always draw straight.
 - For a painted look: put the brushwork in the last pass (`finishPass`). It is worked out once per pixel, not once per frame. It may read up to 8 pixels around (`PAD`) and must not depend on `gl_FragCoord` of the screen, on time or on the heading, or the tiles won't fit together.
 - `buildSector` (`src/mesh.js`) builds the mesh in sectors of 64 columns: heights everywhere, but look and triangles first for the ground in sight from the eye only; `finishMesh` adds the rest after the opening, for flying up. The numbers equal `buildPolarMesh`'s.
-- Test: `tests/pano-slide.test.js`. Measured on a laptop only, not on an iPhone yet.
+- The mesh first lacks the shading of the ground out of sight. `P.mesh.whole` says it is all there; it is part of the tile key, so a picture drawn in the air too early is drawn again.
+- Tests: `tests/pano-slide.test.js`; the panorama tests also ran with the switch forced on (list in PR 167). Measured on a laptop only, not on an iPhone yet.
 
 ## 2026-12-24, owner's agent: the trek database
 

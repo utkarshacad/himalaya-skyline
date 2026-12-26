@@ -47,12 +47,30 @@ H.run('pano-slide: stored picture, triangles in sight, no wait at a stop', async
     PanoCam.look(1.84, .2); await wait(); const S = GLPano.slide.stats, t0 = S.tiles, s0 = S.slid; let syncRead = 0; const f = GLPano.readDepthGrid; GLPano.readDepthGrid = (...a) => { syncRead++; return f(...a); };
     for (let i = 0; i < 10; i++) { PanoCam.look(view.heading + .002, view.pitch); drawGL(); }
     const tiles = S.tiles - t0, slid = S.slid - s0; await wait(); GLPano.readDepthGrid = f;
-    const p = CUR.peaks.find((q) => q.visible), mine = GLPano.distance(p.az, Math.atan2(p.hs - p.d * p.d * CURV - curEye(), p.d) - .004);
-    return { tiles, slid, syncRead, mine, d: p.d, name: p.name };
+    const ask = () => GLPano.distance(view.heading, view.pitch - .12), mine = ask();   // ground, a little below the middle of the screen
+    GLPano.setStillWhole(true); drawGL(); GLPano.readDepthGrid(4); const g = GLPano.grid; GLPano.setStillWhole(false);
+    const v = g.view, ref = g.data[Math.floor((v.H / 2 + .12 * v.ppr) * g.s * g.sy) * g.w + Math.floor(v.W / 2 * g.s * g.sx)];
+    return { tiles, slid, syncRead, mine, ref };
   });
   H.check(turn.slid === 10 && turn.tiles <= 6, `ten frames of turning drew ${turn.tiles} new tiles (10 frames laid out)`);
   H.check(turn.syncRead === 0, 'a stop does not wait for the distances');
-  H.check(turn.mine !== turn.mine || turn.mine < turn.d * 1.3, `distance under ${turn.name}: ${Math.round(turn.mine)} m (the summit is ${Math.round(turn.d)} m away)`);
+  H.check(Number.isFinite(turn.mine) && Math.abs(turn.mine / turn.ref - 1) < 0.1, `distance to the ground in the middle: ${Math.round(turn.mine)} m, read the slow way ${Math.round(turn.ref)} m`);
+
+  // flying up before the rest of the ground has its shading: once it has, the stored picture must be drawn again
+  const air = await page.evaluate(async () => {
+    const gl = GLPano.gl, m = GLPano.mesh, grab = () => { const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, b = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; };
+    const off = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) > 8 || Math.abs(a[i + 2] - b[i + 2]) > 8) n++; return n / (a.length / 4); };
+    const rest = async () => { for (let i = 0; i < 3000 && !(GLPano.still && !needDraw && GLPano.last().slid); i++) await new Promise(requestAnimationFrame); };
+    for (let i = 0; i < 3000 && m.finishing; i++) await new Promise(requestAnimationFrame);
+    const done = !!m.whole; m.finishing = true;            // held back, as on a slow phone
+    if (done) { m.whole = false; const blank = new Int16Array(SECTOR * m.rows * 6); for (let c = 0; c < m.cols; c += SECTOR) GLPano.setLook({ c0: c, attr: blank }); }
+    PanoCam.look(1.84, -.1); PanoCam.flyTo(800); PanoCam.eye(800); viewMoved(); await rest(); drawGL(); const early = grab();
+    m.finishing = false; await finishMesh(m); await rest(); drawGL(); const a = grab(), at = GLPano.slide.origin();
+    PanoCam.look(at.heading, at.pitch); GLPano.setStillWhole(true); drawGL(); const b = grab(); GLPano.setStillWhole(false);
+    return { whole: m.whole, early: off(early, b), after: off(a, b) };
+  });
+  H.check(air.early > 0.01, `flown up too early, ${(air.early * 100).toFixed(1)} % of the picture still lacks its shading`);
+  H.check(air.whole && air.after < 0.001, `when the shading arrives the picture is drawn again (${(air.after * 100).toFixed(3)} % off a straight draw)`);
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   return browser;
 });
