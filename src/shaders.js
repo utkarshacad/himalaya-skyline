@@ -143,6 +143,7 @@ uniform sampler2D uCol, uDep;
 uniform float uFar, uMaxD, uEdgeK, uSkyA, uRidgeA, uSweepR, uSkyAlpha, uMaxC;
 uniform float uRho;
 uniform vec3 uLine;
+uniform ivec2 uOff;                                      // where in the two pictures this pass starts to read (a tile of ?pano=2)
 out vec4 o;
 float dist(ivec2 p) {
   ivec2 sz = textureSize(uDep, 0);
@@ -162,7 +163,7 @@ float crest(ivec2 p) {
   return uRidgeA * w * (1.0 - 0.45 * sqrt(dn / uMaxD)) * (1.0 - smoothstep(0.55 * uMaxD, uMaxD, dn));
 }
 void main() {
-  ivec2 p = ivec2(gl_FragCoord.xy);
+  ivec2 p = ivec2(gl_FragCoord.xy) + uOff;
   vec3 c = texelFetch(uCol, p, 0).rgb;
   float a = max(crest(p), 0.3 * crest(p + ivec2(0, 1)));     // 1 px line plus a fainter pixel under it
   c = mix(c, uLine, clamp(a * uEdgeK, 0.0, 1.0));
