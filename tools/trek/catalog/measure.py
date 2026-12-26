@@ -125,7 +125,7 @@ class Line:
     def __init__(self, trace, ele):
         xy, self.parts, self.points = [], [], []
         for j, leg in enumerate(trace['legs']):
-            self.points.append((trace['wp'][j], len(xy)))
+            self.points.append((trace['wp'][j], max(len(xy) - 1, 0)))
             for part in leg:
                 first = max(len(xy) - 1, 0)
                 for q in part['g']:

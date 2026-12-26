@@ -11,6 +11,7 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - Shown now: Ranthan Kharak, Phulara Ridge, and Biafo-Hispar with Snow Lake, each with a line, camps, months and at least two sources. 72 treks are `shown`, 174 have days.
 - Fixed: the old Ranthan Kharak line ran near Badiyakot, about 30 km too far west, and Phulara Ridge lay north of Sankri instead of south. Copies of the old files (the sandbox) should be replaced.
 - New `line` value `approximate` (Phulara Ridge, Biafo-Hispar): more than half has no mapped trail, but the camps fit the published heights within 60 m. Whoever draws lines: dash the `gaps` and say "approximate route". Ranthan Kharak is `partly`, so its ridge is dashed too.
+- Fixed in `measure.py`: named points and mapped camps sat one line point too far along, up to 445 m on straight stretches (Hispar La). All lines were measured again, so the route files change for most treks by a few metres. The hidden sketch `snow-lake-out-and-back` now follows the glacier too.
 - In `waypoints.txt` a point ending in `~` is one we placed ourselves by height (position `estimated`); the name `-` only steers the line.
 
 ## 2026-12-24, owner's agent: the trek database

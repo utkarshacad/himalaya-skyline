@@ -186,6 +186,8 @@ def main():
     for table in (facts, path, fixed, rough, approximate, shown, closed):
         if set(table) - known:
             raise SystemExit('rows for unknown treks: ' + ', '.join(sorted(set(table) - known)))
+    if rough & approximate:
+        raise SystemExit('both rough and approximate: ' + ', '.join(sorted(rough & approximate)))
     for t in base:
         i, mine, route = t['id'], facts[t['id']], routes.get(t['id'])
         kind = quality(route, i in rough, i in approximate)

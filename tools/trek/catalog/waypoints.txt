@@ -58,7 +58,7 @@ everest-view-panorama|o|Lukla@27.687,86.731; Phakding@27.74,86.713; Namche Bazaa
 milam-glacier|o|Munsiari@30.07,80.24; Lilam@30.11,80.26; Bugdiyar@30.20,80.24; Rilkot@30.29,80.21; Martoli@30.35,80.20; Burfu@30.37,80.19; Milam@30.43,80.15; Milam Glacier@30.47,80.12
 makra-peak|o|Shogran@34.62,73.47; Siri Paye@34.61,73.49; Makra Peak@34.57,73.49
 beas-kund|o|Solang@32.32,77.155; Dhundi@32.355,77.13; Beas Kund@32.363,77.085
-ranthan-kharak|o|Gogina@30.07578,80.07669!; Namik@30.09884,80.08983!; Balchan Kund@30.08065,80.11395!; Chophu Top@30.0956,80.1308~; Ranthan Top@30.1150,80.1372~
+ranthan-kharak|o|Gogina@30.07578,80.07669!; Namik@30.09884,80.08983!; Balchan Kund@30.08065,80.11395!; -@30.0826,80.1252~; -@30.0858,80.1282~; Chophu Top@30.0956,80.1308~; Ranthan Top@30.1150,80.1372~
 surya-top|o|Barsu@30.84,78.61; Dayara Bugyal@30.8362,78.5439!; Surya Top@30.8720,78.5320!
 adi-kailash-om-parvat|o|Dharchula@29.85,80.54; Gunji@30.18,80.85; Kuti@30.31,80.75; Jolingkong@30.33,80.64
 amarnath-yatra-route|p|Chandanwari@34.08,75.42; Sheshnag@34.10,75.49; Panjtarni@34.18,75.49; Amarnath@34.215,75.50; Baltal@34.25,75.41

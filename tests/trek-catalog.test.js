@@ -126,6 +126,11 @@ check(shown.length >= 50 && shown.length <= 80, `the game shows only the best tr
 check(['kgl', 'tarsar-marsar', 'gaumukh-tapovan', 'kedartal'].every(i => by(i).shown && by(i).status === 'closed' && by(i).closure.text), 'closed treks the owner wants are shown, with the reason for their stamp');
 every(shown, t => t.line !== 'sketch' && t.line !== 'none' && t.nights && t.season.length && t.sources.length, 'every trek the game shows has a line, a day plan, months and a source');
 every(T.filter(t => t.line === 'approximate'), t => t.verified && routes[t.id].days.rows.every(d => !d.sleep || !d.sleep.publishedM || Math.abs(d.sleep.m - d.sleep.publishedM) <= 60), 'an approximate line has its height confirmed twice and every camp within 60 m of the published height');
+const placed = fs.readFileSync(path.join(__dirname, '../tools/trek/catalog/waypoints.txt'), 'utf8').trim().split('\n').flatMap(row => {
+  const [id, , all] = row.split('|');
+  return all.split(';').map(x => /^\s*(.+)@([\d.]+),([\d.]+)[!~]$/.exec(x)).filter(m => m && m[1] !== '-' && routes[id]).map(m => ({ id: id + ' ' + m[1], r: routes[id], name: m[1], at: [+m[3], +m[2]] }));
+});
+every(placed, w => w.r.points.some(p => p.name === w.name && metres(w.r.pts[p.i], w.at) < 260), `the ${placed.length} places we set by hand are where we set them on the line`);
 const top = (id, name) => routes[id].points.find(p => p.name === name) || {};
 check(routes['ranthan-kharak'].points[0].name === 'Gogina' && Math.abs(top('ranthan-kharak', 'Ranthan Top').m - 3928) < 60, 'Ranthan Kharak starts in Gogina and reaches its top at the published height, not a ridge 30 km away');
 check(routes['phulara-ridge'].pts.every(p => p[1] < 31.09) && Math.abs(routes['phulara-ridge'].top - 3734) < 60, 'Phulara Ridge lies south of Sankri, at its published height');
