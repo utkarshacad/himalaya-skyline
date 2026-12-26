@@ -236,7 +236,7 @@ const PanoCam = {
     return true;
   },
 };
-function setEyeOffset(m) { PanoCam.flyTo(m); requestDraw(); }
+function setEyeOffset(m) { PanoCam.flyTo(m); if (PANO2 && m > 0) finishMesh(GLPano.mesh); requestDraw(); }
 const curEye = () => CUR.eye + eyeOff;
 
 const THEMES = {
@@ -312,6 +312,7 @@ const MOON_LEFT = 125 * Math.PI / 180;
 const meshLight = () => (PREFS.theme === 'dark' ? 'moon' : 'sun');
 const bakeSun = (light, moonAz) => { const t = light === 'moon' ? GL_THEMES.dark : GL_THEMES.dawn; return [light === 'moon' ? moonAz : t.sunAz * Math.PI / 180, t.bake.sunEl * Math.PI / 180]; };
 async function buildMesh(opts = {}) {
+  if (PANO2 && !opts.cols) return buildSeen(opts);
   const light = opts.light || meshLight(), moonAz = opts.moonAz != null ? opts.moonAz : (opts.main || 0) - MOON_LEFT, sun = bakeSun(light, moonAz);
   const t0 = performance.now();
   const cols = opts.cols || MESH_COLS, rows = opts.rows || MESH_ROWS, n = workers.length, nb = n * 4;
@@ -331,6 +332,36 @@ async function buildMesh(opts = {}) {
   stats.meshBuilds++; stats.meshPeakMB = peak / 1048576; stats.meshMs = performance.now() - t0;
   return { cmd: 'mesh', cols, rows, light, moonAz, crew: workers[0], pos, attr, index: meshIndex(cols, rows), rings: meshRings(rows, MESH_D0, MESH_MAXD) };
 }
+// ?pano=2: the same mesh in sectors (buildSector in src/mesh.js), first with the look of the ground in sight only
+async function sectors(msg, crews, each) {
+  const crew = workers[0], left = Array.from({ length: MESH_COLS / SECTOR }, (_, i) => i * SECTOR);
+  await Promise.all(workers.slice(0, crews).map(async (w) => {
+    while (left.length && workers[0] === crew) {
+      const p = await ask(w, { cmd: 'sector', c0: left.shift(), eye: CUR_EYE, ...msg });
+      if (workers[0] === crew) each({ c0: p.c0, start: p.start, attr: new Int16Array(p.attr), pos: p.pos && new Float32Array(p.pos), index: p.index && new Uint16Array(p.index) });
+    }
+  }));
+  if (workers[0] !== crew) throw new Error('the terrain changed');
+}
+let finishT = 0, CUR_EYE = 0;                                          // the eye the sectors are built for: the viewpoint's own, on the ground
+async function buildSeen(opts) {
+  const light = opts.light || meshLight(), moonAz = opts.moonAz != null ? opts.moonAz : (opts.main || 0) - MOON_LEFT, t0 = performance.now(), parts = [], all = eyeOff > 0;   // all: seen from the air
+  if (opts.eye != null) CUR_EYE = opts.eye;
+  await sectors({ sun: bakeSun(light, moonAz), look: !!opts.look, all }, workers.length, (p) => parts.push(p));
+  stats.meshBuilds++; stats.meshMs = performance.now() - t0;
+  return { cols: MESH_COLS, rows: MESH_ROWS, light, moonAz, crew: workers[0], parts, eye: CUR_EYE, whole: all };
+}
+// the look of the ground out of sight, for a raised eye: worked out quietly once the panorama is open, by half the workers
+async function finishMesh(m) {
+  if (!m || !m.eye || m.whole || m.finishing || m.relighting || m.crew !== workers[0]) return;
+  m.finishing = true; const light = m.light;
+  const each = (p) => { if (GLPano.mesh === m && m.light === light) GLPano.setLook(p); };
+  try { await sectors({ sun: bakeSun(light, m.moonAz), look: true, all: true }, Math.max(1, workers.length >> 1), each); m.whole = m.light === light; }
+  catch (e) { if (workers[0] === m.crew) console.warn('mesh: ' + e.message); }
+  m.finishing = false;
+  if (m.whole && eyeOff > 0 && GLPano.mesh === m) { requestDraw(); viewMoved(); }   // already up in the air: the ground that was missing its shading comes in
+  if (!m.whole && GLPano.mesh === m && m.light !== light) finishMesh(m);   // the light changed on the way: once more, with the new one
+}
 // The shadows of the look now on screen, for a mesh that was baked for the other one (a light / dark switch, or a switch
 // while the mesh was being built). The view stays live, without cast shadows, and they fade in when the workers are done.
 async function relight() {
@@ -338,7 +369,7 @@ async function relight() {
   if (!GLPano.ok || !m || m.relighting || m.light === light || !crew || m.crew !== crew) return;   // the workers must still hold this mesh's terrain
   m.relighting = true;
   let done = null;
-  try { done = await buildMesh({ cols: m.cols, rows: m.rows, light, moonAz: m.moonAz }); }
+  try { done = await (PANO2 ? buildSeen({ light, moonAz: m.moonAz, look: true }) : buildMesh({ cols: m.cols, rows: m.rows, light, moonAz: m.moonAz })); }
   catch (e) { if (workers[0] === crew) console.warn('shadows: ' + e.message); }   // a new viewpoint took the workers: nothing to do
   m.relighting = false;
   if (!done || GLPano.mesh !== m || workers[0] !== crew) return;
@@ -449,8 +480,13 @@ function drawGen(g, W, H, cssPpr, dpr, ctx = pctx) {
     }
   }
 }
+let paperUp = '';                                         // ?pano=2: the paper colour now on the canvas under the GPU picture
+function repaintPaper() { paperUp = ''; }
 function drawPano() {
   const { W, H } = cssSize(), dpr = pano.width / W, cssPpr = W / view.hfov;
+  if (PANO2 && GLPano.ok && !flying && !intro) {           // the GPU picture covers it: one fill of paper lasts until the size or the theme changes
+    if (paperUp === TH().bg) return; paperUp = TH().bg;
+  } else paperUp = '';
   pctx.setTransform(1, 0, 0, 1, 0, 0);
   pctx.fillStyle = TH().bg; pctx.fillRect(0, 0, pano.width, pano.height);
   pctx.imageSmoothingEnabled = true; pctx.imageSmoothingQuality = 'high';
@@ -478,6 +514,7 @@ function drawGL() {
 }
 // distance along a direction, from the depth grid read at the last settle (directions don't depend on heading)
 function glDepthAtAng(az, alt) {
+  if (GLPano.slides) return GLPano.distance(az, alt);
   const g = GLPano.grid; if (!g) return NaN;
   const v = g.view, x = v.W / 2 + angDiff(az, v.heading) * v.ppr, y = v.H / 2 - (alt - v.pitch) * v.ppr;
   const i = Math.floor(x * g.s * g.sx), j = Math.floor(y * g.s * g.sy);
@@ -488,9 +525,10 @@ function glSettle() {
   GLPano.settle();
   if (!CUR || !GLPano.mesh || !GLPano.ready) { requestDraw(); return; }
   drawGL();                                              // the one sharp frame, drawn before the grid is read from it
-  GLPano.readDepthGrid(4);
+  if (!GLPano.slides) GLPano.readDepthGrid(4);           // the tiles bring their own distances, without a wait
   glRivers();
   if (scopeOn) updateScope(true);
+  if (PANO2) { clearTimeout(finishT); finishT = setTimeout(() => finishMesh(GLPano.mesh), 1500); }
   drawPano(); updateLabels(); drawCompass(); drawRose(); drawMini();   // the rest of a frame, without drawing the GL one twice
 }
 function revealPano() { const v = $('veil'); if (v.style.opacity !== '0') v.style.opacity = '0'; }
@@ -669,17 +707,18 @@ const GLPano = (() => {
       () => { gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); draw(progSky, fbo); },
       () => filled((b) => meshAttribs(b, b), () => { gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LESS); draw(progT, fbo); }),
       () => flat(progCrest, crestFbo), () => flat(progEdge, null), () => flat(progOutl, null),
+      ...(PANO2 ? [() => { if (!slide) makeSlide(); slide.warm(); }] : []),
     ];
   }
   // how the mesh's numbers are laid out, for the vertex array being filled
-  function meshAttribs(posBuf, attrBuf) {
-    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ARRAY_BUFFER, attrBuf); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.SHORT, false, 12, 0);
-    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.SHORT, false, 12, 8);
+  function meshAttribs(posBuf, attrBuf, at = 0) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, at);
+    gl.bindBuffer(gl.ARRAY_BUFFER, attrBuf); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.SHORT, false, 12, at);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.SHORT, false, 12, at + 8);
   }
   function setup() {
     jobs = null; built = false; grounds = []; kpc = gl.getExtension('KHR_parallel_shader_compile');
-    vao = null; nIdx = 0; fbo = null; crestFbo = null; texCrest = null; P.texCam = null; lastKey = ''; fw = fh = 0; P.halved = false;
+    vao = null; nIdx = 0; fbo = null; crestFbo = null; texCrest = null; P.texCam = null; lastKey = ''; fw = fh = 0; P.halved = false; if (slide) slide.lost();
   }
   P.init = (canvas) => {
     P.canvas = canvas;
@@ -706,7 +745,46 @@ const GLPano = (() => {
     } catch (e) { console.warn('WebGL2 panorama unavailable', e); P.ok = false; }
     return P.ok;
   };
+  // ?pano=2: one buffer of vertices, column after column (the first column again at the end), cut into sectors of 64 columns. Numbers
+  // inside a sector fit 16 bits, so one short index serves the whole ground, and a second one holds only the triangles in sight
+  function setSectors(m) {
+    const { cols, rows } = m, bytes = (cols + 1) * rows * 12, bufs = [0, 1, 2, 3].map(() => gl.createBuffer()), n = cols / SECTOR;
+    P.mesh = { cols, rows, light: m.light, moonAz: m.moonAz, crew: m.crew, eye: m.eye, whole: !!m.whole, sec: [] }; P._bufs = bufs; aimMoon();
+    gl.bindVertexArray(null);
+    for (const b of [0, 1]) { gl.bindBuffer(gl.ARRAY_BUFFER, bufs[b]); gl.bufferData(gl.ARRAY_BUFFER, bytes, gl.STATIC_DRAW); }
+    for (const p of m.parts) { putColumns(0, p.c0, p.pos, 3); P.setLook(p); }
+    const all = new Uint16Array(SECTOR * (rows - 1) * 6); let k = 0;
+    for (let c = 0; c < SECTOR; c++) for (let a = c * rows; a < (c + 1) * rows - 1; a++) for (const v of [a, a + rows, a + 1, a + rows, a + rows + 1, a + 1]) all[k++] = v;
+    vao = [];
+    for (let i = 0; i < n; i++) { const va = gl.createVertexArray(); vao.push(va); gl.bindVertexArray(va); meshAttribs(bufs[0], bufs[1], i * SECTOR * rows * 12); }
+    gl.bindVertexArray(null);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufs[2]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, all, gl.STATIC_DRAW);
+    let seen = 0; for (const p of m.parts) seen += p.index.length;
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufs[3]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, seen * 2, gl.STATIC_DRAW); seen = 0;
+    for (const p of m.parts) { gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, seen * 2, p.index); P.mesh.sec[p.c0 / SECTOR] = { at: seen, start: p.start }; seen += p.index.length; }
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
+    nIdx = cols * (rows - 1) * 6; P.mesh.seen = seen;
+  }
+  // a sector's numbers (per: how many a vertex has) into buffer b; the first column goes in at the end as well
+  function putColumns(b, c0, data, per) {
+    const { cols, rows } = P.mesh; gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, P._bufs[b]);
+    gl.bufferSubData(gl.ARRAY_BUFFER, c0 * rows * 12, data); if (!c0) gl.bufferSubData(gl.ARRAY_BUFFER, cols * rows * 12, data, 0, rows * per);
+  }
+  P.setLook = (p) => putColumns(1, p.c0, p.attr, 6);
+  // columns c .. c+n-1 (no further than the last one), of all the ground or of the part in sight; returns the indices drawn
+  function drawSectors(c, n, seen) {
+    const per = (P.mesh.rows - 1) * 6; let drawn = 0;
+    while (n > 0) {
+      const i = Math.floor(c / SECTOR), a = c - i * SECTOR, k = Math.min(n, SECTOR - a), S = P.mesh.sec[i];
+      const from = seen ? S.at + S.start[a] : a * per, count = seen ? S.start[a + k] - S.start[a] : k * per;
+      gl.bindVertexArray(vao[i]); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, P._bufs[seen ? 3 : 2]); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, from * 2);
+      drawn += count; c += k; n -= k;
+    }
+    return drawn;
+  }
+  const freeMesh = () => { for (const a of [].concat(vao || [])) gl.deleteVertexArray(a); vao = null; for (const b of P._bufs || []) gl.deleteBuffer(b); P._bufs = []; };
   P.setMesh = (m) => {
+    if (m.parts) { P.ready = false; litAt = 0; freeMesh(); return setSectors(m); }
     P.ready = false; P.mesh = { cols: m.cols, rows: m.rows, light: m.light, moonAz: m.moonAz, crew: m.crew }; litAt = 0; aimMoon();   // the arrays live on the GPU only
     if (vao) gl.deleteVertexArray(vao);
     for (const b of P._bufs || []) gl.deleteBuffer(b);
@@ -719,8 +797,11 @@ const GLPano = (() => {
     P._bufs = [vb, ab, ib]; nIdx = m.index.length;
   };
   // the same ground under the other look's light: only the numbers that hold the shadows go up again
-  P.setLight = (m) => { gl.bindBuffer(gl.ARRAY_BUFFER, P._bufs[1]); gl.bufferData(gl.ARRAY_BUFFER, m.attr, gl.STATIC_DRAW); P.mesh.light = m.light; litAt = performance.now(); };
-  P.clearMesh = () => { P.ready = false; P.mesh = null; if (vao && gl) gl.deleteVertexArray(vao); for (const b of P._bufs || []) gl.deleteBuffer(b); P._bufs = []; vao = null; nIdx = 0; };
+  P.setLight = (m) => {
+    if (m.parts) { for (const p of m.parts) P.setLook(p); P.mesh.light = m.light; P.mesh.whole = !!m.whole; litAt = performance.now(); return; }
+    gl.bindBuffer(gl.ARRAY_BUFFER, P._bufs[1]); gl.bufferData(gl.ARRAY_BUFFER, m.attr, gl.STATIC_DRAW); P.mesh.light = m.light; litAt = performance.now(); };
+  P.clearMesh = () => { P.ready = false; P.mesh = null; if (PANO2) { freeMesh(); P.slides = false; if (slide) slide.release(); }   // back on the map: the tiles' memory goes back too
+    if (vao && gl) gl.deleteVertexArray(vao); for (const b of P._bufs || []) gl.deleteBuffer(b); P._bufs = []; vao = null; nIdx = 0; };
   // every colour of a theme as a Float32Array, prepared once (nothing is converted per frame)
   // the dark look's light stands where the mesh's shadows were cast from
   const aimMoon = (o = theme) => { if (!o || !o.rock || !P.mesh) return; const a = P.mesh.moonAz, c = Math.cos(o.sunEl * Math.PI / 180);
@@ -881,31 +962,8 @@ const GLPano = (() => {
     gl.uniform1f(u.uSweepR, P.sweep == null ? -1 : P.sweep * v.maxD); gl.uniform1f(u.uSkyAlpha, P.sweep == null ? 1 : P.skyAlpha || 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  P.render = (v) => {
-    if (!P.ok || !gl || gl.isContextLost() || !build()) return;
-    // just after a theme switch: the view's last picture stays up until the driver has built the other ground, so nothing freezes
-    if (kpc && last && !dusk && last.mesh === P.mesh && !gl.getProgramParameter(startGround(rockLook()).p, kpc.COMPLETION_STATUS_KHR)) { P.fading = true; return; }
-    let s = P.bufferScale(v.W, v.H, v.dpr), bw = Math.max(1, Math.round(v.W * s)), bh = Math.max(1, Math.round(v.H * s));
-    const ex = deviceSize(stage);                          // full scale: match the screen exactly (measured on resize)
-    if (ex && s >= Math.min(P.DPR_MAX, v.dpr || 1) && ex.cssW === v.W && ex.cssH === v.H) { bw = ex.w; bh = ex.h; s = bw / v.W; }
-    if (P.canvas.width !== bw || P.canvas.height !== bh) { P.canvas.width = bw; P.canvas.height = bh; }
-    if (!target(bw, bh)) {
-      // the colour/distance target can't be built at this size: halve the scale once, then hand over to v2.4
-      if (!P.halved) { P.halved = true; return P.render(v); }
-      P.ok = false; P.onGiveUp && P.onGiveUp(); return;
-    }
-    if (!theme) P.setTheme('dark');
-    let lit = 1;                                           // how far the cast shadows have faded in
-    const ppr = v.W / v.hfov, T = dusk ? dusk.mix : theme, outl = P.style === 'outline';
-    // camera stencil: when only the camera frame changed, the terrain, distance and crest targets still hold,
-    // so a new frame costs one full-screen pass
-    const key = outl && [v.heading, v.pitch, v.hfov, v.eye, v.maxD, v.W, v.H, bw, bh, theme.name, P.sweep, nIdx, P.art.edges].join();
-    if (P.cam && key && key === lastKey) { P.fading = false; composeOutline(v, s, ppr, T, bw, bh, false); return; }
-    lastKey = key || '';
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, bw, bh);
-    gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(true);
-    gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
-    // sky
+  function skyPass(v, to, T) {
+    const { ppr } = to;
     gl.useProgram(progSky.p); const us = progSky.u;
     gl.uniform1f(us.uPitch, v.pitch); gl.uniform1f(us.uPpr, ppr); gl.uniform1f(us.uH, v.H);
     gl.uniform3fv(us.uSkyTop, T.skyTop); gl.uniform3fv(us.uSkyHor, T.skyHor); gl.uniform3fv(us.uNear, T.near);
@@ -914,6 +972,16 @@ const GLPano = (() => {
     setDuskU(us, T);
     gl.uniform1f(us.uFar, GL_FAR); gl.uniform1f(us.uGroundAlt, v.ground == null ? -10 : Math.atan2(v.ground - v.eye, 12) + 0.004);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  // sky and ground of view v into a target { fbo, w, h, s, ppr }: colour and distance. Returns how far the cast shadows have faded in, -1 if it failed
+  function scene(v, to) {
+    const { s, ppr } = to, T = dusk ? dusk.mix : theme;
+    let lit = 1;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, to.fbo); gl.viewport(0, 0, to.w, to.h);
+    if (PANO2) gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);   // all of it is drawn again: a phone need not fetch the old picture first
+    gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(true);
+    gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
+    if (!PANO2 || !vao || !nIdx) skyPass(v, to, T);
     // terrain
     if (vao && nIdx) {
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS);
@@ -938,11 +1006,14 @@ const GLPano = (() => {
         gl.uniform1f(u.uHaze, T.haze); gl.uniform1f(u.uMistK, T.mistK); gl.uniform1f(u.uMistLo, T.mistLo); gl.uniform1f(u.uMistHi, T.mistHi);
         setDuskU(u, T);
         // only the columns in view (x depends on azimuth alone), plus a margin; two ranges across the seam
-        gl.bindVertexArray(vao);
+        const secs = P.mesh.sec, seen = !!secs && v.eye === P.mesh.eye;   // from the ground: only the triangles in sight
+        if (!secs) gl.bindVertexArray(vao);
         const cols = P.mesh.cols, per = nIdx / cols, colW = TAU / cols, half = v.hfov / 2;
         const c0 = Math.floor((v.heading - half) / colW) - 2, n = Math.floor((v.heading + half) / colW) + 2 - c0 + 1;
         let drawn = 0;
-        const range = (c, k) => { gl.drawElements(gl.TRIANGLES, k * per, gl.UNSIGNED_INT, c * per * 4); drawn += k * per; };
+        const range = (c, k) => {
+          if (secs) { drawn += drawSectors(c, k, seen); return; }
+          gl.drawElements(gl.TRIANGLES, k * per, gl.UNSIGNED_INT, c * per * 4); drawn += k * per; };
         if (n >= cols) range(0, cols);
         else { const s0 = ((c0 % cols) + cols) % cols; if (s0 + n <= cols) range(s0, n); else { range(s0, cols - s0); range(0, n - (cols - s0)); } }
         stats.glIndices = drawn; stats.meshIndices = nIdx;
@@ -957,34 +1028,112 @@ const GLPano = (() => {
           ground(night, dusk.B, 1);
           gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LESS); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
         } }
-      catch (e) { if (gl.isContextLost()) return; console.warn('WebGL2 panorama unavailable', e); P.ok = false; P.onGiveUp && P.onGiveUp(); return; }
+      catch (e) { if (gl.isContextLost()) return -1; console.warn('WebGL2 panorama unavailable', e); P.ok = false; P.onGiveUp && P.onGiveUp(); return -1; }
       gl.bindVertexArray(null);
+      if (PANO2) { gl.depthRange(1, 1); gl.depthFunc(gl.LEQUAL); skyPass(v, to, T); gl.depthRange(0, 1); gl.depthFunc(gl.LESS); }   // the sky last, only where no ground stands before it
       gl.disable(gl.DEPTH_TEST);
+      if (PANO2) gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]);
     }
-    P.fading = lit < 1;
+    return lit;
+  }
+  // the last pass: crest lines, the brightest tone and the sweep, from a colour and a distance picture, into the bound target. x, y: where it starts to read
+  function finishPass(v, T, col, dep, x, y) {
+    gl.useProgram(progEdge.p); const ue = progEdge.u;
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, col); gl.uniform1i(ue.uCol, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, dep); gl.uniform1i(ue.uDep, 1);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1f(ue.uMaxC, T.maxC || 1);
+    gl.uniform1f(ue.uFar, GL_FAR); gl.uniform1f(ue.uMaxD, v.maxD); gl.uniform1f(ue.uEdgeK, P.art.edges ? 1 : 0);
+    gl.uniform1f(ue.uSkyA, T.skyA); gl.uniform1f(ue.uRidgeA, T.ridgeA); gl.uniform3fv(ue.uLine, T.line);
+    gl.uniform1f(ue.uRho, 0.06);
+    gl.uniform1f(ue.uSweepR, P.sweep == null ? -1 : P.sweep * v.maxD); gl.uniform1f(ue.uSkyAlpha, P.sweep == null ? 1 : P.skyAlpha || 0);
+    gl.uniform2i(ue.uOff, x, y);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  function remember(v, bw, bh, s, ppr) {
+    if (!last) last = {};
+    last.mesh = P.mesh; last.slid = false; if (PANO2) last.key = lookKey(v);
+    last.heading = v.heading; last.pitch = v.pitch; last.hfov = v.hfov; last.eye = v.eye; last.ground = v.ground; last.maxD = v.maxD;
+    last.W = v.W; last.H = v.H; last.dpr = v.dpr; last.bw = bw; last.bh = bh; last.s = s; last.ppr = ppr; depthCache = null;
+  }
+  // the tiles (src/pano-slide.js): usable while the picture depends on nothing but the direction
+  let slide = null, slideOff = false;
+  const makeSlide = () => { slide = P.slide = PanoSlide.create(gl, {
+    scene: (sv, to) => { if (scene(sv, to) < 0) throw new Error('scene'); }, finish: (t, x, y) => finishPass(v0, theme, t.col, t.dep, x, y) }); };
+  const still3 = (v) => { const k = Math.min(P.DPR_MAX, v.dpr || 1, Math.sqrt(P.STILL_PX / Math.max(1, v.W * v.H))) * (P.halved ? 0.5 : 1), ex = deviceSize(stage);
+    return ex && k >= Math.min(P.DPR_MAX, v.dpr || 1) && ex.cssW === v.W && ex.cssH === v.H ? { bw: ex.w, bh: ex.h, s: ex.w / v.W } : { bw: Math.round(v.W * k), bh: Math.round(v.H * k), s: k }; };
+  const lightDone = () => { const B = theme && theme.bake, own = !!B && P.mesh.light === (theme.rock ? 'moon' : 'sun'); return !own || performance.now() - litAt >= LIGHT_MS; };
+  // true: this frame came from the tiles (or the picture already up is right and they are nearly ready)
+  function slideFrame(v) {
+    filling = false;
+    P.slides = PANO2 && !slideOff && !!vao && !!nIdx && !dusk && P.sweep == null && P.style !== 'outline' && !!theme && lightDone();
+    if (!P.slides) return false;
+    try {
+      if (!slide) makeSlide();
+      const k = still3(v); k.ppr = v.W / v.hfov; v0 = v;
+      const same = slide.aim(v, k, [k.ppr, k.s, k.bw, k.bh, v.eye, v.ground, v.maxD, v.snowLine, theme,
+        P.mesh, P.mesh.light, v.eye === P.mesh.eye || !!P.mesh.whole, P.art.edges, P.art.snow, P.art.contours]);
+      if (!same) { slide.covered = false; if (!P.still) return false; }   // the lens or the eye is moving: no tile would last longer than this frame
+      if (!slide.complete(slide.covered ? 9 : P.still ? 3 : 1)) {   // filling up after a change: a run or two a frame, and the picture on screen stays
+        slide.covered = false; filling = P.fading = true;
+        return P.still && !!last && last.key === lookKey(v);
+      }
+      slide.covered = true;
+      if (P.canvas.width !== k.bw || P.canvas.height !== k.bh) { P.canvas.width = k.bw; P.canvas.height = k.bh; }
+      slide.show(); P.fading = false; P.ready = true;
+      remember(v, k.bw, k.bh, k.s, k.ppr); last.slid = true;
+      return true;
+    } catch (e) { if (!gl.isContextLost()) { console.warn('panorama tiles: ' + e.message); slideOff = true; P.slides = false; } return false; }
+  }
+  let v0 = null, filling = false;
+  const lookKey = (v) => [v.heading, v.pitch, v.hfov, v.eye, v.maxD, v.W, v.H, theme && theme.name, P.mesh && P.mesh.light, P.art.edges, P.art.snow, P.art.contours, P.style].join();
+  // between frames, when nobody asked for a picture: the next tile beyond the view, and the distances that have arrived
+  P.idle = () => {
+    if (!slide || !P.slides || !slide.covered || !vao || gl.isContextLost()) return false;
+    if (slide.collect() && !slide.waiting() && P.still) return true;
+    if (slide.drew) slide.drew = false; else slide.ahead();   // a frame that had to draw a strip itself is not given a second one
+    return false;
+  };
+  P.setStillWhole = (on) => { slideOff = on; };           // tests: the same view without the tiles
+  P.distance = (az, alt) => slide.distance(az, alt);
+  // the whole view drawn at once into the colour and distance target, for reading it back: the tiles leave that target alone
+  const drawWhole = () => { if (!last || !last.slid) return; const v = { ...v0, ...slide.origin() }, off = slideOff; slideOff = true; P.render(v); slideOff = off; };
+  P.render = (v) => {
+    if (!P.ok || !gl || gl.isContextLost() || !build()) return;
+    // just after a theme switch: the view's last picture stays up until the driver has built the other ground, so nothing freezes
+    if (kpc && last && !dusk && last.mesh === P.mesh && !gl.getProgramParameter(startGround(rockLook()).p, kpc.COMPLETION_STATUS_KHR)) { P.fading = true; return; }
+    if (slideFrame(v)) return;
+    let s = P.bufferScale(v.W, v.H, v.dpr), bw = Math.max(1, Math.round(v.W * s)), bh = Math.max(1, Math.round(v.H * s));
+    const ex = deviceSize(stage);                          // full scale: match the screen exactly (measured on resize)
+    if (ex && s >= Math.min(P.DPR_MAX, v.dpr || 1) && ex.cssW === v.W && ex.cssH === v.H) { bw = ex.w; bh = ex.h; s = bw / v.W; }
+    if (P.canvas.width !== bw || P.canvas.height !== bh) { P.canvas.width = bw; P.canvas.height = bh; }
+    if (!target(bw, bh)) {
+      // the colour/distance target can't be built at this size: halve the scale once, then hand over to v2.4
+      if (!P.halved) { P.halved = true; return P.render(v); }
+      P.ok = false; P.onGiveUp && P.onGiveUp(); return;
+    }
+    if (!theme) P.setTheme('dark');
+    const ppr = v.W / v.hfov, T = dusk ? dusk.mix : theme, outl = P.style === 'outline';
+    // camera stencil: when only the camera frame changed, the terrain, distance and crest targets still hold,
+    // so a new frame costs one full-screen pass
+    const key = outl && [v.heading, v.pitch, v.hfov, v.eye, v.maxD, v.W, v.H, bw, bh, theme.name, P.sweep, nIdx, P.art.edges].join();
+    if (P.cam && key && key === lastKey) { P.fading = false; composeOutline(v, s, ppr, T, bw, bh, false); return; }
+    lastKey = key || '';
+    const lit = scene(v, { fbo, w: bw, h: bh, s, ppr });
+    if (lit < 0) return;
+    P.fading = lit < 1 || filling;
     // compose to the canvas
     if (outl) composeOutline(v, s, ppr, T, bw, bh, true);
     else {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, bw, bh);
-      gl.useProgram(progEdge.p); const ue = progEdge.u;
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texCol); gl.uniform1i(ue.uCol, 0);
-      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texDep); gl.uniform1i(ue.uDep, 1);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.uniform1f(ue.uMaxC, T.maxC || 1);
-      gl.uniform1f(ue.uFar, GL_FAR); gl.uniform1f(ue.uMaxD, v.maxD); gl.uniform1f(ue.uEdgeK, P.art.edges ? 1 : 0);
-      gl.uniform1f(ue.uSkyA, T.skyA); gl.uniform1f(ue.uRidgeA, T.ridgeA); gl.uniform3fv(ue.uLine, T.line);
-      gl.uniform1f(ue.uRho, 0.06);
-      gl.uniform1f(ue.uSweepR, P.sweep == null ? -1 : P.sweep * v.maxD); gl.uniform1f(ue.uSkyAlpha, P.sweep == null ? 1 : P.skyAlpha || 0);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      finishPass(v, T, texCol, texDep, 0, 0);
     }
-    if (!last) last = {};
-    last.mesh = P.mesh;
-    last.heading = v.heading; last.pitch = v.pitch; last.hfov = v.hfov; last.eye = v.eye; last.ground = v.ground; last.maxD = v.maxD;
-    last.W = v.W; last.H = v.H; last.dpr = v.dpr; last.bw = bw; last.bh = bh; last.s = s; last.ppr = ppr; depthCache = null;
+    remember(v, bw, bh, s, ppr);
     if (vao && nIdx) P.ready = true;
   };
   // distance (m) at every pixel of the last frame, Infinity for sky; read only when the view settles
   P.readDepth = () => {
+    drawWhole();
     if (!last || !fbo || P.lost || gl.isContextLost()) return null;
     if (depthCache) return depthCache;
     const { bw, bh } = last, buf = new Uint8Array(bw * bh * 4);
@@ -1003,6 +1152,7 @@ const GLPano = (() => {
   // 1/16 of the pixels and decodes nothing else. sx, sy: grid cells per buffer pixel.
   let gFbo = null, gTex = null, gw = 0, gh = 0, gBuf = null;
   P.readDepthGrid = (step = 4) => {
+    drawWhole();
     if (!last || !fbo || P.lost || gl.isContextLost()) return null;
     const { bw, bh } = last, w = Math.ceil(bw / step), h = Math.ceil(bh / step);
     if (!gFbo || gw !== w || gh !== h) {
