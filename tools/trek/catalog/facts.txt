@@ -360,7 +360,8 @@ annapurna-base-camp|roughguides|?|?|?|8-12|4100|?|avalanche risk after heavy sno
 dodital|bikat:dodital-Trek|Agoda|Agoda|40|?|?|Apr-Jun, Oct-Dec|snow, boulders, streams|?
 k2-bc-concordia|hunzaguides|?|?|?|?|5135|?|?|?
 gondogoro-la|hunzaguides|?|?|?|?|5680|?|?|?
-biafo-hispar-snow-lake|hunzaguides|?|?|?|?|5151|?|?|?
+biafo-hispar-snow-lake|hunzaguides:snow-lake|Askole|Hispar|?|21|5151|Jun-Sep|crevasses, moraine, soft snow on the pass, roped travel|?
+biafo-hispar-snow-lake|tmc:snow-lake-and-hispar-la|Askole|Hispar|?|22|5151|Jul-Aug|crevasses, loose moraine, roped travel|permit and guide arranged by the operator
 fairy-meadows-nanga-parbat-bc|hunzaguides|?|?|?|?|4200|?|?|?
 chillinji-karambar-crossing|hunzaguides|?|?|?|?|5200|?|?|?
 patundas|hunzaguides|?|?|?|?|4100|?|?|?
@@ -475,3 +476,9 @@ valley-of-flowers-hemkund|tth:valley-of-flowers-trek|Pulna|Pulna|37|4|4300|Jul-S
 gondogoro-la|hgp:k2-base-camp-and-gondogoro-la-trek|Askole|Hushe|?|20|5680|Jun-Sep|glacier with crevasses, steep pass, harness and crampons|national park and trekking permits
 jiri-shivalaya-to-ebc|magical:jiri-to-everest-base-camp-trek|Jiri|Lukla|?|20|5545|Mar-May, Sep-Nov|forest paths and farmland, long climbs, icy above Namche in winter|Gaurishankar, Sagarmatha and Khumbu permits
 jiri-shivalaya-to-ebc|ace:classical-everest-base-camp-trek|?|?|?|21|5555|Feb-May, Oct-Dec|?|?
+ranthan-kharak|ihtrek:ranthan-kharak-trek|Gogina|Gogina|38|7|3928|Mar-Jun, Sep-Oct|stony trail, thin ledges, boulders, snow on the ridge in spring|forest permission, sometimes
+ranthan-kharak|tth:ranthan-kharak-trek|Gogina|Gogina|?|7|3900|Mar-May, Sep-Nov|forest, meadows, long ridge climb, rocky paths|?
+phulara-ridge|ihtrek:phulara-ridge-trek|Kotgaon|Taluka|26|6|3763|May-Jun, Sep-Nov|windy open ridge, snow possible in May, fallen trees on the way down|forest permit
+phulara-ridge|hsh:phulara-ridge-trek|Sankri|Taluka|28|6|3752|May-Jun, Sep-Nov|?|?
+phulara-ridge|bikat:phulara-ridge-trek|Sankri|Taluka|30|6|3710|May-Jun, Sep-Oct|narrow stretches with loose stones on the ridge|forest permit
+phulara-ridge|tth:phulara-ridge-trek|Sankri|Taluka|?|6|3703|May-Jun, Sep-Nov|?|?

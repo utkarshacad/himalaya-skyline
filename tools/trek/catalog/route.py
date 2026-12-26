@@ -2,7 +2,9 @@
 
     cd <work dir>; python3 <here>/route.py [trek ids]
 
-Reads   waypoints.txt   trek | o (there and back), l (loop) or p (one way) | Name@lat,lon; ...  A final ! means: exactly here
+Reads   waypoints.txt   trek | o (there and back), l (loop) or p (one way) | Name@lat,lon; ...  A final ! means: exactly here,
+                        ~ exactly here, but we placed it ourselves by its published height and the shape of the ground.
+                        The name - marks a point that only steers the line
         fixes.txt       waypoints whose name leads to the wrong place on the map
         graph.npz, gaz.json, routes.json, dem/ in the work dir
 Writes  lines.pkl. Stretches nobody has mapped follow the easiest ground and are marked "gap".
@@ -43,10 +45,9 @@ def wps():
         for x in w.split(';'):
             x = x.strip()
             n, c = x.rsplit('@', 1)
-            ex = c.endswith('!')
-            la, lo = map(float, c.rstrip('!').split(','))
-            if ex:
-                row.append(dict(name=n, lat=la, lon=lo, src='set'))
+            la, lo = map(float, c.rstrip('!~').split(','))
+            if c[-1] in '!~':
+                row.append(dict(name=n, lat=la, lon=lo, src='set' if c[-1] == '!' else 'placed'))
                 continue
             f = FIX.get(x, '')
             if f == 'DROP':

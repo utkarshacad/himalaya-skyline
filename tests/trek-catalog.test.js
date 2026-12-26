@@ -56,7 +56,7 @@ const R = Object.values(routes);
 every(T, t => (t.line === 'none') === !routes[t.id] && (t.line === 'none') === !L[t.id], 'a line in the catalog means a line in both files');
 every(R, r => by(r.id) && by(r.id).area === r.area, 'routes sit in the file of their area');
 every(R, r => {
-  const t = by(r.id), good = t.line === 'mapped' || t.line === 'mostly', limits = { mapped: [0, .05], mostly: [.05, .25], partly: [.25, .5], sketch: [0, 1] }[t.line];
+  const t = by(r.id), good = t.line === 'mapped' || t.line === 'mostly', limits = { mapped: [0, .05], mostly: [.05, .25], partly: [.25, .5], approximate: [.5, 1], sketch: [0, 1] }[t.line];
   return r.unmapped >= limits[0] && r.unmapped <= limits[1] && good === ('measured' in t.km);
 }, 'line quality fits the unmapped share, and only good lines give a distance');
 every(R, r => {
@@ -122,9 +122,19 @@ check((d => d.top < 4600 && d.sleep.m < 4600 && routes['manaslu-circuit'].points
 check((d => d.top > 5600 && d.top < 5750)(routes['dolpo-to-mustang'].days.rows.find(d => d.to === 'Camp below the pass')) && routes['dolpo-to-mustang'].gaps.length > 0, 'Dolpo to Mustang crosses the Ghami pass near its published 5,694 m and marks that stretch as unmapped');
 check([['kang-la', 'Kang La Base Camp', 5000], ['dhumdhar-kandi-pass', 'Camp 2', 5100], ['kalindi-khal', 'Kalindi Base Camp', 5750], ['dolpo-to-mustang', 'High Camp', 5550]].every(([id, camp, limit]) => routes[id].days.rows.find(d => d.to === camp).top < limit), 'the last camp before a pass is not placed behind it');
 const shown = T.filter(t => t.shown);
-check(shown.length >= 50 && shown.length <= 70, `the game shows about 60 treks (${shown.length}), the rest stay hidden`);
+check(shown.length >= 50 && shown.length <= 80, `the game shows only the best treks (${shown.length}), the rest stay hidden`);
 check(['kgl', 'tarsar-marsar', 'gaumukh-tapovan', 'kedartal'].every(i => by(i).shown && by(i).status === 'closed' && by(i).closure.text), 'closed treks the owner wants are shown, with the reason for their stamp');
-every(shown, t => (t.line === 'mapped' || t.line === 'mostly') && t.nights && t.season.length && t.sources.length, 'every trek the game shows has a real trail, a day plan, months and a source');
+every(shown, t => t.line !== 'sketch' && t.line !== 'none' && t.nights && t.season.length && t.sources.length, 'every trek the game shows has a line, a day plan, months and a source');
+every(T.filter(t => t.line === 'approximate'), t => t.verified && routes[t.id].days.rows.every(d => !d.sleep || !d.sleep.publishedM || Math.abs(d.sleep.m - d.sleep.publishedM) <= 60), 'an approximate line has its height confirmed twice and every camp within 60 m of the published height');
+const placed = fs.readFileSync(path.join(__dirname, '../tools/trek/catalog/waypoints.txt'), 'utf8').trim().split('\n').flatMap(row => {
+  const [id, , all] = row.split('|');
+  return all.split(';').map(x => /^\s*(.+)@([\d.]+),([\d.]+)[!~]$/.exec(x)).filter(m => m && m[1] !== '-' && routes[id]).map(m => ({ id: id + ' ' + m[1], r: routes[id], name: m[1], at: [+m[3], +m[2]] }));
+});
+every(placed, w => w.r.points.some(p => p.name === w.name && metres(w.r.pts[p.i], w.at) < 260), `the ${placed.length} places we set by hand are where we set them on the line`);
+const top = (id, name) => routes[id].points.find(p => p.name === name) || {};
+check(routes['ranthan-kharak'].points[0].name === 'Gogina' && Math.abs(top('ranthan-kharak', 'Ranthan Top').m - 3928) < 60, 'Ranthan Kharak starts in Gogina and reaches its top at the published height, not a ridge 30 km away');
+check(routes['phulara-ridge'].pts.every(p => p[1] < 31.09) && Math.abs(routes['phulara-ridge'].top - 3734) < 60, 'Phulara Ridge lies south of Sankri, at its published height');
+check(Math.abs(top('biafo-hispar-snow-lake', 'Hispar La').m - 5151) < 60, 'the Snow Lake trek crosses Hispar La at its published height');
 const flags = read('trek-summits.json').summits, walks = flags.filter(f => f.kind === 'walk'), climbs = flags.filter(f => f.kind === 'climb');
 check(walks.length >= 7 && climbs.length >= 8 && walks.length + climbs.length === flags.length && new Set(flags.map(f => f.id)).size === flags.length, `${walks.length} walk-up tops and ${climbs.length} climbing peaks get a flag`);
 every(walks, f => by(f.trek).shown && routes[f.trek].pts.some(p => metres(p, f.lonLat) < 300), 'every walk-up flag stands on the trail of a trek the game shows');

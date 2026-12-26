@@ -7,6 +7,7 @@ Reads   treks.json        the list of treks: names, countries, overall level, da
         ratings.txt       path difficulty with its reason
         corrections.txt   high points put right
         rough.txt         lines that are only a sketch
+        approximate.txt   mostly unmapped, but the line joins camps we checked against published heights
         shortlist.txt     the treks the game shows
         summits.txt       the summits that get a flag
         closures.txt      what is closed or limited
@@ -85,9 +86,11 @@ def link(source, sites):
     return {'name': site['name'], 'url': site['url'].format(slug)}
 
 
-def quality(route, rough):
+def quality(route, rough, approximate):
     if not route:
         return 'none'
+    if approximate:
+        return 'approximate'
     share = route['unmapped']
     return 'sketch' if rough or share > 0.5 else 'partly' if share > 0.25 else 'mostly' if share > 0.05 else 'mapped'
 
@@ -167,6 +170,7 @@ def main():
     path = {i: (int(level), why) for i, level, why in rows('ratings.txt', 3)}
     fixed = {i: (int(m), why) for i, m, why in rows('corrections.txt', 3)}
     rough = {row[0] for row in rows('rough.txt', 1)}
+    approximate = {row[0] for row in rows('approximate.txt', 1)}
     shown = {row[0] for row in rows('shortlist.txt', 1)}
     closed = {i: {'kind': kind, 'text': text, 'source': url} for i, kind, text, url in rows('closures.txt', 4)}
     routes = {}
@@ -179,12 +183,14 @@ def main():
     treks, lines = [], {}
     base = read('treks.json')
     known = {t['id'] for t in base}
-    for table in (facts, path, fixed, rough, shown, closed):
+    for table in (facts, path, fixed, rough, approximate, shown, closed):
         if set(table) - known:
             raise SystemExit('rows for unknown treks: ' + ', '.join(sorted(set(table) - known)))
+    if rough & approximate:
+        raise SystemExit('both rough and approximate: ' + ', '.join(sorted(rough & approximate)))
     for t in base:
         i, mine, route = t['id'], facts[t['id']], routes.get(t['id'])
-        kind = quality(route, i in rough)
+        kind = quality(route, i in rough, i in approximate)
         surveyed = route if kind in ('mapped', 'mostly') else None
         level, why = path[i]
         high = {'m': t['highPoint']['m'], 'text': t['highPoint']['text']}
