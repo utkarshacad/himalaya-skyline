@@ -175,3 +175,6 @@ tilman-pass|~nepalgram:tilmang-pass-trekking-langtang-via-helambu|Syabrubesi|Lam
 lapchi-kang|nat:lapchi-kang-milarepa-cave-trek|Lamabagar|Dovan 2200 > Lumnan 2700 > Lapchi 3670 > Lapchi 3670 {?Milarepa Cave; ?; ?} > Lapchi 3670 {rest} > Lumnan 2700 > Dovan 2200 > Lamabagar 1950
 lower-manaslu|nepalgram:manaslu-cultural-circuit-trek|Baluwa|Barpak 1950 > Singla 2600 > Khorlabesi 970 > Soti Khola 700
 chisapani-nagarkot|natx:chisapani|Sundarijal|Chisapani 2175 > Nagarkot 1950 > Changu Narayan temple ?
+ranthan-kharak|ihtrek:ranthan-kharak-trek|Gogina|Namik 2252 > Bajimanian Kharak 2953 > Thal Tok 3392 > Parava Thor 2743 > Gogina 1955
+phulara-ridge|hsh:phulara-ridge-trek|Sankri|Sikolta 2712 > Bhoj Gadi 3413 > Pushtara 2987 > Taluka 2108
+biafo-hispar-snow-lake|hunzaguides:snow-lake|Askole|Namla 3400 > Shikonfon 3660 > Baintha 3990 > Baintha 3990 {rest} > Marpogoro 4410 > Karpogoro 4680 > Snow Lake 4770 > Hispar La 5151 > Khani Basa 4511 > Jutmal 4380 > Red Star 4150 > Bitanmal 3760 > Hispar ?

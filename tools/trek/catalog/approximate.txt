@@ -1,0 +1,4 @@
+# Treks where most of the way has no mapped trail (a glacier, an open ridge), but the line joins camps
+# and high points that we checked against the published heights and distances. Drawn dashed where unmapped.
+phulara-ridge
+biafo-hispar-snow-lake

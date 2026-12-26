@@ -3959,7 +3959,7 @@
   {
    "id": "phulara-ridge",
    "name": "Phulara Ridge",
-   "shown": false,
+   "shown": true,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -3969,7 +3969,7 @@
    "path": {
     "level": 2,
     "label": "Mountain path",
-    "why": "Ridge meadow, steep climb and descent",
+    "why": "Ridge meadow, steep climb and descent, loose stones in places",
     "basis": "described"
    },
    "highPoint": {
@@ -3985,33 +3985,52 @@
    "end": "Taluka",
    "km": {
     "published": [
-     29.0,
-     29.0
+     26.0,
+     30.0
     ]
    },
    "season": [
-    4,
     5,
     6,
     9,
     10,
     11
    ],
-   "line": "sketch",
-   "nights": 0,
+   "line": "approximate",
+   "nights": 4,
    "status": "open",
    "closure": null,
    "permits": "forest permit",
    "notes": null,
    "operatorGrades": "IH Moderate; BRS 2",
-   "verified": false,
+   "verified": true,
    "agree": [
+    "Bikat Adventures",
+    "Himalaya Shelter",
+    "Indiahikes",
+    "Trek The Himalayas",
     "TrekUp India"
    ],
    "sources": [
     {
      "name": "TrekUp India",
      "url": "https://trekupindia.com/trek/phulara-ridge"
+    },
+    {
+     "name": "Indiahikes",
+     "url": "https://indiahikes.com/trek/phulara-ridge-trek"
+    },
+    {
+     "name": "Himalaya Shelter",
+     "url": "https://www.himalayashelter.com/trek/phulara-ridge-trek"
+    },
+    {
+     "name": "Bikat Adventures",
+     "url": "https://www.bikatadventures.com/Home/Itinerary/phulara-ridge-trek"
+    },
+    {
+     "name": "Trek The Himalayas",
+     "url": "https://www.trekthehimalayas.com/phulara-ridge-trek"
     }
    ]
   },
@@ -4860,12 +4879,12 @@
   {
    "id": "ranthan-kharak",
    "name": "Ranthan Kharak",
-   "shown": false,
+   "shown": true,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
    "region": "Uttarakhand",
-   "area": "Nanda Devi",
+   "area": "Kumaon",
    "range": "himalaya",
    "path": {
     "level": 2,
@@ -4893,25 +4912,36 @@
    "season": [
     3,
     4,
+    5,
     9,
     10,
     11
    ],
    "line": "partly",
-   "nights": 0,
+   "nights": 5,
    "status": "open",
    "closure": null,
-   "permits": "forest permit",
+   "permits": "forest permission, sometimes",
    "notes": null,
    "operatorGrades": "IH Moderate",
-   "verified": false,
+   "verified": true,
    "agree": [
+    "Indiahikes",
+    "Trek The Himalayas",
     "TrekUp India"
    ],
    "sources": [
     {
      "name": "TrekUp India",
      "url": "https://trekupindia.com/trek/ranthan-kharak"
+    },
+    {
+     "name": "Indiahikes",
+     "url": "https://indiahikes.com/trek/ranthan-kharak-trek"
+    },
+    {
+     "name": "Trek The Himalayas",
+     "url": "https://www.trekthehimalayas.com/ranthan-kharak-trek"
     }
    ]
   },
@@ -14952,7 +14982,7 @@
   {
    "id": "biafo-hispar-snow-lake",
    "name": "Biafo–Hispar / Snow Lake",
-   "shown": false,
+   "shown": true,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "Pakistan",
@@ -14979,12 +15009,17 @@
    "km": {
     "published": null
    },
-   "season": [],
-   "line": "sketch",
-   "nights": 0,
+   "season": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "line": "approximate",
+   "nights": 13,
    "status": "open",
    "closure": null,
-   "permits": "guide needed",
+   "permits": "permit and guide arranged by the operator",
    "notes": "Crevasses, roped travel; CKNP core zone",
    "operatorGrades": "A&B Hard; Dawn Expert",
    "verified": true,
@@ -14992,7 +15027,8 @@
     "Atlas & Boots",
     "Dawn",
     "Hunza Guides Pakistan",
-    "The Broke Backpacker"
+    "The Broke Backpacker",
+    "The Mountain Company"
    ],
    "sources": [
     {
@@ -15009,7 +15045,11 @@
     },
     {
      "name": "Hunza Guides Pakistan",
-     "url": "https://hunzaguidespakistan.com/trekking-programs-list/"
+     "url": "https://hunzaguidespakistan.com/tours/snow-lake-and-hispar-la-trek/"
+    },
+    {
+     "name": "The Mountain Company",
+     "url": "https://www.themountaincompany.co.uk/trips/snow-lake-and-hispar-la"
     }
    ]
   },
