@@ -95,7 +95,7 @@ const PanoPaint = (() => {
   function create(gl) {
     // lift: metres above the hill (0 to CLIMB). lines: height lines, 0 to 1. fx: how strong each effect is. more: numbers a page's own land shader wants
     const S = { state: 'off', more: null, lift: 0, lines: 0, climbing: false, stats: { pieces: 0, frames: 0, size: 0 }, hour: 8, fx: { hollows: 1, soft: .6, grain: 1, relief: 1 } };
-    let T = {}, prog = null, land = null, top = null, over = null, none = null, keep = null, wet = null, dry = null, fbs = null, keepFb = null, desks = new Map(), sky = null, fore = null;
+    let T = {}, prog = null, land = null, top = null, edges = null, none = null, keep = null, wet = null, dry = null, fbs = null, keepFb = null, desks = new Map(), sky = null, fore = null;
     let stock = null, rolls = new Map(), came = new Map(), coming = new Set(), has = new Map(), free = [], job = null, list = null, sig = '', near = 0, deep = 5, touch = false, epoch = 0;
     let budget = 5e5, now_ = 0, sync = null, sent = 0, took = 0, sentWork = 0, opened = false, view = null, movedAt = 0;
 
@@ -185,13 +185,19 @@ const PanoPaint = (() => {
     // for the climb: which spots of the land the hill can see. Read back from the sheet of heights itself
     function sights() {
       const { rows, cols, rr, base, q, stretch: k } = land, e = eyeAt();
-      const f = gl.createFramebuffer(), px = new Uint8Array(rows * cols * 4), o = new Uint8Array(rows * cols); over = new Float32Array(1024).fill(-9);
+      const f = gl.createFramebuffer(), px = new Uint8Array(rows * cols * 4), o = new Uint8Array(rows * cols); const crest = [0, 1, 2, 3].map(() => new Float32Array(cols));
       gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, T.mesh, 0);
       gl.readPixels(0, 0, cols, rows, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.deleteFramebuffer(f);
-      for (let i = 0; i < cols; i++) { const az = i / cols * TAU, lean = k[0] + k[1] * Math.cos(2 * az) + k[2] * Math.cos(az); let most = -9, high = -9;
-        for (let j = 0; j < rows; j++) { const n = (j * cols + i) * 4, d = rr[j] * lean, y = (base[j] + (px[n] * 256 + px[n + 1]) * q[j] - d * d * 6.828e-8 - e) / Math.max(d, 1);
-          o[n / 4] = Math.max(0, Math.min(255, 128 + (y - most) * 12800)); if (y > most) most = y; high = Math.max(high, y - CLIMB / Math.max(d, 1)); }
-        const c = Math.floor(i / cols * 1024); over[c] = Math.max(over[c], Math.atan(high)); }
+      for (let i = 0; i < cols; i++) {
+        const az = i / cols * TAU, lean = k[0] + k[1] * Math.cos(2 * az) + k[2] * Math.cos(az), high = [-9, -9, -9, -9]; let most = -9;
+        for (let j = 0; j < rows; j++) {
+          const n = (j * cols + i) * 4, d = rr[j] * lean, z = base[j] + (px[n] * 256 + px[n + 1]) * q[j] - d * d * 6.828e-8 - e, f = Math.max(d, 1), y = z / f;
+          o[n / 4] = Math.max(0, Math.min(255, 128 + (y - most) * 12800)); if (y > most) most = y;
+          for (let u = 0; u < 4; u++) high[u] = Math.max(high[u], (z - u * CLIMB / 3) / f);
+        }
+        high.forEach((y, u) => { crest[u][i] = Math.atan(y); });
+      }
+      edges = edges || crest;
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
       T.seen = tex(() => gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, cols, rows, 0, gl.RED, gl.UNSIGNED_BYTE, o), gl.NEAREST);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
@@ -216,7 +222,7 @@ const PanoPaint = (() => {
       touch = matchMedia('(pointer: coarse)').matches;
       if (PLACE.ready) { 
         stock = new Map(); for (const n in L.rolls) L.rolls[n].forEach((k, i) => stock.set(k, [n, i]));
-        top = Float32Array.from(L.top); deep = Math.max(...[...stock.keys()].map((k) => +k[0] || 0));
+        edges = L.ridge.map((e) => Float32Array.from(e, (v) => v / 1e4)); top = Float32Array.from(L.top); deep = Math.max(...[...stock.keys()].map((k) => +k[0] || 0));
       } else {
         shape(L, mesh); T.nH = heights(nr, gl.NEAREST); T.fH = heights(fr, gl.NEAREST); T.nW = heights(wn, gl.LINEAR); T.fW = heights(wf, gl.LINEAR);
         await slopes(alive); if (!alive()) return; deep = touch ? 4 : 5; skyline();
@@ -523,8 +529,12 @@ const PanoPaint = (() => {
     S.inView = () => S.state === 'ready' && !!view && plan() && cells(near).every((k) => has.has(k) && has.get(k).born);   // everything on the screen, at its full sharpness
     S.canClimb = () => S.inView() && !!T.seen && above().every((k) => lacks(k) || (has.has(k) && has.get(k).born));
     S.names = () => [...has].filter(([, t]) => t.born).map(([k]) => k);   // the finished pieces (tests)
-    const crest = (a, az) => Math.max(...[-2, -1, 0, 1, 2].map((i) => a[mod(Math.round(az / TAU * 1024) + i, 1024)]));
-    S.skylineAt = (az, up = 0) => { const y = crest(top, az) - 2 * TAU / 1024; return up && over ? y + (crest(over, az) - y) * up / CLIMB : y; };
+    // where the land ends against the sky (height angle), `up` metres above the hill: exact once the land or its edge has been read
+    S.skylineAt = (az, up = 0) => {
+      if (!edges) return Math.max(...[-2, -1, 0, 1, 2].map((i) => top[mod(Math.round(az / TAU * 1024) + i, 1024)])) - 2 * TAU / 1024;
+      const n = edges[0].length, x = mod(az / TAU, 1) * n, i = Math.floor(x), f = x - i, h = Math.min(2.999, Math.max(0, up / CLIMB * 3)), u = Math.floor(h);
+      const at = (e) => e[i % n] * (1 - f) + e[(i + 1) % n] * f; return at(edges[u]) * (1 - h + u) + at(edges[u + 1]) * (h - u);
+    };
     S.set = (hour) => { S.hour = hour; };
 
     // ---- life ----
@@ -535,7 +545,7 @@ const PanoPaint = (() => {
     function forget() {
       epoch++; T = {}; keep = wet = dry = sky = fore = view = list = job = sync = null; share = askedAt = stepAt = 0; S.shown = S.easing = false;
       desks = new Map(); has = new Map(); came = new Map(); coming = new Set(); rolls = new Map();
-      stock = land = shaping = over = null; free = []; opened = false; sentWork = 0; budget = 5e5; S.state = 'off'; }
+      stock = land = shaping = edges = null; free = []; opened = false; sentWork = 0; budget = 5e5; S.state = 'off'; }
     S.release = () => {                                    // back on the map: the memory goes back; the programs stay
       if (!gl.isContextLost()) { Object.values(T).concat(keep || [], sky || []).forEach((t) => gl.deleteTexture(t)); putAway();
         if (keepFb) gl.deleteFramebuffer(keepFb);
