@@ -10,7 +10,7 @@
 }
 
 /* ---------- the map's heading ---------- */
-#home .brand { margin: 0; font: var(--lp-d-weight) 17px/1 var(--f-display); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; border-radius: 6px; }
+#home .brand { margin: 0; font: var(--lp-d-weight) 17px/1 var(--f-display); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; user-select: none; -webkit-user-select: none; }
 #home .brand span { font: italic 400 14px/1 var(--f-serif); letter-spacing: 0; text-transform: none; margin-left: 6px; color: var(--lp-ink2); font-size-adjust: .5; }
 #home .brand span::before { content: "· "; }
 
@@ -69,8 +69,6 @@ body #home #map { background: #eef1ef; }
 body #home .chip { background: rgba(246,243,236,.88); color: var(--lp-ink); border-color: var(--lp-line); font-family: var(--f-serif); font-size-adjust: .5; }
 body #home .chip small { color: var(--lp-ink2); }
 body #home .bar { background: linear-gradient(180deg, rgba(246,243,236,.94), rgba(246,243,236,0)); color: var(--lp-ink); }
-#home .brand { font: var(--lp-d-weight) 17px/1 var(--f-display); letter-spacing: .12em; text-transform: uppercase; }
-#home .brand span { font: italic 400 14px/1 var(--f-serif); letter-spacing: 0; text-transform: none; font-size-adjust: .5; }
 /* viewpoints: just the line-art mountain and its name, no disc. A soft halo keeps them readable on snow and in valleys.
    Pinned like Google Maps place markers (owner, 18 Dec): one small screen size at every zoom, the icon's foot exactly on
    its ground spot, and nothing ever slides it; hover and selection grow it from that foot. A pin that would overlap a

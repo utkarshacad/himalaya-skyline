@@ -102,7 +102,7 @@ function demProtocol() {
   return true;
 }
 // what the first map picture does not need, once that picture is up: the panorama's shader programs and the contour view
-// (the map is often up while the window seat still covers it: the best moment, as long as nobody is scrolling through it)
+// (only while nobody is touching the map)
 function lateStart() {
   let touched = 0; const on = () => { touched = performance.now(); };
   for (const ev of ['wheel', 'touchmove', 'pointerdown', 'keydown']) addEventListener(ev, on, { passive: true, capture: true });
