@@ -9,7 +9,7 @@ What changed lately and what must not be undone, newest first. Several of the ow
 ## 2026-12-27, owner's agent: a mountain whose top hides behind its own wall gets its name
 
 - Nuptse had no name from Kala Patthar, though its wall is the biggest thing in view: the sight line went to the listed top, which stands 1.3 km behind the crest one sees. Same for Kabru from Tiger Hill. No other peak at the six viewpoints changes.
-- `ownRidge` (`src/shared.js`) finds that crest: within 2.5 km of the top, no saddle deeper than 150 m between. The worker's `los` answers true, the crest, or null; `buildViewpoint` stores it as `p.crest`.
+- `ownRidge` (`src/shared.js`) finds that crest: within 2.5 km of the top, no saddle deeper than 150 m between. `crestIsOf` drops it when another listed top is nearer to it (Annapurna and Fang share a ridge). The worker's `los` answers true, the crest, or null; `buildViewpoint` stores it as `p.crest`.
 - **Keep working:** anything that points at a peak on the screen goes through `projectPeak(p)` (`src/pano.js`), not `project(p.az, p.d, p.hs)`.
 - The quiz has one question more at those two places, so someone who had finished them has one left.
 - Tests: `tests/maths.test.js` (the rule), `tests/peak-tags.test.js` (both names).

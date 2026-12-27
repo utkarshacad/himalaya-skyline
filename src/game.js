@@ -214,7 +214,10 @@ async function buildViewpoint(def, job, loud) {
   const w0 = workers[0];
   // which quiz peaks can actually be seen (from the ground)
   const vis = await new Promise((res) => { w0._los = res; w0.postMessage({ cmd: 'los', eye: vp.eye, items: vp.peaks.map(p => p.los) }); });
-  vp.peaks.forEach((p, i) => { p.visible = !!vis[i] && p.d < vp.maxD - 5000; p.crest = vis[i] && vis[i].d ? vis[i] : null; });
+  vp.peaks.forEach((p, i) => {
+    p.crest = vis[i] && vis[i].d && crestIsOf(p, vis[i], vp.peaks) ? vis[i] : null;
+    p.visible = (vis[i] === true || !!p.crest) && p.d < vp.maxD - 5000;
+  });
   // rivers from the terrain (z10 mosaic)
   const lvl = levels.findIndex(l => l.z === 10);
   const rv = RIVERS_ON ? await new Promise((res) => { w0._riv = res; w0.postMessage({ cmd: 'rivers', level: lvl, radius: 48000, threshold: 450 }); })

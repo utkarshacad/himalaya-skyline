@@ -10,7 +10,7 @@ for (const f of ['util.js', 'shared.js']) vm.runInContext(fs.readFileSync(path.j
 // top-level const (util.js) is not a property of the context; read it through the script scope
 const g = (name) => vm.runInContext(name, ctx);
 const clamp = g('clamp'), easeIO = g('easeIO'), glideIO = g('glideIO');
-const { mercN, mercFast, buildLUT, sampleLevel, elevAt, geoFrom, azDist, lineOfSight, ownRidge } = ctx;
+const { mercN, mercFast, buildLUT, sampleLevel, elevAt, geoFrom, azDist, lineOfSight, ownRidge, crestIsOf } = ctx;
 
 console.log('maths: util.js');
 check(clamp(5, 0, 1) === 1 && clamp(-5, 0, 1) === 0 && clamp(.3, 0, 1) === .3, 'clamp holds a value between its limits');
@@ -88,7 +88,11 @@ check(los(wall(7450), 7000, top, 5000) === false, 'the top itself is hidden');
 const cr = own(wall(7450), 7000, top);
 check(cr && Math.abs(cr.d - 5400) < 60 && cr.h === crest, 'the crest in front is found, where it is seen');
 check(own(wall(6900), 7000, top) === null, 'a deep saddle between them: another mountain, no name');
-check(own(ridge(15000, 6000), 30000, 4000, 1000) === null, 'a ridge far in front: another mountain, no name');
+const high = (lat, lon) => (azDist(vp.lat, vp.lon, lat, lon)[1] < 14800 ? 1000 : 6000);
+check(own(high, 30000, 6000, 1000) === null, 'a crest 15 km in front of the top, with no saddle: too far, no name');
+const at = (d, az = 1) => ({ los: { az, d } }), big = at(7000), small = at(5500);
+check(crestIsOf(big, { az: 1, d: 5600 }, [big, at(9000)]), 'the crest belongs to the nearest listed top');
+check(!crestIsOf(big, { az: 1, d: 5600 }, [big, small]), 'a crest beside another listed top does not lend its name (Annapurna behind Fang)');
 
 console.log(fails ? fails + ' failure(s)' : 'PASS');
 process.exit(fails ? 1 : 0);

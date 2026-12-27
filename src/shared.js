@@ -73,3 +73,9 @@ function ownRidge(levels, vp, az, dTarget, hTarget) {
   for (let d = crest.d; d < dTarget; d += 30) if (!(ground(d) > Math.min(crest.h, hTarget) - OWN_SADDLE)) return null;
   return crest;
 }
+// Two listed mountains can share a high ridge (Annapurna and Fang, 2 km and a 70 m dip apart): the crest belongs to the
+// nearest listed top. p and peaks carry the sight line's own { az, d } in .los
+function crestIsOf(p, crest, peaks) {
+  const off = (q) => Math.hypot(q.los.d - crest.d * Math.cos(q.los.az - crest.az), crest.d * Math.sin(q.los.az - crest.az)), mine = off(p);
+  return peaks.every((q) => q === p || off(q) >= mine);
+}

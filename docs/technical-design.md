@@ -104,7 +104,7 @@ Leaving plays it in reverse: the map jumps to the same eye-level camera, already
 
 ## Line of sight (which peaks become questions)
 
-The worker `los` command (run on worker 0, from the ground eye height) marches each peak's ray. The peak is visible if no terrain rises above the sight line by more than 0.0006 rad. A top hidden only by a crest of its own mountain (`ownRidge` in `src/shared.js`: under 2.5 km in front, no saddle deeper than 150 m) is visible too, and its name stands on that crest (`p.crest`, `projectPeak`): Nuptse from Kala Patthar, Kabru from Tiger Hill.
+The worker `los` command (run on worker 0, from the ground eye height) marches each peak's ray. The peak is visible if no terrain rises above the sight line by more than 0.0006 rad. A top hidden only by a crest of its own mountain (`ownRidge` in `src/shared.js`: under 2.5 km in front, no saddle deeper than 150 m) is visible too, and its name stands on that crest (`p.crest`, `projectPeak`): Nuptse from Kala Patthar, Kabru from Tiger Hill. A crest nearer to another listed top is that mountain (`crestIsOf`), so it is not used.
 
 ## Rivers traced from terrain
 
