@@ -13,9 +13,58 @@ const PeakNames = (() => {
   // the names of a viewpoint: a list that is empty until its file has come. If it never comes, the panorama is complete without
   function load(def) {
     const names = [];
-    if (!def.here) fetch(`assets/data/names/${def.id}.json`).then((r) => (r.ok ? r.json() : []))
+    if (!def.here && !def.place) fetch(`assets/data/names/${def.id}.json`).then((r) => (r.ok ? r.json() : []))
       .then((rows) => { names.push(...read(rows)); if (names === list) { room = 0; requestDraw(); } }).catch(() => {});
     return names;
+  }
+
+  // A place from the search (src/search.js) has no list made beforehand: the same choice, worked out while its panorama is built.
+  // -> { names, main }: what can be seen, most telling first, and where to look first: the best 50 degrees, at their best mountain
+  async function survey(vp, levels, worker) {
+    const apart = (a, b) => azDist(a.lat, a.lon, b.lat, b.lon)[1], all = [];
+    const near = vp.def.tops.map((t) => ({ ...t, d: apart(vp, t) }))
+      .filter((t) => t.d > 1500 && t.d < 149000 
+        && !vp.peaks.some((q) => q.name === t.name || apart(q, t) < 1200));
+    for (const t of near.sort((a, b) => b.prom / b.d - a.prom / a.d).slice(0, 160)) {
+      if (all.length % 20 === 19) await new Promise((r) => setTimeout(r, 0));        // the flight is on its way: let its pictures through
+      const s = snapHigh(levels, t.lat, t.lon, 500, Infinity, true), c = snapHigh(levels, t.lat, t.lon, 500);
+      const [az, d] = azDist(vp.lat, vp.lon, s.lat, s.lon), [cAz, cD] = azDist(vp.lat, vp.lon, c.lat, c.lon);
+      all.push({ name: t.name, lat: s.lat, lon: s.lon, h: t.h, az, d, hs: s.h, los: { az: cAz, d: cD, h: c.h }, prom: t.prom });
+    }
+    const vis = await new Promise((res) => { worker._los = res; worker.postMessage({ cmd: 'los', eye: vp.eye, items: all.map((p) => p.los) }); }), every = all.concat(vp.peaks);
+    const names = all.filter((p, i) => {
+      if (vis[i] === true) { p.crest = null; return inSight(levels, vp, p.los); }
+      p.crest = vis[i] && vis[i].d && crestIsOf(p, vis[i], every) ? vis[i] : null; return !!p.crest && inSight(levels, vp, p.crest);
+    });
+    for (const p of names) p.w = Math.atan2(Math.min(p.prom, 1500), p.d);
+    names.sort((a, b) => b.w - a.w);
+    const seen = names.concat(vp.peaks.filter((p) => p.visible).map((p) => ({ ...p, w: Math.atan2(1500, p.d) })));
+    let main = null, best = 0;
+    for (const p of seen) { const sum = seen.reduce((n, q) => n + (Math.abs(angDiff(p.az, q.az)) < 0.44 ? q.w : 0), 0) + p.w; if (sum > best) { best = sum; main = p; } }
+    const label = ({ name, h, az, d, hs, crest }) => ({ name, h, az, d, hs, crest, fact: 'Name © OpenStreetMap contributors', on: false, m: null });
+    return { names: names.map(label), main: main || widest(levels, vp) };
+  }
+  // stricter than lineOfSight, which starts 60 m out and lets a little ground pass: a small name must be sure (as in tools/names/bake.js)
+  function inSight(levels, vp, t) {
+    const up = Math.atan2(t.h - t.d * t.d * CURV - vp.eye, t.d);
+    for (let d = 14; d < t.d - Math.min(1200, t.d * 0.03); d += Math.max(8, d * 0.003)) {
+      const [la, lo] = geoFrom(vp.lat, vp.lon, t.az, d), h = elevAt(levels, lo, la, d);
+      if (h === h && Math.atan2(h - d * d * CURV - vp.eye, d) > up) return false;
+    }
+    return true;
+  }
+  // no name in sight: look where the land opens the widest
+  function widest(levels, vp) {
+    let best = null;
+    for (let i = 0; i < 48; i++) {
+      const az = i / 48 * TAU; let top = -9, far = null;
+      for (let d = 14; d < 100000; d *= 1.04) {
+        const [la, lo] = geoFrom(vp.lat, vp.lon, az, d), h = elevAt(levels, lo, la, d), up = Math.atan2(h - d * d * CURV - vp.eye, d);
+        if (up > top) { top = up; far = { az, d, hs: h }; }
+      }
+      if (far && (!best || far.d > best.d)) best = far;
+    }
+    return best;
   }
 
   function start(cur) { list = cur.more || []; own = cur.peaks.filter((p) => p.visible); room = 0; level = null; for (const n of list) n.m = null; }
@@ -61,5 +110,5 @@ const PeakNames = (() => {
       m.stem.style.height = Math.max(0, pr.y - base + 1) + 'px';
     }
   }
-  return { load, start, draw };
+  return { load, survey, start, draw };
 })();

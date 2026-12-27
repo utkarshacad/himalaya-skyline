@@ -23,7 +23,7 @@ H.run('opens on the map: first visit, how-to cards, no jump', async (keep) => {
       if (step === 2) await H.shot(page, `opens-on-map-${name}-2`); else await H.shot(page, `opens-on-map-${name}`);
       const hit = await page.evaluate(() => { const c = document.getElementById('lp-coach').getBoundingClientRect(), out = [];
         if (c.left < 0 || c.right > innerWidth || c.top < 0) out.push('the screen edge');
-        for (const e of document.querySelectorAll('#lp-route, #home .bar button, #map-reset, #home .terra-attrib')) { const r = e.getBoundingClientRect();
+        for (const e of document.querySelectorAll('#lp-route, #home .se-field, #home .bar button, #map-reset, #home .terra-attrib')) { const r = e.getBoundingClientRect();
           if (r.width && r.left < c.right + 4 && r.right > c.left - 4 && r.top < c.bottom + 4 && r.bottom > c.top - 4) out.push(e.id || e.className); }
         return out; });
       H.check(hit.length === 0, `${name}: how-to card ${step} covers no control` + (hit.length ? ': ' + hit.join(', ') : ''));

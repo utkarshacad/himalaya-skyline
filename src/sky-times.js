@@ -11,7 +11,7 @@ const SkyTimes = (() => {
     s.onerror = () => { lib.p = null; s.remove(); no(new Error('meeus.min.js did not load')); }; document.head.append(s);
   }));
   // Nepal keeps its own time, a quarter of an hour ahead of India
-  const zoneOf = (def) => (def.here ? [undefined, -new Date().getTimezoneOffset() / 60] : /Nepal/.test(def.state || '') ? ['Asia/Kathmandu', 5.75] : ['Asia/Kolkata', 5.5]);
+  const zoneOf = (def) => (def.zone ? def.zone : def.here ? [undefined, -new Date().getTimezoneOffset() / 60] : /Nepal/.test(def.state || '') ? ['Asia/Kathmandu', 5.75] : ['Asia/Kolkata', 5.5]);
   const clock = (t, zone) => new Date(t).toLocaleTimeString('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit' });
   const today = (hours) => new Date(Date.now() + hours * 3600e3).toISOString().slice(0, 10);
 

@@ -46,6 +46,7 @@ function mesher(levels, vp, o) {
   const lat0 = vp.lat, lon0 = vp.lon, q = Math.sqrt(rings[1] / rings[0]);
   const SUB = [1, Math.pow(q, -0.75), Math.pow(q, -0.375), Math.pow(q, 0.375), Math.pow(q, 0.75)];
   let at = 0;                                              // how far out the vertex just placed is
+  const feet = elevAt(levels, lon0, lat0, 0);              // the sky shader paints the ground inside the first ring as level: see place()
   function place(r, c, pos, i) {                           // returns its height, NaN where there is none
     const dr = rings[r], s = SIN[c], co = COS[c], nSub = r === 0 || r === rows - 1 ? 1 : 5;   // the first and last rings stay exact
     let d = dr, h = NaN;
@@ -55,6 +56,8 @@ function mesher(levels, vp, o) {
       if (hk === hk && !(hk <= h)) { h = hk; d = dk; }
     }
     pos[i * 3] = d * s; pos[i * 3 + 1] = d * co; pos[i * 3 + 2] = h !== h ? -1e4 : h; at = d;
+    // on a slope that rises from the viewer the first ring stands above that level ground, and the sky showed in between: hang it down to it
+    if (r === 0 && h > feet) pos[i * 3 + 2] = feet;
     return h;
   }
   function look(r, c, d, h, attr, i, bk) {
@@ -104,7 +107,7 @@ function buildSector(levels, vp, o) {
   const P = new Float32Array(n * rows * 3), A = new Int16Array(n * rows * 6), D = new Float64Array(n * rows), H = new Float64Array(n * rows), T = new Float64Array(n * rows);
   for (let k = 0; k < n; k++) for (let r = 0; r < rows; r++) {
     const i = k * rows + r, h = H[i] = M.place(r, wrapC(k), P, i), d = D[i] = M.dist();
-    T[i] = h === h ? (h - d * d * CURV - o.eye) / d : -1e9;   // how high it stands in the view (a slope)
+    T[i] = h === h ? (P[i * 3 + 2] - d * d * CURV - o.eye) / d : -1e9;   // how high it stands in the view (a slope)
   }
   const want = new Uint8Array(n * rows), index = new Uint16Array(SECTOR * (rows - 1) * 6), start = new Uint32Array(SECTOR + 1);
   let m = 0;

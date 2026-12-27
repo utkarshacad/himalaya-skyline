@@ -6,6 +6,17 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
+## 2026-12-27, owner's agent: search any place on the map
+
+- Owner: a search bar for a place, a hike or coordinates that opens the panorama there, in today's game look; the painted look later.
+- `src/search.js` (field, finding, coordinates) and `assets/data/places.json` (25,500 names, about 370 KB packed, loaded when the field is first touched). Nothing typed leaves the phone. Rebuild: `tools/names/places.py`, which needs `views.csv` from `tools/trek/views.py`.
+- A searched spot is a viewpoint with `place: true` that is not in `VIEWPOINTS`. Code that looks a viewpoint up by id must cope with not finding it.
+- `buildViewpoint` (`src/game.js`) asks `PeakNames.survey` for such a spot: what can be seen, and where to look first.
+- `src/mesh.js`: where the ground rises from the viewer, the first ring now hangs down to the level of the feet. Before, the sky showed through there. The six viewpoints are tops, so their pictures stay the same.
+- `tools/trek/views.py` scores the view along every hike (the method of Vistarama, MIT); a hike opens at its best view among its high places.
+- The field sits above the viewpoints strip (owner's pick) and moves to the top on phones while in use (`#search.on`). The how-to card is hidden then, and in the panorama.
+- Test: `tests/search.test.js`.
+
 ## 2026-12-27, owner's agent: a dive of 5 seconds, and the last stutters the owner's iPhone 16 showed
 
 - Owner: "make it short and super smooth". `DIVE` in `src/dive.js`: 4.8 s from the tap to the view, was 8. For everyone, with or without `?pano=2`.
