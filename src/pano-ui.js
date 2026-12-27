@@ -45,7 +45,7 @@ function updateLabels() {
   const names = [], qs = [];
   for (const p of CUR.peaks) {
     const m = markerEls.get(p); if (!m) continue;
-    const pr = project(p.az, p.d, p.hs);
+    const pr = projectPeak(p);
     const on = p.visible && p.d < maxD && pr.x > -30 && pr.x < W + 30 && pr.y > 40 && pr.y < H - 20;
     const isSolved = solved[p.name] !== undefined, mk = marksOf(p.name);
     const wantName = on && (mode === 'all' || (mode === 'quiz' && isSolved) || (mode === 'marked' && isSolved && (mk.fav || mk.flag)));
@@ -180,7 +180,7 @@ function updateScope(force) {
   let best = null, bd = 60;
   for (const p of CUR.peaks) {
     if (!p.visible) continue;
-    const pr = project(p.az, p.d, p.hs), dd = Math.hypot(pr.x - W / 2, pr.y - H / 2);
+    const pr = projectPeak(p), dd = Math.hypot(pr.x - W / 2, pr.y - H / 2);
     if (dd < bd) { bd = dd; best = p; }
   }
   if (best) {

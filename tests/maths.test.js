@@ -10,7 +10,7 @@ for (const f of ['util.js', 'shared.js']) vm.runInContext(fs.readFileSync(path.j
 // top-level const (util.js) is not a property of the context; read it through the script scope
 const g = (name) => vm.runInContext(name, ctx);
 const clamp = g('clamp'), easeIO = g('easeIO'), glideIO = g('glideIO');
-const { mercN, mercFast, buildLUT, sampleLevel, elevAt, geoFrom, azDist, lineOfSight } = ctx;
+const { mercN, mercFast, buildLUT, sampleLevel, elevAt, geoFrom, azDist, lineOfSight, ownRidge } = ctx;
 
 console.log('maths: util.js');
 check(clamp(5, 0, 1) === 1 && clamp(-5, 0, 1) === 0 && clamp(.3, 0, 1) === .3, 'clamp holds a value between its limits');
@@ -74,6 +74,21 @@ check(los(ridge(15000, 6000), 30000, 4000) === false, 'a ridge above the sight l
 check(los(ridge(15000, 3200), 30000, 4000) === true, 'a ridge below the sight line does not');
 check(los(() => 0, 80000, 100, 10) === false, 'Earth curvature hides a low target that is far away');
 check(los(() => 0, 80000, 100, 3000) === true, 'a high viewer sees the same target over the curve');
+
+// a top hidden only by a crest of its own mountain keeps its name, on that crest (Nuptse from Kala Patthar, Dec 2026)
+console.log('maths: a mountain in front of its own top');
+const top = 7800, crest = 7500;                            // top at 7 km, crest at 5.6 km, eye at 5,000 m
+const wall = (saddle) => (lat, lon) => { const [, d] = azDist(vp.lat, vp.lon, lat, lon); return Math.abs(d - 7000) < 200 ? top : Math.abs(d - 5600) < 200 ? crest : d > 5600 && d < 7000 ? saddle : 5000; };
+function own(heightFn, dTarget, hTarget, eye = 5000) {
+  const saved = ctx.sampleLevel;
+  ctx.sampleLevel = (L, lon, lat) => heightFn(lat, lon);
+  try { return ownRidge([{ maxD: 1e7 }], { lat: vp.lat, lon: vp.lon, eye }, Math.PI / 2, dTarget, hTarget); } finally { ctx.sampleLevel = saved; }
+}
+check(los(wall(7450), 7000, top, 5000) === false, 'the top itself is hidden');
+const cr = own(wall(7450), 7000, top);
+check(cr && Math.abs(cr.d - 5400) < 60 && cr.h === crest, 'the crest in front is found, where it is seen');
+check(own(wall(6900), 7000, top) === null, 'a deep saddle between them: another mountain, no name');
+check(own(ridge(15000, 6000), 30000, 4000, 1000) === null, 'a ridge far in front: another mountain, no name');
 
 console.log(fails ? fails + ' failure(s)' : 'PASS');
 process.exit(fails ? 1 : 0);

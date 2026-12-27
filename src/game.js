@@ -33,7 +33,7 @@ function closeGuess() { guessTarget = null; gEl.hidden = true; requestDraw(); }
 function positionGuess() {
   if (!guessTarget) return;
   const { W, H } = cssSize();
-  const pr = project(guessTarget.az, guessTarget.d, guessTarget.hs);
+  const pr = projectPeak(guessTarget);
   const gw = gEl.offsetWidth, gh = gEl.offsetHeight;
   let x = pr.x - gw / 2, y = pr.y + 24;
   if (W < 640) { x = (W - gw) / 2; y = H - gh - 60; }
@@ -214,7 +214,7 @@ async function buildViewpoint(def, job, loud) {
   const w0 = workers[0];
   // which quiz peaks can actually be seen (from the ground)
   const vis = await new Promise((res) => { w0._los = res; w0.postMessage({ cmd: 'los', eye: vp.eye, items: vp.peaks.map(p => p.los) }); });
-  vp.peaks.forEach((p, i) => { p.visible = vis[i] && p.d < vp.maxD - 5000; });
+  vp.peaks.forEach((p, i) => { p.visible = !!vis[i] && p.d < vp.maxD - 5000; p.crest = vis[i] && vis[i].d ? vis[i] : null; });
   // rivers from the terrain (z10 mosaic)
   const lvl = levels.findIndex(l => l.z === 10);
   const rv = RIVERS_ON ? await new Promise((res) => { w0._riv = res; w0.postMessage({ cmd: 'rivers', level: lvl, radius: 48000, threshold: 450 }); })
