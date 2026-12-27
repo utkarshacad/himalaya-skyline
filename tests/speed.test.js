@@ -47,9 +47,9 @@ H.run('speed: a light opening, late panorama code, no live blur', async (keep) =
   H.check(blur.length === 0, 'no rule blurs what is behind it' + (blur.length ? ': ' + blur.join(' | ') : ''));
 
   // ---- pictures ----
-  const first = ['assets/landing/everest-small.webp', 'assets/terrain/overview-z7-half.bin', 'assets/terrain/surround-z4.bin'];
+  const first = ['assets/terrain/overview-z7-half.bin', 'assets/terrain/surround-z4.bin'];
   const kb = first.map((f) => (fs.existsSync(at(f)) ? fs.statSync(at(f)).size / 1024 : Infinity)), sum = kb.reduce((a, b) => a + b, 0);
-  H.check(sum < 2300, `the first open's three files weigh ${Math.round(sum)} KB (were 3444 KB, limit 2300)`);
+  H.check(sum < 2300, `the first open's two files weigh ${Math.round(sum)} KB (limit 2300)`);
   const soft = fs.statSync(at('assets/terrain/overview-z7-soft.bin')).size / 1024;
   H.check(soft < 230, `the soft ground that comes before them is small (${Math.round(soft)} KB, limit 230)`);
   for (const n of ['overview-z7-soft', 'overview-z7-half', 'surround-z4', 'overview-z7']) {

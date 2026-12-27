@@ -6,10 +6,16 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
+## 2026-12-27, owner's agent: the window seat is taken out
+
+- Owner: remove the window altogether, "but keep the code in history if i ever want that feature back". Where it is and how to bring it back: "The window seat is gone" in `docs/technical-design.md`.
+- Gone: `src/cabin.js`, `src/descent.js`, `assets/landing/`, `tools/window/`, the `glsl-descent-*` shaders, Terra's `setFlight` and `Terra.kit`, `?intro`, the perf kit's two flight steps (so new phone results have two motion steps fewer than old ones), `tests/descent.test.js` and `tests/terra-reveal.test.js`.
+- The wordmark on the map is now the page's heading (`h1`), no longer a button. The round button still goes back to the whole range.
+- `warmOpen` in `src/landing.js` became `mapUp`; `backToCabin`, `readyFlight` and `mapReady` are gone.
+
 ## 2026-12-27, owner's agent: the game opens straight on the map
 
 - Owner, 27 Dec: "why do we even need an opening page. i want the game to directly open on the map view". Every visit, the first one too, now takes the road later visits already took (`openOnMap` in `src/landing.js`). The slow glide, the first visitor's two how-to cards and shared links (`?vp=`, `?trek=`) work as before.
-- The window seat is still there behind the wordmark on the map, and with `?intro`. Whether it goes altogether is the owner's to say, so don't build on it.
 - The `himalaya-skyline-window` note in the browser is no longer read or written.
 - A first visitor who grabs the map before it has drawn still gets the how-to cards.
 - The how-to cards (`#lp-coach`) sit clear above the route strip, and on a phone above the round button too; the test measures it. If the strip grows, raise `bottom` in `css/landing.css`.

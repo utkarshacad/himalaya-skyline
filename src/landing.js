@@ -1,4 +1,4 @@
-// Landing: the opening (window, clouds, coach marks), the map's postcards and pins, the route strip and keys.
+// Landing: the opening view and its coach marks, the map's postcards and pins, the route strip and keys.
 // Runs after the main script and joins it through GameHooks (src/game.js); map and selected (src/home-map.js) are read.
 (() => {
 const $l = (id) => document.getElementById(id);
@@ -7,9 +7,8 @@ const qs = new URLSearchParams(location.search);
 // back from a trek film opened in the panorama, when the browser did not keep this page as it was: dive straight back in
 const BACK_VP = (() => { try { const id = sessionStorage.getItem('hs-pano-back'); sessionStorage.removeItem('hs-pano-back');
   const nav = performance.getEntriesByType('navigation')[0]; return id && nav && nav.type === 'back_forward' ? id : null; } catch (e) { return null; } })();
-// every visit opens on the map itself (owner, 27 Dec: "directly open on the map view"); the window seat plays only from the wordmark, or with ?intro
-const WINDOW = qs.has('intro') && !qs.has('nointro') && !BACK_VP;
-const QUIET = qs.has('nointro') || !!BACK_VP || navigator.webdriver;   // QUIET: tests and the way back from a film get no drift, sound or coach marks
+// tests, and the way back from a film, get no drift, sound or coach marks
+const QUIET = qs.has('nointro') || !!BACK_VP || navigator.webdriver;
 
 // ---------- postcards: real photographs (Wikimedia Commons), shown through an ink-wash filter ----------
 const CARDS = {
@@ -45,94 +44,40 @@ function parseTopo() {
   }
   return out;
 }
-// ---------- the opening: the cabin window (src/cabin.js), then the map ----------
-// the map waits underneath; the clouds part onto this view only once it has drawn
-const startCam = Cabin.startCam;
+// ---------- the opening: every visit starts on the map itself (owner, 27 Dec) ----------
+const START_CAM = { center: [80.6, 29.6], zoom: 4.15, pitch: 0, bearing: 0 };
+function startCam() { try { return rangeCam(); } catch (e) { return START_CAM; } }   // the whole range (owner, 18 Dec)
 // where the slow opening drift ends: a little closer and a little north, toward the peaks
 function driftCam() { const c = startCam(); return { ...c, center: [c.center[0], c.center[1] + 0.25], zoom: c.zoom + 0.15 }; }
-// Under the clouds, put the map on the opening view and let every tile of it draw before they part
-let warmed = false, warming = null;
-function warmOpen(taken = () => false) {   // taken: the visitor has the map in hand already, leave it where it is
-  if (warming) return warming;
-  return (warming = (async () => {
-    for (let i = 0; i < 150 && (typeof map === 'undefined' || !map); i++) await new Promise((r) => setTimeout(r, 100));   // MapLibre may still be loading
-    if (typeof map === 'undefined' || !map) { warmed = true; return; }
-    await new Promise((r) => ((map.loaded ? map.loaded() : map.isStyleLoaded()) ? r() : map.once('load', r)));
-    // Terra's overview is one bundled picture — nothing streams, so there is nothing to "settle". The MapLibre
-    // warm loop below waits on map.once('idle'), but Terra fires idle synchronously inside jumpTo (before the
-    // listener attaches) and would only fall through its 6 s timeouts (~17-30 s of grey). Flip warmed as soon
-    // as the mosaic is up; the clouds then part onto a complete overview with no wait.
-    if (map.isTerra) {
-      if (!taken()) try { map.jumpTo(startCam()); } catch (e) {}
-      for (let i = 0; i < 120 && !(map.areTilesLoaded && map.areTilesLoaded()); i++) await new Promise((r) => setTimeout(r, 40));
-      warmed = true; return;
-    }
-    const tilesIn = () => !map.areTilesLoaded || map.areTilesLoaded(), still = () => !map.isMoving || !map.isMoving();
-    const settle = (ms) => new Promise((res) => { let d = false; const f = () => { if (!d) { d = true; res(); } }; map.once('idle', f); setTimeout(f, ms); });
-    // load the end of the drift first, then the start, so both stay in the tile cache; the far peaks sharpen in a second pass
-    // once the near ground's heights are known, so each view settles until nothing new arrives
-    if (!Cabin.open && !taken()) try { map.jumpTo(startCam()); } catch (e) {}
-    for (const cam of [driftCam, startCam]) {
-      if (!Cabin.open) break;
-      try { map.jumpTo(cam()); } catch (e) { break; }
-      for (let i = 0; i < 3; i++) { await settle(6000); await new Promise((r) => setTimeout(r, 900)); if (tilesIn() && still()) { await settle(1500); if (tilesIn()) break; } }
-    }
-    warmed = true;
-  })());
-}
-function mapReady(t0, now = true) {
-  warming = null; warmed = false; if (now) setTimeout(warmOpen, 0);   // on the way back the cabin starts it, once the map is out of sight
-  return () => {
-    if (performance.now() - t0 > 30000) return true;   // a cap, so a slow network never keeps the clouds closed for good
-    if (typeof map !== 'undefined' && map) { try { return warmed && map.isStyleLoaded() && map.areTilesLoaded(); } catch (e) { return true; } }
-    return !!document.querySelector('#map .card') || !window.maplibregl && performance.now() - t0 > 4000;
-  };
+// the map is up, stands on the opening view and shows its ground
+async function mapUp(taken = () => false) {   // taken: the visitor has the map in hand already, leave it where it is
+  for (let i = 0; i < 150 && (typeof map === 'undefined' || !map); i++) await new Promise((r) => setTimeout(r, 100));   // MapLibre may still be loading
+  if (typeof map === 'undefined' || !map) return;
+  await new Promise((r) => ((map.loaded ? map.loaded() : map.isStyleLoaded()) ? r() : map.once('load', r)));
+  if (!taken()) try { map.jumpTo(startCam()); } catch (e) {}
+  if (map.isTerra) for (let i = 0; i < 120 && !(map.areTilesLoaded && map.areTilesLoaded()); i++) await new Promise((r) => setTimeout(r, 40));
 }
 // sound is on by default, but a browser only lets it start on a tap or a key, so the first one starts it
-function wakeSound(swell) {
-  const wake = () => { for (const ev of ['pointerdown', 'keydown', 'touchend']) removeEventListener(ev, wake, true); if (!Sound.wasOff()) Sound.setOn(true, { swell }); };
+function wakeSound() {
+  const wake = () => { for (const ev of ['pointerdown', 'keydown', 'touchend']) removeEventListener(ev, wake, true); if (!Sound.wasOff()) Sound.setOn(true, { swell: false }); };
   for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, wake, true);
 }
-function runCabin() {
-  try { if (typeof map !== 'undefined' && map) map.jumpTo(startCam()); } catch (e) {}
-  wakeSound(true);
-  Cabin.run(mapReady(performance.now()), reveal, () => Sound.bowl());
-}
-// the game opens on the map itself; the way back to the window gets ready once the map is up and nobody is touching it
 function openOnMap() {
   try { if (typeof map !== 'undefined' && map) map.jumpTo(startCam()); } catch (e) {}
   let taken = false; for (const ev of ['pointerdown', 'wheel', 'keydown']) addEventListener(ev, () => { taken = true; }, { capture: true, once: true, passive: true });
-  wakeSound(false); warmOpen(() => taken).then(() => { if (Cabin.open) return; if (!taken) reveal(); else if (!openDeepLink()) coachOnce(); }); readyFlight();
-}
-function readyFlight() {
-  if (RM || (navigator.connection && navigator.connection.saveData)) return;
-  let last = performance.now(); const evs = ['pointerdown', 'pointermove', 'wheel', 'touchmove', 'keydown'], touch = () => { last = performance.now(); };
-  for (const ev of evs) addEventListener(ev, touch, { capture: true, passive: true });
-  const look = setInterval(() => { if (performance.now() - last < 3000 || document.hidden || Warm.diving || Cabin.open || $l('home').classList.contains('gone') || !map || (map.isTerra && !map.ready)) return;
-    clearInterval(look); for (const ev of evs) removeEventListener(ev, touch, true); Descent.prepare(map); }, 500);
-}
-// the way back: the wordmark on the map. The camera flies back to the window and its frame closes round the view
-// (or, where nothing can fly, clouds close over the map and the window pulls back out of them).
-function backToCabin() {
-  if (Cabin.open || Warm.diving || !$l('home') || $l('home').classList.contains('gone')) return;
-  if (map && map.isTerra) map.suppressDetail(false);
-  closeCard(); const c = $l('lp-coach'); if (c) c.remove();
-  for (const p of document.querySelectorAll('.lp-pop')) p.hidden = true;
-  Sound.tick();
-  try { if (map) map.stop(); } catch (e) {}   // the drift ends; warmOpen puts the map back on the whole range once it is out of sight
-  Cabin.run(mapReady(performance.now(), false), () => reveal(), () => {}, { back: true, arrived: warmOpen });
+  wakeSound(); mapUp(() => taken).then(() => { if (!taken) reveal(); else if (!openDeepLink()) coachOnce(); });
 }
 
-// ---------- as the clouds part: a slow camera move, then two coach marks ----------
+// ---------- once the map is up: a slow camera move, then two coach marks ----------
 function drift() {
   const stop = () => { for (const ev of ['pointerdown', 'wheel', 'keydown', 'touchstart']) removeEventListener(ev, stop, true); document.removeEventListener('visibilitychange', hid);
     if (map.isEasing() && !Glide.raf) map.stop(); };
   const hid = () => { if (document.hidden) stop(); };
   for (const ev of ['pointerdown', 'wheel', 'keydown', 'touchstart']) addEventListener(ev, stop, true);
   document.addEventListener('visibilitychange', hid);
-  map.easeTo({ ...driftCam(), duration: 75000, easing: (t) => t, essential: true });   // a slow glide toward the peaks, over ground already loaded under the clouds
+  map.easeTo({ ...driftCam(), duration: 75000, easing: (t) => t, essential: true });   // a slow glide toward the peaks
 }
-// a shared link (?vp=<id>, from a v/<id>/ page) opens that viewpoint's postcard once the clouds part
+// a shared link (?vp=<id>, from a v/<id>/ page) opens that viewpoint's postcard once the map is up
 let deepVp = VIEWPOINTS.find(v => v.id === (BACK_VP || qs.get('vp'))) || null;
 // ?trek=<id> (a shared trek, or the way back from its film) opens that trek's postcard over the map; the film never autoplays
 let deepTrek = qs.get('trek') || null;
@@ -148,8 +93,8 @@ function reveal() {
 }
 function coachOnce() {   // a first visitor only; also when they took hold of the map before it had drawn
   let seen = false; try { seen = localStorage.getItem('himalaya-skyline-coached') === '1'; } catch (e) {}
-  // never over a postcard, the window or the panorama: it waits until the map is in front again
-  const show = () => { if (Cabin.open || Warm.diving || !$l('lp-card').hidden || $l('home').classList.contains('gone')) setTimeout(show, 1000); else coach(); };
+  // never over a postcard or the panorama: it waits until the map is in front again
+  const show = () => { if (Warm.diving || !$l('lp-card').hidden || $l('home').classList.contains('gone')) setTimeout(show, 1000); else coach(); };
   if (!seen) setTimeout(show, RM ? 300 : 2600);
 }
 const COACH = [
@@ -244,7 +189,7 @@ GameHooks.selectVp = function (v) {
 if (INK_ON) (() => {
   const spots = new Map(); for (const v of VIEWPOINTS) { spots.set(v.id, [v.lon, v.lat]); for (const p of v.peaks) spots.set(p[0], [p[2], p[1]]); }
   const REACH = 24, GAP = 350, home = $l('home'); let over = null, at = -1e9, ev = null, again = 0, press = 0, from = null;   // px round a peak; ms between two starts
-  const look = () => { const e = ev; ev = null; if (!e || !map || !map.inkAt || !map.ready || !mapContoursOn() || map.anim || map._flight || map.getZoom() > 8.2) return;   // no contour lines in the dark or closer in, so no ink
+  const look = () => { const e = ev; ev = null; if (!e || !map || !map.inkAt || !map.ready || !mapContoursOn() || map.anim || map.getZoom() > 8.2) return;   // no contour lines in the dark or closer in, so no ink
     const b = map.canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let hit = null, near = REACH;
     for (const [id, ll] of spots) { const p = map.project(ll), d = Math.hypot(p.x - x, p.y - y); if (d < near) { near = d; hit = id; } }
     // peaks a few pixels apart count as one: nothing new until the pointer has left the last one
@@ -394,7 +339,7 @@ function toggleKeys() {
 }
 document.addEventListener('keydown', (e) => {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable]')) return;
-  if (!$l('home') || $l('home').classList.contains('gone') || Warm.diving || Cabin.open || typeof map === 'undefined' || !map) return;
+  if (!$l('home') || $l('home').classList.contains('gone') || Warm.diving || typeof map === 'undefined' || !map) return;
   const k = e.key, inRoute = e.target.closest('#lp-route');
   if (inRoute && (k === 'ArrowLeft' || k === 'ArrowRight')) { step(k === 'ArrowRight' ? 1 : -1); return; }
   const P = 120, act = {
@@ -413,14 +358,9 @@ buildRoute();
 const LandingTest = { Sound, openCard, closeCard, earnedCount, treks: Treks.TREKS };
 addHomeChrome();
 Treks.start({ open: openTrekCard, close: closeCard, dismiss: dismissCard });
-$l('home-brand').onclick = backToCabin;
-LandingTest.backToCabin = backToCabin;
-LandingTest.cabinView = () => Cabin.view();
 LandingTest.startCam = startCam; LandingTest.drift = drift; LandingTest.reveal = reveal;
 LandingTest.shareUrl = shareUrl;
 if (TEST_HOOKS) window.__landing = LandingTest;
-if (WINDOW) { runCabin(); return; }
-if (!QUIET) { openOnMap(); return; }
-if (BACK_VP) readyFlight();
-if (deepVp || deepTrek) warmOpen().then(openDeepLink);
+if (!QUIET) openOnMap();
+else if (deepVp || deepTrek) mapUp().then(openDeepLink);
 })();

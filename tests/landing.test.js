@@ -1,8 +1,8 @@
-// Landing: the night cabin and its scroll through the clouds, the map's postcard route points, the dive into a viewpoint, and the badge chip.
+// Landing: the map's coach marks, its postcard route points, the dive into a viewpoint, and the badge chip.
 const H = require('./harness');
 
-H.run('landing: night cabin → clouds → map → postcard → dive', async (keep) => {
-  const { page, browser, errors } = await H.open({ theme: 'light', query: '?intro', viewport: { width: 1440, height: 900 }, drawSwitch: true });
+H.run('landing: map → postcard → dive', async (keep) => {
+  const { page, browser, errors } = await H.open({ theme: 'light', viewport: { width: 1440, height: 900 }, drawSwitch: true });
   keep(browser);
   const shown = (s) => { const e = document.querySelector(s); if (!e || e.hidden) return false; const r = e.getBoundingClientRect(); return r.width > 0 && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.05; };
   const vis = (sel) => page.evaluate(shown, sel);
@@ -12,27 +12,11 @@ H.run('landing: night cabin → clouds → map → postcard → dive', async (ke
   const waitVis = (sel, ms = 60000) => page.waitForFunction(new Function('s', `return (${shown})(s)`), sel, { timeout: ms }).then(() => true, () => false);
   const press = (sel) => page.evaluate((s) => document.querySelector(s).click(), sel);
 
-  H.check(await vis('#lp-cabin'), 'the night cabin shows on load');
-  H.check(!(await page.$('#lp-go')), 'there is no begin button');
-  const word = await page.waitForFunction(() => document.getElementById('lc-word').textContent === 'Himalayas', null, { timeout: 60000 }).then(() => true, () => false);
-  H.check(word, 'the title spells Himalayas');
-  H.check(await page.evaluate(() => { const c = document.getElementById('lc-gl'); return c.width > 0 && c.height > 0; }), 'the cabin canvas is drawn');
-  await H.shot(page, 'landing-1-cabin');
-
-  // scroll down: the window pushes in, clouds close over it (virtual, eased scrolling)
-  await page.mouse.move(720, 450);
-  for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 260); await H.hold(page, 200, 'the pace of a person scrolling'); }
-  const pushed = await page.waitForFunction(() => window.__cabin.p > .1, null, { timeout: 60000 }).then(() => true, () => false);
-  const p1 = await page.evaluate(() => window.__cabin.p);
-  H.check(pushed && p1 < .6, `scrolling pushes in to the window (progress ${p1.toFixed(2)})`);
-  await H.shot(page, 'landing-2-push');
-  await page.keyboard.press('End');
-  await page.waitForFunction(() => document.getElementById('lp-cabin').hidden, null, { timeout: 60000 });
-  H.check(true, 'the clouds part and the cabin gives way to the map');
-  // the map is up under the parted clouds with the app's own layers. This does not wait for every tile: with software
+  // the map is up with the app's own layers. This does not wait for every tile: with software
   // GL a CI runner never had them all in (10 min while drifting, 5 min after a tap), and nothing below needs them.
   // The landing-3-map screenshot may therefore be partly drawn on CI.
   await page.waitForFunction(() => map && !!map.getLayer('lp-route'), null, { timeout: 120000 });
+  await page.evaluate(() => window.__landing.reveal());   // what a visitor's first opening does once the map is up; tests skip it
   await page.mouse.click(5, 450);
   H.check(await waitVis('#lp-coach', 120000), 'a coach mark explains the map');
   await H.shot(page, 'landing-3-map');
@@ -45,18 +29,6 @@ H.run('landing: night cabin → clouds → map → postcard → dive', async (ke
   H.check(await page.evaluate(() => { const d = document.querySelectorAll('#lp-coach .dots i'); return d.length === 2 && d[1].classList.contains('on'); }), 'Next moves the coach mark to step 2');
   await coachNext();
   H.check(!(await page.$('#lp-coach')), 'the coach marks close after two steps');
-  // the wordmark takes you back to the window seat, and scrolling brings you down again
-  await press('#home-brand');
-  H.check(await waitVis('#lp-cabin'), 'the wordmark brings the cabin back');
-  // the pull-back eases per frame and software GL draws the close-up window view slowly, so this can take minutes on CI
-  await H.drawing(page, false);                            // only how far it has pulled back is checked
-  const tb = Date.now(), pulled = await page.waitForFunction(() => window.__cabin.p < .02, null, { timeout: 480000, polling: 500 }).then(() => true, () => false);
-  H.check(pulled, `the clouds close and the window pulls back out (${((Date.now() - tb) / 1000).toFixed(0)} s, progress ${(await page.evaluate(() => window.__cabin.p)).toFixed(2)})`);
-  await H.drawing(page, true);
-  await H.shot(page, 'landing-3b-back');
-  await page.keyboard.press('End');
-  await page.waitForFunction(() => document.getElementById('lp-cabin').hidden, null, { timeout: 60000 });
-  H.check(true, 'scrolling down again returns to the map');
   // owner, 19 Dec: no progress counters in the map bar (200+ places later): no Summits chip, no Score chip
   H.check(await page.evaluate(() => !document.getElementById('lp-badge-chip') && !document.getElementById('home-score') && !document.getElementById('lp-shelf')), 'the map bar has no progress counters');
   H.check(await page.evaluate(() => !!(map && map.getLayer('lp-route'))), 'the copper route line is on the map');

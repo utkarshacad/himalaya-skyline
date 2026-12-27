@@ -220,7 +220,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     // overview's, one height every 2.4 km. So more patches lie along the view, from just behind the eye: up to two finer ones
     // for the near ground (as fine as the nearest visible ground asks for) and, once the horizon is in view, z10 and z8 behind.
     _extraLevels(){ const s = this.s, lvl = this._mixLvl, out = [], on = this._extra;
-      if (!this._streamDetail || !this.ready || s.zoom < 7.5 || this.anim || this._diveMode || this._onePatch || this._flight || lvl == null) return out;
+      if (!this._streamDetail || !this.ready || s.zoom < 7.5 || this.anim || this._diveMode || this._onePatch || lvl == null) return out;
       const e = this._eyeInfo(s), down = Math.min(Math.PI / 2, (90 - s.pitch) * D2R + FOVY / 2);
       const want = s.zoom + Math.log2(e.d * Math.sin(down) / (Math.max(e.agl, 30) * this._secAt(s.lat)));
       for (let z = this._demMaxzoom || 12; z > lvl && out.length < 2; z--) if (want >= z - (on[z] ? 0.4 : 0)) out.push(z);   // 0.4 and 3 degrees: a level at its limit doesn't come and go
@@ -471,8 +471,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       return tex; }
     _stepBands(){ const b = this._bands, gl = this.gl; if (!b || (this.anim && !(b.blend && this.anim.dur > 10000))) return;   // not during a flight; the opening's 75 s glide is slow enough, and must not stay soft
-      // the dive and the window's flight (src/descent.js) move the camera themselves, with no anim: wait for 24 frames without a move (frames, not ms: a slow frame is not a rest)
-      const fly = this._flight; if (fly || (b.blend && this.s.zoom > 7.5)){ const at = fly ? fly.u : this._lastMove; b.still = b.at === at ? (b.still || 0) + 1 : 0; b.at = at; if (b.still < 24) return; }
+      // the dive moves the camera itself, with no anim: wait for 24 frames without a move (frames, not ms: a slow frame is not a rest)
+      if (b.blend && this.s.zoom > 7.5){ const at = this._lastMove; b.still = b.at === at ? (b.still || 0) + 1 : 0; b.at = at; if (b.still < 24) return; }
       const ROWS = 128, t0 = performance.now();
       gl.bindTexture(gl.TEXTURE_2D, b.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
       while (b.row < b.h && (b.row === 0 || performance.now() - t0 < 3)){ const n = Math.min(ROWS, b.h - b.row);
@@ -531,11 +531,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       const ex = mercX(s.lon) - Math.sin(br) * d * Math.sin(pr), ey = mercY(s.lat) - Math.cos(br) * d * Math.sin(pr), ez = tgtZ + d * Math.cos(pr);
       const elon = lonOf(ex), elat = latOf(ey), gUnder = this.heightAt(elon, elat) * this._secAt(elat) * this.exag;
       return { d, elon, elat, agl: (ez - gUnder) / this._secAt(lat) }; }
-    // src/descent.js hands over a flight: it steps itself each frame, bends the camera (from this state's own) and draws
-    // its pictures over the finished frame. Pins, labels and the canvas overlay wait until it lands.
-    setFlight(f){ if (this._flight === f) return; this._flight = f; this._mat = null; this._needDraw = true; this._wake(); }
-    _matrices(){ const m = this._ownMatrices(); return this._flight ? this._flight.camera(m) : m; }
-    _ownMatrices(){
+    _matrices(){
       const s = this.s, lat = s.lat, origin = [mercX(s.lon), mercY(s.lat)];
       const tgtZ = this.heightAt(s.lon, s.lat) * this._secAt(lat) * this.exag;
       const d = this._camDist(s.zoom, lat), pr = s.pitch * D2R, br = s.bearing * D2R;
@@ -738,7 +734,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     _resize(){ const dpr = Math.min(2, window.devicePixelRatio || 1), W = this.container.clientWidth, H = this.container.clientHeight;
       this._W = W; this._H = H; this.canvas.width = Math.round(W * dpr); this.canvas.height = Math.round(H * dpr); this._blank = true;
       this.overlay.width = Math.round(W * dpr); this.overlay.height = Math.round(H * dpr); this._dpr = dpr;
-      if (W > 0 && H > 0){ this._fitLimits(); this._needDraw = true; this._wake(); } }   // a size change (e.g. the map revealed after the cabin) must redraw even if the loop had gone to sleep
+      if (W > 0 && H > 0){ this._fitLimits(); this._needDraw = true; this._wake(); } }   // a size change must redraw even if the loop had gone to sleep
     _frame(now){ const dt = Math.min(0.05, (now - this._last) / 1000); this._last = now; let moving = false;
       if (this.anim){ const a = this.anim, u = a.dur ? clamp((now - a.t0) / a.dur, 0, 1) : 1, e = a.easing(u);
         this.s.lon = a.from.lon + (a.end.lon - a.from.lon) * e; this.s.lat = a.from.lat + (a.end.lat - a.from.lat) * e;
@@ -788,11 +784,11 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       // soft to sharp ground over about half a second, in at least four steps also when frames are slow (never a jump)
       if (this._blend){ const b = this._blend; b.k += Math.min(now - (b.at || now - 16), 125) / 500; b.at = now; if (b.k >= 1){ this.gl.deleteTexture(b.tex); this._blend = null; this._nowSharp(); } this._needDraw = moving = true; }
       if (this._inks.length){ this._inkNow(); this._needDraw = true; }   // the last draw is without ink
-      if (this._needDraw && this.ready && this._lookReady()){ if (this._firstDrawReady === undefined) this._firstDrawReady = true; this._mat = null; this._draw(); if (!this._flight) this._drawOverlay(); this._needDraw = !!this._lblFading && !this._flight;
+      if (this._needDraw && this.ready && this._lookReady()){ if (this._firstDrawReady === undefined) this._firstDrawReady = true; this._mat = null; this._draw(); this._drawOverlay(); this._needDraw = !!this._lblFading;
         if (!this._warmed){ this._warmed = true; setTimeout(() => this._warmDetail(), 50); } }
       else if (this._needDraw && this.gl && this.pSky && !this.ready){ if (this._firstDrawReady === undefined) this._firstDrawReady = false; this._drawSky(); this._needDraw = false; }   // first picture: show the sky at once while the mosaic decodes, instead of a blank wait
       if (this._bands) this._stepBands();
-      if (!this._flight) for (const mk of this._markers) this._place(mk);
+      for (const mk of this._markers) this._place(mk);
       if (moving || this.anim || this.coasting || this._needDraw || this._bands || this._inks.length) this._raf = requestAnimationFrame(this._frame.bind(this));
       else this._running = false;
     }
@@ -825,16 +821,16 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       gl.uniform2f(this.uS.uRes, this.canvas.width, this.canvas.height); gl.uniform3fv(this.uS.uTop, this.sky.top); gl.uniform3fv(this.uS.uHorizon, this.sky.horizon);
       gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); }
     // the dark theme's ground, moonlit snow on stone (glsl-snowstone-lib), for the overview's program and the close-up's
-    _rockUniforms(u, fog, fly, wu, wv){ const gl = this.gl, L = Terra.MOON, dark = this._look === 1; if (!dark) return;
+    _rockUniforms(u, fog, wu, wv){ const gl = this.gl, L = Terra.MOON, dark = this._look === 1; if (!dark) return;
       const far = clamp((9.5 - this.s.zoom) / 3.5, 0, 1), amt = L.fogAmt + (0.95 - L.fogAmt) * (1 - far);   // one pixel covers a kilometre up here: lift the slopes so they read
       gl.uniform3fv(u.uRk, L.rock); gl.uniform3f(u.uRkK, L.gain[0] + (L.gain[1] - L.gain[0]) * far, L.light, 0);
       // the 198 km square of the noise that the camera looks at, and where (wu, wv) lies in it (see glsl-snowstone-lib)
       const W = 40075016, Q = 198000, qx = Math.floor((this.s.lon + 180) / 360 * W / Q), qy = Math.floor((1 - Math.asinh(Math.tan(this.s.lat * Math.PI / 180)) / Math.PI) / 2 * W / Q);
       gl.uniform2i(u.uRkAt, qx, qy); gl.uniform2f(u.uRkO, wu * W - qx * Q, wv * W - qy * Q);
-      gl.uniform3fv(u.uFog, fog); gl.uniform1f(u.uFogAmt, fly ? 1 + (amt - 1) * fly.map : amt); }
+      gl.uniform3fv(u.uFog, fog); gl.uniform1f(u.uFogAmt, amt); }
     _draw(){ const gl = this.gl, mt = this._mat = this._matrices(); this._useLook(); this._blank = false;
       // §13.4 blend into the panorama look as the eye nears the ground: pastel atlas above ~25 km, full ink-wash / Summit Noir below ~3 km (smoothstep on log-altitude).
-      // Only at detail zooms — above zoom 9 the eye is always far (blend 0), and skipping _eyeInfo keeps the cabin-intro draw light.
+      // Only at detail zooms — above zoom 9 the eye is always far (blend 0), and skipping _eyeInfo keeps the opening draw light.
       if (this.ready && this.s.zoom > 9){ const eagl = Math.max(1, this._eyeInfo(this.s).agl), pt = clamp((Math.log(25000) - Math.log(eagl)) / (Math.log(25000) - Math.log(3000)), 0, 1); this._panoBlend = pt * pt * (3 - 2 * pt) * (this._pano.blend == null ? 1 : this._pano.blend); }
       else this._panoBlend = 0;
       // §13 close-up relief: the overview keeps the theme's gentle hillshade, but up close the mountains need real
@@ -844,29 +840,28 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       // overview gets ~1.6x the relief and half the fog; up close (closeness 1) both are back to the tuned values
       const lit = this._light !== false ? 1 - closeness : 0;
       const shadeStr = (0.22 + this.hill.str * 0.6) * (1 + 1.9 * closeness) * (1 + 0.6 * lit), shadeDeep = 0.16 + 0.34 * closeness + 0.12 * lit;
-      const fogMap = 0.62 - 0.3 * lit, fogAmt = this._flight ? 1 + (fogMap - 1) * this._flight.map : fogMap;
+      const fogAmt = 0.62 - 0.3 * lit;
       gl.viewport(0, 0, this.canvas.width, this.canvas.height);
       const bg = hex(this._bg || '#f4f1e9'); gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       // sky
       gl.disable(gl.DEPTH_TEST); gl.useProgram(this.pSky); gl.bindVertexArray(this.skyVAO);
       gl.uniform2f(this.uS.uRes, this.canvas.width, this.canvas.height); gl.uniform3fv(this.uS.uTop, this.sky.top); gl.uniform3fv(this.uS.uHorizon, this.sky.horizon);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      const fly = this._flight; if (fly) fly.sky();
-      const horizon = fly ? fly.tint(this.sky.horizon) : this.sky.horizon, top = fly ? fly.tint(this.sky.top) : this.sky.top, air = this._light === false ? Terra.MOON.fog : this._fog || this.sky.horizon, fog = fly ? fly.tint(air) : air;
+      const horizon = this.sky.horizon, top = this.sky.top, fog = this._light === false ? Terra.MOON.fog : this._fog || this.sky.horizon;
       // ground
       gl.enable(gl.DEPTH_TEST); gl.useProgram(this.pGround); gl.bindVertexArray(this.groundVAO);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.heightTex); gl.uniform1i(this.uG.uHeight, 0);
       { const b = this._blend, k = b ? clamp(b.k, 0, 1) : 1; gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, b ? b.tex : null); gl.uniform1i(this.uG.uSoft, 5); gl.uniform1f(this.uG.uSoftK, k * k * (3 - 2 * k)); }
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.ramp.tex); gl.uniform1i(this.uG.uRamp, 1);
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.surTex || null); gl.uniform1i(this.uG.uSur, 3);
-      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.hTexF || null); gl.uniform1i(this.uG.uHF, 4); gl.uniform1f(this.uG.uHFOn, this.hTexF ? 1 : 0); { const n = clamp(this.s.zoom - 6.3, 0, 1); gl.uniform1f(this.uG.uPixN, fly ? 1 + (n - 1) * fly.map : n); }
+      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.hTexF || null); gl.uniform1i(this.uG.uHF, 4); gl.uniform1f(this.uG.uHFOn, this.hTexF ? 1 : 0); gl.uniform1f(this.uG.uPixN, clamp(this.s.zoom - 6.3, 0, 1));
       gl.uniform1f(this.uG.uSurOn, this.surTex && this._sur ? 1 : 0); if (this._sur) gl.uniform4f(this.uG.uSurR, this._sur[0], this._sur[1], this._sur[2], this._sur[3]);
       gl.uniform2f(this.uG.uTexel, 1 / this.mos.width, 1 / this.mos.height);
       // the loader contours continue past their box on the GPU, following the overlay layer's colour, visibility and zoom fade
       { const tl = this._layers.find(l => l.id === 'lp-topo'), tb = this._topoBox;
         const on = tl && tb && (tl.layout || {}).visibility !== 'none', z = this.s.zoom;
         const fade = z <= 3.5 ? 1 : z <= 6.5 ? 1 - 0.25 * (z - 3.5) / 3 : z <= 8.2 ? 0.75 * (1 - (z - 6.5) / 1.7) : 0;
-        gl.uniform1f(this.uG.uTopoAmt, on ? fade * (fly ? fly.map : 1) : 0); gl.uniform1f(this.uG.uDpr, this._dpr || 1);
+        gl.uniform1f(this.uG.uTopoAmt, on ? fade : 0); gl.uniform1f(this.uG.uDpr, this._dpr || 1);
         if (on){ const c = this._ev(tl.paint['line-color'], z); gl.uniform3fv(this.uG.uTopoCol, hex(typeof c === 'string' ? c : '#544840')); gl.uniform4fv(this.uG.uTopoR, tb); } }
       const A = this._inks.length ? this._inkNow() : [], K = this._inks; gl.uniform1i(this.uG.uInkN, K.length);
       if (K.length) gl.uniform4fv(this.uG.uInk, K.flatMap((k, i) => [k.u, k.v, k.r * A[i].spread, A[i].wet]));
@@ -893,8 +888,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       const solid = (u, p) => box(u, p && p.solid ? p : null, Terra.PATCH_SOLID);
       box(this.uG.uPatchR, patches[0], Terra.PATCH_CORE); solid(this.uG.uFineR, patches[1]);
       if (last > 0) gl.depthRange(last * SLICE, 1);
-      this._rockUniforms(this.uG, fog, fly, this.mosU0, this.mosV0);
-      if (!fly || !fly.covers) gl.drawElements(gl.TRIANGLES, this.meshN, gl.UNSIGNED_INT, 0);
+      this._rockUniforms(this.uG, fog, this.mosU0, this.mosV0);
+      gl.drawElements(gl.TRIANGLES, this.meshN, gl.UNSIGNED_INT, 0);
       // ---- M2 close-up: the detail patch over the overview (ease state is maintained in _frame) ----
       if (patches.length){
         gl.useProgram(this.pDetail); gl.bindVertexArray(this.patchVAO);
@@ -920,7 +915,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         patches.forEach((p, i) => { const n = 1 << p.z; if (i) gl.depthRange((last - i) * SLICE, (last - i + 1) * SLICE);
           gl.bindTexture(gl.TEXTURE_2D, p.ring.tex); gl.uniform1f(this.uD.uDetN, n); gl.uniform2iv(this.uD.uCell, p.ring.cellXY);
           { const x = Math.floor(p.u * n), y = Math.floor(p.v * n); gl.uniform2i(this.uD.uTile0, x, y); gl.uniform2f(this.uD.uTileC, p.u * n - x, p.v * n - y); }
-          this._rockUniforms(this.uD, fog, fly, p.u, p.v);
+          this._rockUniforms(this.uD, fog, p.u, p.v);
           gl.uniform2f(this.uD.uPatchC, p.u, p.v); gl.uniform2f(this.uD.uPatchH, p.h, p.h); gl.uniform2f(this.uD.uStep, 2 * p.h / this._dg, 2 * p.h / this._dg);
           gl.uniform1f(this.uD.uDetailMix, p.mix); gl.uniform2f(this.uD.uFade, p.a, p.edge); solid(this.uD.uFineR, patches[i + 1]);
           gl.drawElements(gl.TRIANGLES, this.patchN, gl.UNSIGNED_INT, 0); });
@@ -928,7 +923,6 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthFunc(gl.LESS);
       }
       gl.depthRange(0, 1);
-      if (fly) fly.draw(mt);
       gl.bindVertexArray(null);
     }
 
@@ -1150,6 +1144,5 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
   Terra.EXTRA_AHEAD = 1.4;   // how far ahead of the eye an extra patch is centred, in its own tiles
   Terra.PATCH_SOLID = 0.7;   // inside this fraction a patch is at full strength (the shader's rim starts at 0.72), so coarser ground can be left out there
   Terra.BACKDROP = 1.0; // §13 #5 + backdrop: the ground mesh extends this fraction of the mosaic past each side as a low misty field
-  Terra.kit = { M, sub, cross, norm, mercX, mercY, FOVY };   // the engine's maths, for src/descent.js
   window.Terra = Terra;
 })();
