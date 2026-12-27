@@ -145,7 +145,7 @@ const PanoPaint = (() => {
     }
 
     // ---- loading: the prepared land, the programs, and the slopes worked out from the heights ----
-    const picture = async (n) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.src = PLACE.dir + n + '.webp'; await i.decode(); return i; };
+    const picture = async (n) => { const i = new Image(); i.src = PLACE.dir + n + '.webp'; await i.decode(); return i; };
     const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
     async function buildPrograms(alive) {
       const [un, vn] = [(PLACE.lon + 180) / 360 * N13, (1 - Math.asinh(Math.tan(PLACE.lat * RAD)) / Math.PI) / 2 * N13];
