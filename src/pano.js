@@ -390,7 +390,10 @@ async function startWorkers(levels, vpMsg) {
 function stopWorkers() { for (const w of workers) w.terminate(); workers = []; dropGen(G); dropGen(Gprev); G = Gprev = null; }
 
 // ---------- generations ----------
-function cssSize() { return { W: stage.clientWidth, H: stage.clientHeight }; }
+function cssSize() { return cssSize.held || { W: stage.clientWidth, H: stage.clientHeight }; }
+// One measurement for a whole frame: asked again after a tag has moved, the browser lays the page out anew each time,
+// which cost over a quarter of a fly-up on a phone-slow laptop. The size cannot change inside a frame.
+cssSize.hold = (on) => { cssSize.held = null; if (on) cssSize.held = cssSize(); };
 // Canvas sizes in device pixels (Swarm study, 18 Dec). A canvas whose buffer is a pixel off its on-screen size gets
 // resampled by the browser and looks soft. Sizes come from the fractional CSS box (clientWidth rounds), refined by
 // ResizeObserver's device-pixel-content-box where the browser reports it; that box only corrects rounding, so it
@@ -459,7 +462,7 @@ function visibleReady(g) {
 }
 // does the current generation still cover the view sharply?
 function onSettle() {
-  if (GLPano.ok) return glSettle();
+  if (GLPano.ok) { cssSize.hold(true); try { glSettle(); } finally { cssSize.hold(false); } return; }
   if (!CUR || !G || flying || intro) return;
   const { W, H } = cssSize(), cssPpr = W / view.hfov;
   const z = cssPpr * G.s / G.ppr;
@@ -505,7 +508,7 @@ function drawGL() {
   if (!GLPano.ok || !GLPano.mesh || !CUR || Warm.parked) return;   // a warm build's mesh waits unseen until Dive in
   const V = drawGL.v || (drawGL.v = {});
   V.heading = view.heading; V.pitch = view.pitch; V.hfov = view.hfov; V.eye = curEye(); V.ground = CUR.ground; V.maxD = PREFS.vis * 1000;
-  V.W = stage.clientWidth; V.H = stage.clientHeight; V.dpr = window.devicePixelRatio || 1;
+  const { W, H } = cssSize(); V.W = W; V.H = H; V.dpr = window.devicePixelRatio || 1;
   V.snowLine = snowLineAt(CUR.def.lat, CUR.def.lon);
   if (!GLPano.still) GLPano.frameTime(performance.now());   // moving: time the frames and adapt the budget
   GLPano.render(V);
@@ -1081,7 +1084,7 @@ const GLPano = (() => {
     try {
       if (!slide) makeSlide();
       const k = still3(v); k.ppr = v.W / v.hfov; v0 = v;
-      const up = !!last && last.bw === k.bw && last.bh === k.bh && last.key === lookKey(v);   // this very picture is on screen already, and sharp: a frame of a move is not
+      const up = !!last && last.key === lookKey(v);        // this very picture is on screen already; a softer frame of a move stays until its tiles are there
       const got = slide.frame(v, k, [k.s, k.bw, k.bh, v.eye, v.ground, v.maxD, v.snowLine, theme,
         P.mesh, P.mesh.light, v.eye === P.mesh.eye || !!P.mesh.whole, P.art.edges, P.art.snow, P.art.contours], P.still || !P.slides, up || !P.slides);
       if (!P.slides) { if (got === 'shown') slide.ahead(true); return false; }
@@ -1115,7 +1118,10 @@ const GLPano = (() => {
     let s = P.bufferScale(v.W, v.H, v.dpr), bw = Math.max(1, Math.round(v.W * s)), bh = Math.max(1, Math.round(v.H * s));
     const ex = deviceSize(stage);                          // full scale: match the screen exactly (measured on resize)
     if (ex && s >= Math.min(P.DPR_MAX, v.dpr || 1) && ex.cssW === v.W && ex.cssH === v.H) { bw = ex.w; bh = ex.h; s = bw / v.W; }
-    if (P.canvas.width !== bw || P.canvas.height !== bh) { P.canvas.width = bw; P.canvas.height = bh; }
+    // ?pano=2: a frame drawn smaller, while the eye moves, is scaled up onto a canvas that keeps its full size. Making the canvas and
+    // the targets anew at each start and stop of a flight held a frame up every time (iPhone 16, 27 Dec 2026)
+    const full = P.slides ? still3(v) : null, grow = !!full && bw < full.bw && bh < full.bh, cw = grow ? full.bw : bw, ch = grow ? full.bh : bh;
+    if (P.canvas.width !== cw || P.canvas.height !== ch) { P.canvas.width = cw; P.canvas.height = ch; }
     if (!target(bw, bh)) {
       // the colour/distance target can't be built at this size: halve the scale once, then hand over to v2.4
       if (!P.halved) { P.halved = true; return P.render(v); }
@@ -1134,8 +1140,12 @@ const GLPano = (() => {
     // compose to the canvas
     if (outl) composeOutline(v, s, ppr, T, bw, bh, true);
     else {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, bw, bh);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, grow ? crestFbo : null); gl.viewport(0, 0, bw, bh);
       finishPass(v, T, texCol, texDep, 0, 0);
+      if (grow) {
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, crestFbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+        gl.blitFramebuffer(0, 0, bw, bh, 0, 0, cw, ch, gl.COLOR_BUFFER_BIT, gl.LINEAR); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      }
     }
     remember(v, bw, bh, s, ppr);
     if (vao && nIdx) P.ready = true;

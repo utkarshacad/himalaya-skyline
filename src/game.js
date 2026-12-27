@@ -330,6 +330,7 @@ let lastT = performance.now(), tickOn = true;
 function tick(t) {
   const dt = Math.min(64, t - lastT); lastT = t;
   if (CUR && !$('play').classList.contains('fade')) try {
+    cssSize.hold(true);
     if (PanoCam.stepZoom(dt)) viewMoved();
     if (stepCoast(dt)) viewMoved();
     if (flying) stepFly(t);
@@ -345,7 +346,7 @@ function tick(t) {
     if (PANO2 && GLPano.idle(scopeOn)) { glRivers(); if (scopeOn) updateScope(true); }   // the distances of the view at rest have arrived
     drawRivers(t);
     Calm.frame(t);
-  } catch (e) { console.error(e); }
+  } catch (e) { console.error(e); } finally { cssSize.hold(false); }
   // on the home map nothing here has work: sleep (no frame callbacks, easier on a phone's battery) until the panorama is shown
   if (!CUR || $('play').classList.contains('fade')) { tickOn = false; return; }
   requestAnimationFrame(tick);

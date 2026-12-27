@@ -233,7 +233,7 @@ void main() {
     }
     // another zoom than that of the tiles: show those, scaled, and draw the next ones meanwhile
     function zoomed(exact, still) {
-      const fast = Math.abs(pace) * (cols + 2) > 0.2, n = (still && up) || fast ? 2 : 1;   // runs a frame
+      const fast = Math.abs(pace) * (cols + 2) > 0.2, n = still || fast ? 2 : 1;   // runs a frame
       const want = still || !up ? q : aimZoom(q, up.q, goal ? goal.q : 0, zoom, Math.exp(Math.abs(pace) * (cols + 2) / n));
       if (goal && goal.q !== want) drop(goal);
       goingOut = zoom < 0 && want < q; short = false;
