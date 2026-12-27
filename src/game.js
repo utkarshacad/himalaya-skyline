@@ -6,9 +6,10 @@
 //    beforeSolve, afterSolve: [fn(p, pts)]   run around naming a peak
 //    goHome: [fn()]                    run first, when the panorama goes back to the map
 //    enterVp: [fn(def)]                run once a viewpoint's panorama is set up (CUR is ready)
+//    search: [fn()]                    run when the search field on the map opens
 //    treks: []                         the trek list; treks.js fills it (the exploded view reads it)
 // =====================================================================================
-const GameHooks = { refreshHome: [], selectVp: null, beforeSolve: [], afterSolve: [], goHome: [], enterVp: [], treks: [] };
+const GameHooks = { refreshHome: [], selectVp: null, beforeSolve: [], afterSolve: [], goHome: [], enterVp: [], search: [], treks: [] };
 
 // =====================================================================================
 //  Game: guessing
@@ -224,7 +225,9 @@ async function buildViewpoint(def, job, loud) {
   const rv = RIVERS_ON ? await new Promise((res) => { w0._riv = res; w0.postMessage({ cmd: 'rivers', level: lvl, radius: 48000, threshold: 450 }); })
     : { lines: new ArrayBuffer(0), verts: new ArrayBuffer(0) };
   warmLive(job);
-  const main = vp.peaks.find(p => p.name === def.main && p.visible) || vp.peaks.find(p => p.visible) || vp.peaks[0] || null;   // null: the camera, far from every listed peak
+  const found = def.place ? await PeakNames.survey(vp, levels, w0) : null;    // a place from the search: its names and the best way to look
+  if (found) { warmLive(job); vp.more = found.names; }
+  const main = found ? found.main : vp.peaks.find(p => p.name === def.main && p.visible) || vp.peaks.find(p => p.visible) || vp.peaks[0] || null;   // null: the camera, far from every listed peak
   let mesh = null;
   if (GLPano.ok) {
     say('Building the terrain mesh', 1);

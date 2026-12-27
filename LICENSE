@@ -41,9 +41,10 @@ This repository holds two kinds of material under different terms.
    - Elevation: Mapzen / AWS Terrain Tiles (SRTM, GMTED, ETOPO1); the bundled
      overview mosaic in assets/terrain/ is derived from them.
    - Rivers on the overview map: Natural Earth (public domain).
-   - Trails in assets/treks/ and peak names in assets/data/names/: (c) OpenStreetMap contributors, ODbL 1.0.
+   - Trails in assets/treks/, peak names in assets/data/names/ and the search names in assets/data/places.json: (c) OpenStreetMap contributors, ODbL 1.0.
    - Sun and moon positions, src/vendor/meeus.min.js: MeeusJs, (c) 2016 Fabio Soldati, www.peakfinder.org, MIT.
    - The method behind tools/names/: panorama-cpp, (c) 2025-2026 Pavel Perina, MIT.
+   - The view score in tools/trek/views.py: the method of vistarama, (c) 2026 Peter Baer, MIT.
    - Postcard photos in assets/postcards/: Wikimedia Commons, each under the
      licence and author credited on its card.
    - Fonts: Google Fonts, each under its own licence (mostly SIL OFL 1.1).
