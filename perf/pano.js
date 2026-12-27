@@ -1,5 +1,5 @@
-// Panorama test for a real phone, only with ?panotest (loaded at the top of src/early.js). One tap, then hands off: it opens
-// Kala Patthar from the map the way a visitor does, turns, flicks, zooms and flies up, first with one panorama engine and then
+// Panorama test for a real phone, only with ?panotest (loaded at the top of src/early.js). One tap, then hands off: it taps
+// Kala Patthar on the map, reads its card for two seconds, taps Dive in, turns, flicks, zooms and flies up, first with one panorama engine and then
 // with the other (?pano=2 or not: the page loads again for each), and ends with a report to share. A first round that is not
 // counted fills the terrain cache, and the order new, today, today, new is fair to both. Like perf.js it watches from outside:
 // it wraps functions, and nothing in src/ knows about it.
@@ -38,21 +38,26 @@
   }
   // moves the camera frame by frame for ms, as fingers would: step(share of the time gone, seconds since the last frame)
   const move = (ms, step) => new Promise((res) => { let t0 = 0, last = 0; const f = (t) => { if (!t0) t0 = last = t; const k = Math.min(1, (t - t0) / ms); step(k, Math.min(0.05, (t - last) / 1000)); last = t; viewMoved(); if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+  const until = async (ok, ms, why) => { const t = now(); while (!ok()) { if (now() - t > ms) throw new Error(why); await sleep(50); } };
   const quiet = async (ms = 5000) => { const t = now(); await sleep(350); while (now() - t < ms && !(GLPano.still && !needDraw)) await sleep(30); };
 
   async function round(kind) {
     const def = VIEWPOINTS.find((v) => v.id === PLACE), R = { kind, step: {} }, S = R.step; let t0 = 0;
     const mark = (k) => { if (!(k in S)) S[k] = r0(now() - t0); };
-    const start = startWorkers, build = buildMesh, put = GLPano.setMesh, commit = commitViewpoint;
+    const start = startWorkers, build = buildMesh, put = GLPano.setMesh, commit = commitViewpoint, into = Dive.into; let dive = null; R.upload = 0;
     startWorkers = async (...a) => { mark('terrain here'); const x = await start(...a); mark('workers have it'); return x; };
     buildMesh = async (...a) => { mark('ground started'); const x = await build(...a); mark('ground built'); return x; };
-    GLPano.setMesh = (...a) => { const t = now(); put.apply(GLPano, a); R.upload = r0(now() - t); mark('ground on the chip'); };
+    // the new engine hands the ground over in parts, as they are built: all of it counts
+    for (const n of ['putPart', 'setMesh']) { const f = n === 'setMesh' ? put : GLPano[n]; if (f) GLPano[n] = (...a) => { const t = now(); f.apply(GLPano, a); R.upload += now() - t; if (n === 'setMesh') mark('ground on the chip'); }; }
+    Dive.into = (...a) => { mark('dive in tapped'); return (dive = into.apply(Dive, a)); };
     commitViewpoint = (...a) => { mark('place set'); return commit(...a); };
     const W = watchFrames(); let watching = true;
     const look = () => { if (!watching) return; if (GLPano.ready) { mark('first picture'); return; } requestAnimationFrame(look); };
-    t0 = now(); look();
-    await Dive.into(def, def.peaks.find((p) => p[0] === def.main) || def.peaks[0]);
-    mark('landed'); watching = false; R.held = (Dive.stats.last || {}).holdReason || ''; R.dive = W.cut();
+    const button = document.getElementById('lp-dive-btn');
+    t0 = now(); look(); vpMarkerEls[def.id].click();
+    await until(() => button.offsetWidth > 0, 8000, 'the card did not open'); await sleep(2000);
+    R.card = W.cut(); button.click(); if (!dive) throw new Error('the dive did not start');
+    await dive; mark('landed'); watching = false; R.upload = r0(R.upload); R.held = (Dive.stats.last || {}).holdReason || ''; R.dive = W.cut();
     await sleep(1500); R.landing = W.cut();
     if (!CUR || !GLPano.ok || !GLPano.ready) throw new Error('the panorama did not open');
     if (kind === 'warm') { W.end(); return R; }
@@ -68,16 +73,16 @@
   }
 
   // ---------------- the report ----------------
-  const FRAMES = [['dive', 'Dive'], ['landing', 'First 1.5 s after landing'], ['slow', 'Slow turn'], ['stop', 'Stopping'], ['fast', 'Fast flick'], ['zoom', 'Zoom'], ['fly', 'Fly up and down']];
-  const STEPS = ['terrain here', 'workers have it', 'ground started', 'ground built', 'ground on the chip', 'place set', 'first picture', 'landed'];
+  const FRAMES = [['card', 'Card open'], ['dive', 'Dive'], ['landing', 'First 1.5 s after landing'], ['slow', 'Slow turn'], ['stop', 'Stopping'], ['fast', 'Fast flick'], ['zoom', 'Zoom'], ['fly', 'Fly up and down']];
+  const STEPS = ['dive in tapped', 'terrain here', 'workers have it', 'ground started', 'ground built', 'ground on the chip', 'place set', 'first picture', 'landed'];
   function phone() {
     let gpu = ''; try { const g = GLPano.gl, x = g.getExtension('WEBGL_debug_renderer_info'); gpu = g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER); } catch (e) { gpu = 'n/a'; }
     return `${navigator.userAgent}\nScreen ${screen.width} x ${screen.height} at ${devicePixelRatio}, ${navigator.hardwareConcurrency || '?'} cores, ${gpu}`;
   }
   function numbers(s) {
-    const of = (kind, f) => med(s.res.filter((r) => r.kind === kind && !r.failed).map(f)), rows = [];
+    const of = (kind, f) => med(s.res.filter((r) => r.kind === kind && !r.failed && !r.hidden).map(f)), rows = [];
     const row = (name, f, unit) => rows.push([name, of('today', f), of('new', f), unit]);
-    row('Tap to first picture ready', (r) => r.step['first picture'], 'ms'); row('Tap to landed', (r) => r.step.landed, 'ms');
+    row('Place tapped to picture ready', (r) => r.step['first picture'], 'ms'); row('Dive in tapped to landed', (r) => r.step.landed - r.step['dive in tapped'], 'ms');
     for (const [k, name] of FRAMES) { row(name + ': late frames', (r) => r[k] && +(100 * r[k].late / r[k].frames).toFixed(1), '%'); row(name + ': longest', (r) => r[k] && r[k].worst, 'ms'); }
     return rows;
   }
@@ -85,7 +90,7 @@
     const L = ['Himalaya Skyline panorama test, ' + new Date(s.t).toISOString().slice(0, 16).replace('T', ' ') + ' UTC', phone(), '', 'today | new'];
     for (const [n, a, b, u] of numbers(s)) L.push(`${n}: ${a == null ? '-' : a} | ${b == null ? '-' : b} ${u}`);
     L.push('', 'Every round:');
-    s.res.forEach((r, i) => { L.push(`${i} ${r.kind}${r.failed ? ' FAILED: ' + r.failed : ''}${r.hidden ? ' (page was hidden)' : ''}`); if (r.failed) return;
+    s.res.forEach((r, i) => { L.push(`${i} ${r.kind}${r.failed ? ' FAILED: ' + r.failed : ''}${r.hidden ? ' (page was hidden, not counted)' : ''}`); if (r.failed) return;
       L.push('  steps ms: ' + STEPS.filter((k) => k in r.step).map((k) => `${k} ${r.step[k]}`).join(', ') + `; upload ${r.upload}; waited for: ${r.held || 'nothing'}${r.size ? '; picture ' + r.size : ''}`);
       for (const [k] of FRAMES) if (r[k]) L.push(`  ${k}: ${r[k].frames} frames, median ${r[k].median}, p95 ${r[k].p95}, worst ${r[k].worst}, over 25: ${r[k].late}, over 50: ${r[k].over50}`); });
     return L.join('\n');
@@ -108,7 +113,7 @@
     if (s.at === i) { s.res.push({ kind, step: {}, failed: 'the page closed or reloaded itself during this round' }); save(s); return next(s); }   // a phone short of memory does that: worth knowing
     s.at = i; save(s); badge(`Test ${i + 1} of ${ROUNDS.length}, hands off`);
     let hid = document.hidden; const seen = () => { hid = hid || document.hidden; }; document.addEventListener('visibilitychange', seen);
-    let R; try { await sleep(4000); R = await Promise.race([round(kind), sleep(90000).then(() => { throw new Error('took longer than 90 s'); })]); } catch (e) { R = { kind, step: {}, failed: String(e && e.message || e).slice(0, 160) }; }
+    let R; try { await sleep(4000); await until(() => map && map.areTilesLoaded && map.areTilesLoaded(), 40000, 'the map did not load'); R = await Promise.race([round(kind), sleep(90000).then(() => { throw new Error('took longer than 90 s'); })]); } catch (e) { R = { kind, step: {}, failed: String(e && e.message || e).slice(0, 160) }; }
     if (hid) R.hidden = true;
     s.res.push(R); save(s); next(s);
   }
@@ -117,7 +122,7 @@
     const s = load(); if (s && s.res) return void go(s);
     sheet(`<h3>Panorama test</h3><p>It opens Kala Patthar five times and moves by itself, in the new engine and in today's. That takes about three minutes.</p>
       <p>Turn low power mode off, keep this page open and <b>don't touch the screen</b> until the report shows.</p><button class="go" data-b="start">Start the test</button>`);
-    box.onclick = (e) => { if (e.target.dataset.b === 'start') { box.onclick = null; const n = { t: Date.now(), res: [], at: -1 }; save(n); if (/[?&]pano=2/.test(location.search) && /nointro/.test(location.search)) go(n); else location.replace(addr('new')); } };
+    box.onclick = (e) => { if (e.target.dataset.b === 'start') { box.onclick = null; const n = { t: Date.now(), res: [], at: -1 }; save(n); if (!load()) { sheet('<h3>This page cannot keep notes</h3><p>Private browsing or blocked storage stops the test. Please open the link in a normal tab.</p>'); return; } if (/[?&]pano=2/.test(location.search) && /nointro/.test(location.search)) go(n); else location.replace(addr('new')); } };
   }
   window.PanoTest = { numbers, text: '', ROUNDS };
   if (document.readyState === 'complete') boot(); else addEventListener('load', boot);

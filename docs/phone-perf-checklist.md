@@ -77,8 +77,8 @@ Each line scores ✓✓ great, ✓ pass or ✗ fix. A build passes when nothing 
 
 `perf/pano.js` measures the panorama, not the map: <https://utkarshacad.github.io/himalaya-skyline/?panotest>. One tap, then hands off for about three minutes.
 
-- It opens Kala Patthar from the map five times, loading the page again each time: once to fill the terrain cache (not counted), then new, today, today, new. *New* is `?pano=2`, *today* is without it.
-- Per round: the time from the tap to each step of the opening, then the frames of the dive, the first 1.5 s after landing, a slow turn, stopping, a fast flick, a zoom and a fly-up.
+- It taps Kala Patthar on the map, waits two seconds on its card and taps *Dive in*, five times, loading the page again each time: once to fill the terrain cache (not counted), then new, today, today, new. *New* is `?pano=2`, *today* is without it.
+- Per round: the time from the tap on the place to each step of the opening, then the frames of the dive, the first 1.5 s after landing, a slow turn, stopping, a fast flick, a zoom and a fly-up.
 - The table shows the average of the two rounds of each. *Late* is a frame over 25 ms, so a 60 Hz screen missed one. The text to share holds every round.
-- A round in which the page reloaded itself, as iOS does when memory runs out, is reported as failed.
+- A round during which the page was hidden is reported but not counted. A round in which the page reloaded itself, as iOS does when memory runs out, is reported as failed.
 - It has no pass mark: it compares two engines on one phone. Low-power mode limits an iPhone to 30 frames a second and spoils the numbers.

@@ -257,7 +257,7 @@ function commitViewpoint(S) {
   resetPanoUi();
   openViewpoint({ def, ...vp, riverT: 450, startPitch }, { verts: RIVERS_ON ? verts : null, lines }, { heading: main ? main.az : 0, hfov: (W < 640 ? 50 : 62) * Math.PI / 180 });
   addDetailedRiversToMap(def.id, rivers);
-  if (GLPano.ok) GLPano.setTheme(PREFS.theme);
+  if (GLPano.ok) { GLPano.setTheme(PREFS.theme); GLPano.makeRoom(); }
   Warm.parked = false;
   $('pl-name').textContent = def.name;
   buildLabelEls(); updateProgress(); updateFlyUI();

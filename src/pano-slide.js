@@ -27,12 +27,17 @@ const PanoSlide = (() => {
     return out;
   }
   // The zoom the next tiles are drawn for, while the lens moves. q: pixels per radian on screen now, up: those of the tiles shown,
-  // goal: of the ones being drawn (0: none), dir: 1 zooming in, -1 out. 0: the tiles shown are still sharp enough. Pure
-  const IN = 1.2, OUT = 1 / 1.3;
-  function aimZoom(q, up, goal, dir) {
-    if (goal && (dir > 0 ? goal >= q * 0.97 && goal <= q * 1.5 : goal <= q * 1.03 && goal >= q / 1.7)) return goal;
-    if (up && (dir > 0 ? q <= up * 1.04 : q >= up / 1.04)) return 0;
-    return q * (dir > 0 ? IN : OUT);
+  // goal: of the ones being drawn (0: none), dir: 1 zooming in, -1 out, grow: how many times the zoom will change until new tiles
+  // are ready. 0: the tiles shown are still sharp enough. Tiles under way are kept as long as they beat the ones shown: a quick
+  // zoom that always started afresh would never get any. Pure
+  const IN = 1.2, OUT = 1.3, MOST_IN = 1.6, MOST_OUT = 1.8;
+  function aimZoom(q, up, goal, dir, grow = 1) {
+    if (dir > 0) {
+      if (goal && goal <= q * MOST_IN * 1.05 && (up ? goal >= up * 1.1 : goal >= q * 0.8)) return goal;
+      return up && q * grow <= up * 1.04 ? 0 : q * Math.min(MOST_IN, Math.max(IN, grow));
+    }
+    if (goal && goal >= q / MOST_OUT / 1.05 && (up ? goal <= up / 1.1 : goal <= q * 1.25)) return goal;
+    return up && q / grow >= up / 1.04 ? 0 : q / Math.min(MOST_OUT, Math.max(OUT, grow));
   }
   const VS = `#version 300 es
 precision highp float;
@@ -55,7 +60,7 @@ void main() {
     const S = { stats: { fills: 0, tiles: 0, slid: 0, scaled: 0 }, covered: false };
     let prog = null, U = null, vao = null, quads = null, tex = null, fb = null, layers = 0, w = 0, h = 0, cols = 0, rows = 0, scratch = [], small = null;
     let key = [], sets = [], spareLayers = [], reads = [], spare = [], at = null;
-    let turn = 0, pitch = 0, lastHeading = null, a0 = 0, dirX = 1, dirY = 1, q = 0, zoom = 1, up = null, goal = null, goingOut = false, beat = false;
+    let turn = 0, pitch = 0, lastHeading = null, a0 = 0, dirX = 1, dirY = 1, q = 0, zoom = 1, up = null, goal = null, goingOut = false, beat = false, pace = 0, short = false;
     const quad = new Float32Array(MOST * 3);
     function program() {
       const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
@@ -136,7 +141,7 @@ void main() {
       if (r.x1 - r.x0 >= cols) r = { ...r, x1: r.x0 + cols - 1 }; if (r.y1 - r.y0 >= rows) r = { ...r, y1: r.y0 + rows - 1 };
       const k = S.k, tall = r.x0 === r.x1, t = scratch[tall ? 0 : 1], rw = (r.x1 - r.x0 + 1) * TW, rh = (r.y1 - r.y0 + 1) * TH, got = [];
       for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) {
-        const l = layer(); if (l < 0) { for (const g of got) spareLayers.push(g.layer); return false; }
+        const l = layer(); if (l < 0) { for (const g of got) spareLayers.push(g.layer); short = true; return false; }
         got.push({ x, y, layer: l, dist: null });
       }
       const ww = rw + 2 * PAD, hh = rh + 2 * PAD;
@@ -188,7 +193,12 @@ void main() {
       return e >= FAR_CODE ? Infinity : e / (FAR_CODE - 1) * GL_FAR;
     };
     // up to n missing runs of block b; true when the block is complete
-    function complete(s, b, n) { const m = runs(b, has(s)); for (const r of m.slice(0, n)) if (!fill(s, r)) return false; return m.length <= n && !runs(b, has(s)).length; }
+    function complete(s, b, n) {
+      const m = runs(b, has(s)), mid = b.x0 + b.x1, off = (r) => Math.abs(r.x0 + r.x1 - mid);
+      if (m.length > n) m.sort((r, o) => off(r) - off(o));   // the middle first: zooming in, the sides may be out of sight before their turn comes
+      for (const r of m.slice(0, n)) if (!fill(s, r)) return false;
+      return m.length <= n && !runs(b, has(s)).length;
+    }
     // The picture of view v, from tiles. k: pixel sizes; list: everything besides direction and zoom that the picture depends on.
     // drawn: this very picture is on the canvas already, drawn straight.
     // 'shown': it is on the canvas, sharp or on its way to it (S.settled says which); 'not yet': some tiles were drawn, not enough to show; 'direct': draw this frame yourself
@@ -196,10 +206,11 @@ void main() {
       let same = key.length === list.length; for (let i = 0; same && i < list.length; i++) same = key[i] === list[i];
       size(k.bw, k.bh); S.k = k; S.v = v; S.settled = false;
       const z = k.ppr * k.s;
-      if (!same) { key = list.slice(); S.clear(); a0 = v.heading; turn = 0; lastHeading = v.heading; q = z; zoom = 1; }
+      if (!same) { key = list.slice(); S.clear(); a0 = v.heading; turn = 0; lastHeading = v.heading; q = z; zoom = 1; pace = 0; }
       const d = angDiff(v.heading, lastHeading), moved = z !== q; lastHeading = v.heading;
       turn += d; if (d) dirX = d > 0 ? 1 : -1; if (v.pitch !== pitch) dirY = v.pitch > pitch ? 1 : -1; pitch = v.pitch;   // counted on past 360 degrees, so there is no seam
-      if (moved) zoom = z > q ? 1 : -1; q = z;
+      if (moved) zoom = z > q ? 1 : -1;
+      pace = still ? 0 : pace * 0.6 + Math.log(z / q) * 0.4; q = z;   // how fast the lens moves, a frame
       if (!same && !still) return 'direct';               // the eye or the light is moving: no tile would last longer than this frame
       const exact = sets.find((s) => s.q === q);
       if (!up && !drawn && (still || (beat = !beat))) return 'direct';   // nothing to show yet: the straight draw comes first, and a frame that has one has no time for many tiles
@@ -214,17 +225,19 @@ void main() {
     }
     // another zoom than that of the tiles: show those, scaled, and draw the next ones meanwhile
     function zoomed(exact, still) {
-      const want = still || !up ? q : aimZoom(q, up.q, goal ? goal.q : 0, zoom);
+      const fast = Math.abs(pace) * (cols + 2) > 0.2, n = (still && up) || fast ? 2 : 1;   // runs a frame
+      const want = still || !up ? q : aimZoom(q, up.q, goal ? goal.q : 0, zoom, Math.exp(Math.abs(pace) * (cols + 2) / n));
       if (goal && goal.q !== want) drop(goal);
-      goingOut = zoom < 0 && want !== q;
+      goingOut = zoom < 0 && want < q; short = false;
       if (want) {
         goal = goal || exact || newSet(want);
-        if (complete(goal, box(goal, goingOut), still && up ? 2 : 1)) { const old = up; up = goal; goal = null; if (old && old !== up) drop(old); S.settled = up.q === q; }
+        if (complete(goal, box(goal, goingOut), n)) { const old = up; up = goal; goal = null; if (old && old !== up) drop(old); S.settled = up.q === q; }
       }
-      if (!up) return still ? 'not yet' : 'direct';
+      if (short && up) drop(up);                            // no room for both: the old ones give way, or the new ones would never be ready
+      if (!up) return still && !short ? 'not yet' : 'direct';
       // the edges of the picture on screen, where a zoom out or a turn uncovers them
       const m = runs(box(up), has(up)); if (m.length > 4) return 'direct';
-      for (const r of m) if (!fill(up, r)) return 'direct';
+      for (const r of m) if (!fill(up, r)) { if (goal) drop(up); return 'direct'; }
       return m.length && runs(box(up), has(up)).length ? 'direct' : 'shown';
     }
     // rowsFirst: the strip above comes first (a landing looks up next).

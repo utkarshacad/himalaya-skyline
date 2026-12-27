@@ -770,13 +770,12 @@ const GLPano = (() => {
     for (let c = 0; c < SECTOR; c++) for (let a = c * rows; a < (c + 1) * rows - 1; a++) for (const v of [a, a + rows, a + 1, a + rows, a + rows + 1, a + 1]) all[k++] = v;
     gl.bindVertexArray(null); P._bufs = [buffer(gl.ELEMENT_ARRAY_BUFFER, all)]; gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
     vao = up.sec.map((S) => S.va); nIdx = cols * (rows - 1) * 6; P.mesh.seen = up.sec.reduce((n, S) => n + S.start[SECTOR], 0);
-    makeRoom();
   }
-  // the tiles' memory too, before the first frame needs it
-  function makeRoom() {
-    const W = stage.clientWidth, H = stage.clientHeight; if (!W || !H || slideOff) return;
+  // the tiles' memory too, before the first frame needs it; not while the place's card is only being read
+  P.makeRoom = () => {
+    const W = stage.clientWidth, H = stage.clientHeight; if (!PANO2 || !vao || !W || !H || slideOff) return;
     try { if (!slide) makeSlide(); const k = still3({ W, H, dpr: devicePixelRatio || 1 }); slide.room(k.bw, k.bh); } catch (e) { if (!gl.isContextLost()) slideOff = true; }
-  }
+  };
   P.setLook = (p) => { gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, P.mesh.sec[p.c0 / SECTOR].bufs[1]); gl.bufferData(gl.ARRAY_BUFFER, p.attr, gl.STATIC_DRAW); };
   // columns c .. c+n-1 (no further than the last one), of all the ground or of the part in sight; returns the indices drawn
   function drawSectors(c, n, seen) {
@@ -1066,8 +1065,10 @@ const GLPano = (() => {
   }
   // the tiles (src/pano-slide.js): usable while the picture depends on nothing but the direction
   let slide = null, slideOff = false;
+  // a tile outlives the reveal it may be drawn in, so it is drawn as if there were none
+  const bare = (f) => { const s = P.sweep; P.sweep = null; try { return f(); } finally { P.sweep = s; } };
   const makeSlide = () => { slide = P.slide = PanoSlide.create(gl, {
-    scene: (sv, to) => { if (scene(sv, to) < 0) throw new Error('scene'); }, finish: (t, x, y) => finishPass(v0, theme, t.col, t.dep, x, y) }); };
+    scene: (sv, to) => { if (bare(() => scene(sv, to)) < 0) throw new Error('scene'); }, finish: (t, x, y) => bare(() => finishPass(v0, theme, t.col, t.dep, x, y)) }); };
   const still3 = (v) => { const k = Math.min(P.DPR_MAX, v.dpr || 1, Math.sqrt(P.STILL_PX / Math.max(1, v.W * v.H))) * (P.halved ? 0.5 : 1), ex = deviceSize(stage);
     return ex && k >= Math.min(P.DPR_MAX, v.dpr || 1) && ex.cssW === v.W && ex.cssH === v.H ? { bw: ex.w, bh: ex.h, s: ex.w / v.W } : { bw: Math.round(v.W * k), bh: Math.round(v.H * k), s: k }; };
   const lightDone = () => { const B = theme && theme.bake, own = !!B && P.mesh.light === (theme.rock ? 'moon' : 'sun'); return !own || performance.now() - litAt >= LIGHT_MS; };
