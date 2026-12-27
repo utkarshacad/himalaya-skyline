@@ -1,6 +1,20 @@
 // The search on the map (owner, 27 Dec 2026): names, slips of the finger and coordinates find the place; its panorama opens with
 // names, looking at mountains, with no sky showing through the ground; what is typed goes to nobody.
 const H = require('./harness');
+// the whole way with the real map and the newer panorama (?pano=2): an open postcard makes room, the field is gone in flight and back on the map
+async function flight(browser) {
+  const { page, errors } = await H.open({ browser, theme: 'light', query: '?engine=terra&nointro&pano=2', viewport: { width: 393, height: 760 } });
+  await page.waitForFunction(() => map && document.querySelector('.lp-icons')); await page.evaluate(() => selectVp(VIEWPOINTS[1]));
+  await page.waitForFunction(() => !document.getElementById('lp-card').hidden); await page.evaluate(() => Search.open());
+  H.check(await page.evaluate(() => document.getElementById('lp-card').hidden), 'the postcard closes when the search opens');
+  await page.fill('#se-in', 'mt goecha la'); await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.getElementById('home').classList.contains('grade'));
+  H.check(await page.evaluate(() => getComputedStyle(document.getElementById('search')).visibility === 'hidden'), 'the field is gone during the flight');
+  await page.waitForFunction(() => Dive.stats.last && Dive.stats.last.ok && CUR.def.name.startsWith('Goecha')); await H.panoDrawn(page); await H.shot(page, 'search-goecha');
+  H.check(await page.evaluate(() => CUR.more.length > 2 && GLPano.mesh && !!GLPano.mesh.eye), 'it lands in the panorama of the new engine, with names');
+  await page.click('#to-map'); await page.waitForFunction(() => !document.getElementById('home').classList.contains('grade') && getComputedStyle(document.getElementById('search')).visibility === 'visible');
+  H.check(errors.length === 0, 'the flight: no console errors ' + errors.join(' | ').slice(0, 200)); await page.close();
+}
 H.run('search: any place, and its panorama', async (keep) => {
   await H.serve();
   const browser = await require('playwright').chromium.launch({ args: H.LAUNCH_ARGS });
@@ -40,6 +54,7 @@ H.run('search: any place, and its panorama', async (keep) => {
   }
   H.check(holes === 0, `no sky under the mountains, all the way round (${holes} px)`);
   H.check(!asked.some((u) => /namche/i.test(u)) && !asked.some((u) => !/localhost|127\.0\.0\.1|elevation-tiles|terrarium/.test(u)), 'what is typed goes to nobody');
+  await flight(browser);
   H.check(errors.length === 0, 'no console errors ' + errors.join(' | ').slice(0, 200));
   return browser;
 });
