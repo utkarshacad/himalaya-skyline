@@ -345,7 +345,8 @@ async function sectors(msg, crews, each) {
 }
 let finishT = 0, CUR_EYE = 0;                                          // the eye the sectors are built for: the viewpoint's own, on the ground
 async function buildSeen(opts) {
-  const light = opts.light || meshLight(), moonAz = opts.moonAz != null ? opts.moonAz : (opts.main || 0) - MOON_LEFT, t0 = performance.now(), parts = [], all = eyeOff > 0;   // all: seen from the air
+  const light = opts.light || meshLight(), moonAz = opts.moonAz != null ? opts.moonAz : (opts.main || 0) - MOON_LEFT, t0 = performance.now(), parts = [];
+  const all = eyeOff > 0 && opts.eye == null;           // seen from the air (a new place starts on the ground: only its build brings its own eye)
   if (opts.eye != null) CUR_EYE = opts.eye;
   await sectors({ sun: bakeSun(light, moonAz), look: !!opts.look, all }, workers.length, (p) => parts.push(p));
   stats.meshBuilds++; stats.meshMs = performance.now() - t0;
@@ -707,7 +708,7 @@ const GLPano = (() => {
       () => { gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); draw(progSky, fbo); },
       () => filled((b) => meshAttribs(b, b), () => { gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LESS); draw(progT, fbo); }),
       () => flat(progCrest, crestFbo), () => flat(progEdge, null), () => flat(progOutl, null),
-      ...(PANO2 ? [() => { if (!slide) makeSlide(); slide.warm(); }] : []),
+      ...(PANO2 ? [() => { try { if (!slide) makeSlide(); slide.warm(); } catch (e) { console.warn('panorama tiles: ' + e.message); slideOff = true; } }] : []),
     ];
   }
   // how the mesh's numbers are laid out, for the vertex array being filled
