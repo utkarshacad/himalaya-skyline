@@ -135,7 +135,8 @@ let cardVp = null, cardTrek = null, cardAlt = null;   // cardAlt: the card's sec
 function openCard(v) {
   const c = CARDS[v.id] || {}, m = mainPeak(v), card = $l('lp-card');
   cardVp = v; trekCardMode(null, v);
-  if (!Warm.diving) warmViewpoint(v);                           // build the panorama now, while the postcard is read
+  // build the panorama while the postcard is read, once the card is up: started with the tap, it held the card's first frames back
+  requestAnimationFrame(() => setTimeout(() => { if (!Warm.diving && cardVp === v) warmViewpoint(v); }));
   const img = $l('lp-img'); img.alt = `The view from ${v.name}`; img.src = c.img || '';
   img.onerror = () => { img.removeAttribute('src'); };
   const ph = $l('lp-photo'); ph.classList.remove('develop'); void ph.offsetWidth; ph.classList.add('develop');

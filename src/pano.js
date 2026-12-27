@@ -106,17 +106,24 @@ function loadTile(z, x, y) {
   return p;
 }
 
+// for long work on the page's own thread: after a few milliseconds of it, the page gets to draw a frame
+function breather() {
+  let since = performance.now();
+  return async () => { if (performance.now() - since < 4) return; await new Promise((go) => setTimeout(go)); since = performance.now(); };
+}
+const PIECE = 1 << 18;                                    // heights handled in one go (1 MB)
 const TILES_QUIET = 45000;   // no tile at all for this long: go on without the missing ones
 async function buildLevels(vp, onProgress) {
   const specs = [{ z: 12, maxD: 7000, cover: 9000 }, { z: 11, maxD: 20000, cover: 23000 }, { z: 10, maxD: 72000, cover: 76000 }, { z: 9, maxD: vp.maxD, cover: vp.maxD + 8000 }];
   const jobs = [];
+  const breathe = breather();                              // tiles that are already here arrive all at once
   for (const s of specs) {
     const W = 256 * Math.pow(2, s.z);
     const mpp = 40075016.7 * Math.cos(vp.lat * Math.PI / 180) / W;
     const cx = (vp.lon + 180) / 360 * W, cy = (1 - mercN(vp.lat) / Math.PI) / 2 * W, r = s.cover / mpp;
     const tx0 = Math.floor((cx - r) / 256), tx1 = Math.floor((cx + r) / 256), ty0 = Math.floor((cy - r) / 256), ty1 = Math.floor((cy + r) / 256);
     const L = { z: s.z, W, maxD: s.maxD, x0: tx0 * 256, y0: ty0 * 256, w: (tx1 - tx0 + 1) * 256, h: (ty1 - ty0 + 1) * 256 };
-    L.data = new Float32Array(L.w * L.h).fill(NaN);   // tiles that never arrive stay NaN: elevAt falls through to the coarser level
+    L.data = new Float32Array(L.w * L.h); for (let i = 0; i < L.data.length; i += PIECE) { L.data.fill(NaN, i, i + PIECE); await breathe(); }   // tiles that never arrive stay NaN: elevAt falls through to the coarser level
     s.L = L;
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
       // skip corner tiles that lie fully outside the circle
@@ -134,7 +141,7 @@ async function buildLevels(vp, onProgress) {
     while (queue.length) {
       const j = queue.shift();
       try {
-        const t = await loadTile(j.z, j.tx, j.ty); if (over) return;
+        const t = await loadTile(j.z, j.tx, j.ty); await breathe(); if (over) return;
         const ox = j.tx * 256 - j.L.x0, oy = j.ty * 256 - j.L.y0;
         for (let r = 0; r < 256; r++) j.L.data.set(t.subarray(r * 256, r * 256 + 256), (oy + r) * j.L.w + ox);
       } catch (e) { if (over) return; failed++; }
@@ -385,7 +392,17 @@ async function startWorkers(levels, vpMsg) {
   stopWorkers();
   const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
   workers = Array.from({ length: n }, makeWorker);
-  await Promise.all(workers.map(w => new Promise((res) => { w._ready = res; w.postMessage({ cmd: 'init', levels, vp: vpMsg }); })));
+  // the terrain is some 25 MB and each worker needs its own: copied in one go it held the page up for several frames
+  const mine = workers, all = Promise.all(mine.map((w) => new Promise((res) => { w._ready = res; }))), breathe = breather();
+  for (const w of mine) {
+    w.postMessage({ cmd: 'init', levels: levels.map((l) => ({ ...l, data: null })), vp: vpMsg });
+    for (let k = 0; k < levels.length; k++) for (let i = 0; i < levels[k].data.length; i += PIECE) {
+      if (workers !== mine) return;                        // another place took over
+      const part = levels[k].data.slice(i, i + PIECE); w.postMessage({ cmd: 'heights', level: k, at: i, part }, [part.buffer]); await breathe();
+    }
+    w.postMessage({ cmd: 'whole' });
+  }
+  await all;
 }
 function stopWorkers() { for (const w of workers) w.terminate(); workers = []; dropGen(G); dropGen(Gprev); G = Gprev = null; }
 
