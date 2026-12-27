@@ -83,7 +83,7 @@ void main(){
     for(float r=1.5;r<reach;r*=1.7)up=max(up,(H(c+ivec2(round(q*r)))-h0)/(r*cell));
     open+=1.-up/sqrt(1.+up*up);
   }
-  a/=wa*cell;e/=we*cell;A=vec4(a,e);B=vec4(b1/v1-b2/v2,b2/v2-b3/v3,(h0-5500.)/1000.,open/8.);
+  a/=wa*cell;e/=we*cell;vec4 s=vec4(a,e);A=s/sqrt(1.+s*s)*.5+.5;B=vec4(clamp(vec2(b1/v1-b2/v2,b2/v2-b3/v3)/120.+.5,0.,1.),0.,open/8.);
 }
 `;
 /* One piece of the painting. No hour in here: a = in the sun (.a: pale air behind the ridge), b = in the shade (.a: mist on the ice),
@@ -158,6 +158,9 @@ uniform vec3 Sa;layout(location=0) out vec4 oa;layout(location=1) out vec4 ob;
 layout(location=2) out vec4 oc;layout(location=3) out vec4 od;layout(location=4) out vec4 oe;
 ${LIB}
 /* where the circle closes, the washes of both ends melt into each other, or an upright seam would show */
+/* slopes and bends are stored in 8 bits a value (LEAN packs them) */
+vec4 un4(vec4 a){a=clamp(a*2.-1.,-.995,.995);return a/sqrt(1.-a*a);}vec4 slo(sampler2D t,vec2 u,float l){return un4(cu2(t,u,l));}
+vec4 ben(sampler2D t,vec2 u,float l){vec4 b=cu2(t,u,l);return vec4((b.xy-.5)*120.,0.,b.w);}
 float tS=0.;const vec2 ROUND=vec2(6.2831853*PX,0);float nv(sampler2D t,int c,vec2 v,float k){
   float a=n(t,c,v,k);return tS>0.?mix(a,n(t,c,v-ROUND,k),tS):a;
 }
@@ -174,12 +177,12 @@ void main(){
       1.)+vec2(99,410),230.);
   float d=length(p),km=d/1000.;vec2 u=unit(p),un=u/${NB[2]}.,uf=(u+fo)/8./${FB[2]}.,q=min(un,1.-un);
   float w=st(.0,.03,min(q.x,q.y)),mpd=d/PX;
-  float l=log2(max(d/cam.z/16.87*1.1,1.));vec4 A=w>0.?cu2(nA,un,l):vec4(0),B=w>0.?cu2(nB,un,l):vec4(0);
+  float l=log2(max(d/cam.z/16.87*1.1,1.));vec4 A=w>0.?slo(nA,un,l):vec4(0),B=w>0.?ben(nB,un,l):vec4(0);
   if(w<1.){
-    A=mix(cu2(fA,uf,l-3.),A,w);B=mix(cu2(fB,uf,l-3.),B,w);
+    A=mix(slo(fA,uf,l-3.),A,w);B=mix(ben(fB,uf,l-3.),B,w);
   }
   float h=w>=1.?bi(nH,u,.5):mix(bi(fH,(u+fo)/8.,1.),w>0.?bi(nH,u,.5):0.,w);
-#define BR(s) (w>.5?cu2(nA,un,log2(max(mpd*(s)/16.87*1.1,1.))):cu2(fA,uf,log2(max(mpd*(s)/16.87*1.1,1.))-3.))
+#define BR(s) (w>.5?slo(nA,un,log2(max(mpd*(s)/16.87*1.1,1.))):slo(fA,uf,log2(max(mpd*(s)/16.87*1.1,1.))-3.))
   vec4 g13=BR(13.);vec3 N1=nor(A.xy),N3=nor(A.zw);float steep=length(A.xy);
   vec2 gb=vec2(g13.z,-g13.w),rt=vec2(cos(ang.x),-sin(ang.x)),tw=-vec2(sin(ang.x),cos(ang.x));
   float mg=length(gb)+1e-4;vec2 dn=normalize(vec2(-dot(gb,rt)/mg,mg+.12*dot(-gb,tw)/mg));
@@ -320,7 +323,7 @@ void strokes(){
 }
 /* our own ground in front (FORE), drawn twice as fine and averaged here, so its edges are smooth */
 void main(){
-  strokes();if(front<.5)return;vec2 u=gl_FragCoord.xy/vec2(textureSize(fa,0))*2.;
+  strokes();if(front<.5)return;vec2 u=gl_FragCoord.xy/516.;
   vec4 F=texture(fd,u);if(F.a<.01)return;float k=F.a;
   oa=mix(oa,vec4(texture(fa,u).rgb/k,0.),k);ob=mix(ob,vec4(texture(fb,u).rgb/k,0.),k);
   oc=mix(oc,vec4(texture(fc,u).rgb/k,.36),k);od=mix(od,vec4(F.rgb/k,1.),k);
@@ -441,7 +444,7 @@ const float RIM=21./${PX0.toFixed(3)},TOPQ=514./516.;
   X=paper(clamp(X,0.,1.),v,n3);k*=fade;o=vec4(X*k,k);
 }
 `;
-const AIR = HEAD + `uniform sampler2D s0,s1;uniform vec4 b0;
+const AIR = HEAD + `uniform sampler2D s0,s1,hills;uniform vec4 b0;
 ` + LIGHT + `float band(float y,float a,float b){
   float m=clamp(1.25-abs(y-(a+b)*.5)/((b-a)*.5),0.,1.);return m*m*(3.-2.*m);
 }
@@ -474,7 +477,11 @@ void main(){
   float halo=pow(max(0.,1.-ds/330.),2.)*.62+pow(max(0.,1.-ds/980.),3.)*.30;
   C=glow(C,vec3(1.,.875,.60),halo*(.35+.65*up)*warm);C=glow(C,vec3(1.,.95,.72),exp(-ds*ds/5200.)*up*warm*.8);
   C=glow(C,vec3(1.,.87,.68),beam(vec2(dx,v.y-sunp.y),ds,n(wash,1,v,200.))*ray*up*.12);
-  C=mix(C,vec3(1.,.985,.925),st(34.,27.,ds+n3*1.2)*st(0.,.2,warm));o=vec4(paper(clamp(C,0.,1.),v,n3),1.)*fade;
+  C=mix(C,vec3(1.,.985,.925),st(34.,27.,ds+n3*1.2)*st(0.,.2,warm));
+  /* land that is not painted yet stands in mist, a little lower than its true line, so no edge of it shows round the finished pieces */
+  float under=texture(hills,vec2(ang.x/6.2831853,.5)).x-.03-ang.y;
+  if(under>0.)C=mix(C,mix(haze*vec3(.70,.74,.84),mist,st(0.,.34,under+.03*n3)),st(0.,.006,under));
+  o=vec4(paper(clamp(C,0.,1.),v,n3),1.)*fade;
 }
 `;
 // the ground in front (src/paint-ground.js), into one piece: the same four layers as DAB, premultiplied by how much of a dot is covered

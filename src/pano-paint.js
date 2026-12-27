@@ -13,7 +13,7 @@ const PanoPaint = (() => {
     near: [1553836, 877816, 1536], far: [1514 * 1024, 854 * 1024, 1024], cells: { near: 16.873, far: 134.98 } };
   const PX0 = 2400 / (74 * RAD) * 2532 / 1400;            // dots of the painting in one radian: the size its brush strokes are measured in
   const Q = 512, EDGE = 2, M = 64;                        // dots across a piece; its border; the land around it the brush may look at
-  const P0 = Q * 10 / TAU, ROWS = 4;                      // the roughest level: ten pieces round, four up
+  const RING = 5, ROWS = 2, P0 = Q * RING / TAU;          // the roughest level: five pieces round, two up, so ten hold the whole circle
   const TOP = 1.165, LO = TOP - ROWS * Q / P0;            // height angles the pieces cover
   const SKY = [-.14, 1.5];                                // and the sky
   const WAIT_MS = 12000, FADE_MS = 700, RISE = 150;        // longest wait at the first look; its fade; metres of climb over which it gives way
@@ -92,7 +92,7 @@ const PanoPaint = (() => {
   function create(gl) {
     const S = { state: 'off', stats: { pieces: 0, frames: 0, size: 0 }, hour: 8, fx: { hollows: 1, soft: .6, grain: 1, relief: 1 } };   // fx: how strong each effect is, 0 to 1
     let T = {}, prog = null, land = null, top = null, none = null, keep = null, wet = null, fbs = null, keepFb = null, desks = new Map(), sky = null, fore = null;
-    let has = new Map(), free = [], job = null, list = null, sig = '', near = 0, deep = 4, touch = false, epoch = 0;
+    let has = new Map(), free = [], job = null, list = null, sig = '', near = 0, deep = 5, touch = false, epoch = 0;
     let budget = 5e5, now_ = 0, sync = null, sent = 0, took = 0, sentWork = 0, opened = false, view = null, movedAt = 0;
 
     // ---- WebGL in short ----
@@ -160,7 +160,7 @@ const PanoPaint = (() => {
       const jobs = [['nA', 'nB', 'nH', PLACE.near[2], { unit: .5, cell: PLACE.cells.near, s1: 1.3, s2: 4.3, s3: 11, big: 2, reach: 90 }],
         ['fA', 'fB', 'fH', PLACE.far[2], { unit: 1, cell: PLACE.cells.far, s1: .55, s2: .8, s3: 1.6, big: 1, reach: 24 }]];
       for (const [a, b, h, w, vals] of jobs) {
-        for (const n of [a, b]) T[n] = store(11, gl.RGBA16F, w, w, gl.LINEAR);
+        for (const n of [a, b]) T[n] = store(11, gl.RGBA8, w, w, gl.LINEAR);
         for (let y = 0; y < w; y += 256) {
           into([T[a], T[b]]); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.viewport(0, 0, w, w); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, y, w, 256);
           use(prog.lean, vals, { hs: T[h] }); full(); fence(); tidy();
@@ -178,7 +178,7 @@ const PanoPaint = (() => {
       if (!alive()) return;
       land = L; prog = P; none = none || gl.createVertexArray(); fbs = fbs || [0, 1, 2, 3, 4].map(() => gl.createFramebuffer());
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);   // these are heights and hours, not colours
-      const put = (im, f) => tex(() => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, im), f);
+      const put = (im, f) => tex(() => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, gl.RG, gl.UNSIGNED_BYTE, im), f);
       T.nH = put(nr, gl.NEAREST); T.fH = put(fr, gl.NEAREST); T.mesh = put(mesh, gl.NEAREST); T.nW = put(wn, gl.LINEAR); T.fW = put(wf, gl.LINEAR);
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL);
       const R = new Float32Array(L.rows * 4); for (let j = 0; j < L.rows; j++) R.set([L.rr[j], L.base[j], L.q[j], 0], j * 4);
@@ -187,10 +187,11 @@ const PanoPaint = (() => {
       T.ring = tex(() => { gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 512, 1, 0, gl.RED, gl.UNSIGNED_BYTE, spokes(512));
         gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); }, gl.LINEAR, gl.REPEAT);
       await slopes(alive); if (!alive()) return;
-      touch = matchMedia('(pointer: coarse)').matches; deep = touch ? 3 : 4;
-      let n = touch ? 80 : navigator.deviceMemory >= 8 ? 128 : 104; while (!drawer(n)) n = Math.round(n * .7);
+      touch = matchMedia('(pointer: coarse)').matches; deep = touch ? 4 : 5;
+      let n = touch ? 22 : 72;                              // 4.3 MB each: a phone keeps the view and the circle in rough, a laptop the circle
+      while (!drawer(n)) n = Math.round(n * .7);
       S.stats.size = n; free = Array.from({ length: n }, (_, i) => i);
-      makeFront(); skyline(); bakeSky(touch ? 3072 : 4096); tidy();
+      skyline(); bakeSky(touch ? 2048 : 4096); tidy();
     }
 
     // ---- the drawer of finished pieces, and the desk a piece is painted on ----
@@ -202,8 +203,18 @@ const PanoPaint = (() => {
         return t; });
       if (gl.getError()) { keep.forEach((t) => gl.deleteTexture(t)); keep = null; if (n < 20) throw new Error('not enough graphics memory'); return false; }
       keepFb = gl.createFramebuffer();
-      wet = [0, 1, 2, 3, 4].map(() => { const t = store(10, gl.RGBA8, Q + 2 * M, Q + 2 * M, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return t; });
       return true;
+    }
+    // the sheets a piece is painted on. They are put away whenever there is nothing left to paint
+    function tools() {
+      if (wet) return;
+      wet = [0, 1, 2, 3, 4].map(() => { const t = store(10, gl.RGBA8, Q + 2 * M, Q + 2 * M, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return t; });
+      makeFront();
+    }
+    function putAway() {
+      if (!wet) return;
+      [...wet, ...Object.values(fore.layers)].forEach((t) => gl.deleteTexture(t)); desks.forEach(dropDesk); desks = new Map();
+      gl.deleteBuffer(fore.b); gl.deleteVertexArray(fore.va); wet = fore = null;
     }
     const dropDesk = (o) => { [o.spot, ...o.g].forEach((t) => gl.deleteTexture(t)); gl.deleteRenderbuffer(o.dep); gl.deleteFramebuffer(o.f); };
     function depthTarget(t, w, h) {
@@ -217,7 +228,7 @@ const PanoPaint = (() => {
       const k = P / PX0, up32 = (x) => Math.ceil(x / 32) * 32, mx = up32(M + 80 * Math.max(1, k)), mb = up32(M + 512 * k), w = Q + 2 * mx, h = Q + M + mb;
       const spot = store(1, gl.RG32UI, w, h, gl.NEAREST);
       s = { w, h, mx, mb, spot, g: [0, 1].map(() => store(1, gl.RG16F, w, h, gl.LINEAR)), ...depthTarget(spot, w, h) };
-      desks.set(P, s); if (desks.size > 2) { const [p, o] = desks.entries().next().value; dropDesk(o); desks.delete(p); }
+      desks.set(P, s); if (desks.size > (touch ? 1 : 2)) { const [p, o] = desks.entries().next().value; dropDesk(o); desks.delete(p); }
       return s;
     }
     // which spot of the land every dot looks at. cam: middle azimuth, middle height angle, dots per radian
@@ -235,11 +246,13 @@ const PanoPaint = (() => {
       top = new Float32Array(w).fill(LO);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (buf[(y * w + x) * 4] || buf[(y * w + x) * 4 + 1]) top[x] = LO + (y + 3) / ppr;
       gl.deleteTexture(t); gl.deleteFramebuffer(d.f); gl.deleteRenderbuffer(d.dep);
+      T.hills = store(1, gl.R16F, w, 1, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);   // so a place not painted yet lies in mist
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, 1, gl.RED, gl.FLOAT, top);
     }
     function bakeSky(w) {                                  // how thick each wash of the sky lies, once; the hour colours it
       const h = Math.round(w * (SKY[1] - SKY[0]) / TAU);
-      sky = [0, 1].map(() => { const t = store(1, gl.RGBA16F, w, h, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); return t; });
-      into(sky); gl.viewport(0, 0, w, h); use(prog.sky, { b0: [...SKY, 0, 0], box: [w, h] }); full();
+      sky = store(1, gl.RGBA16F, w, h, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      into([sky]); gl.viewport(0, 0, w, h); use(prog.sky, { b0: [...SKY, 0, 0], box: [w, h] }); full();
     }
 
     // the ground in front, over one piece: drawn on its own sheets, twice as fine, and laid over the strokes in the last step
@@ -254,7 +267,7 @@ const PanoPaint = (() => {
     function drawFront(P, az, alt) {
       const { W, va, count, layers } = fore, sunUp = 6.9, sunGone = 17.6;   // when the sun reaches and leaves the top itself
       into(Object.values(layers)); gl.viewport(0, 0, W, W); for (let i = 0; i < 4; i++) gl.clearBufferfv(gl.COLOR, i, [0, 0, 0, 0]);
-      use(prog.fore, { cam: [az, alt, P, 0], dots: [W / 2, W / 2], z0: 1, eyeH: PaintGround.EYE, day: [(sunUp - 5.8) / 6.8, (sunGone - 11.4) / 6.8] });
+      use(prog.fore, { cam: [az, alt, P, 0], dots: [Q + 2 * EDGE, Q + 2 * EDGE], z0: 1, eyeH: PaintGround.EYE, day: [(sunUp - 5.8) / 6.8, (sunGone - 11.4) / 6.8] });
       gl.bindVertexArray(va); gl.drawArrays(gl.TRIANGLES, 0, count); gl.bindVertexArray(none);
     }
 
@@ -264,6 +277,7 @@ const PanoPaint = (() => {
         gl.enable(gl.SCISSOR_TEST); gl.scissor(0, y, H, k); draw(); gl.disable(gl.SCISSOR_TEST); y += k; yield k * H * cost; }
     }
     function* paint(lay, P, X, Y) {
+      tools();
       const s = desk(P), { w, h, mx, mb } = s, box = [w, h], z = PX0 / P, z0 = 2 ** Math.floor(Math.log2(z) + .5), A = w * h, W = Q + 2 * M;
       const cam = [(X * Q - mx + w / 2) / P, LO + (Y * Q - mb + h / 2) / P, P, 0], n = spots(s.f, w, h, cam, w / 2 / P + .01);
       yield 2e4 + n * 90;
@@ -289,7 +303,7 @@ const PanoPaint = (() => {
 
     // ---- which pieces are wanted. A piece is named level/column/row ----
     function empty(n, i, j) {                              // nothing but sky in it
-      const c = 10 << n, a = Math.floor(mod(i, c) / c * 1024) - 1, b = Math.ceil((mod(i, c) + 1) / c * 1024) + 1, y = LO + j * Q / (P0 * 2 ** n);
+      const c = RING << n, a = Math.floor(mod(i, c) / c * 1024) - 1, b = Math.ceil((mod(i, c) + 1) / c * 1024) + 1, y = LO + j * Q / (P0 * 2 ** n);
       for (let x = a; x <= b; x++) if (top[mod(x, 1024)] > y) return false;
       return true;
     }
@@ -298,20 +312,20 @@ const PanoPaint = (() => {
       return [Math.floor((v.heading - w) * P / Q), Math.floor((v.heading + w) * P / Q), Math.max(0, row(v.pitch - h)), Math.min(last_, row(v.pitch + h))];
     }
     function cells(n, more) {                              // the ones in view (and `more` around it), middle first
-      const [i0, i1, j0, j1] = range(n, more), c = 10 << n, k = P0 * 2 ** n / Q, ci = view.heading * k - .5, cj = (view.pitch - LO) * k - .5, o = [];
+      const [i0, i1, j0, j1] = range(n, more), c = RING << n, k = P0 * 2 ** n / Q, ci = view.heading * k - .5, cj = (view.pitch - LO) * k - .5, o = [];
       for (let i = i0; i <= Math.min(i1, i0 + c - 1); i++) for (let j = j0; j <= j1; j++) if (!empty(n, i, j)) o.push([Math.hypot(i - ci, j - cj), [n, mod(i, c), j].join('/')]);
       return o.sort((a, b) => a[0] - b[0]).map((x) => x[1]);
     }
     function level() {
       let n = 0; while (n < deep && P0 * 2 ** n < view.dots * (touch ? .75 : .9)) n++;
-      while (n > 0 && cells(n).length > S.stats.size * .5) n--;
+      while (n > 0 && cells(n).length + (touch ? cells(0).length : 0) > S.stats.size * (touch ? .95 : .5)) n--;
       return n;
     }
     // everything worth having, best first; never more than the drawer holds, so nothing is thrown away only to be painted again
     function plan() {
       const n = level(), calm = performance.now() - movedAt > 1500, s = [n, calm, ...range(n), ...range(0)].join(); if (list && sig === s) return list;
       sig = s; near = n; const out = new Set(), size = S.stats.size, add = (a) => a.forEach((k) => out.size < size - 1 && out.add(k));
-      add(cells(0)); add(cells(n)); add(cells(0, 1e3)); add(cells(n, .4));
+      add(cells(0)); add(cells(n)); add(cells(0, 1e3)); add(cells(n, .4)); if (touch) return (list = [...out]);
       const fits = (a) => a.filter((q) => !out.has(q)).length < size - out.size;
       let k = n; while (k > 0 && !fits(cells(k, 1e3))) k--;
       add(cells(k, 1e3));                                  // the whole circle as sharp as the drawer can hold: turning back never paints again
@@ -336,7 +350,7 @@ const PanoPaint = (() => {
       if (job && !plan().includes(job.k)) { has.delete(job.k); free.push(job.t.lay); job = null; }
       let did = 0, landed = false;
       while (did < now_) {
-        job = job || next(); if (!job) break;
+        job = job || next(); if (!job) { if (performance.now() - movedAt > 1500) putAway(); break; }
         const r = job.it.next(); if (!r.done) { did += r.value; continue; }
         job.t.born = performance.now(); S.stats.pieces++; job = null; landed = true;
       }
@@ -349,7 +363,7 @@ const PanoPaint = (() => {
     function best(n, i, j, from = n) { for (let k = from; k >= 0; k--) { const t = has.get([k, i >> n - k, j >> n - k].join('/')); if (t && t.born) return { t, k }; } return null; }
     function hourLight(v, scale, w, h) {
       const H = S.hour, sun = sunAt(H), K = lightAt(H), s = sun.dir;
-      return { ...K, sk: K.sky, cam: [v.heading, v.pitch, v.ppr * scale, 0], box: [w, h], hour: H, S: s, sunp: [sun.az * PX0, -sun.al * PX0, 0, 0], mode: 2, grain: 1.3,
+      return { ...K, sk: K.sky, cam: [v.heading, v.pitch, v.ppr * scale, 0], box: [w, h], hour: H, S: s, sunp: [...(S.spot || [sun.az * PX0, -sun.al * PX0]), 0, 0], mode: 2, grain: 1.3,
         up: sunUp(H), th: .40 * s[2] + .055 + .17 * step(10.5, 13.5, H) * step(16.8, 15.5, H),
         noon: .42 + (.16 - .42) * step(10.5, 13, H) * step(17.2, 16, H), softK: S.fx.soft, relief: S.fx.relief, gr: Math.log2(PX0 / (v.ppr * scale)), b0: [...SKY, 0, 0] };
     }
@@ -377,10 +391,10 @@ const PanoPaint = (() => {
     // draws the view over what the bound target holds; alpha: 1 covers it. Returns true while a new piece is still fading in
     S.frame = (v, w, h, scale, alpha) => {
       look(v, scale); plan();
-      const now = performance.now(), n = near, U = hourLight(view, scale, w, h), hw = view.W / 2 / view.ppr, hh = view.H / 2 / view.ppr, tp = prog.tile, P = P0 * 2 ** n, c = 10 << n;
+      const now = performance.now(), n = near, U = hourLight(view, scale, w, h), hw = view.W / 2 / view.ppr, hh = view.H / 2 / view.ppr, tp = prog.tile, P = P0 * 2 ** n, c = RING << n;
       let fading = false; S.stats.frames++;
       gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(none);
-      use(prog.air, { ...U, fade: alpha, r: [view.heading - hw, view.pitch - hh, view.heading + hw, view.pitch + hh], q: [0, 0, 1, 1] }, { s0: sky[0], s1: sky[1] });
+      use(prog.air, { ...U, fade: alpha, r: [view.heading - hw, view.pitch - hh, view.heading + hw, view.pitch + hh], q: [0, 0, 1, 1] }, { s0: sky, s1: sky });
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       use(tp, U, { a: keep[0], b: keep[1], c: keep[2], d: keep[3] });
       const put = (f, r, i, j, fade) => {
@@ -413,13 +427,13 @@ const PanoPaint = (() => {
     function forget() { epoch++; T = {}; keep = wet = sky = fore = view = list = job = sync = null; share = askedAt = stepAt = 0; S.shown = S.easing = false;
       desks = new Map(); has = new Map(); free = []; opened = false; sentWork = 0; budget = 5e5; S.state = 'off'; }
     S.release = () => {                                    // back on the map: the memory goes back; the programs stay
-      if (!gl.isContextLost()) { Object.values(T).concat(keep || [], wet || [], sky || [], fore ? Object.values(fore.layers) : []).forEach((t) => gl.deleteTexture(t)); desks.forEach(dropDesk);
+      if (!gl.isContextLost()) { Object.values(T).concat(keep || [], sky || []).forEach((t) => gl.deleteTexture(t)); putAway();
         if (keepFb) gl.deleteFramebuffer(keepFb);
-        if (fore) { gl.deleteBuffer(fore.b); gl.deleteVertexArray(fore.va); } if (sync) gl.deleteSync(sync); }
+        if (sync) gl.deleteSync(sync); }
       keepFb = null; forget();
     };
     S.lost = () => { forget(); prog = none = fbs = keepFb = null; };
     return S;
   }
-  return { create, PLACE, sunAt, sunUp, lightAt, spokes };
+  return { create, PLACE, PX0, sunAt, sunUp, lightAt, spokes };
 })();
