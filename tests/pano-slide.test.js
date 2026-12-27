@@ -63,7 +63,7 @@ H.run('pano-slide: stored picture, triangles in sight, no wait at a stop', async
     const rest = async () => { for (let i = 0; i < 3000 && !(GLPano.still && !needDraw && GLPano.last().slid); i++) await new Promise(requestAnimationFrame); };
     for (let i = 0; i < 3000 && m.finishing; i++) await new Promise(requestAnimationFrame);
     const done = !!m.whole; m.finishing = true;            // held back, as on a slow phone
-    if (done) { m.whole = false; const blank = new Int16Array(SECTOR * m.rows * 6); for (let c = 0; c < m.cols; c += SECTOR) GLPano.setLook({ c0: c, attr: blank }); }
+    if (done) { m.whole = false; const blank = new Int16Array((SECTOR + 1) * m.rows * 6); for (let c = 0; c < m.cols; c += SECTOR) GLPano.setLook({ c0: c, attr: blank }); }
     PanoCam.look(1.84, -.1); PanoCam.flyTo(800); PanoCam.eye(800); viewMoved(); await rest(); drawGL(); const early = grab();
     m.finishing = false; await finishMesh(m); await rest(); drawGL(); const a = grab(), at = GLPano.slide.origin();
     PanoCam.look(at.heading, at.pitch); GLPano.setStillWhole(true); drawGL(); const b = grab(); GLPano.setStillWhole(false);

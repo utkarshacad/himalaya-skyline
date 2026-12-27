@@ -342,7 +342,7 @@ function tick(t) {
       drawPano(); drawGL(); updateLabels(); drawCompass(); drawRose(); drawMini();
       if (scopeOn) updateScope(); if (guessTarget) positionGuess();
     }
-    if (PANO2 && GLPano.idle()) { glRivers(); if (scopeOn) updateScope(true); }   // the distances of the view at rest have arrived
+    if (PANO2 && GLPano.idle(scopeOn)) { glRivers(); if (scopeOn) updateScope(true); }   // the distances of the view at rest have arrived
     drawRivers(t);
     Calm.frame(t);
   } catch (e) { console.error(e); }

@@ -345,12 +345,12 @@ async function sectors(msg, crews, each) {
 }
 let finishT = 0, CUR_EYE = 0;                                          // the eye the sectors are built for: the viewpoint's own, on the ground
 async function buildSeen(opts) {
-  const light = opts.light || meshLight(), moonAz = opts.moonAz != null ? opts.moonAz : (opts.main || 0) - MOON_LEFT, t0 = performance.now(), parts = [];
+  const light = opts.light || meshLight(), moonAz = opts.moonAz != null ? opts.moonAz : (opts.main || 0) - MOON_LEFT, t0 = performance.now(), parts = [], up = opts.look ? null : GLPano.startMesh();
   const all = eyeOff > 0 && opts.eye == null;           // seen from the air (a new place starts on the ground: only its build brings its own eye)
   if (opts.eye != null) CUR_EYE = opts.eye;
-  await sectors({ sun: bakeSun(light, moonAz), look: !!opts.look, all }, workers.length, (p) => parts.push(p));
+  await sectors({ sun: bakeSun(light, moonAz), look: !!opts.look, all }, workers.length, (p) => { parts.push(p); if (up) GLPano.putPart(up, p); });
   stats.meshBuilds++; stats.meshMs = performance.now() - t0;
-  return { cols: MESH_COLS, rows: MESH_ROWS, light, moonAz, crew: workers[0], parts, eye: CUR_EYE, whole: all };
+  return { cols: MESH_COLS, rows: MESH_ROWS, light, moonAz, crew: workers[0], parts, up, eye: CUR_EYE, whole: all };
 }
 // the look of the ground out of sight, for a raised eye: worked out quietly once the panorama is open, by half the workers
 async function finishMesh(m) {
@@ -529,7 +529,7 @@ function glSettle() {
   if (!GLPano.slides) GLPano.readDepthGrid(4);           // the tiles bring their own distances, without a wait
   glRivers();
   if (scopeOn) updateScope(true);
-  if (PANO2) { clearTimeout(finishT); finishT = setTimeout(() => finishMesh(GLPano.mesh), 1500); }
+  if (PANO2) { clearTimeout(finishT); finishT = setTimeout(() => { if (!Warm.diving && !intro) finishMesh(GLPano.mesh); }, 1500); }   // never during a dive: the map needs the processor then; the landing settles once more
   drawPano(); updateLabels(); drawCompass(); drawRose(); drawMini();   // the rest of a frame, without drawing the GL one twice
 }
 function revealPano() { const v = $('veil'); if (v.style.opacity !== '0') v.style.opacity = '0'; }
@@ -719,7 +719,7 @@ const GLPano = (() => {
   }
   function setup() {
     jobs = null; built = false; grounds = []; kpc = gl.getExtension('KHR_parallel_shader_compile');
-    vao = null; nIdx = 0; fbo = null; crestFbo = null; texCrest = null; P.texCam = null; lastKey = ''; fw = fh = 0; P.halved = false; if (slide) slide.lost();
+    vao = null; nIdx = 0; fbo = null; crestFbo = null; texCrest = null; coming = null; P.texCam = null; lastKey = ''; fw = fh = 0; P.halved = false; if (slide) slide.lost();
   }
   P.init = (canvas) => {
     P.canvas = canvas;
@@ -746,44 +746,49 @@ const GLPano = (() => {
     } catch (e) { console.warn('WebGL2 panorama unavailable', e); P.ok = false; }
     return P.ok;
   };
-  // ?pano=2: one buffer of vertices, column after column (the first column again at the end), cut into sectors of 64 columns. Numbers
-  // inside a sector fit 16 bits, so one short index serves the whole ground, and a second one holds only the triangles in sight
-  function setSectors(m) {
-    const { cols, rows } = m, bytes = (cols + 1) * rows * 12, bufs = [0, 1, 2, 3].map(() => gl.createBuffer()), n = cols / SECTOR;
-    P.mesh = { cols, rows, light: m.light, moonAz: m.moonAz, crew: m.crew, eye: m.eye, whole: !!m.whole, sec: [] }; P._bufs = bufs; aimMoon();
+  // ?pano=2: the ground in sectors of 64 columns, each with buffers of its own, filled in one go: no driver has to copy the whole
+  // ground to change a part. Numbers inside a sector fit 16 bits, so one short index serves them all, and each has a second
+  // one with only the triangles in sight. A sector goes up as soon as its worker is done, so no single frame carries them all.
+  let coming = null;                                       // the mesh on its way; setMesh puts it to use, and one that never arrives makes room for the next
+  const buffer = (kind, data) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, gl.STATIC_DRAW); return b; };
+  const dropSectors = (m) => { if (m) for (const S of m.sec) if (S) { gl.deleteVertexArray(S.va); for (const b of S.bufs) gl.deleteBuffer(b); } };
+  P.startMesh = () => { dropSectors(coming); return (coming = { sec: [] }); };
+  P.putPart = (up, p) => {
+    if (up !== coming || gl.isContextLost()) return;
     gl.bindVertexArray(null);
-    for (const b of [0, 1]) { gl.bindBuffer(gl.ARRAY_BUFFER, bufs[b]); gl.bufferData(gl.ARRAY_BUFFER, bytes, gl.STATIC_DRAW); }
-    for (const p of m.parts) { putColumns(0, p.c0, p.pos, 3); P.setLook(p); }
+    const pos = buffer(gl.ARRAY_BUFFER, p.pos), attr = buffer(gl.ARRAY_BUFFER, p.attr), seen = buffer(gl.ELEMENT_ARRAY_BUFFER, p.index), va = gl.createVertexArray();
+    gl.bindVertexArray(va); meshAttribs(pos, attr); gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
+    up.sec[p.c0 / SECTOR] = { va, bufs: [pos, attr, seen], start: p.start };
+  };
+  function setSectors(m) {
+    const { cols, rows } = m; let up = m.up;
+    if (!up || up !== coming) { up = P.startMesh(); for (const p of m.parts) P.putPart(up, p); }   // the graphics context was lost on the way
+    coming = null;
+    P.mesh = { cols, rows, light: m.light, moonAz: m.moonAz, crew: m.crew, eye: m.eye, whole: !!m.whole, sec: up.sec }; aimMoon();
     const all = new Uint16Array(SECTOR * (rows - 1) * 6); let k = 0;
     for (let c = 0; c < SECTOR; c++) for (let a = c * rows; a < (c + 1) * rows - 1; a++) for (const v of [a, a + rows, a + 1, a + rows, a + rows + 1, a + 1]) all[k++] = v;
-    vao = [];
-    for (let i = 0; i < n; i++) { const va = gl.createVertexArray(); vao.push(va); gl.bindVertexArray(va); meshAttribs(bufs[0], bufs[1], i * SECTOR * rows * 12); }
-    gl.bindVertexArray(null);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufs[2]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, all, gl.STATIC_DRAW);
-    let seen = 0; for (const p of m.parts) seen += p.index.length;
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufs[3]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, seen * 2, gl.STATIC_DRAW); seen = 0;
-    for (const p of m.parts) { gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, seen * 2, p.index); P.mesh.sec[p.c0 / SECTOR] = { at: seen, start: p.start }; seen += p.index.length; }
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
-    nIdx = cols * (rows - 1) * 6; P.mesh.seen = seen;
+    gl.bindVertexArray(null); P._bufs = [buffer(gl.ELEMENT_ARRAY_BUFFER, all)]; gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
+    vao = up.sec.map((S) => S.va); nIdx = cols * (rows - 1) * 6; P.mesh.seen = up.sec.reduce((n, S) => n + S.start[SECTOR], 0);
+    makeRoom();
   }
-  // a sector's numbers (per: how many a vertex has) into buffer b; the first column goes in at the end as well
-  function putColumns(b, c0, data, per) {
-    const { cols, rows } = P.mesh; gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, P._bufs[b]);
-    gl.bufferSubData(gl.ARRAY_BUFFER, c0 * rows * 12, data); if (!c0) gl.bufferSubData(gl.ARRAY_BUFFER, cols * rows * 12, data, 0, rows * per);
+  // the tiles' memory too, before the first frame needs it
+  function makeRoom() {
+    const W = stage.clientWidth, H = stage.clientHeight; if (!W || !H || slideOff) return;
+    try { if (!slide) makeSlide(); const k = still3({ W, H, dpr: devicePixelRatio || 1 }); slide.room(k.bw, k.bh); } catch (e) { if (!gl.isContextLost()) slideOff = true; }
   }
-  P.setLook = (p) => putColumns(1, p.c0, p.attr, 6);
+  P.setLook = (p) => { gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, P.mesh.sec[p.c0 / SECTOR].bufs[1]); gl.bufferData(gl.ARRAY_BUFFER, p.attr, gl.STATIC_DRAW); };
   // columns c .. c+n-1 (no further than the last one), of all the ground or of the part in sight; returns the indices drawn
   function drawSectors(c, n, seen) {
     const per = (P.mesh.rows - 1) * 6; let drawn = 0;
     while (n > 0) {
       const i = Math.floor(c / SECTOR), a = c - i * SECTOR, k = Math.min(n, SECTOR - a), S = P.mesh.sec[i];
-      const from = seen ? S.at + S.start[a] : a * per, count = seen ? S.start[a + k] - S.start[a] : k * per;
-      gl.bindVertexArray(vao[i]); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, P._bufs[seen ? 3 : 2]); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, from * 2);
+      const from = seen ? S.start[a] : a * per, count = seen ? S.start[a + k] - S.start[a] : k * per;
+      gl.bindVertexArray(S.va); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, seen ? S.bufs[2] : P._bufs[0]); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, from * 2);
       drawn += count; c += k; n -= k;
     }
     return drawn;
   }
-  const freeMesh = () => { for (const a of [].concat(vao || [])) gl.deleteVertexArray(a); vao = null; for (const b of P._bufs || []) gl.deleteBuffer(b); P._bufs = []; };
+  const freeMesh = () => { if (P.mesh && P.mesh.sec) dropSectors(P.mesh); else if (vao) gl.deleteVertexArray(vao); vao = null; for (const b of P._bufs || []) gl.deleteBuffer(b); P._bufs = []; };
   P.setMesh = (m) => {
     if (m.parts) { P.ready = false; litAt = 0; freeMesh(); return setSectors(m); }
     P.ready = false; P.mesh = { cols: m.cols, rows: m.rows, light: m.light, moonAz: m.moonAz, crew: m.crew }; litAt = 0; aimMoon();   // the arrays live on the GPU only
@@ -801,7 +806,8 @@ const GLPano = (() => {
   P.setLight = (m) => {
     if (m.parts) { for (const p of m.parts) P.setLook(p); P.mesh.light = m.light; P.mesh.whole = !!m.whole; litAt = performance.now(); return; }
     gl.bindBuffer(gl.ARRAY_BUFFER, P._bufs[1]); gl.bufferData(gl.ARRAY_BUFFER, m.attr, gl.STATIC_DRAW); P.mesh.light = m.light; litAt = performance.now(); };
-  P.clearMesh = () => { P.ready = false; P.mesh = null; if (PANO2) { freeMesh(); P.slides = false; if (slide) slide.release(); }   // back on the map: the tiles' memory goes back too
+  P.clearMesh = () => { P.ready = false; if (PANO2) { freeMesh(); dropSectors(coming); coming = null; P.slides = false; if (slide) slide.release(); }   // back on the map: the tiles' memory goes back too
+    P.mesh = null;
     if (vao && gl) gl.deleteVertexArray(vao); for (const b of P._bufs || []) gl.deleteBuffer(b); P._bufs = []; vao = null; nIdx = 0; };
   // every colour of a theme as a Float32Array, prepared once (nothing is converted per frame)
   // the dark look's light stands where the mesh's shadows were cast from
@@ -1067,32 +1073,32 @@ const GLPano = (() => {
   // true: this frame came from the tiles (or the picture already up is right and they are nearly ready)
   function slideFrame(v) {
     filling = false;
-    P.slides = PANO2 && !slideOff && !!vao && !!nIdx && !dusk && P.sweep == null && P.style !== 'outline' && !!theme && lightDone();
-    if (!P.slides) return false;
+    const can = PANO2 && !slideOff && !!vao && !!nIdx && !dusk && P.style !== 'outline' && !!theme && lightDone();
+    P.slides = can && P.sweep == null;
+    if (!P.slides && !(can && P.ready && ++sweeps % 5 === 0)) return false;   // while the ranges are being revealed, a strip every few frames: at the landing the picture is ready
     try {
       if (!slide) makeSlide();
       const k = still3(v); k.ppr = v.W / v.hfov; v0 = v;
-      const same = slide.aim(v, k, [k.ppr, k.s, k.bw, k.bh, v.eye, v.ground, v.maxD, v.snowLine, theme,
-        P.mesh, P.mesh.light, v.eye === P.mesh.eye || !!P.mesh.whole, P.art.edges, P.art.snow, P.art.contours]);
-      if (!same) { slide.covered = false; if (!P.still) return false; }   // the lens or the eye is moving: no tile would last longer than this frame
-      if (!slide.complete(slide.covered ? 9 : P.still ? 3 : 1)) {   // filling up after a change: a run or two a frame, and the picture on screen stays
-        slide.covered = false; filling = P.fading = true;
-        return P.still && !!last && last.key === lookKey(v);
-      }
-      slide.covered = true;
+      const up = !!last && last.key === lookKey(v);        // this very picture is on screen already
+      const got = slide.frame(v, k, [k.s, k.bw, k.bh, v.eye, v.ground, v.maxD, v.snowLine, theme,
+        P.mesh, P.mesh.light, v.eye === P.mesh.eye || !!P.mesh.whole, P.art.edges, P.art.snow, P.art.contours], P.still || !P.slides, up || !P.slides);
+      if (!P.slides) { if (got === 'shown') slide.ahead(true); return false; }
+      if (got === 'direct') { filling = P.still; return false; }
+      filling = P.fading = !slide.settled;                 // sharper tiles are on their way: a run a frame
+      if (got === 'not yet') return up;                    // the picture on screen stays until they are there
       if (P.canvas.width !== k.bw || P.canvas.height !== k.bh) { P.canvas.width = k.bw; P.canvas.height = k.bh; }
-      slide.show(); P.fading = false; P.ready = true;
+      slide.show(); P.ready = true;
       remember(v, k.bw, k.bh, k.s, k.ppr); last.slid = true;
       return true;
     } catch (e) { if (!gl.isContextLost()) { console.warn('panorama tiles: ' + e.message); slideOff = true; P.slides = false; } return false; }
   }
-  let v0 = null, filling = false;
+  let v0 = null, filling = false, sweeps = 0, rest = false;
   const lookKey = (v) => [v.heading, v.pitch, v.hfov, v.eye, v.maxD, v.W, v.H, theme && theme.name, P.mesh && P.mesh.light, P.art.edges, P.art.snow, P.art.contours, P.style].join();
   // between frames, when nobody asked for a picture: the next tile beyond the view, and the distances that have arrived
-  P.idle = () => {
+  P.idle = (ask) => {                                      // ask: somebody wants distances during a move too
     if (!slide || !P.slides || !slide.covered || !vao || gl.isContextLost()) return false;
-    if (slide.collect() && !slide.waiting() && P.still) return true;
-    if (slide.drew) slide.drew = false; else slide.ahead();   // a frame that had to draw a strip itself is not given a second one
+    if ((P.still || ask || slide.waiting() > 12) && slide.collect() && !slide.waiting() && P.still) return true;
+    if (slide.drew) slide.drew = false; else if (P.still || (rest = !rest)) slide.ahead();   // a frame that had to draw a strip itself is not given a second one
     return false;
   };
   P.setStillWhole = (on) => { slideOff = on; };           // tests: the same view without the tiles

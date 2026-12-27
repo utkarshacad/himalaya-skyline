@@ -195,6 +195,7 @@ function updateScope(force) {
     return;
   }
   const d = depthAtAng(G, view.heading, view.pitch);
+  if (d !== d && GLPano.slides) return;                    // the tiles' distances are on their way: the card changes when they are here
   if (!(d === d) || d === Infinity) {
     const key = 'sky'; if (key === scopeKey && !force) return; scopeKey = key;
     setInfo({ nm: 'Open sky', meta: `${(wrap(view.heading) * 180 / Math.PI).toFixed(1)}° ${dirWord(view.heading)}` }, true); return;
