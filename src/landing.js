@@ -4,14 +4,12 @@
 const $l = (id) => document.getElementById(id);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const qs = new URLSearchParams(location.search);
-// automated tests open the game straight onto the map unless they ask for the intro (?intro)
 // back from a trek film opened in the panorama, when the browser did not keep this page as it was: dive straight back in
 const BACK_VP = (() => { try { const id = sessionStorage.getItem('hs-pano-back'); sessionStorage.removeItem('hs-pano-back');
   const nav = performance.getEntriesByType('navigation')[0]; return id && nav && nav.type === 'back_forward' ? id : null; } catch (e) { return null; } })();
-// the window plays on the first visit only (owner, 22 Dec); a note in the visitor's own browser remembers it. ?intro shows it again
-const SEEN_KEY = 'himalaya-skyline-window', SEEN = (() => { try { return localStorage.getItem(SEEN_KEY) === '1'; } catch (e) { return false; } })();
-const RETURNING = SEEN && !qs.has('intro') && !qs.has('nointro') && !BACK_VP;
-const SKIP = RETURNING || qs.has('nointro') || !!BACK_VP || (navigator.webdriver && !qs.has('intro'));
+// every visit opens on the map itself (owner, 27 Dec: "directly open on the map view"); the window seat plays only from the wordmark, or with ?intro
+const WINDOW = qs.has('intro') && !qs.has('nointro') && !BACK_VP;
+const QUIET = qs.has('nointro') || !!BACK_VP || navigator.webdriver;   // QUIET: tests and the way back from a film get no drift, sound or coach marks
 
 // ---------- postcards: real photographs (Wikimedia Commons), shown through an ink-wash filter ----------
 const CARDS = {
@@ -98,13 +96,13 @@ function wakeSound(swell) {
 function runCabin() {
   try { if (typeof map !== 'undefined' && map) map.jumpTo(startCam()); } catch (e) {}
   wakeSound(true);
-  Cabin.run(mapReady(performance.now()), () => { try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {} reveal(); }, () => Sound.bowl());
+  Cabin.run(mapReady(performance.now()), reveal, () => Sound.bowl());
 }
-// a later visit opens on the map itself; the way back to the window gets ready once the map is up and nobody is touching it
+// the game opens on the map itself; the way back to the window gets ready once the map is up and nobody is touching it
 function openOnMap() {
   try { if (typeof map !== 'undefined' && map) map.jumpTo(startCam()); } catch (e) {}
   let taken = false; for (const ev of ['pointerdown', 'wheel', 'keydown']) addEventListener(ev, () => { taken = true; }, { capture: true, once: true, passive: true });
-  wakeSound(false); warmOpen(() => taken).then(() => { if (Cabin.open) return; if (taken) openDeepLink(); else reveal(); }); readyFlight();
+  wakeSound(false); warmOpen(() => taken).then(() => { if (Cabin.open) return; if (!taken) reveal(); else if (!openDeepLink()) coachOnce(); }); readyFlight();
 }
 function readyFlight() {
   if (RM || (navigator.connection && navigator.connection.saveData)) return;
@@ -146,8 +144,13 @@ function reveal() {
   if (openDeepLink()) return;
   // one continuous shot: the whole range glides very slowly toward the peaks until the first touch, key or wheel
   try { if (typeof map !== 'undefined' && map && !RM) drift(); } catch (e) {}
+  coachOnce();
+}
+function coachOnce() {   // a first visitor only; also when they took hold of the map before it had drawn
   let seen = false; try { seen = localStorage.getItem('himalaya-skyline-coached') === '1'; } catch (e) {}
-  if (!seen) setTimeout(coach, RM ? 300 : 2600);
+  // never over a postcard, the window or the panorama: it waits until the map is in front again
+  const show = () => { if (Cabin.open || Warm.diving || !$l('lp-card').hidden || $l('home').classList.contains('gone')) setTimeout(show, 1000); else coach(); };
+  if (!seen) setTimeout(show, RM ? 300 : 2600);
 }
 const COACH = [
   ['Travel the range', matchMedia('(pointer: coarse)').matches ? 'Drag to roam 2,400 km of mountains. Pinch to zoom, and use two fingers to tilt and turn.'
@@ -407,7 +410,7 @@ document.addEventListener('keydown', (e) => {
 
 // ---------- start ----------
 buildRoute();
-const LandingTest = { Sound, openCard, closeCard, earnedCount, SKIP, treks: Treks.TREKS };
+const LandingTest = { Sound, openCard, closeCard, earnedCount, treks: Treks.TREKS };
 addHomeChrome();
 Treks.start({ open: openTrekCard, close: closeCard, dismiss: dismissCard });
 $l('home-brand').onclick = backToCabin;
@@ -416,8 +419,8 @@ LandingTest.cabinView = () => Cabin.view();
 LandingTest.startCam = startCam; LandingTest.drift = drift; LandingTest.reveal = reveal;
 LandingTest.shareUrl = shareUrl;
 if (TEST_HOOKS) window.__landing = LandingTest;
-if (RETURNING) { openOnMap(); return; }
+if (WINDOW) { runCabin(); return; }
+if (!QUIET) { openOnMap(); return; }
 if (BACK_VP) readyFlight();
-if (SKIP) { if (deepVp || deepTrek) warmOpen().then(openDeepLink); return; }
-runCabin();
+if (deepVp || deepTrek) warmOpen().then(openDeepLink);
 })();

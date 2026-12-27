@@ -13,7 +13,7 @@ Free, nothing to install, works on phones and computers.
 | | |
 |---|---|
 | ![Map of the whole Himalaya with six viewpoints](docs/readme/map.jpg) | ![Quiz mode, with a question mark above each peak](docs/readme/quiz.jpg) |
-| **Travel the whole range.** Start in a window seat above the clouds, scroll down to a 3D map, pick a viewpoint and dive in without a loading screen. | **Name the skyline.** Press **?** to hide the names, then type each peak you recognise. Every answer opens a short story about the mountain. |
+| **Travel the whole range.** Open on a 3D map of the whole range, pick a viewpoint and dive in without a loading screen. | **Name the skyline.** Press **?** to hide the names, then type each peak you recognise. Every answer opens a short story about the mountain. |
 | ![The Pangarchulla trek film, with the trail and its stops](docs/readme/trek-film.jpg) | ![Pangarchulla cut into paper-like height layers](docs/readme/exploded.jpg) |
 | **Fly a trek.** Follow the six-day Pangarchulla trek as a 3D film, stop by stop. | **Pull a mountain apart.** Lift the ground around you into height layers to see how it is shaped. |
 
