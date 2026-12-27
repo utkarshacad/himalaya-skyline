@@ -108,7 +108,10 @@ void main() {
     const id = (x, y) => x * 4096 + y + 2048;
     const has = (s) => (x, y) => s.tiles.has(id(x, y));
     const newSet = (z) => { const s = { q: z, tiles: new Map() }; sets.push(s); return s; };
-    function drop(s) { for (const t of s.tiles.values()) { spareLayers.push(t.layer); t.layer = -1; } s.tiles.clear(); sets = sets.filter((o) => o !== s); if (up === s) up = null; if (goal === s) goal = null; }
+    function drop(s) {
+      for (const t of s.tiles.values()) { spareLayers.push(t.layer); t.layer = -1; }
+      s.tiles.clear(); sets = sets.filter((o) => o !== s); if (up === s) up = null; if (goal === s) goal = null;
+    }
     S.clear = () => { sets = []; up = goal = null; spareLayers = Array.from({ length: layers }, (_, i) => layers - 1 - i); for (const a of reads) a.tiles = []; S.covered = false; };
     S.release = () => { free(); w = h = layers = 0; S.clear(); };
     S.lost = () => { tex = null; prog = null; scratch = []; small = null; reads = []; spare = []; w = h = layers = 0; S.clear(); };
@@ -200,42 +203,52 @@ void main() {
       if (!same && !still) return 'direct';               // the eye or the light is moving: no tile would last longer than this frame
       const exact = sets.find((s) => s.q === q);
       if (!up && !drawn && (still || (beat = !beat))) return 'direct';   // nothing to show yet: the straight draw comes first, and a frame that has one has no time for many tiles
-      if (up && up === exact) {                             // a turn: what is missing comes in at once
-        if (goal && goal !== up) drop(goal); goal = null;
-        if (!complete(up, box(up), 9)) { S.covered = false; return 'direct'; }
-        S.settled = true;
-      } else {
-        const want = still || !up ? q : aimZoom(q, up.q, goal ? goal.q : 0, zoom);
-        if (goal && goal.q !== want) drop(goal);
-        goingOut = zoom < 0 && want !== q;
-        if (want) {
-          goal = goal || sets.find((s) => s.q === want) || newSet(want);
-          if (complete(goal, box(goal, goingOut), still && up ? 2 : 1)) { const old = up; up = goal; goal = null; if (old && old !== up) drop(old); S.settled = up.q === q; }
-        }
-        if (!up) { S.covered = false; return still ? 'not yet' : 'direct'; }
-        // the edges of the picture on screen, where a zoom out or a turn uncovers them
-        const m = runs(box(up), has(up)); if (m.length > 4) { S.covered = false; return 'direct'; }
-        for (const r of m) if (!fill(up, r)) { S.covered = false; return 'direct'; }
-        if (m.length && runs(box(up), has(up)).length) { S.covered = false; return 'direct'; }
-      }
-      S.covered = true; return 'shown';
+      const got = up && up === exact ? turned() : zoomed(exact, still);
+      S.covered = got === 'shown'; return got;
     };
+    // a turn at the zoom of the tiles: what is missing comes in at once
+    function turned() {
+      if (goal && goal !== up) drop(goal); goal = null;
+      if (!complete(up, box(up), 9)) return 'direct';
+      S.settled = true; return 'shown';
+    }
+    // another zoom than that of the tiles: show those, scaled, and draw the next ones meanwhile
+    function zoomed(exact, still) {
+      const want = still || !up ? q : aimZoom(q, up.q, goal ? goal.q : 0, zoom);
+      if (goal && goal.q !== want) drop(goal);
+      goingOut = zoom < 0 && want !== q;
+      if (want) {
+        goal = goal || exact || newSet(want);
+        if (complete(goal, box(goal, goingOut), still && up ? 2 : 1)) { const old = up; up = goal; goal = null; if (old && old !== up) drop(old); S.settled = up.q === q; }
+      }
+      if (!up) return still ? 'not yet' : 'direct';
+      // the edges of the picture on screen, where a zoom out or a turn uncovers them
+      const m = runs(box(up), has(up)); if (m.length > 4) return 'direct';
+      for (const r of m) if (!fill(up, r)) return 'direct';
+      return m.length && runs(box(up), has(up)).length ? 'direct' : 'shown';
+    }
     // rowsFirst: the strip above comes first (a landing looks up next).
     // one run beyond the view: along the turn first, then the other side, as far as the store allows, then above and below. False: nothing left
     S.ahead = (rowsFirst) => {
       if (!up || up.q !== q || goal) return false;
       const b = box(up), n = b.y1 - b.y0 + 1, room = Math.floor((layers - (b.x1 - b.x0 + 1) * (n + 2)) / n), front = Math.ceil(room * 0.6), back = room - front;
-      const side = (dir, far) => { for (let i = 1; i <= far; i++) { const x = dir > 0 ? b.x1 + i : b.x0 - i, r = runs({ x0: x, x1: x, y0: b.y0, y1: b.y1 }, has(up))[0]; if (r) return r; } return null; };
+      const side = (dir, far) => {
+        for (let i = 1; i <= far; i++) { const x = dir > 0 ? b.x1 + i : b.x0 - i, r = runs({ x0: x, x1: x, y0: b.y0, y1: b.y1 }, has(up))[0]; if (r) return r; }
+        return null;
+      };
       const row = (y) => (Math.abs((y + .5) * TH / up.q) < 1.6 ? runs({ x0: b.x0, x1: b.x1, y0: y, y1: y }, has(up))[0] : null);
-      const r = (rowsFirst && row(b.y1 + 1)) || side(dirX, Math.min(1, front)) || row(dirY > 0 ? b.y1 + 1 : b.y0 - 1) || side(dirX, front) || side(-dirX, back) || row(dirY > 0 ? b.y0 - 1 : b.y1 + 1);
+      const above = b.y1 + 1, below = b.y0 - 1, first = dirY > 0 ? above : below;
+      const r = (rowsFirst && row(above)) || side(dirX, Math.min(1, front)) || row(first) || side(dirX, front) || side(-dirX, back) || row(above + below - first);
       return !!r && fill(up, r);
     };
     // lay the tiles out on the canvas: one texture read per pixel
     S.show = () => {
       if (!prog) program();
-      const exact = up.q === q, r = q / up.q, b = box(up), ox = exact ? Math.round(turn * q - w / 2) : turn * q - w / 2, oy = exact ? Math.round(pitch * q - h / 2) : pitch * q - h / 2;
+      const exact = up.q === q, r = q / up.q, b = box(up), whole = exact ? Math.round : (x) => x, ox = whole(turn * q - w / 2), oy = whole(pitch * q - h / 2);
       let n = 0;
-      for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) { const t = up.tiles.get(id(x, y)); quad[n * 3] = x * TW * r - ox; quad[n * 3 + 1] = y * TH * r - oy; quad[n * 3 + 2] = t.layer; n++; }
+      for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) {
+        const t = up.tiles.get(id(x, y)); quad[n * 3] = x * TW * r - ox; quad[n * 3 + 1] = y * TH * r - oy; quad[n * 3 + 2] = t.layer; n++;
+      }
       at = exact ? { heading: a0 + (ox + w / 2) / q, pitch: (oy + h / 2) / q } : { heading: S.v.heading, pitch: S.v.pitch };
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
       gl.useProgram(prog); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.uniform1i(U.uTiles, 0);

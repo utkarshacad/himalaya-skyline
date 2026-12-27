@@ -529,7 +529,8 @@ function glSettle() {
   if (!GLPano.slides) GLPano.readDepthGrid(4);           // the tiles bring their own distances, without a wait
   glRivers();
   if (scopeOn) updateScope(true);
-  if (PANO2) { clearTimeout(finishT); finishT = setTimeout(() => { if (!Warm.diving && !intro) finishMesh(GLPano.mesh); }, 1500); }   // never during a dive: the map needs the processor then; the landing settles once more
+  // never during a dive: the map needs the processor then, and the landing settles once more
+  if (PANO2) { clearTimeout(finishT); finishT = setTimeout(() => { if (!Warm.diving && !intro) finishMesh(GLPano.mesh); }, 1500); }
   drawPano(); updateLabels(); drawCompass(); drawRose(); drawMini();   // the rest of a frame, without drawing the GL one twice
 }
 function revealPano() { const v = $('veil'); if (v.style.opacity !== '0') v.style.opacity = '0'; }
@@ -806,7 +807,7 @@ const GLPano = (() => {
   P.setLight = (m) => {
     if (m.parts) { for (const p of m.parts) P.setLook(p); P.mesh.light = m.light; P.mesh.whole = !!m.whole; litAt = performance.now(); return; }
     gl.bindBuffer(gl.ARRAY_BUFFER, P._bufs[1]); gl.bufferData(gl.ARRAY_BUFFER, m.attr, gl.STATIC_DRAW); P.mesh.light = m.light; litAt = performance.now(); };
-  P.clearMesh = () => { P.ready = false; if (PANO2) { freeMesh(); dropSectors(coming); coming = null; P.slides = false; if (slide) slide.release(); }   // back on the map: the tiles' memory goes back too
+  P.clearMesh = () => { P.ready = false; if (PANO2) { freeMesh(); dropSectors(coming); coming = null; P.slides = false; if (slide) slide.release(); }   // the tiles' memory goes back too
     P.mesh = null;
     if (vao && gl) gl.deleteVertexArray(vao); for (const b of P._bufs || []) gl.deleteBuffer(b); P._bufs = []; vao = null; nIdx = 0; };
   // every colour of a theme as a Float32Array, prepared once (nothing is converted per frame)

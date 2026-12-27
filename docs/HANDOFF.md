@@ -6,6 +6,15 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
+## 2026-12-27, owner's agent: `?pano=2` opens smoother and zooms from stored tiles; `?panotest` measures it on a phone
+
+- Asked for after the owner's first try on the iPhone: smoother, but it opened later than today's version. On the laptop it opens sooner, so the cause on the phone is not known yet. `?panotest` (`perf/pano.js`) is there to find it: one tap, five rounds by itself, a report to share. It wraps functions from outside; if `startWorkers`, `buildMesh`, `commitViewpoint`, `GLPano.setMesh` or `Dive.into` change, it must follow.
+- Zoom (`src/pano-slide.js`): tiles belong to a zoom. While the lens moves, those on hand are shown larger or smaller (about 0.8 to 1.3 times) and sharper ones for where the zoom is heading are drawn a strip a frame; at rest the picture is exact again. Zoom is therefore no longer in the list in `slideFrame`. Eye height, light and look still are.
+- The ground goes to the GPU sector by sector, each in buffers of its own (`P.startMesh`, `P.putPart`, `setSectors`), as soon as a worker has built it. `buildSector` returns 65 columns, the last one being the next sector's first.
+- The first tiles are drawn during the reveal, and `finishMesh` waits until the dive is over.
+- `Ripple` has no blur with `?pano=2`: it held frames up after every landing, in today's version too.
+- Without `?pano=2` and `?panotest` nothing changes.
+
 ## 2026-12-27, owner's agent: three more treks, and two that were in the wrong place
 
 - Ranthan Kharak, Phulara Ridge, and Biafo-Hispar with Snow Lake now have a line, camps, months and at least two sources; 174 treks have days. They stay hidden: the owner does not want treks with dashed lines on the shown list, which stays at 69.
