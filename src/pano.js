@@ -108,8 +108,12 @@ function loadTile(z, x, y) {
 
 // for long work on the page's own thread: after a few milliseconds of it, the page gets to draw a frame
 function breather() {
-  let since = performance.now();
-  return async () => { if (performance.now() - since < 4) return; await new Promise((go) => setTimeout(go)); since = performance.now(); };
+  let since = performance.now(), most = 4;
+  return async () => {
+    const t = performance.now(); if (t - since < most) return;
+    await new Promise((go) => setTimeout(go));
+    since = performance.now(); most = Math.max(4, (since - t) / 4);   // where a frame takes long, more is done between two: the pauses must not add up to a wait
+  };
 }
 const PIECE = 1 << 18;                                    // heights handled in one go (1 MB)
 const TILES_QUIET = 45000;   // no tile at all for this long: go on without the missing ones
@@ -123,7 +127,8 @@ async function buildLevels(vp, onProgress) {
     const cx = (vp.lon + 180) / 360 * W, cy = (1 - mercN(vp.lat) / Math.PI) / 2 * W, r = s.cover / mpp;
     const tx0 = Math.floor((cx - r) / 256), tx1 = Math.floor((cx + r) / 256), ty0 = Math.floor((cy - r) / 256), ty1 = Math.floor((cy + r) / 256);
     const L = { z: s.z, W, maxD: s.maxD, x0: tx0 * 256, y0: ty0 * 256, w: (tx1 - tx0 + 1) * 256, h: (ty1 - ty0 + 1) * 256 };
-    L.data = new Float32Array(L.w * L.h); for (let i = 0; i < L.data.length; i += PIECE) { L.data.fill(NaN, i, i + PIECE); await breathe(); }   // tiles that never arrive stay NaN: elevAt falls through to the coarser level
+    L.data = new Float32Array(L.w * L.h);
+    for (let i = 0; i < L.data.length; i += PIECE) { L.data.fill(NaN, i, i + PIECE); await breathe(); }   // tiles that never arrive stay NaN: elevAt falls through to the coarser level
     s.L = L;
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
       // skip corner tiles that lie fully outside the circle
@@ -729,7 +734,9 @@ const GLPano = (() => {
       () => { gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); draw(progSky, fbo); },
       () => filled((b) => meshAttribs(b, b), () => { gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LESS); draw(progT, fbo); }),
       () => flat(progCrest, crestFbo), () => flat(progEdge, null), () => flat(progOutl, null),
-      ...(PANO2 ? [() => { try { if (!slide) makeSlide(); slide.warm(); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } catch (e) { console.warn('panorama tiles: ' + e.message); slideOff = true; } }] : []),
+      ...(PANO2 ? [() => {
+        try { if (!slide) makeSlide(); slide.warm(); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+        catch (e) { console.warn('panorama tiles: ' + e.message); slideOff = true; } }] : []),
     ];
   }
   // how the mesh's numbers are laid out, for the vertex array being filled
