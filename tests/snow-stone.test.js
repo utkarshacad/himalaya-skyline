@@ -19,6 +19,7 @@ async function map() {
   await page.waitForFunction(() => window.__terra && window.__terra.ready && window.__terra._fullMos, null, { timeout: 120000 });
   await page.evaluate(() => { if (window.Glide && Glide.stop) Glide.stop(); window.__terra.jumpTo({ center: [84, 29], zoom: 5.6, pitch: 20, bearing: 0 }); });
   await page.waitForFunction(() => !window.__terra.anim && !window.__terra._needDraw, null, { timeout: 60000, polling: 200 });
+  await page.addStyleTag({ content: '#search { display: none !important; }' });   // the measured patch is bare ground: the search field and its letters lie in it
   const p = await grab(page, '#map canvas'), L = lum(p), w = p.width;
   let fine = 0, n = 0; for (let y = 120; y < 400; y++) for (let x = 200; x < 700; x++) { const i = y * w + x; fine += Math.abs(L[i] * 2 - L[i - 1] - L[i + 1]); n++; }
   H.check(fine / n > 8, `the zoomed-out dark range is sharp (pixel-to-pixel detail ${(fine / n).toFixed(1)}, want > 8)`);
