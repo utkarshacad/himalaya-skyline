@@ -6,6 +6,14 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
+## 2026-12-27, owner's agent: a mountain whose top hides behind its own wall gets its name
+
+- Nuptse had no name from Kala Patthar, though its wall is the biggest thing in view: the sight line went to the listed top, which stands 1.3 km behind the crest one sees. Same for Kabru from Tiger Hill. No other peak at the six viewpoints changes.
+- `ownRidge` (`src/shared.js`) finds that crest: within 2.5 km of the top, no saddle deeper than 150 m between. `crestIsOf` drops it when another listed top is nearer to it (Annapurna and Fang share a ridge). The worker's `los` answers true, the crest, or null; `buildViewpoint` stores it as `p.crest`.
+- **Keep working:** anything that points at a peak on the screen goes through `projectPeak(p)` (`src/pano.js`), not `project(p.az, p.d, p.hs)`.
+- The quiz has one question more at those two places, so someone who had finished them has one left.
+- Tests: `tests/maths.test.js` (the rule), `tests/peak-tags.test.js` (both names).
+
 ## 2026-12-27, owner's agent: `?pano=2` opens smoother and zooms from stored tiles; `?panotest` measures it on a phone
 
 - Asked for after the owner's first try on the iPhone: smoother, but it opened later than today's version. On the laptop it opens sooner, so the cause on the phone is not known yet. `?panotest` (`perf/pano.js`) is there to find it: one tap, five rounds by itself, a report to share. It wraps functions from outside; if `startWorkers`, `buildMesh`, `commitViewpoint`, `GLPano.setMesh` or `Dive.into` change, it must follow.
