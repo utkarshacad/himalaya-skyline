@@ -211,7 +211,7 @@ async function buildViewpoint(def, job, loud) {
   await startWorkers(levels.map(l => ({ z: l.z, W: l.W, maxD: l.maxD, x0: l.x0, y0: l.y0, w: l.w, h: l.h, data: l.data })),
     { lat: vp.lat, lon: vp.lon, eye: vp.eye, maxD: vp.maxD });
   warmLive(job);
-  const w0 = workers[0];
+  const w0 = workers[0], more = PeakNames.load(def);     // the smaller names, on their way while the rest is built
   // which quiz peaks can actually be seen (from the ground)
   const vis = await new Promise((res) => { w0._los = res; w0.postMessage({ cmd: 'los', eye: vp.eye, items: vp.peaks.map(p => p.los) }); });
   vp.peaks.forEach((p, i) => {
@@ -223,6 +223,7 @@ async function buildViewpoint(def, job, loud) {
   const rv = RIVERS_ON ? await new Promise((res) => { w0._riv = res; w0.postMessage({ cmd: 'rivers', level: lvl, radius: 48000, threshold: 450 }); })
     : { lines: new ArrayBuffer(0), verts: new ArrayBuffer(0) };
   warmLive(job);
+  vp.more = await more; warmLive(job);
   const main = vp.peaks.find(p => p.name === def.main && p.visible) || vp.peaks.find(p => p.visible) || vp.peaks[0] || null;   // null: the camera, far from every listed peak
   let mesh = null;
   if (GLPano.ok) {

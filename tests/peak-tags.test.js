@@ -14,7 +14,7 @@ H.run('peak-tags: leader lines touch their summits', async (keep) => {
     const r = await page.evaluate(() => {
       const g = window.__game, D = g.GLPano.readDepth(), out = [];
       for (const p of g.CUR.peaks) {
-        const el = [...document.querySelectorAll('.pk')].find(e => !e.hidden && e.textContent.includes(p.name)); if (!el) continue;
+        const el = [...document.querySelectorAll('.pk:not(.more)')].find(e => !e.hidden && e.textContent.includes(p.name)); if (!el) continue;
         const at = p.crest || p;   // a top behind a crest of its own mountain is named on that crest
         const st = el.querySelector('.stem').getBoundingClientRect(), x = st.left, bottom = st.bottom;
         let top = null;

@@ -29,6 +29,7 @@ function buildLabelEls() {
     labelsEl.append(el, qs, q);
     markerEls.set(p, { el, q, qs, txt, stem: el.querySelector('.stem'), key: '' });
   }
+  PeakNames.start(CUR);
   makeRiverTags();
 }
 // quiz blanks: one dash per letter, a gap between words, no height
@@ -37,7 +38,7 @@ function labelHTML(p, blank) {
   if (blank) return blankHTML(p);
   const m = marksOf(p.name);
   const mk = (m.fav ? '♥' : '') + (m.flag ? '⚑' : '');
-  return (mk ? `<span class="mk">${mk}</span>` : '') + `${p.name}<small>${fmt(p.h)}<i>m</i></small>`;
+  return (mk ? `<span class="mk">${mk}</span>` : '') + `${p.name}` + (p.h ? `<small>${fmt(p.h)}<i>m</i></small>` : '');
 }
 function updateLabels() {
   if (!CUR) return;
@@ -76,6 +77,7 @@ function updateLabels() {
     n.m.el.classList.toggle('solved', n.isSolved);
     n.m.el.classList.toggle('sel', selPeak === n.p);
   }
+  PeakNames.draw(mode === 'all', band, maxD);
   // quiz markers sit on the same band
   qs.sort((a, b) => a.pr.x - b.pr.x);
   let lastX = -1e9, k = 0;
@@ -166,7 +168,7 @@ function markBtn(p, kind) {
 const peakMeta = (p) => `${fmt(p.d / 1000)} km · ${(wrap(p.az) * 180 / Math.PI).toFixed(1)}° ${dirWord(p.az)}`;
 function showPeakInfo(p, praise, pts) {
   infoPeak = p; selPeak = p;
-  setInfo({ nm: (praise || '') + p.name, sub: `${fmt(p.h)} m`, meta: peakMeta(p) + (pts !== undefined ? ` · +${pts}` : ''), txt: p.fact,
+  setInfo({ nm: (praise || '') + p.name, sub: p.h ? `${fmt(p.h)} m` : '', meta: peakMeta(p) + (pts !== undefined ? ` · +${pts}` : ''), txt: p.fact,
     acts: [markBtn(p, 'fav'), markBtn(p, 'flag')] }, scopeOn);
   requestDraw();
 }
