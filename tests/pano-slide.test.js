@@ -103,6 +103,14 @@ H.run('pano-slide: stored picture, triangles in sight, no wait at a stop', async
   });
   H.check(landing.during > 0 && landing.slid && landing.off < 0.001, `landing: ${landing.during} runs drawn during the reveal, the first picture comes from them and is whole (${(landing.off * 100).toFixed(3)} % off a straight draw)`);
 
+  // coming to rest with no tiles yet: the first frame is already sharp, not the softer one of the move until all tiles are in
+  const rest = await page.evaluate(() => {
+    const S = GLPano.slide; S.clear(); GLPano.moving(); clearTimeout(settleT);
+    PanoCam.look(view.heading + 0.01, view.pitch); drawGL(); GLPano.last().bw = 10;          // as if the move had been drawn smaller
+    GLPano.settle(); drawGL(); return { size: GLPano.last().bw, want: S.k.bw, slid: GLPano.last().slid };
+  });
+  H.check(!rest.slid && rest.size === rest.want, `at rest without tiles: one sharp frame at once (${rest.size} of ${rest.want} px wide)`);
+
   // flying up before the rest of the ground has its shading: once it has, the stored picture must be drawn again
   const air = await page.evaluate(async () => {
     const gl = GLPano.gl, m = GLPano.mesh, grab = () => { const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, b = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; };

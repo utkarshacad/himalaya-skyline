@@ -1081,7 +1081,7 @@ const GLPano = (() => {
     try {
       if (!slide) makeSlide();
       const k = still3(v); k.ppr = v.W / v.hfov; v0 = v;
-      const up = !!last && last.key === lookKey(v);        // this very picture is on screen already
+      const up = !!last && last.bw === k.bw && last.bh === k.bh && last.key === lookKey(v);   // this very picture is on screen already, and sharp: a frame of a move is not
       const got = slide.frame(v, k, [k.s, k.bw, k.bh, v.eye, v.ground, v.maxD, v.snowLine, theme,
         P.mesh, P.mesh.light, v.eye === P.mesh.eye || !!P.mesh.whole, P.art.edges, P.art.snow, P.art.contours], P.still || !P.slides, up || !P.slides);
       if (!P.slides) { if (got === 'shown') slide.ahead(true); return false; }
