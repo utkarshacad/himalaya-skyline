@@ -19,6 +19,18 @@ H.run('opens on the map: first visit, wordmark, ?intro', async (keep) => {
     const png = PNG.sync.read(fs.readFileSync(await H.shot(page, `opens-on-map-${name}`))), seen = new Set();
     for (let i = 0; i < png.data.length; i += 4 * 97) seen.add((png.data[i] >> 4) << 8 | (png.data[i + 1] >> 4) << 4 | png.data[i + 2] >> 4);
     H.check(seen.size > 60, `${name}: the map is drawn, not a blank screen (${seen.size} colours)`);
+    // both how-to cards stay whole on the screen and clear of the strip and the buttons (owner, 27 Dec)
+    for (const step of [1, 2]) {
+      await page.waitForFunction(() => document.getElementById('lp-coach').getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 60000 });
+      if (step === 2) await H.shot(page, `opens-on-map-${name}-2`); else await H.shot(page, `opens-on-map-${name}`);
+      const hit = await page.evaluate(() => { const c = document.getElementById('lp-coach').getBoundingClientRect(), out = [];
+        if (c.left < 0 || c.right > innerWidth || c.top < 0) out.push('the screen edge');
+        for (const e of document.querySelectorAll('#lp-route, #home .bar button, #map-reset, #home .terra-attrib')) { const r = e.getBoundingClientRect();
+          if (r.width && r.left < c.right + 4 && r.right > c.left - 4 && r.top < c.bottom + 4 && r.bottom > c.top - 4) out.push(e.id || e.className); }
+        return out; });
+      H.check(hit.length === 0, `${name}: how-to card ${step} covers no control` + (hit.length ? ': ' + hit.join(', ') : ''));
+      if (step === 1) await page.evaluate(() => document.querySelector('#lp-coach button').click());
+    }
     if (name === 'laptop') { await page.evaluate(() => document.getElementById('home-brand').click()); H.check(await cabin(page), 'the wordmark still goes back to the window'); }
     H.check(errors.length === 0, `${name}: no console errors` + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
     await browser.close();

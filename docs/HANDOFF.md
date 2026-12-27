@@ -12,6 +12,7 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - The window seat is still there behind the wordmark on the map, and with `?intro`. Whether it goes altogether is the owner's to say, so don't build on it.
 - The `himalaya-skyline-window` note in the browser is no longer read or written.
 - A first visitor who grabs the map before it has drawn still gets the how-to cards.
+- The how-to cards (`#lp-coach`) sit clear above the route strip, and on a phone above the round button too; the test measures it. If the strip grows, raise `bottom` in `css/landing.css`.
 - Test: `tests/opens-on-map.test.js` opens the page as a visitor (`visitor: true`); other tests always skipped the window, so they could not see this.
 
 ## 2026-12-27, owner's agent: three more treks, and two that were in the wrong place

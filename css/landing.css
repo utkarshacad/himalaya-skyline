@@ -228,8 +228,8 @@ body[data-theme=dark] .terra-attrib .tx, body[data-theme=dark] .terra-attrib .i 
 #lp-toast b { display: block; font: var(--lp-d-weight) 18px/1 var(--f-display); letter-spacing: var(--lp-d-track); text-transform: var(--lp-d-case); }
 #lp-toast small { font-size: 13px; color: var(--lp-ink2); }
 
-/* coach marks after the loader */
-#lp-coach { position: fixed; z-index: 230; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(420px, calc(100vw - 28px));
+/* the how-to cards: clear above the route strip, and on a phone above the round button too (owner, 27 Dec) */
+#lp-coach { position: fixed; z-index: 230; left: 50%; bottom: calc(112px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); box-sizing: border-box; width: min(462px, calc(100vw - 28px));
   background: rgba(246,243,236,.97); color: var(--lp-ink); border: 1px solid var(--lp-line); border-radius: 20px; padding: 18px 20px; box-shadow: 0 22px 60px rgba(47,53,64,.2);
   font-family: var(--f-serif); display: grid; grid-template-columns: 54px 1fr; gap: 4px 16px; align-items: center; animation: lpUp .7s var(--ease-glide); font-size-adjust: .5; }
 @keyframes lpUp { from { opacity: 0; transform: translate(-50%, 24px); } }
@@ -240,6 +240,7 @@ body[data-theme=dark] .terra-attrib .tx, body[data-theme=dark] .terra-attrib .i 
 #lp-coach .dots i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--lp-line); margin-right: 5px; }
 #lp-coach .dots i.on { background: var(--lp-copper); }
 #lp-coach .lp-btn { padding: 10px 18px; font-size: 14px; }
+@media (max-width: 640px) { #lp-coach { bottom: calc(184px + env(safe-area-inset-bottom, 0px)); } }
 
 /* postcard */
 #lp-card { position: fixed; z-index: 235; right: max(22px, env(safe-area-inset-right, 0px)); top: 50%; width: min(400px, calc(100vw - 28px));
