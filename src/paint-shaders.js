@@ -257,6 +257,12 @@ void main(){
     float wide=w>.5?cu2(nB,un,max(l+2.5,5.)).w:cu2(fB,uf,max(l-.5,2.5)).w,low=(wide-B.w)*7.+.22*cb,hollow=st(.12,1.,low)*aoK,rib=st(.12,.9,-low)*aoK;
     X[0]=glaze(X[0],vec3(.60,.57,.70),hollow*.50)*(1.+.05*rib);X[1]=glaze(X[1],vec3(.55,.58,.74),hollow*.55)*(1.+.10*rib);
   }
+  /* the thin veil (owner's pick, 27 Dec): a little mist in the hollows and at the foot of the next ridge, and air that hides 8 % of a slope at 5 km, 30 % at 15 km */
+  {
+    float wd=w>.5?cu2(nB,un,max(l+4.,6.)).w:cu2(fB,uf,max(l+1.,3.)).w,pit=st(.6,.1,wd);
+    wet*=clamp(.75*(.45+.7*pit+.22*n1+.12*n2)+.34*st(.15,.9,hz_),0.,1.);
+    float air=(1.-exp(-max(km-2.,0.)/36.))*mix(1.,.62,st(4600.,7000.,h))*(1.+.10*n2);wet=1.-(1.-wet)*(1.-clamp(air,0.,.9));
+  }
   oa=vec4(clamp(X[0],0.,1.),clamp(hz_/1.4,0.,1.));ob=vec4(clamp(X[1],0.,1.),wet);
   oc=vec4(lean.xy*.5+.5,clamp(early/1.4+.5,0.,1.),km<4.6?.5-.5*soft:.5+.5*st(5.,11.,km));
   od=vec4(W+di/255.,ik/1.6,1.);oe=vec4(dn*.5+.5,sA,1.);
@@ -398,13 +404,20 @@ vec3 paper(vec3 C,vec2 v,float n3){
   float f=fract(gr),z=exp2(floor(gr));return C*(1.+mix(dots(v,z),dots(v,z*2.),st(.25,.75,f))*.085*grain)*(1.+.012*n3);
 }
 `;
-const TILE = HEAD + `precision highp sampler2DArray;uniform sampler2DArray a,b,c,d;uniform float above,rimK;
+/* The filed layers of a piece: a = colour in the sun, .a ink; b = colour in the shade, .a how much of the dot is land; c, d half as fine: c = lean of the
+   stroke, pale air, mist; d = sun reaches it, sun leaves it, distance, the stroke's own light. Colours run on past the edge of the land, so nothing shows a fringe */
+const SCENE = `precision highp sampler2DArray;uniform sampler2DArray a,b,c,d;uniform float above,rimK;
 const float RIM=21./${PX0.toFixed(3)},TOPQ=514./516.;
-` + LIGHT + `void main(){
-  vec3 q=vec3(uv,layer);vec4 D=texture(d,q);float k=D.a;if(k<.004)discard;
-  vec4 A=texture(a,q)/k,B=texture(b,q)/k,C=texture(c,q)/k;D/=k;
-  vec2 v=vec2(mod(ang.x+.72,6.2831853)-.72,-ang.y)*PX;float dx=v.x-sunp.x;
-  dx-=6.2831853*PX*round(dx/(6.2831853*PX));float ds=length(vec2(dx,v.y-sunp.y)),n3=n(wash,2,v+77.,48.);
+` + LIGHT + `
+/* film: bright snow bends gently towards paper white and keeps its brushwork; darker paint stays as it is */
+vec3 film(vec3 c){
+  float l=dot(c,vec3(.3,.59,.11)),k=l<.70?l:.70+.25*(1.-exp((.70-l)/.25));return c*(k/max(l,1e-4));
+}
+/* q: the spot in the pieces; at: where it stood when it was painted, for the paper; eye: where it stands now, for the sun; open_: sky just above it, 0 to 1 */
+vec3 scene(vec3 q,vec2 at,vec2 eye,float open_,float ink){
+  vec4 A=textureLod(a,q,0.),B=textureLod(b,q,0.),C2=textureLod(c,q,0.),D2=textureLod(d,q,0.),C=vec4(C2.xy,D2.a,D2.b),D=vec4(D2.xy,A.a,1.);A.a=C2.b;B.a=C2.a;
+  vec2 v=vec2(mod(at.x+.72,6.2831853)-.72,-at.y)*PX,g=vec2(mod(eye.x+.72,6.2831853)-.72,-eye.y)*PX;float dx=g.x-sunp.x;
+  dx-=6.2831853*PX*round(dx/(6.2831853*PX));float ds=length(vec2(dx,g.y-sunp.y)),n3=n(wash,2,v+77.,48.);
   vec3 N=vec3(C.xy*2.-1.,0.);N.z=sqrt(max(0.,1.-dot(N.xy,N.xy)));float soft=max(0.,1.-2.*C.w),away=max(0.,2.*C.w-1.),e=(C.z-.5)*1.4,on=D.r*6.8+5.8,left=D.g*6.8+11.4;
   float sun=min(hour-on,(left-hour)*2.)*3.,turn=(dot(N,S)-th)*6.,sf=(mode>1.?.05:.30)+.55*soft,li=st(-sf,sf,min(sun,turn)+e);
   /* soft edges: a shadow thrown from far away has a wider edge than the shade on a slope that only turns away */
@@ -428,23 +441,91 @@ const float RIM=21./${PX0.toFixed(3)},TOPQ=514./516.;
   float halo=pow(max(0.,1.-ds/330.),2.)*.62+pow(max(0.,1.-ds/980.),3.)*.30;
   X=glow(X,vec3(1.,.90,.68),halo*.30*warm*up);
   /* a ridge close to the sun gets a bright edge: is there sky just above this dot? The piece above this one is asked where this one ends */
-  if(rim*up>.01&&ds<1000.){
-    float open=0.;for(int i=1;i<=3;i++){
-      vec3 w=vec3(uv.x,uv.y+RIM*rimK*float(i)/3.,layer);
-      open+=1.-(w.y>TOPQ?(above<0.?0.:textureLod(d,vec3(uv.x,w.y-TOPQ+1.-TOPQ,above),0.).a):textureLod(d,w,0.).a);
-    }
-    X=glow(X,vec3(1.,.90,.75),clamp(open/3.,0.,1.)*st(1000.,120.,ds)*.5*rim*up);
-  }
+  X=glow(X,vec3(1.,.90,.75),open_*st(1000.,120.,ds)*.5*rim*up);
   if(mode>1.){
     X=mix(X,mist,B.a);X*=1.-.10*B.a*(1.-B.a)*4.*(.6+.4*n3);
   }
-  X*=exp(-D.b*2.56*(mode>1.?K(${hx('#6a4a44')}):K(${hx('#7a5648')})));if(mode<1.)X=mix(vec3(dot(X,vec3(.3,.59,.11))),X,1.+.30*st(10.5,12.,
+  X*=exp(-ink*2.56*(mode>1.?K(${hx('#6a4a44')}):K(${hx('#7a5648')})));if(mode<1.)X=mix(vec3(dot(X,vec3(.3,.59,.11))),X,1.+.30*st(10.5,12.,
       hour)*st(.3,.55,S.z));
-  X=glow(X,vec3(1.,.87,.68),beam(vec2(dx,v.y-sunp.y),ds,n(wash,1,v,200.))*ray*up*.30);
-  X=paper(clamp(X,0.,1.),v,n3);k*=fade;o=vec4(X*k,k);
+  X=glow(X,vec3(1.,.87,.68),beam(vec2(dx,g.y-sunp.y),ds,n(wash,1,v,200.))*ray*up*.30);
+  return paper(film(clamp(X,0.,1.)),v,n3);
 }
 `;
-const AIR = HEAD + `uniform sampler2D s0,s1,hills;uniform vec4 b0;
+const TILE = HEAD + SCENE + `uniform float slide;void main(){
+  vec3 q=vec3(uv,layer);float k=textureLod(b,q,0.).a;if(k<.004)discard;
+  /* on the way up the ground at your feet sinks out of the picture by itself: only those pieces are asked for then */
+  if(slide>0.&&(ang.y+slide>-.38||abs(textureLod(d,q,0.).b-.36)>.04))discard;
+  float open_=0.;vec2 g=vec2(mod(ang.x+.72,6.2831853)-.72,-ang.y)*PX;float dx=g.x-sunp.x;dx-=6.2831853*PX*round(dx/(6.2831853*PX));
+  if(rim*up>.01&&length(vec2(dx,g.y-sunp.y))<1000.){
+    for(int i=1;i<=3;i++){
+      vec3 w=vec3(uv.x,uv.y+RIM*rimK*float(i)/3.,layer);
+      open_+=1.-(w.y>TOPQ?(above<0.?0.:textureLod(b,vec3(uv.x,w.y-TOPQ+1.-TOPQ,above),0.).a):textureLod(b,w,0.).a);
+    }
+    open_=clamp(open_/3.,0.,1.);
+  }
+  k*=fade;o=vec4(scene(q,vec2(ang.x,ang.y+slide),ang,open_,textureLod(a,q,0.).a)*k,k);
+}
+`;
+/* THE CLIMB AND THE CONTOURS: the same painting laid over the real land. Every spot looks itself up where it stood when it was painted: in the painting from the
+   hill if it could be seen from there, else in the second one, painted from higher up, which holds only what the hill cannot see */
+const LANDV = `#version 300 es
+precision highp float;precision highp int;precision highp sampler2D;uniform sampler2D mesh,rings,seen;
+uniform int c0;uniform vec3 lean;uniform vec4 cam;uniform vec2 box,eyes;uniform float eye;
+out vec2 at0,at1,ang;out float see,hh,km;const float PI=3.14159265;const int COLS=3072;
+void main(){
+  int k=c0+gl_VertexID/2,j=gl_InstanceID+(gl_VertexID&1),i=((k%COLS)+COLS)%COLS;
+  vec4 R=texelFetch(rings,ivec2(j,0),0);vec2 m=floor(texelFetch(mesh,ivec2(i,j),0).rg*255.+.5);
+  float az=float(k)/float(COLS)*2.*PI,h=R.g+(m.x*256.+m.y)*R.b,d=R.r*(lean.x+lean.y*cos(2.*az)+lean.z*cos(az)),z=h-d*d*6.828e-8,f=max(d,1.);
+  at0=vec2(az,atan(z-eyes.x,f));at1=vec2(az,atan(z-eyes.y,f));ang=vec2(az,atan(z-eye,f));see=texelFetch(seen,ivec2(i,j),0).r-.5;hh=h;km=d*.001;
+  gl_Position=vec4((ang-cam.xy)*cam.z/box*2.,d/70000.*2.-1.,1.);
+}
+`;
+const LAND = HEAD + SCENE + `uniform highp usampler2D book;uniform vec2 grid;uniform float lines,rise;in vec2 at0,at1;in float see,hh,km;
+/* which drawer holds this spot: book has one entry for every piece of the middle level: drawer + 1, and how much rougher the copy in it is */
+vec3 page(vec2 t,int up_){
+  vec2 p=vec2(mod(t.x,6.2831853),t.y-grid.y)*grid.x;ivec2 c=ivec2(clamp(floor(p),vec2(0),vec2(19,7)));uvec4 e=texelFetch(book,c+ivec2(0,up_*8),0);
+  if(e.r==0u)return vec3(0,0,-1);float g=exp2(float(e.g));vec2 u=fract(p/g);if(p.y<0.)u.y=0.;return vec3((u*512.+2.)/516.,float(e.r)-1.);
+}
+void main(){
+  float hill=st(-.05,-.005,see)*st(-.66,-.60,at0.y);vec3 q0=page(at0,0),q1=page(at1,1);
+  /* the stones at your feet are not part of the land: under them the second painting is asked */
+  if(at0.y<-.38&&q0.z>=0.)hill*=st(.015,.04,abs(textureLod(d,q0,0.).b-.36));
+  if(q1.z<0.)hill=1.;if(q0.z<0.)hill=0.;vec3 X=vec3(0);
+  if(hill<=0.&&q1.z<0.)discard;
+  /* the ridge lines move over from the lower painting to the higher one, as other edges come to stand against the land behind */
+  float i0=q0.z<0.?0.:textureLod(a,q0,0.).a*st(-.12,-.05,see),i1=q1.z<0.?i0:textureLod(a,q1,0.).a,ink=mix(i0,i1,rise);
+  if(hill>.001)X=scene(q0,at0,ang,0.,ink)*hill;if(hill<.999)X+=scene(q1,at1,ang,0.,ink)*(1.-hill);
+  if(lines>0.){
+    /* a height line every 100 m, a stronger one every 500, in the brown ink of the ridges; they thin out where they would crowd */
+    float w=max(fwidth(hh),1e-3),t1=abs(fract(hh/100.-.5)-.5)*100./w,t5=abs(fract(hh/500.-.5)-.5)*500./w;
+    float l1=st(1.6,.5,t1)*st(100./3.,100./9.,w)*.5,l5=st(2.,.8,t5)*st(500./3.,500./9.,w)*.62;X=mix(X,vec3(.27,.20,.20),max(l1,l5)*lines*(1.-.6*st(8.,40.,km)));
+  }
+  o=vec4(X,1.)*fade;
+}
+`;
+/* filing a finished piece: colours over the edge of the land are filled in from the nearest paint. fine: the two sharp sheets, else the two half as fine */
+const FILE = HEAD + `uniform sampler2D a,b,c,d;uniform float fine;layout(location=0) out vec4 x;layout(location=1) out vec4 y;
+void main(){
+  ivec2 p=ivec2(gl_FragCoord.xy);vec4 A=vec4(0),B=A,C=A,D=A;float own=0.;
+  if(fine>.5)own=texelFetch(d,p,0).a;
+  for(int r=0;r<4&&D.a<.02;r++)for(int j=-r;j<=r;j++)for(int i=-r;i<=r;i++){
+    if(max(abs(i),abs(j))<r)continue;ivec2 q=(fine>.5?p:p*2)+ivec2(i,j)*(r>1?r:1);q=clamp(q,ivec2(0),ivec2(515));
+    int n=fine>.5?1:2;for(int v=0;v<n;v++)for(int u=0;u<n;u++){ivec2 s=min(q+ivec2(u,v),ivec2(515));A+=texelFetch(a,s,0);B+=texelFetch(b,s,0);C+=texelFetch(c,s,0);D+=texelFetch(d,s,0);}
+  }
+  float k=max(D.a,1e-3);A/=k;B/=k;C/=k;D/=k;
+  if(fine>.5){x=vec4(A.rgb,D.b);y=vec4(B.rgb,own);}else{x=vec4(C.xy,A.a,B.a);y=vec4(D.xy,C.a,C.b);}
+}
+`;
+/* the same from a ready-made picture of 2064 x 1032 (tools/paint/pack.py) */
+const UNPACK = HEAD + `uniform sampler2D pic;uniform float fine;layout(location=0) out vec4 x;layout(location=1) out vec4 y;
+void main(){
+  ivec2 p=ivec2(gl_FragCoord.xy);
+#define P(i,j) texelFetch(pic,p+ivec2(i,j),0)
+  if(fine>.5){x=vec4(P(0,0).rgb,P(1548,0).g);y=vec4(P(516,0).rgb,P(0,516).g);}
+  else{x=vec4(P(516,516).g,P(774,516).g,P(516,774).g,P(774,774).g);y=vec4(P(1032,516).g,P(1290,516).g,P(1032,774).g,textureLod(pic,(vec2(p)*2.+vec2(1033.,1.))/vec2(2064.,1032.),0.).g);}
+}
+`;
+const AIR = HEAD + `uniform sampler2D s0,s1,hills;uniform vec4 b0;uniform float bare;
 ` + LIGHT + `float band(float y,float a,float b){
   float m=clamp(1.25-abs(y-(a+b)*.5)/((b-a)*.5),0.,1.);return m*m*(3.-2.*m);
 }
@@ -480,7 +561,7 @@ void main(){
   C=mix(C,vec3(1.,.985,.925),st(34.,27.,ds+n3*1.2)*st(0.,.2,warm));
   /* land that is not painted yet stands in mist, a little lower than its true line, so no edge of it shows round the finished pieces */
   float under=texture(hills,vec2(ang.x/6.2831853,.5)).x-.03-ang.y;
-  if(under>0.)C=mix(C,mix(haze*vec3(.70,.74,.84),mist,st(0.,.34,under+.03*n3)),st(0.,.006,under));
+  if(under>0.&&bare>.5)C=mix(C,mix(haze*vec3(.70,.74,.84),mist,st(0.,.34,under+.03*n3)),st(0.,.006,under));
   o=vec4(paper(clamp(C,0.,1.),v,n3),1.)*fade;
 }
 `;
@@ -533,5 +614,5 @@ void main(){
   }
   oa=vec4(clamp(L,0.,1.),1.);ob=vec4(clamp(Z,0.,1.),1.);oc=vec4(M.xy*.5+.5,clamp(.5+jag*n2/1.4,0.,1.),1.);od=vec4(day,ink/1.6,1.);
 }`;
-return { FOREV, FORE, FULL, MESHV, SPOT, GAP0, GAP, HAZE, LEAN, PAINT, DAB, SKY, LIGHTV, TILE, AIR };
+return { FOREV, FORE, FULL, MESHV, SPOT, GAP0, GAP, HAZE, LEAN, PAINT, DAB, SKY, LIGHTV, TILE, AIR, LANDV, LAND, FILE, UNPACK };
 };
