@@ -148,7 +148,9 @@ function reveal() {
 }
 function coachOnce() {   // a first visitor only; also when they took hold of the map before it had drawn
   let seen = false; try { seen = localStorage.getItem('himalaya-skyline-coached') === '1'; } catch (e) {}
-  if (!seen) setTimeout(coach, RM ? 300 : 2600);
+  // never over a postcard, the window or the panorama: it waits until the map is in front again
+  const show = () => { if (Cabin.open || Warm.diving || !$l('lp-card').hidden || $l('home').classList.contains('gone')) setTimeout(show, 1000); else coach(); };
+  if (!seen) setTimeout(show, RM ? 300 : 2600);
 }
 const COACH = [
   ['Travel the range', matchMedia('(pointer: coarse)').matches ? 'Drag to roam 2,400 km of mountains. Pinch to zoom, and use two fingers to tilt and turn.'

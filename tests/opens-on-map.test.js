@@ -23,6 +23,18 @@ H.run('opens on the map: first visit, wordmark, ?intro', async (keep) => {
     H.check(errors.length === 0, `${name}: no console errors` + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
     await browser.close();
   }
+  {  // a quick tap on a place, before the how-to: the postcard has the screen to itself, and the how-to comes once it is closed
+    const { page, browser } = await H.open({ visitor: true, theme: 'light', query: '?engine=default' }); keep(browser);
+    await page.waitForFunction(() => typeof vpMarkerEls !== 'undefined' && vpMarkerEls.kalapatthar, null, { timeout: 60000 });
+    await page.evaluate(() => { window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); vpMarkerEls.kalapatthar.click(); });
+    await page.waitForFunction(() => !document.getElementById('lp-card').hidden, null, { timeout: 60000 });
+    await H.hold(page, 5000, 'the how-to used to come 2.6 s after the map was up');
+    const both = await page.evaluate(() => !!document.getElementById('lp-coach'));
+    H.check(!both, 'the how-to does not open over a postcard');
+    await page.evaluate(() => document.getElementById('lp-card-close').click());
+    H.check(await page.waitForSelector('#lp-coach', { timeout: 60000 }).then(() => true, () => false), 'it comes once the postcard is closed');
+    await browser.close();
+  }
   const { page, browser } = await H.open({ visitor: true, theme: 'light', query: '?engine=default&intro' }); keep(browser);
   H.check(await cabin(page), '?intro still shows the window');
   return browser;
