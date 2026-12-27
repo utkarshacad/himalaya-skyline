@@ -96,7 +96,7 @@ void main() {
     function size(bw, bh) {
       if (tex && w === bw && h === bh) return;
       free(); w = bw; h = bh; cols = Math.ceil(bw / TW) + 1; rows = Math.ceil(bh / TH) + 1;
-      layers = Math.min(MOST, Math.max(cols * rows + rows, Math.ceil(cols * rows * 2.4)));   // the view, wherever it starts, and either what lies beside it or the next zoom
+      layers = Math.min(MOST, Math.max(cols * rows + rows, Math.ceil(cols * rows * (bw > bh ? 2.8 : 2.4))));   // the view, wherever it starts, and what lies beside it or the next zoom; a wide view fills its tall tiles badly
       tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, TW + 2, TH + 2, layers);
       for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, p, gl.LINEAR);
       for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, p, gl.CLAMP_TO_EDGE);
@@ -135,6 +135,12 @@ void main() {
           const d = (s === up || s === goal ? 0 : 1e6) + Math.abs(t.x - mx) + Math.abs(t.y - my) * 4; if (d > far) { far = d; worst = t; from = s; } } }
       if (!worst) return -1;
       const l = worst.layer; worst.layer = -1; from.tiles.delete(id(worst.x, worst.y)); return l;
+    }
+    // a zoom out can uncover a longer run than the drawing targets hold: as few pieces of it as fit
+    function pieces(r) {
+      const out = [];
+      for (let y = r.y0; y <= r.y1; y += rows) for (let x = r.x0; x <= r.x1; x += cols) out.push({ x0: x, x1: Math.min(r.x1, x + cols - 1), y0: y, y1: Math.min(r.y1, y + rows - 1) });
+      return out;
     }
     // draw one run of set s; false when the store is full
     function fill(s, r) {
@@ -212,6 +218,7 @@ void main() {
       if (moved) zoom = z > q ? 1 : -1;
       pace = still ? 0 : pace * 0.6 + Math.log(z / q) * 0.4; q = z;   // how fast the lens moves, a frame
       if (!same && !still) return 'direct';               // the eye or the light is moving: no tile would last longer than this frame
+      if (!up && moved && !still) return 'direct';        // zooming with nothing to scale: tiles for this very zoom would be out of date by the next frame
       const exact = sets.find((s) => s.q === q);
       if (!up && !drawn && (still || (beat = !beat))) return 'direct';   // nothing to show yet: the straight draw comes first, and a frame that has one has no time for many tiles
       const got = up && up === exact ? turned() : zoomed(exact, still);
@@ -237,7 +244,7 @@ void main() {
       if (!up) return still && !short ? 'not yet' : 'direct';
       // the edges of the picture on screen, where a zoom out or a turn uncovers them
       const m = runs(box(up), has(up)); if (m.length > 4) return 'direct';
-      for (const r of m) if (!fill(up, r)) { if (goal) drop(up); return 'direct'; }
+      for (const r of m) for (const p of pieces(r)) if (!fill(up, p)) { if (goal) drop(up); return 'direct'; }
       return m.length && runs(box(up), has(up)).length ? 'direct' : 'shown';
     }
     // rowsFirst: the strip above comes first (a landing looks up next).

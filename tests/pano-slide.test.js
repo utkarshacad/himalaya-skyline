@@ -19,18 +19,19 @@ H.run('pano-slide: stored picture, triangles in sight, no wait at a stop', async
   // the store alone, with a stand-in for WebGL: quick zooms on several screens, each followed by a rest
   const zooms = await page.evaluate(() => {
     const fake = () => new Proxy({}, { get: (_, k) => (k === 'checkFramebufferStatus' ? () => 'FRAMEBUFFER_COMPLETE' : /^[A-Z_0-9]+$/.test(k) ? k : k === 'getProgramParameter' ? () => true : () => ({})) });
-    const out = { all: 0, stuck: 0, stretch: 0 };
+    const out = { all: 0, stuck: 0, stretch: 0, direct: 0 };
     for (const [W, H, dpr] of [[393, 700, 3], [430, 800, 3], [852, 393, 3], [1440, 900, 2]]) for (const by of [1 / 4, 1 / 1.8, 1 / 1.5, 1.5, 2, 4]) for (const n of [12, 20, 60]) {
       const S = PanoSlide.create(fake(), { scene() {}, finish() {} }); let hfov = 0.9, drawn = false;
       const step = (still) => { const g = S.frame({ heading: 1, pitch: 0.05, hfov, W, H, dpr }, { bw: W * dpr, bh: H * dpr, s: dpr, ppr: W / hfov }, ['a'], still, drawn); drawn = g === 'shown' || (still && g !== 'not yet') || (drawn && still); return g; };
       for (let i = 0; i < 60; i++) { step(true); S.ahead(); }
-      for (let i = 1; i <= n; i++) { hfov = 0.9 * Math.pow(1 / by, i / n); drawn = false; if (step(false) === 'shown' && n === 60 && W < 500) out.stretch = Math.max(out.stretch, S.scale()); }
+      for (let i = 1; i <= n; i++) { hfov = 0.9 * Math.pow(1 / by, i / n); drawn = false; const g = step(false); if (n === 60 && W < 1000 && g === 'direct') out.direct++; if (n === 60 && W < 500 && g === 'shown') out.stretch = Math.max(out.stretch, S.scale()); }
       let rest = 0; while (rest < 120 && !(step(true) === 'shown' && S.settled)) rest++;
       out.all++; if (rest === 120) out.stuck++;
     }
     return out;
   });
   H.check(zooms.stuck === 0, `${zooms.all} quick zooms on four screens: ${zooms.stuck} never became sharp again`);
+  H.check(zooms.direct === 0, `zooming for a second, phone upright and sideways: ${zooms.direct} frames without the stored tiles`);
   H.check(zooms.stretch > 1 && zooms.stretch < 1.35, `4 times nearer in a second on a phone: stretched ${zooms.stretch.toFixed(2)} times at most`);
 
   await H.enter(page, 'kalapatthar');
