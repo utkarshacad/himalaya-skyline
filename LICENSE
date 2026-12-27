@@ -41,7 +41,7 @@ This repository holds two kinds of material under different terms.
    - Elevation: Mapzen / AWS Terrain Tiles (SRTM, GMTED, ETOPO1); the bundled
      overview mosaic in assets/terrain/ is derived from them.
    - Rivers on the overview map: Natural Earth (public domain).
-   - Trails in assets/treks/: (c) OpenStreetMap contributors, ODbL 1.0.
+   - Trails in assets/treks/ and peak names in assets/data/names/: (c) OpenStreetMap contributors, ODbL 1.0.
    - Postcard photos in assets/postcards/: Wikimedia Commons, each under the
      licence and author credited on its card.
    - Fonts: Google Fonts, each under its own licence (mostly SIL OFL 1.1).

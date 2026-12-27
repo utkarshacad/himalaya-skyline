@@ -6,6 +6,14 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
+## 2026-12-27, owner's agent: the panorama names 172 more mountains
+
+- Owner: "dont test run just use them", about the open code of panorama-cpp. Small names without a card now stand between the game's own peaks: `src/peak-names.js`, drawn by `updateLabels`.
+- Everything is worked out beforehand by `tools/names/` (names from OpenStreetMap, how much each top stands out, what can be seen): `assets/data/names/<viewpoint>.json`, 7 KB for all six. **Run it again** when a viewpoint, the height tiles or the sight-line rules change; a new viewpoint has no small names until then.
+- Which names show depends on the zoom only, so turning does not make them come and go. A game peak always wins the space.
+- They are not in `CUR.peaks`: the quiz, its count and the mini map do not know them, and Quiz hides them. They are in `CUR.more`.
+- `.pk` now also matches small names; use `.pk:not(.more)` for the game's peaks. Test: `tests/peak-names.test.js`.
+
 ## 2026-12-27, owner's agent: a mountain whose top hides behind its own wall gets its name
 
 - Nuptse had no name from Kala Patthar, though its wall is the biggest thing in view: the sight line went to the listed top, which stands 1.3 km behind the crest one sees. Same for Kabru from Tiger Hill. No other peak at the six viewpoints changes.

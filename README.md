@@ -82,7 +82,7 @@ The site is plain HTML, CSS and JavaScript with its own WebGL2 graphics code.
 ## Credits
 
 - **Elevation:** [Mapzen / AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (SRTM, GMTED, ETOPO1). The data for the Annapurna Base Camp trek uses Copernicus GLO-30 ([full credit](assets/treks/annapurna-base-camp/ATTRIBUTION.md)).
-- **Trails:** © OpenStreetMap contributors, ODbL.
+- **Trails and the smaller peak names:** © OpenStreetMap contributors, ODbL (the names through Overture Maps).
 - **Postcard photos:** Wikimedia Commons, credited on each card.
 - **Inspiration:** [PeakFinder](https://www.peakfinder.com/) by Fabio Soldati. This is an independent project and uses none of its code or data.
 

@@ -212,6 +212,7 @@ async function buildViewpoint(def, job, loud) {
     { lat: vp.lat, lon: vp.lon, eye: vp.eye, maxD: vp.maxD });
   warmLive(job);
   const w0 = workers[0];
+  vp.more = PeakNames.load(def);     // empty now, filled when the file is here: the panorama never waits for it
   // which quiz peaks can actually be seen (from the ground)
   const vis = await new Promise((res) => { w0._los = res; w0.postMessage({ cmd: 'los', eye: vp.eye, items: vp.peaks.map(p => p.los) }); });
   vp.peaks.forEach((p, i) => {

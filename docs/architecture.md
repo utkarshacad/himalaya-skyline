@@ -20,6 +20,7 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 7 | `src/pano-slide.js` | `PanoSlide`, `PANO2`: the panorama's finished picture kept in tiles, so a turn slides it and a zoom scales it (`?pano=2`, a test version) |
 | 7 | `src/pano.js` | Helpers, `Motion` (springs), terrain streaming, `PanoCam` (the camera), `GLPano` (the GPU panorama), `SAVE`, `PREFS`, `CUR` |
 | 8 | `src/rivers.js` | Rivers in the panorama (switched off for now) |
+| 9 | `src/peak-names.js` | `PeakNames`: the smaller names between the game's own peaks, from `assets/data/names/`, made by `tools/names/` |
 | 9 | `src/pano-ui.js` | Labels, info bar, mini map, fly-up (`flyGL`), fly-in, `Ripple`, input |
 | 10 | `src/calm.js` | `Calm`: small ambient movements (stars, far plane, compass needle, the postcard's paper corner) |
 | 11 | `src/sound.js` | `Sound`: every sound, made in code |
