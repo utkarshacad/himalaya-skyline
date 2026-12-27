@@ -333,3 +333,31 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
 body.map-turning, body.map-turning * { cursor: move !important; }
 body[data-theme=dark] #lp-keys { --lp-ink: #e8ebef; --lp-ink2: #b9c1cc; --lp-ink3: #8f98a5; --lp-line: rgba(232,235,239,.16); background: rgba(18,20,24,.96); color: var(--lp-ink); border-color: var(--lp-line); }
 body[data-theme=dark] #lp-keys kbd { background: transparent; }
+
+/* ---------- the search (src/search.js) ---------- */
+#search { position: absolute; z-index: 6; right: 208px; top: calc(7px + env(safe-area-inset-top, 0px)); width: 320px; pointer-events: none; }   /* beside the Treks button; on narrow screens a row of its own */
+#search > * { pointer-events: auto; }
+#home #search { transition: opacity .6s ease; }
+#home.grade #search { opacity: 0; visibility: hidden; }   /* gone during the flight, like the bar */
+.se-field { display: flex; align-items: center; gap: 9px; height: 44px; box-sizing: border-box; padding: 0 6px 0 14px; border-radius: 999px; background: rgba(246,243,236,.94); color: var(--lp-ink); border: 1px solid var(--lp-line);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 6px 18px rgba(47,53,64,.1); transition: border-color .2s ease; }
+.se-field:focus-within { border-color: var(--lp-copper); }
+.se-field svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; opacity: .8; }
+#se-in { all: unset; flex: 1; min-width: 0; height: 100%; font: 500 17px/1.2 var(--f-serif); color: inherit; cursor: text; }
+#se-in::placeholder { color: var(--lp-ink2); opacity: 1; font-style: italic; }
+#se-in::-webkit-search-cancel-button { display: none; }
+.se-x { all: unset; cursor: pointer; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; }
+.se-x[hidden] { display: none; }
+.se-x:focus-visible { outline: 2px solid var(--lp-copper); }
+#se-list, .se-say { margin: 8px 0 0; border-radius: 18px; background: #f8f5ee; color: var(--lp-ink); border: 1px solid var(--lp-line); box-shadow: 0 14px 34px rgba(47,53,64,.18); overflow: hidden auto; }
+#se-list[hidden], .se-say:empty { display: none; }
+.se-say { padding: 13px 16px; font: 500 15px/1.35 var(--f-serif); }
+#se-list > div { display: grid; gap: 3px; padding: 10px 16px; cursor: pointer; border-top: 1px solid var(--lp-line); }
+#se-list > div:first-child { border-top: 0; }
+#se-list b { font: 600 17px/1.15 var(--f-serif); }
+#se-list small { font: 500 13px/1.25 var(--f-serif); color: var(--lp-ink2); }
+#se-list > div[aria-selected=true], #se-list > div:hover { background: rgba(184,115,74,.13); }
+body[data-theme=dark] .se-field, body[data-theme=dark] #se-list, body[data-theme=dark] .se-say { background: #15181d; }
+@media (max-width: 1020px) { #search { right: 50%; transform: translateX(50%); width: min(400px, calc(100vw - 28px)); top: calc(84px + env(safe-area-inset-top, 0px)); } }
+@media (max-width: 1020px) { #home .maplibregl-ctrl-top-right { top: calc(138px + env(safe-area-inset-top, 0px)); } }
+@media (max-width: 640px) { #se-list { max-height: 300px; } }   /* what is left above a phone's keyboard */

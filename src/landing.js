@@ -251,6 +251,7 @@ GameHooks.afterSolve.push(() => {
   }
 });
 GameHooks.goHome.push(() => closeCard());
+GameHooks.search.push(() => { if (!$l('lp-card').hidden) dismissCard(); });
 
 // the map: a dashed copper route through the viewpoints, and a click on open ground closes the postcard
 (function whenMap() {
