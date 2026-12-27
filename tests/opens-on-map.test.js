@@ -1,0 +1,29 @@
+// The game opens straight on the map, also for somebody who has never been here (owner, 27 Dec 2026: "directly open on the
+// map view"). Opened as a visitor, not as a test, because tests never got the window anyway. On the old code the cabin is up.
+//   SHOTS=1 node opens-on-map.test.js      full-size screenshots (deviceScaleFactor 2)
+const H = require('./harness');
+const fs = require('fs');
+const { PNG } = require('pngjs');
+
+H.run('opens on the map: first visit, wordmark, ?intro', async (keep) => {
+  const dpr = process.env.SHOTS ? 2 : 1;
+  const cabin = (page) => page.evaluate(() => !document.getElementById('lp-cabin').hidden);
+  for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['laptop', { width: 1440, height: 900 }]]) {
+    // note every moment the cabin is shown, not only the state at the end
+    const { page, browser, errors } = await H.open({ visitor: true, theme: 'light', query: '?engine=default', viewport, dpr,
+      init: () => { window.__sawCabin = false; const look = () => { const c = document.getElementById('lp-cabin'); if (c && !c.hidden) window.__sawCabin = true; requestAnimationFrame(look); }; look(); } });
+    keep(browser);
+    const t0 = Date.now(), coach = await page.waitForSelector('#lp-coach', { timeout: 120000 }).then(() => true, () => false);
+    H.check(coach, `${name}: a first visitor gets the short how-to on the map (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+    H.check(!(await page.evaluate(() => window.__sawCabin)), `${name}: the window seat never shows`);
+    const png = PNG.sync.read(fs.readFileSync(await H.shot(page, `opens-on-map-${name}`))), seen = new Set();
+    for (let i = 0; i < png.data.length; i += 4 * 97) seen.add((png.data[i] >> 4) << 8 | (png.data[i + 1] >> 4) << 4 | png.data[i + 2] >> 4);
+    H.check(seen.size > 60, `${name}: the map is drawn, not a blank screen (${seen.size} colours)`);
+    if (name === 'laptop') { await page.evaluate(() => document.getElementById('home-brand').click()); H.check(await cabin(page), 'the wordmark still goes back to the window'); }
+    H.check(errors.length === 0, `${name}: no console errors` + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+    await browser.close();
+  }
+  const { page, browser } = await H.open({ visitor: true, theme: 'light', query: '?engine=default&intro' }); keep(browser);
+  H.check(await cabin(page), '?intro still shows the window');
+  return browser;
+});

@@ -103,14 +103,11 @@ H.run('descent: one camera from the window to the map and back', async (keep) =>
     H.check(st.hidden && !st.flying, 'without a flight the clouds part, and the map has its pins and buttons back');
     clean(errors, 'back'); await browser.close();
   }
-  // the window plays on the first visit only; later visits open on the map, and the wordmark still flies back
+  // every visit opens on the map (owner, 27 Dec; tests/opens-on-map.test.js), and the wordmark still flies back
   if (!only || only === 'again') {
     const o = await H.open({ theme: 'light', query: '?engine=terra&test', viewport: { width: W, height: HT }, visitor: true }); keep(o.browser); const { page } = o;
-    await armed(page); H.check(await page.evaluate(() => !document.getElementById('lp-cabin').hidden), 'the first visit opens at the window');
-    const again = async () => { await page.reload(); await page.waitForFunction(() => window.map && map.ready && window.__landing, null, { timeout: 90000 }); return page.evaluate(() => !document.getElementById('lp-cabin').hidden); };
-    H.check(await again(), 'leaving before the map keeps the first visit');
-    await armed(page); await page.keyboard.press('End'); await page.waitForFunction(() => document.getElementById('lp-cabin').hidden, null, { timeout: 90000 });
-    H.check(!(await again()), 'the second visit opens on the map');
+    await page.waitForFunction(() => window.map && map.ready && window.__landing, null, { timeout: 90000 });
+    H.check(await page.evaluate(() => document.getElementById('lp-cabin').hidden), 'a visit opens on the map');
     H.check(!(await page.evaluate(() => document.cookie)), 'without any cookie');
     // the ground may be up before landing.js arrives: the map must stand in its place already then
     await page.route('**/src/landing.js', async (r) => { await new Promise((k) => setTimeout(k, 4000)); await r.continue(); }); await page.reload({ waitUntil: 'commit' });
