@@ -108,7 +108,16 @@ void main() {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       S.clear();
     }
-    S.warm = () => { if (!prog) program(); };             // built on the map, not in the first frame of a dive (GLPano.prepare)
+    // on the map (GLPano.prepare): built and drawn once, since iOS only finishes a program at its first draw. That fell on the landing
+    // of the very first dive. One tile, into the canvas as a real frame does; the caller wipes it
+    S.warm = () => {
+      if (!prog) program();
+      const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, 4, 4, 1);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, 4, 4); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+      gl.useProgram(prog); gl.uniform1i(U.uTiles, 0); gl.uniform2f(U.uScreen, 4, 4); gl.uniform2f(U.uSize, 4, 4); gl.uniform1f(U.uExact, 1);
+      gl.bindVertexArray(vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1); gl.bindVertexArray(null);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, null); gl.deleteTexture(t);
+    };
     S.room = size;                                        // the memory too, as soon as the size is known
     // ---- a set: the tiles drawn for one zoom (q pixels per radian). Every set takes its layers from the same store
     const id = (x, y) => x * 4096 + y + 2048;

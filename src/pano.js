@@ -712,7 +712,7 @@ const GLPano = (() => {
       () => { gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); draw(progSky, fbo); },
       () => filled((b) => meshAttribs(b, b), () => { gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LESS); draw(progT, fbo); }),
       () => flat(progCrest, crestFbo), () => flat(progEdge, null), () => flat(progOutl, null),
-      ...(PANO2 ? [() => { try { if (!slide) makeSlide(); slide.warm(); } catch (e) { console.warn('panorama tiles: ' + e.message); slideOff = true; } }] : []),
+      ...(PANO2 ? [() => { try { if (!slide) makeSlide(); slide.warm(); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } catch (e) { console.warn('panorama tiles: ' + e.message); slideOff = true; } }] : []),
     ];
   }
   // how the mesh's numbers are laid out, for the vertex array being filled

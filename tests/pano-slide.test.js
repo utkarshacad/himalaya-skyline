@@ -16,6 +16,14 @@ H.run('pano-slide: stored picture, triangles in sight, no wait at a stop', async
   const lens = await page.evaluate(() => { const f = PanoSlide.aimZoom; return { near: f(1000, 1000, 0, 1), further: f(1100, 1000, 0, 1), keep: f(1150, 1000, 1320, 1), behind: f(1400, 1000, 1320, 1), out: f(900, 1000, 0, -1), quick: f(1000, 1000, 0, 1, 1.4) }; });
   H.check(lens.near === 0 && Math.abs(lens.further - 1320) < 1 && lens.keep === 1320 && lens.behind === 1320 && lens.out < 900 && Math.abs(lens.quick - 1400) < 1, `zooming: the next tiles are drawn for where the zoom is heading (${JSON.stringify(lens)})`);
 
+  // before anyone dives in, every program has drawn once, that of the tiles too: iOS finishes a program at its first draw
+  const ready = await page.evaluate(() => new Promise((done) => {
+    const gl = GLPano.gl, d = gl.drawArraysInstanced; let n = 0; gl.drawArraysInstanced = function (...a) { n++; return d.apply(this, a); };
+    const end = () => { delete gl.drawArraysInstanced; done({ n, err: gl.getError() }); }, t0 = performance.now();
+    GLPano.prepare(() => true); const wait = () => (n || performance.now() - t0 > 40000 ? setTimeout(end, 50) : setTimeout(wait, 100)); wait();
+  }));
+  H.check(ready.n === 1 && !ready.err, `the program that shows the tiles has drawn once before the first dive (${ready.n}, GL error ${ready.err})`);
+
   // the store alone, with a stand-in for WebGL: quick zooms on several screens, each followed by a rest
   const zooms = await page.evaluate(() => {
     const fake = () => new Proxy({}, { get: (_, k) => (k === 'checkFramebufferStatus' ? () => 'FRAMEBUFFER_COMPLETE' : /^[A-Z_0-9]+$/.test(k) ? k : k === 'getProgramParameter' ? () => true : () => ({})) });
