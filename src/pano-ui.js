@@ -29,6 +29,7 @@ function buildLabelEls() {
     labelsEl.append(el, qs, q);
     markerEls.set(p, { el, q, qs, txt, stem: el.querySelector('.stem'), key: '' });
   }
+  PeakNames.start(CUR);
   makeRiverTags();
 }
 // quiz blanks: one dash per letter, a gap between words, no height
@@ -37,7 +38,7 @@ function labelHTML(p, blank) {
   if (blank) return blankHTML(p);
   const m = marksOf(p.name);
   const mk = (m.fav ? '♥' : '') + (m.flag ? '⚑' : '');
-  return (mk ? `<span class="mk">${mk}</span>` : '') + `${p.name}<small>${fmt(p.h)}<i>m</i></small>`;
+  return (mk ? `<span class="mk">${mk}</span>` : '') + `${p.name.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`)}` + (p.h ? `<small>${fmt(p.h)}<i>m</i></small>` : '');
 }
 function updateLabels() {
   if (!CUR) return;
@@ -45,7 +46,7 @@ function updateLabels() {
   const names = [], qs = [];
   for (const p of CUR.peaks) {
     const m = markerEls.get(p); if (!m) continue;
-    const pr = project(p.az, p.d, p.hs);
+    const pr = projectPeak(p);
     const on = p.visible && p.d < maxD && pr.x > -30 && pr.x < W + 30 && pr.y > 40 && pr.y < H - 20;
     const isSolved = solved[p.name] !== undefined, mk = marksOf(p.name);
     const wantName = on && (mode === 'all' || (mode === 'quiz' && isSolved) || (mode === 'marked' && isSolved && (mk.fav || mk.flag)));
@@ -76,6 +77,7 @@ function updateLabels() {
     n.m.el.classList.toggle('solved', n.isSolved);
     n.m.el.classList.toggle('sel', selPeak === n.p);
   }
+  PeakNames.draw(mode === 'all' && !Cam.on, names.length ? band : null, maxD);   // not over the camera: its photos keep the game's own peaks
   // quiz markers sit on the same band
   qs.sort((a, b) => a.pr.x - b.pr.x);
   let lastX = -1e9, k = 0;
@@ -166,7 +168,7 @@ function markBtn(p, kind) {
 const peakMeta = (p) => `${fmt(p.d / 1000)} km · ${(wrap(p.az) * 180 / Math.PI).toFixed(1)}° ${dirWord(p.az)}`;
 function showPeakInfo(p, praise, pts) {
   infoPeak = p; selPeak = p;
-  setInfo({ nm: (praise || '') + p.name, sub: `${fmt(p.h)} m`, meta: peakMeta(p) + (pts !== undefined ? ` · +${pts}` : ''), txt: p.fact,
+  setInfo({ nm: (praise || '') + p.name, sub: p.h ? `${fmt(p.h)} m` : '', meta: peakMeta(p) + (pts !== undefined ? ` · +${pts}` : ''), txt: p.fact,
     acts: [markBtn(p, 'fav'), markBtn(p, 'flag')] }, scopeOn);
   requestDraw();
 }
@@ -180,7 +182,7 @@ function updateScope(force) {
   let best = null, bd = 60;
   for (const p of CUR.peaks) {
     if (!p.visible) continue;
-    const pr = project(p.az, p.d, p.hs), dd = Math.hypot(pr.x - W / 2, pr.y - H / 2);
+    const pr = projectPeak(p), dd = Math.hypot(pr.x - W / 2, pr.y - H / 2);
     if (dd < bd) { bd = dd; best = p; }
   }
   if (best) {

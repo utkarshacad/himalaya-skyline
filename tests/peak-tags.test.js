@@ -14,17 +14,20 @@ H.run('peak-tags: leader lines touch their summits', async (keep) => {
     const r = await page.evaluate(() => {
       const g = window.__game, D = g.GLPano.readDepth(), out = [];
       for (const p of g.CUR.peaks) {
-        const el = [...document.querySelectorAll('.pk')].find(e => !e.hidden && e.textContent.includes(p.name)); if (!el) continue;
+        const el = [...document.querySelectorAll('.pk:not(.more)')].find(e => !e.hidden && e.textContent.includes(p.name)); if (!el) continue;
+        const at = p.crest || p;   // a top behind a crest of its own mountain is named on that crest
         const st = el.querySelector('.stem').getBoundingClientRect(), x = st.left, bottom = st.bottom;
         let top = null;
         for (let y = Math.max(0, Math.round((bottom - 60) * D.s)); y < Math.min(D.h, (bottom + 60) * D.s) && top == null; y++)
-          for (let xx = Math.round((x - 4) * D.s); xx <= (x + 4) * D.s; xx++) { const d = D.data[y * D.w + xx]; if (d !== Infinity && Math.abs(d - p.d) < 0.15 * p.d) { top = y / D.s; break; } }
-        out.push({ name: p.name, gap: top == null ? null : top - bottom, tol: Math.max(3, 25 / p.d * innerWidth / g.view.hfov) });
+          for (let xx = Math.round((x - 4) * D.s); xx <= (x + 4) * D.s; xx++) { const d = D.data[y * D.w + xx]; if (d !== Infinity && Math.abs(d - at.d) < 0.15 * at.d) { top = y / D.s; break; } }
+        out.push({ name: p.name, gap: top == null ? null : top - bottom, tol: Math.max(3, 25 / at.d * innerWidth / g.view.hfov) });
       }
       return out;
     });
     // tolerance: 3 px, or 25 m at the peak's distance for near summits (the mesh's ring spacing there)
     for (const t of r) H.check(t.gap != null && Math.abs(t.gap) <= t.tol, `${vp}: ${t.name} leader line ends ${t.gap == null ? '?' : t.gap.toFixed(1)} px from its summit (± ${t.tol.toFixed(1)})`);
+    const own = { kalapatthar: 'Nuptse', tigerhill: 'Kabru' }[vp];
+    if (own) H.check(r.some(t => t.name === own), `${vp}: ${own}, the wall one sees, has its name`);
     H.check(r.length >= 2, `${vp}: ${r.length} name tags checked`);
     H.check(errors.length === 0, `${vp}: no console errors`);
     await page.close();

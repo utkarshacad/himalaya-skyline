@@ -568,6 +568,12 @@ function project(az, d, h) {
   const alt = Math.atan2(h - d * d * CURV - curEye(), d);
   return { x: W / 2 + angDiff(az, view.heading) * p, y: H / 2 - (alt - view.pitch) * p, alt };
 }
+// Where a peak's name points: its top, or the crest of its own mountain while that hides the top (p.crest, ownRidge).
+// Flying up, the top rises past the crest and takes the name back, without a jump: both are drawn in the top's direction.
+function projectPeak(p) {
+  const top = project(p.az, p.d, p.hs), crest = p.crest && project(p.az, p.crest.d, p.crest.h);
+  return crest && crest.y < top.y ? crest : top;
+}
 function depthAtAng(g, az, alt) {
   if (GLPano.ok) return glDepthAtAng(az, alt);
   if (!g) return NaN;

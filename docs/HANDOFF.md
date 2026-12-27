@@ -17,6 +17,22 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - Tests: `tests/pano-dive.test.js` (new), `gl-fly`, `pano-slide`, `dive`.
 - Measured on the laptop, not yet on the phone.
 
+## 2026-12-27, owner's agent: the panorama names 172 more mountains
+
+- Owner: "dont test run just use them", about the open code of panorama-cpp. Small names without a card now stand between the game's own peaks: `src/peak-names.js`, drawn by `updateLabels`.
+- Everything is worked out beforehand by `tools/names/` (names from OpenStreetMap, how much each top stands out, what can be seen): `assets/data/names/<viewpoint>.json`, 7 KB for all six. **Run it again** when a viewpoint, the height tiles or the sight-line rules change; a new viewpoint has no small names until then.
+- Which names show depends on the zoom only, so turning does not make them come and go. A game peak always wins the space.
+- They are not in `CUR.peaks`: the quiz, its count and the mini map do not know them, and Quiz hides them. They are in `CUR.more`.
+- `.pk` now also matches small names; use `.pk:not(.more)` for the game's peaks. Test: `tests/peak-names.test.js`.
+
+## 2026-12-27, owner's agent: a mountain whose top hides behind its own wall gets its name
+
+- Nuptse had no name from Kala Patthar, though its wall is the biggest thing in view: the sight line went to the listed top, which stands 1.3 km behind the crest one sees. Same for Kabru from Tiger Hill. No other peak at the six viewpoints changes.
+- `ownRidge` (`src/shared.js`) finds that crest: within 2.5 km of the top, no saddle deeper than 150 m between. `crestIsOf` drops it when another listed top is nearer to it (Annapurna and Fang share a ridge). The worker's `los` answers true, the crest, or null; `buildViewpoint` stores it as `p.crest`.
+- **Keep working:** anything that points at a peak on the screen goes through `projectPeak(p)` (`src/pano.js`), not `project(p.az, p.d, p.hs)`.
+- The quiz has one question more at those two places, so someone who had finished them has one left.
+- Tests: `tests/maths.test.js` (the rule), `tests/peak-tags.test.js` (both names).
+
 ## 2026-12-27, owner's agent: `?pano=2` opens smoother and zooms from stored tiles; `?panotest` measures it on a phone
 
 - Asked for after the owner's first try on the iPhone: smoother, but it opened later than today's version. On the laptop it opens sooner, so the cause on the phone is not known yet. `?panotest` (`perf/pano.js`) is there to find it: one tap, five rounds by itself, a report to share. It wraps functions from outside; if `startWorkers`, `buildMesh`, `commitViewpoint`, `GLPano.setMesh` or `Dive.into` change, it must follow.
