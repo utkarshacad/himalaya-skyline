@@ -11,7 +11,7 @@ H.run('peak-names: the smaller names', async (keep) => {
   await H.serve();
   const browser = await require('playwright').chromium.launch({ args: H.LAUNCH_ARGS });
   keep(browser);
-  for (const vp of (process.env.ALL ? process.env.ALL.split(',') : ['pangarchulla', 'tigerhill'])) {
+  for (const vp of ['pangarchulla', 'tigerhill']) {
     const { page, errors } = await H.open({ browser, theme: 'light', noMap: true, viewport: { width: 1400, height: 760 } });
     await H.enter(page, vp);
     const look = async (turn, lens) => {
@@ -41,10 +41,27 @@ H.run('peak-names: the smaller names', async (keep) => {
     // a tap opens the card, with the credit
     await page.evaluate(() => { const n = CUR.more.find((m) => m.m && !m.m.el.hidden); window.__tapped = n.name; n.m.txt.click(); });
     H.check(await page.evaluate(() => document.getElementById('info-nm').textContent.startsWith(window.__tapped) && /OpenStreetMap/.test(document.getElementById('info-txt').textContent)), `${vp}: a tap opens its card, with the credit`);
+    // each mark shows on its own (one key for all marks kept the first icon)
+    const marks = await page.evaluate(async () => {
+      const n = CUR.more.find((m) => m.name === window.__tapped), out = [], next = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+      for (const k of ['fav', 'flag', 'fav', 'flag']) { toggleMark(n.name, k); window.__game.onViewChanged(); await next(); updateLabels(); out.push((n.m.txt.querySelector('.mk') || { textContent: '' }).textContent); }
+      return out;
+    });
+    H.check(marks[0] && marks[1] !== marks[0] && marks[2] && marks[2] !== marks[0] && marks[3] === '', `${vp}: marks follow (${JSON.stringify(marks)})`);
     await page.evaluate(() => { hideInfo(); document.getElementById('quiz-btn').click(); window.__game.onViewChanged(); }); await H.panoDrawn(page);
     H.check(await page.evaluate(() => ![...document.querySelectorAll('.pk.more')].some((e) => !e.hidden) && document.getElementById('pl-progress').textContent.endsWith('/' + CUR.peaks.filter((p) => p.visible).length)), `${vp}: the quiz hides them and does not count them`);
     H.check(errors.length === 0, `${vp}: no console errors`);
     await page.close();
+  }
+  // a names file that never comes must not hold the panorama up; one that comes late still counts
+  {
+    const { page, errors } = await H.open({ browser, theme: 'light', noMap: true, viewport: { width: 1400, height: 760 } });
+    let go; const late = new Promise((ok) => { go = ok; });
+    await page.route('**/assets/data/names/*.json', async (r) => { await late; await r.continue(); });
+    await H.enter(page, 'tigerhill'); await H.panoDrawn(page);
+    H.check(await page.evaluate(() => !!CUR && CUR.more.length === 0), 'the panorama opens while the names are still on their way');
+    go(); await page.waitForFunction(() => document.querySelectorAll('.pk.more:not([hidden])').length > 3, null, { timeout: 20000 });
+    H.check(errors.length === 0, 'late names: no console errors'); await page.close();
   }
   return browser;
 });

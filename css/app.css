@@ -359,6 +359,7 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 .pk.more .stem { opacity: .45; }
 .pk.more { animation: more-in .3s both; }
 @keyframes more-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pk.more { animation: none; } }
 .pk.sel .txt { background: var(--accent); color: #ffffff; }
 .pk.sel .stem { background: var(--accent); }
 

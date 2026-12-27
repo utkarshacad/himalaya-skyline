@@ -38,7 +38,7 @@ function labelHTML(p, blank) {
   if (blank) return blankHTML(p);
   const m = marksOf(p.name);
   const mk = (m.fav ? '♥' : '') + (m.flag ? '⚑' : '');
-  return (mk ? `<span class="mk">${mk}</span>` : '') + `${p.name}` + (p.h ? `<small>${fmt(p.h)}<i>m</i></small>` : '');
+  return (mk ? `<span class="mk">${mk}</span>` : '') + `${p.name.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`)}` + (p.h ? `<small>${fmt(p.h)}<i>m</i></small>` : '');
 }
 function updateLabels() {
   if (!CUR) return;
@@ -77,7 +77,7 @@ function updateLabels() {
     n.m.el.classList.toggle('solved', n.isSolved);
     n.m.el.classList.toggle('sel', selPeak === n.p);
   }
-  PeakNames.draw(mode === 'all', band, maxD);
+  PeakNames.draw(mode === 'all' && !Cam.on, names.length ? band : null, maxD);   // not over the camera: its photos keep the game's own peaks
   // quiz markers sit on the same band
   qs.sort((a, b) => a.pr.x - b.pr.x);
   let lastX = -1e9, k = 0;

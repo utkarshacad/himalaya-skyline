@@ -7,16 +7,17 @@ const H = require(path.join(root, 'tests', 'harness')), dir = process.argv[2], o
 const OUT = path.join(root, 'assets', 'data', 'names');
 const UNNAMED = /\d|innominate|unnamed|^(point|peak|summit|(north|south|east|west|main|cent(er|ral))(ern)? (summit|peak|pinnacle|point))$/i;   // "Point 5608", "Eastern summit"
 const OURS = JSON.parse(fs.readFileSync(path.join(root, 'assets', 'data', 'peaks.json'), 'utf8')).peaks;
+const SKIP = new Set(['Dhaulagari']);   // reads as a misspelt Dhaulagiri, which is elsewhere
 const OFF = 350;   // metres: a sharp top is lower in the height tiles than in life; a larger gap means a wrong place or a wrong height
 // "PATHRI PEAK (POONCH)" -> "Pathri Peak"
-const tidy = (n) => n.replace(/\s*\(.*?\)/g, '').split(' ').map((w) => (w.length > 3 && w === w.toUpperCase() ? w[0] + w.slice(1).toLowerCase() : w).replace(/^(peak|top|hill|parbat)$/, (x) => x[0].toUpperCase() + x.slice(1))).join(' ').replace(/^[a-z]/, (c) => c.toUpperCase()).trim();
+const tidy = (n) => n.replace(/\s*\(.*?\)/g, '').replace(/[()]/g, '').replace('Panchchuli', 'Panchachuli').split(' ').map((w) => (w.length > 3 && w === w.toUpperCase() ? w[0] + w.slice(1).toLowerCase() : w).replace(/^(peak|top|hill|parbat)$/, (x) => x[0].toUpperCase() + x.slice(1))).join(' ').replace(/^[a-z]/, (c) => c.toUpperCase()).trim();
 
 (async () => {
   await H.serve();
   const browser = await require(path.join(root, 'tests', 'node_modules', 'playwright')).chromium.launch({ args: H.LAUNCH_ARGS });
   fs.mkdirSync(OUT, { recursive: true });
   await Promise.all(fs.readdirSync(dir).filter((f) => f.endsWith('.json') && (!only || f === only + '.json')).map(async (f) => {
-    const list = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).map((p) => ({ ...p, name: tidy(p.name) })).filter((p) => p.name && !UNNAMED.test(p.name) && (p.ele ? Math.abs(p.ele - p.top) < OFF : p.prom >= 150));   // no height known: the name alone, for a clear top
+    const list = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).map((p) => ({ ...p, name: tidy(p.name) })).filter((p) => p.name && !SKIP.has(p.name) && !UNNAMED.test(p.name) && (p.ele ? Math.abs(p.ele - p.top) < OFF : p.prom >= 150));   // no height known: the name alone, for a clear top
     const { page } = await H.open({ browser, theme: 'light', noMap: true, viewport: { width: 1400, height: 760 } });
     const out = await page.evaluate(async ([id, list, ours]) => {
       const { vp, levels } = await prepareViewpoint(VIEWPOINTS.find((v) => v.id === id), false), all = [];
