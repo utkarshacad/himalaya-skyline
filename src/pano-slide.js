@@ -96,7 +96,8 @@ void main() {
     function size(bw, bh) {
       if (tex && w === bw && h === bh) return;
       free(); w = bw; h = bh; cols = Math.ceil(bw / TW) + 1; rows = Math.ceil(bh / TH) + 1;
-      layers = Math.min(MOST, Math.max(cols * rows + rows, Math.ceil(cols * rows * (bw > bh ? 2.8 : 2.4))));   // the view, wherever it starts, and what lies beside it or the next zoom; a wide view fills its tall tiles badly
+      // room for the view, wherever it starts, and what lies beside it or the next zoom; a wide view fills its tall tiles badly
+      layers = Math.min(MOST, Math.max(cols * rows + rows, Math.ceil(cols * rows * (bw > bh ? 2.8 : 2.4))));
       tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, TW + 2, TH + 2, layers);
       for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, p, gl.LINEAR);
       for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, p, gl.CLAMP_TO_EDGE);
