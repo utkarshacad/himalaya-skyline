@@ -30,10 +30,20 @@ H.run('dive: warm postcard → instant swoop (MapLibre, phone)', async (keep) =>
   const { page, browser, errors } = await H.open({ theme: 'light', query: '?nointro', viewport: PHONE });
   keep(browser);
   await page.waitForFunction(() => window.map && map.areTilesLoaded(), null, { timeout: 240000 });
+  // the tap only opens the card: getting the panorama ready starts after it, and hands the ground over in pieces
+  const tap = await page.evaluate(() => {
+    const post = Worker.prototype.postMessage; window.__most = 0;
+    const size = (v) => (ArrayBuffer.isView(v) ? v.byteLength : v && typeof v === 'object' ? Object.values(v).reduce((n, x) => n + size(x), 0) : 0);
+    Worker.prototype.postMessage = function (m, ...rest) { window.__most = Math.max(window.__most, size(m)); return post.call(this, m, ...rest); };
+    const seq = () => (Warm.job ? Warm.job.id : 0), was = seq(); vpMarkerEls.kalapatthar.click(); return { started: seq() !== was };
+  });
+  H.check(!tap.started, 'the tap on a place opens its card and leaves the heavy work for after it');
   await openCard(page, 'kalapatthar');
   await page.waitForFunction(() => { const w = window.__game.warmState(); return w && w.id === 'kalapatthar' && w.ready; }, null, { timeout: 240000, polling: 200 });
   H.check(await page.evaluate(() => !window.__game.CUR || window.__game.CUR.def.id !== 'kalapatthar'), 'the warm build waits unseen while the postcard is open');
   H.check(await page.evaluate(() => document.getElementById('loader').hidden), 'warming shows no loader');
+  const most = await page.evaluate(() => window.__most);
+  H.check(most > 0 && most <= 1 << 20, `the ground goes to the workers in pieces of at most 1 MB (largest ${(most / 1048576).toFixed(2)} MB; it was 36 MB at once)`);
   const r = await watchDive(page);
   H.check(!r.loader && !r.overlay, 'no loading screen at any point of the dive');
   H.check(r.stats.warmAtTap && r.stats.built < 200, `the tap commits the warm build at once (${Math.round(r.stats.built)} ms)`);
@@ -42,6 +52,8 @@ H.run('dive: warm postcard → instant swoop (MapLibre, phone)', async (keep) =>
   H.check(!r.stats.held, 'a warm dive never holds');
   H.check(r.phases.map(p => p[0]).join() === 'start,swoop,land', 'dive events: ' + r.phases.map(p => p.join('@')).join(' '));
   H.check(r.ready && !r.intro && r.stats.ok, `the dive ends in the finished panorama (${(r.stats.total / 1000).toFixed(1)} s, ${r.stats.frames} frames)`);
+  // software GL can be slower than the dive's own clock, which then runs late: the length only counts when frames came quickly
+  if (r.stats.frames > 150) H.check(r.stats.total < 6000, `from the tap to the view in under 6 s (${(r.stats.total / 1000).toFixed(1)} s)`);
   await H.shot(page, 'dive-1-panorama');
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   return browser;

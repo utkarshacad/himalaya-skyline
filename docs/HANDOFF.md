@@ -6,6 +6,17 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
+## 2026-12-27, owner's agent: a dive of 5 seconds, and the last stutters the owner's iPhone 16 showed
+
+- Owner: "make it short and super smooth". `DIVE` in `src/dive.js`: 4.8 s from the tap to the view, was 8. For everyone, with or without `?pano=2`.
+- For everyone: the tap on a place only opens its card, and the panorama is prepared from the next frames on (`warmSoon`, `src/landing.js`). `buildLevels` and `startWorkers` (`src/pano.js`) work in pieces of 1 MB with a pause for the page (`breather`). The workers get `init` without heights, then `heights` pieces, then `whole`; they answer `ready` to the last one.
+- For everyone: the screen's size is read once a frame (`cssSize.hold`, in `tick` and at a settle). Code that changes the layout inside a frame and wants the new size must run outside of it.
+- `?pano=2`: the canvas keeps its full size while the eye flies and during a reveal; a smaller frame is scaled up onto it (`P.render`). Changing its size at each start and stop held a frame up. `S.room` uses the tiles' memory once at the tap, and `S.warm` draws one tile on the map: a driver does the real work at the first use, and that fell into the dive.
+- `?pano=2`, on purpose: the first frames at rest are still the soft ones of the move (about 6 on an upright phone), until the tiles are in. One sharp straight draw there is what held the stop up; do not bring it back.
+- `?panotest` also says when each late frame came ("late at").
+- Tests: `tests/pano-dive.test.js` (new), `gl-fly`, `pano-slide`, `dive`.
+- Measured on the laptop, not yet on the phone.
+
 ## 2026-12-27, owner's agent: sun and moon times over the real ridge
 
 - The place's name at the bottom of the panorama is now a button with a small sun: it tells when the sun and the moon stand clear of the mountains, for any day, in the place's own time. `src/sky-times.js`; positions from MeeusJs (MIT, `src/vendor/meeus.min.js`, 8 KB packed), loaded with the first tap.

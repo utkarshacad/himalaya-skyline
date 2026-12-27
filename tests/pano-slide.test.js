@@ -16,6 +16,14 @@ H.run('pano-slide: stored picture, triangles in sight, no wait at a stop', async
   const lens = await page.evaluate(() => { const f = PanoSlide.aimZoom; return { near: f(1000, 1000, 0, 1), further: f(1100, 1000, 0, 1), keep: f(1150, 1000, 1320, 1), behind: f(1400, 1000, 1320, 1), out: f(900, 1000, 0, -1), quick: f(1000, 1000, 0, 1, 1.4) }; });
   H.check(lens.near === 0 && Math.abs(lens.further - 1320) < 1 && lens.keep === 1320 && lens.behind === 1320 && lens.out < 900 && Math.abs(lens.quick - 1400) < 1, `zooming: the next tiles are drawn for where the zoom is heading (${JSON.stringify(lens)})`);
 
+  // before anyone dives in, every program has drawn once, that of the tiles too: iOS finishes a program at its first draw
+  const ready = await page.evaluate(() => new Promise((done) => {
+    const gl = GLPano.gl, d = gl.drawArraysInstanced; let n = 0; gl.drawArraysInstanced = function (...a) { n++; return d.apply(this, a); };
+    const end = () => { delete gl.drawArraysInstanced; done({ n, err: gl.getError() }); }, t0 = performance.now();
+    GLPano.prepare(() => true); const wait = () => (n || performance.now() - t0 > 40000 ? setTimeout(end, 50) : setTimeout(wait, 100)); wait();
+  }));
+  H.check(ready.n === 1 && !ready.err, `the program that shows the tiles has drawn once before the first dive (${ready.n}, GL error ${ready.err})`);
+
   // the store alone, with a stand-in for WebGL: quick zooms on several screens, each followed by a rest
   const zooms = await page.evaluate(() => {
     const fake = () => new Proxy({}, { get: (_, k) => (k === 'checkFramebufferStatus' ? () => 'FRAMEBUFFER_COMPLETE' : /^[A-Z_0-9]+$/.test(k) ? k : k === 'getProgramParameter' ? () => true : () => ({})) });
@@ -103,13 +111,22 @@ H.run('pano-slide: stored picture, triangles in sight, no wait at a stop', async
   });
   H.check(landing.during > 0 && landing.slid && landing.off < 0.001, `landing: ${landing.during} runs drawn during the reveal, the first picture comes from them and is whole (${(landing.off * 100).toFixed(3)} % off a straight draw)`);
 
-  // coming to rest with no tiles yet: the first frame is already sharp, not the softer one of the move until all tiles are in
-  const rest = await page.evaluate(() => {
-    const S = GLPano.slide; S.clear(); GLPano.moving(); clearTimeout(settleT);
-    PanoCam.look(view.heading + 0.01, view.pitch); drawGL(); GLPano.last().bw = 10;          // as if the move had been drawn smaller
-    GLPano.settle(); drawGL(); return { size: GLPano.last().bw, want: S.k.bw, slid: GLPano.last().slid };
+  // a flight: its frames are drawn smaller and scaled up, and the canvas is never made anew (that held a frame up at each start and stop)
+  const air0 = await page.evaluate(async () => {
+    const c = GLPano.canvas, D = HTMLCanvasElement.prototype, size = {}, was = GLPano.bufferScale, frame = () => new Promise(requestAnimationFrame); let made = 0;
+    for (const n of ['width', 'height']) { const d = Object.getOwnPropertyDescriptor(D, n); size[n] = c[n]; Object.defineProperty(c, n, { configurable: true, get() { return d.get.call(c); }, set(x) { made++; d.set.call(c, x); } }); }
+    const grab = () => { const gl = GLPano.gl, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, b = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; };
+    GLPano.bufferScale = (...a) => was(...a) * (GLPano.still ? 1 : 2 / 3);
+    setEyeOffset(400); for (let i = 0; i < 400 && eyeOff !== 400; i++) await frame();
+    clearTimeout(settleT); GLPano.moving(); GLPano.slide.clear(); drawGL(); const soft = grab(), softW = GLPano.last().bw;
+    GLPano.settle(); let n = 0; for (; n < 60; n++) { drawGL(); if (GLPano.slide.settled) break; }
+    const sharp = grab(); let far = 0; for (let i = 0; i < soft.length; i += 4) far += Math.abs(soft[i] - sharp[i]);
+    GLPano.bufferScale = was; delete c.width; delete c.height; setEyeOffset(0); for (let i = 0; i < 400 && eyeOff !== 0; i++) await frame(); onSettle();
+    return { made, softW, w: c.width, same: c.width === size.width && c.height === size.height, n, far: far / (soft.length / 4), slid: GLPano.last().slid };
   });
-  H.check(!rest.slid && rest.size === rest.want, `at rest without tiles: one sharp frame at once (${rest.size} of ${rest.want} px wide)`);
+  H.check(air0.made === 0 && air0.same, `a flight keeps its canvas (${air0.made} new sizes)`);
+  H.check(air0.softW < air0.w && air0.far < 8, `its frames are drawn smaller (${air0.softW} of ${air0.w} px) and show the same view (mean difference ${air0.far.toFixed(1)} of 255)`);
+  H.check(air0.n < 20, `at rest the sharp picture is there after ${air0.n + 1} frames, a strip or two each`);
 
   // flying up before the rest of the ground has its shading: once it has, the stored picture must be drawn again
   const air = await page.evaluate(async () => {

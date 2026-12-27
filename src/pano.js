@@ -106,17 +106,29 @@ function loadTile(z, x, y) {
   return p;
 }
 
+// for long work on the page's own thread: after a few milliseconds of it, the page gets to draw a frame
+function breather() {
+  let since = performance.now(), most = 4;
+  return async () => {
+    const t = performance.now(); if (t - since < most) return;
+    await new Promise((go) => setTimeout(go));
+    since = performance.now(); most = Math.max(4, (since - t) / 4);   // where a frame takes long, more is done between two: the pauses must not add up to a wait
+  };
+}
+const PIECE = 1 << 18;                                    // heights handled in one go (1 MB)
 const TILES_QUIET = 45000;   // no tile at all for this long: go on without the missing ones
 async function buildLevels(vp, onProgress) {
   const specs = [{ z: 12, maxD: 7000, cover: 9000 }, { z: 11, maxD: 20000, cover: 23000 }, { z: 10, maxD: 72000, cover: 76000 }, { z: 9, maxD: vp.maxD, cover: vp.maxD + 8000 }];
   const jobs = [];
+  const breathe = breather();                              // tiles that are already here arrive all at once
   for (const s of specs) {
     const W = 256 * Math.pow(2, s.z);
     const mpp = 40075016.7 * Math.cos(vp.lat * Math.PI / 180) / W;
     const cx = (vp.lon + 180) / 360 * W, cy = (1 - mercN(vp.lat) / Math.PI) / 2 * W, r = s.cover / mpp;
     const tx0 = Math.floor((cx - r) / 256), tx1 = Math.floor((cx + r) / 256), ty0 = Math.floor((cy - r) / 256), ty1 = Math.floor((cy + r) / 256);
     const L = { z: s.z, W, maxD: s.maxD, x0: tx0 * 256, y0: ty0 * 256, w: (tx1 - tx0 + 1) * 256, h: (ty1 - ty0 + 1) * 256 };
-    L.data = new Float32Array(L.w * L.h).fill(NaN);   // tiles that never arrive stay NaN: elevAt falls through to the coarser level
+    L.data = new Float32Array(L.w * L.h);
+    for (let i = 0; i < L.data.length; i += PIECE) { L.data.fill(NaN, i, i + PIECE); await breathe(); }   // tiles that never arrive stay NaN: elevAt falls through to the coarser level
     s.L = L;
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
       // skip corner tiles that lie fully outside the circle
@@ -134,7 +146,7 @@ async function buildLevels(vp, onProgress) {
     while (queue.length) {
       const j = queue.shift();
       try {
-        const t = await loadTile(j.z, j.tx, j.ty); if (over) return;
+        const t = await loadTile(j.z, j.tx, j.ty); await breathe(); if (over) return;
         const ox = j.tx * 256 - j.L.x0, oy = j.ty * 256 - j.L.y0;
         for (let r = 0; r < 256; r++) j.L.data.set(t.subarray(r * 256, r * 256 + 256), (oy + r) * j.L.w + ox);
       } catch (e) { if (over) return; failed++; }
@@ -385,12 +397,25 @@ async function startWorkers(levels, vpMsg) {
   stopWorkers();
   const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
   workers = Array.from({ length: n }, makeWorker);
-  await Promise.all(workers.map(w => new Promise((res) => { w._ready = res; w.postMessage({ cmd: 'init', levels, vp: vpMsg }); })));
+  // the terrain is some 36 MB and each worker needs its own: copied in one go it held the page up for several frames
+  const mine = workers, all = Promise.all(mine.map((w) => new Promise((res) => { w._ready = res; }))), breathe = breather();
+  for (const w of mine) {
+    w.postMessage({ cmd: 'init', levels: levels.map((l) => ({ ...l, data: null })), vp: vpMsg });
+    for (let k = 0; k < levels.length; k++) for (let i = 0; i < levels[k].data.length; i += PIECE) {
+      if (workers !== mine) return;                        // another place took over
+      const part = levels[k].data.slice(i, i + PIECE); w.postMessage({ cmd: 'heights', level: k, at: i, part }, [part.buffer]); await breathe();
+    }
+    w.postMessage({ cmd: 'whole' });
+  }
+  await all;
 }
 function stopWorkers() { for (const w of workers) w.terminate(); workers = []; dropGen(G); dropGen(Gprev); G = Gprev = null; }
 
 // ---------- generations ----------
-function cssSize() { return { W: stage.clientWidth, H: stage.clientHeight }; }
+function cssSize() { return cssSize.held || { W: stage.clientWidth, H: stage.clientHeight }; }
+// One measurement for a whole frame: asked again after a tag has moved, the browser lays the page out anew each time,
+// which cost over a quarter of a fly-up on a phone-slow laptop. The size cannot change inside a frame.
+cssSize.hold = (on) => { cssSize.held = null; if (on) cssSize.held = cssSize(); };
 // Canvas sizes in device pixels (Swarm study, 18 Dec). A canvas whose buffer is a pixel off its on-screen size gets
 // resampled by the browser and looks soft. Sizes come from the fractional CSS box (clientWidth rounds), refined by
 // ResizeObserver's device-pixel-content-box where the browser reports it; that box only corrects rounding, so it
@@ -459,7 +484,7 @@ function visibleReady(g) {
 }
 // does the current generation still cover the view sharply?
 function onSettle() {
-  if (GLPano.ok) return glSettle();
+  if (GLPano.ok) { cssSize.hold(true); try { glSettle(); } finally { cssSize.hold(false); } return; }
   if (!CUR || !G || flying || intro) return;
   const { W, H } = cssSize(), cssPpr = W / view.hfov;
   const z = cssPpr * G.s / G.ppr;
@@ -505,7 +530,7 @@ function drawGL() {
   if (!GLPano.ok || !GLPano.mesh || !CUR || Warm.parked) return;   // a warm build's mesh waits unseen until Dive in
   const V = drawGL.v || (drawGL.v = {});
   V.heading = view.heading; V.pitch = view.pitch; V.hfov = view.hfov; V.eye = curEye(); V.ground = CUR.ground; V.maxD = PREFS.vis * 1000;
-  V.W = stage.clientWidth; V.H = stage.clientHeight; V.dpr = window.devicePixelRatio || 1;
+  const { W, H } = cssSize(); V.W = W; V.H = H; V.dpr = window.devicePixelRatio || 1;
   V.snowLine = snowLineAt(CUR.def.lat, CUR.def.lon);
   if (!GLPano.still) GLPano.frameTime(performance.now());   // moving: time the frames and adapt the budget
   GLPano.render(V);
@@ -715,7 +740,9 @@ const GLPano = (() => {
       () => { gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); draw(progSky, fbo); },
       () => filled((b) => meshAttribs(b, b), () => { gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LESS); draw(progT, fbo); }),
       () => flat(progCrest, crestFbo), () => flat(progEdge, null), () => flat(progOutl, null),
-      ...(PANO2 ? [() => { try { if (!slide) makeSlide(); slide.warm(); } catch (e) { console.warn('panorama tiles: ' + e.message); slideOff = true; } }] : []),
+      ...(PANO2 ? [() => {
+        try { if (!slide) makeSlide(); slide.warm(); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+        catch (e) { console.warn('panorama tiles: ' + e.message); slideOff = true; } }] : []),
     ];
   }
   // how the mesh's numbers are laid out, for the vertex array being filled
@@ -1080,14 +1107,14 @@ const GLPano = (() => {
   const lightDone = () => { const B = theme && theme.bake, own = !!B && P.mesh.light === (theme.rock ? 'moon' : 'sun'); return !own || performance.now() - litAt >= LIGHT_MS; };
   // true: this frame came from the tiles (or the picture already up is right and they are nearly ready)
   function slideFrame(v) {
-    filling = false;
+    filling = roomy = false;
     const can = PANO2 && !slideOff && !!vao && !!nIdx && !dusk && P.style !== 'outline' && !!theme && lightDone();
-    P.slides = can && P.sweep == null;
+    P.slides = can && P.sweep == null; roomy = can;
     if (!P.slides && !(can && P.ready && ++sweeps % 5 === 0)) return false;   // while the ranges are being revealed, a strip every few frames: at the landing the picture is ready
     try {
       if (!slide) makeSlide();
       const k = still3(v); k.ppr = v.W / v.hfov; v0 = v;
-      const up = !!last && last.bw === k.bw && last.bh === k.bh && last.key === lookKey(v);   // this very picture is on screen already, and sharp: a frame of a move is not
+      const up = !!last && last.key === lookKey(v);        // this very picture is on screen already; a softer frame of a move stays until its tiles are there
       const got = slide.frame(v, k, [k.s, k.bw, k.bh, v.eye, v.ground, v.maxD, v.snowLine, theme,
         P.mesh, P.mesh.light, v.eye === P.mesh.eye || !!P.mesh.whole, P.art.edges, P.art.snow, P.art.contours], P.still || !P.slides, up || !P.slides);
       if (!P.slides) { if (got === 'shown') slide.ahead(true); return false; }
@@ -1100,7 +1127,7 @@ const GLPano = (() => {
       return true;
     } catch (e) { if (!gl.isContextLost()) { console.warn('panorama tiles: ' + e.message); slideOff = true; P.slides = false; } return false; }
   }
-  let v0 = null, filling = false, sweeps = 0, rest = false;
+  let v0 = null, roomy = false, filling = false, sweeps = 0, rest = false;
   const lookKey = (v) => [v.heading, v.pitch, v.hfov, v.eye, v.maxD, v.W, v.H, theme && theme.name, P.mesh && P.mesh.light, P.art.edges, P.art.snow, P.art.contours, P.style].join();
   // between frames, when nobody asked for a picture: the next tile beyond the view, and the distances that have arrived
   P.idle = (ask) => {                                      // ask: somebody wants distances during a move too
@@ -1121,7 +1148,10 @@ const GLPano = (() => {
     let s = P.bufferScale(v.W, v.H, v.dpr), bw = Math.max(1, Math.round(v.W * s)), bh = Math.max(1, Math.round(v.H * s));
     const ex = deviceSize(stage);                          // full scale: match the screen exactly (measured on resize)
     if (ex && s >= Math.min(P.DPR_MAX, v.dpr || 1) && ex.cssW === v.W && ex.cssH === v.H) { bw = ex.w; bh = ex.h; s = bw / v.W; }
-    if (P.canvas.width !== bw || P.canvas.height !== bh) { P.canvas.width = bw; P.canvas.height = bh; }
+    // ?pano=2: a frame drawn smaller, while the eye moves, is scaled up onto a canvas that keeps its full size. Making the canvas and
+    // the targets anew at each start and stop of a flight held a frame up every time (iPhone 16, 27 Dec 2026)
+    const full = roomy ? still3(v) : null, grow = !!full && bw < full.bw && bh < full.bh, cw = grow ? full.bw : bw, ch = grow ? full.bh : bh;
+    if (P.canvas.width !== cw || P.canvas.height !== ch) { P.canvas.width = cw; P.canvas.height = ch; }
     if (!target(bw, bh)) {
       // the colour/distance target can't be built at this size: halve the scale once, then hand over to v2.4
       if (!P.halved) { P.halved = true; return P.render(v); }
@@ -1140,8 +1170,12 @@ const GLPano = (() => {
     // compose to the canvas
     if (outl) composeOutline(v, s, ppr, T, bw, bh, true);
     else {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, bw, bh);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, grow ? crestFbo : null); gl.viewport(0, 0, bw, bh);
       finishPass(v, T, texCol, texDep, 0, 0);
+      if (grow) {
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, crestFbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+        gl.blitFramebuffer(0, 0, bw, bh, 0, 0, cw, ch, gl.COLOR_BUFFER_BIT, gl.LINEAR); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      }
     }
     remember(v, bw, bh, s, ppr);
     if (vao && nIdx) P.ready = true;

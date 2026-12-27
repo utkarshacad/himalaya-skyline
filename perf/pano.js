@@ -33,8 +33,8 @@
   function watchFrames() {
     let last = 0, on = true, rows = [];
     const f = (t) => { if (!on) return; if (last) rows.push(t - last); last = t; requestAnimationFrame(f); }; requestAnimationFrame(f);
-    return { cut() { const a = rows; rows = []; const s = a.slice().sort((x, y) => x - y), n = s.length;
-      return n ? { frames: n, median: +s[n >> 1].toFixed(1), p95: +s[Math.floor(n * 0.95)].toFixed(1), worst: r0(s[n - 1]), late: s.filter((x) => x > 25).length, over50: s.filter((x) => x > 50).length } : null; }, end() { on = false; } };
+    return { cut() { const a = rows; rows = []; let at = 0; const when = a.map((x) => [at += x, x]).filter(([, x]) => x > 25).slice(0, 12).map(([t, x]) => `${r0(t)}:${r0(x)}`), s = a.slice().sort((x, y) => x - y), n = s.length;
+      return n ? { frames: n, median: +s[n >> 1].toFixed(1), p95: +s[Math.floor(n * 0.95)].toFixed(1), worst: r0(s[n - 1]), late: s.filter((x) => x > 25).length, over50: s.filter((x) => x > 50).length, when } : null; }, end() { on = false; } };
   }
   // moves the camera frame by frame for ms, as fingers would: step(share of the time gone, seconds since the last frame)
   const move = (ms, step) => new Promise((res) => { let t0 = 0, last = 0; const f = (t) => { if (!t0) t0 = last = t; const k = Math.min(1, (t - t0) / ms); step(k, Math.min(0.05, (t - last) / 1000)); last = t; viewMoved(); if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
@@ -92,7 +92,7 @@
     L.push('', 'Every round:');
     s.res.forEach((r, i) => { L.push(`${i} ${r.kind}${r.failed ? ' FAILED: ' + r.failed : ''}${r.hidden ? ' (page was hidden, not counted)' : ''}`); if (r.failed) return;
       L.push('  steps ms: ' + STEPS.filter((k) => k in r.step).map((k) => `${k} ${r.step[k]}`).join(', ') + `; upload ${r.upload}; waited for: ${r.held || 'nothing'}${r.size ? '; picture ' + r.size : ''}`);
-      for (const [k] of FRAMES) if (r[k]) L.push(`  ${k}: ${r[k].frames} frames, median ${r[k].median}, p95 ${r[k].p95}, worst ${r[k].worst}, over 25: ${r[k].late}, over 50: ${r[k].over50}`); });
+      for (const [k] of FRAMES) if (r[k]) L.push(`  ${k}: ${r[k].frames} frames, median ${r[k].median}, p95 ${r[k].p95}, worst ${r[k].worst}, over 25: ${r[k].late}, over 50: ${r[k].over50}${(r[k].when || []).length ? '; late at ' + r[k].when.join(' ') : ''}`); });
     return L.join('\n');
   }
   function report(s) {

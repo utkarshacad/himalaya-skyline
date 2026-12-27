@@ -33,6 +33,15 @@ H.run('gl-fly: pangarchulla, drag the fly handle', async (keep) => {
   H.check(row1 > row0 + 5, `skyline at the view centre moved down: row ${row0.toFixed(0)} → ${row1.toFixed(0)}`);
   await H.shot(page, 'stage1-fly3000');
 
+  // the screen's size is measured once a frame: asked for per peak name, between moving the names, it cost a whole layout each time
+  const asks = await page.evaluate(() => new Promise((done) => {
+    const stage = document.getElementById('stage'), get = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth').get, per = []; let n = 0;
+    Object.defineProperty(stage, 'clientWidth', { configurable: true, get() { n++; return get.call(this); } });
+    window.__game.setEyeOffset(3600); const first = window.__game.stats().glFrames;
+    const f = () => { per.push(n); n = 0; if (window.__game.stats().glFrames < first + 6) requestAnimationFrame(f); else { delete stage.clientWidth; done(per.slice(1)); } }; requestAnimationFrame(f);
+  }));
+  H.check(Math.max(...asks) <= 2 && asks.length > 2, `the screen is measured at most twice in a frame while flying (${asks.join(' ')})`);
+
   await page.dblclick('#fly-track');
   await page.waitForFunction(() => window.__game.eyeOff < 1, null, { timeout: 180000 });
   H.check(true, 'double-click on the track lands back on the ground');

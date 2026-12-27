@@ -132,10 +132,12 @@ function toast(html) {
 
 // ---------- postcards and the dive ----------
 let cardVp = null, cardTrek = null, cardAlt = null;   // cardAlt: the card's second button's trek (viewpoint card) or viewpoint (trek card)
+const warmSoon = (v, open) => requestAnimationFrame(() => setTimeout(() => { if (!Warm.diving && open()) warmViewpoint(v); }));
 function openCard(v) {
   const c = CARDS[v.id] || {}, m = mainPeak(v), card = $l('lp-card');
   cardVp = v; trekCardMode(null, v);
-  if (!Warm.diving) warmViewpoint(v);                           // build the panorama now, while the postcard is read
+  // build the panorama while the postcard is read, once the card is up: started with the tap, it held the card's first frames back
+  warmSoon(v, () => cardVp === v);
   const img = $l('lp-img'); img.alt = `The view from ${v.name}`; img.src = c.img || '';
   img.onerror = () => { img.removeAttribute('src'); };
   const ph = $l('lp-photo'); ph.classList.remove('develop'); void ph.offsetWidth; ph.classList.add('develop');
@@ -216,7 +218,7 @@ function trekCardMode(t, v) {
   cardAlt = t ? (VIEWPOINTS.find(x => x.id === t.vp) || null) : (v && Treks.TREKS.find(x => x.vp === v.id)) || null;
   alt.hidden = !cardAlt;
   if (!cardAlt) return;
-  if (t) { alt.textContent = 'Dive in'; alt.title = `Dive in to the view from ${cardAlt.short}`; if (!Warm.diving) warmViewpoint(cardAlt); }   // build the panorama while the card is read
+  if (t) { alt.textContent = 'Dive in'; alt.title = `Dive in to the view from ${cardAlt.short}`; const at = cardAlt; warmSoon(at, () => cardAlt === at && !card.hidden); }
   else { alt.innerHTML = `${Treks.ICON}<span>Fly-In</span>`; alt.title = `Fly-In: the ${cardAlt.days}-day ${cardAlt.name} trek as a 3D film`; }
 }
 $l('lp-alt-btn').onclick = () => {
