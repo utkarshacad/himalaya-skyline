@@ -240,6 +240,7 @@ body[data-theme=dark] .terra-attrib .tx, body[data-theme=dark] .terra-attrib .i 
 #lp-coach .dots i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--lp-line); margin-right: 5px; }
 #lp-coach .dots i.on { background: var(--lp-copper); }
 #lp-coach .lp-btn { padding: 10px 18px; font-size: 14px; }
+body.lp-card-open #lp-coach { display: none; }   /* a postcard has the screen to itself; the how-to is back once it is closed */
 @media (max-width: 640px) { #lp-coach { bottom: calc(184px + env(safe-area-inset-bottom, 0px)); } }
 
 /* postcard */
