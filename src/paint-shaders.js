@@ -304,7 +304,7 @@ void strokes(){
       if(L>0){
         vec3 k=see(u,L==1?1.4:.6),w=see(u,L==1?5.:L==2?4.:3.);if(length(k-w)<(L==1?.035:L==2?.075:.115)+.03*(g.x-.5))continue;
       }
-      best=h.x;tu=u;tl=L==0?2.:L==1?1.4:.6;tk=1.+(g.y-.5)*(.075+.13*close)+(vec3(g.x,.5,h.y)-.5)*.03;
+      best=h.x;tu=u;tl=L==0?2.:L==1?1.4:.6;tk=1.+(g.y-.5)*(.075+.36*close)+(vec3(g.x,.5,h.y)-.5)*.03;
       br=h1;
     }
     if(best>=0.){
@@ -501,7 +501,7 @@ float drag(vec2 v,vec2 d,float w,float l){
 }
 void main(){
   vec2 v=vec2(ang.x,-ang.y)*PX;float d=eyeH/tan(max(-ang.y,.05));vec2 g=d*vec2(sin(ang.x),cos(ang.x));
-  float n1=n(wash,0,v,190.),n2=n(wash,1,v,60.),n3=n(wash,2,v+77.,16.),gb=n(wash,1,g*40.,26.),ink=0.;vec3 L,Z,M=N;
+  float n1=n(wash,0,v,190.),n2=n(wash,1,v,60.),n3=n(wash,2,v+77.,16.),gb=n(wash,1,g*40.,26.),ink=0.,jag=.05;vec3 L,Z,M=N;
   if(kind>.5&&kind<2.5){
     /* dark, broken rock: flat strokes along each face, a paler worn top, a little ochre lichen */
     vec2 dir=normalize(vec2(N.y*.6+cos(seed*40.),.35+sin(seed*40.)*.6));float s1=drag(v+seed*900.,dir,7.,46.),s2=drag(v+seed*300.,dir,3.,30.);
@@ -522,9 +522,9 @@ void main(){
     if(kind>2.5){
       if(edge<.28+.10*n2+.12*s1)discard;L=mix(L,${hx('#6b6370')},.65);Z=mix(Z,${hx('#4b4c64')},.65);
     }
-    M=normalize(vec3(.10*n2,.10*s1,1.));
+    M=normalize(vec3(.02*n2,.03*s1,1.));jag=.012;/* flat ground takes a low sun evenly, or it breaks into spots */
   }
-  oa=vec4(clamp(L,0.,1.),1.);ob=vec4(clamp(Z,0.,1.),1.);oc=vec4(M.xy*.5+.5,clamp(.5+.05*n2/1.4,0.,1.),1.);od=vec4(day,ink/1.6,1.);
+  oa=vec4(clamp(L,0.,1.),1.);ob=vec4(clamp(Z,0.,1.),1.);oc=vec4(M.xy*.5+.5,clamp(.5+jag*n2/1.4,0.,1.),1.);od=vec4(day,ink/1.6,1.);
 }`;
 return { FOREV, FORE, FULL, MESHV, SPOT, GAP0, GAP, HAZE, LEAN, PAINT, DAB, SKY, LIGHTV, TILE, AIR };
 };
