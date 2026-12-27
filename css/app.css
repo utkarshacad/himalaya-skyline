@@ -557,6 +557,7 @@ body[data-theme=light] { --iv-bg: #f8f5ee; --iv-fg: #2f3540; --iv-mute: #5f6774;
 body[data-theme=dark] .iv-back { color: var(--accent); }
 .iv-row:hover, .iv-back:hover { background: rgba(184,115,74,.1); }
 .iv-row button:focus-visible, .iv-back:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 12px; }
+#play.peakfly.pf-wait .corner:has(#to-map) { opacity: 1 !important; pointer-events: auto; }
 #play.cam #inview, #play.peakfly #inview { display: none; }
 @media (max-width: 640px) { #inview { left: 14px; right: 14px; width: auto; bottom: calc(52px + env(safe-area-inset-bottom, 0px)); max-height: 54%; } }
 .mark { width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: #e7e9ec; cursor: pointer; display: grid; place-items: center; transition: background .2s, color .2s, transform .25s var(--ease-glide); }

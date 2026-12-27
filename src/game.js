@@ -251,6 +251,7 @@ async function enterViewpoint(def) {
     commitViewpoint(S);
     return true;
   } catch (e) {
+    if (e.message === 'warm build replaced') { hideLoader(); return false; }     // left meanwhile, or another place took over: nothing failed
     console.error(e);
     Warm.job = null;
     fail('Terrain data didn\'t arrive', 'The elevation tiles were blocked or there is no internet connection. Open this file in Chrome or Edge with an internet connection; preview panes block outside data.');

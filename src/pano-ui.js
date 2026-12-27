@@ -552,7 +552,8 @@ function mapHfov() {
   return 2 * Math.atan(Math.tan(v / 2) * W / H);
 }
 function eyeCamera(heading, pitch) {
-  return map.calculateCameraOptionsFromCameraLngLatAltRotation([CUR.lon, CUR.lat], curEye(), heading * 180 / Math.PI, Math.max(30, Math.min(89, 90 + pitch * 180 / Math.PI)), 0);
+  const { e, n } = eyeGo, [lat, lon] = e || n ? geoFrom(CUR.lat, CUR.lon, Math.atan2(e, n), Math.hypot(e, n)) : [CUR.lat, CUR.lon];   // on the way to another peak
+  return map.calculateCameraOptionsFromCameraLngLatAltRotation([lon, lat], curEye(), heading * 180 / Math.PI, Math.max(30, Math.min(89, 90 + pitch * 180 / Math.PI)), 0);
 }
 async function buildRevealFrames(K) {
   const { W, H } = cssSize(), q = Math.min(1.25, window.devicePixelRatio || 1), cw = Math.round(W * q), ch = Math.round(H * q);
@@ -834,7 +835,10 @@ segInit('seg-theme', PREFS.theme, (v) => setAppTheme(v));
 if (!PREFS.lv2) setPrefs({ labels: 'all', lv2: 1 });   // one-time move off the old Quiz default
 // the "Peaks named" count shows only during the quiz (owner, 19 Dec)
 function paintQuizBtn() { const b = $('quiz-btn'), on = PREFS.labels === 'quiz'; $('pl-progress').parentElement.style.display = on ? '' : 'none'; if (!b) return; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'End the quiz and show the names' : 'Start the quiz'); }
-function setLabels(v) { setPrefs(v === 'quiz' ? { labels: v } : { labels: v, lastNames: v }); requestDraw(); paintQuizBtn(); }
+function setLabels(v) {
+  setPrefs(v === 'quiz' ? { labels: v } : { labels: v, lastNames: v }); requestDraw(); paintQuizBtn();
+  if (typeof InView !== 'undefined') InView.close();       // its names were for the other way of looking
+}
 // its code is not part of the page's start: fetched once the map shows (lateStart in home-map.js), or by the first tap
 function loadExploded() {
   return loadExploded.p || (loadExploded.p = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'src/exploded.js';

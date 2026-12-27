@@ -28,6 +28,15 @@ H.run('peak-fly: the list of mountains, and the flight to one', async (keep) => 
   await page.evaluate(() => setLabels('quiz')); await page.click('#inview-btn');
   const quiz = (await rows()).join(' '); H.check(!/Everest|Nuptse|\d,\d{3} m/.test(quiz) && /Not named yet/.test(quiz) && await page.evaluate(() => !document.querySelector('.iv-fly')), 'in the quiz the list gives no name, height or flight away');
   await page.keyboard.press('Escape'); await page.evaluate(() => setLabels('all'));
+  const open = () => page.evaluate(() => !document.getElementById('inview').hidden);
+  await page.click('#inview-btn'); await page.evaluate(() => setLabels('quiz')); H.check(!await open(), 'a quiz that starts closes the open list with its names'); await page.evaluate(() => setLabels('all'));
+  await page.click('#inview-btn'); const h0 = await page.evaluate(() => view.heading);
+  await page.mouse.move(200, 130); await page.mouse.down(); await page.mouse.move(120, 130, { steps: 4 }); await page.mouse.up();
+  H.check(!await open() && await page.evaluate((h) => view.heading !== h, h0), 'a drag closes the list and turns the view'); await page.evaluate(() => { cancelMoves(); vel = 0; });
+  // a build that fails, and one that never comes
+  const failed = await page.evaluate(async () => { const real = warmViewpoint; warmViewpoint = () => Promise.reject(new Error('no signal')); PanoCam.go(0, 0, 900); const went = await PeakFly.to(CUR.peaks.find((p) => p.name === 'Everest')); warmViewpoint = real;
+    const r = { went, up: Math.round(eyeOff), go: eyeGo.e || eyeGo.n, busy: Warm.diving || !!intro, says: document.getElementById('info').textContent }; PanoCam.go(0, 0, 0); hideInfo(); return r; });
+  H.check(!failed.went && failed.up === 900 && !failed.go && !failed.busy && /did not load/.test(failed.says), 'without a connection the eye comes back to where and how high it was, and says so');
   // the flight
   const pictures = await page.evaluate(() => GLPano.mesh.eye); H.check(pictures > 5000, 'it starts from the ground on screen');
   await page.click('#inview-btn'); await page.click('.iv-row:first-child .iv-fly');

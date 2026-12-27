@@ -6,6 +6,7 @@ const PeakFly = (() => {
   const TURN = 900, ACC = 1.3, WAIT = 0.86, FADE = 700;   // ms, s, part of the way, ms
   const LEVEL = -0.03;                                     // where one looks at the end
   const ABOVE = 60;                                        // the way ends this far over the top (m): its nearest ground is coarse
+  const PATIENCE = 1500;                                   // waiting this long (ms), the way back to the map shows
   const AWAY = 1500;                                       // nearer than this it is the place one stands on
   let trip = null, back = [];                              // back: the places one came from, the last one first
 
@@ -40,7 +41,7 @@ const PeakFly = (() => {
     // the build itself waits for the landing with its last step: everything before that is what "ready" means
     const ready = () => me.ready || (me.ready = !!(Warm.job && Warm.job.waiting));
     await Promise.all([turn(t.az, from.pitch), whole()]); if (gone()) return left(landed);
-    const v = 1 / (seconds(t.d) - ACC), acc = v / ACC; let speed = 0, last = performance.now();
+    const v = 1 / (seconds(t.d) - ACC), acc = v / ACC; let speed = 0, last = performance.now(), held = 0;
     await new Promise((done) => {
       const step = (now) => {
         if (gone()) return done();
@@ -50,6 +51,7 @@ const PeakFly = (() => {
           const to = gate - me.u, want = Math.sign(to) * Math.min(v, Math.sqrt(2 * acc * Math.abs(to)));
           speed += clamp(want - speed, -acc * dt, acc * dt); me.u = clamp(me.u + speed * dt, 0, 1);
         }
+        held = gate === WAIT && me.u > WAIT - 0.02 ? held + dt * 1000 : 0; play.classList.toggle('pf-wait', held > PATIENCE);
         const p = eyeAt(t, from, me.u); PanoCam.look(t.az, p.pitch); PanoCam.go(p.e, p.n, p.up - here.eye); viewMoved();
         if (me.failed ? me.u < 1e-3 : me.u > 1 - 2e-3) return done();
         requestAnimationFrame(step);
@@ -57,20 +59,22 @@ const PeakFly = (() => {
       requestAnimationFrame(step);
     });
     if (gone()) return left(landed);
-    if (me.failed) { PanoCam.go(0, 0, 0); over(); setInfo({ nm: 'The way there did not load', meta: 'Check the connection and try again.' }); return false; }
+    if (me.failed) { PanoCam.go(0, 0, from.eye - here.eye); updateFlyUI(); over(); setInfo({ nm: 'The way there did not load', meta: 'Check the connection and try again.' }); return false; }
     const film = still(); landed();
     let S = null; try { S = await build; } catch (e) { console.warn('peak: ' + e.message); }
     if (gone() || !S) { film.remove(); if (!S && !gone()) { over(); goHome(); } return left(landed); }
     commitViewpoint(S); PanoCam.look(t.az, LEVEL); endReveal(); newGen(); viewMoved();
     if (returning) back.pop(); else back.push(here.def);
-    await waitFor(() => GLPano.ready && (GLPano.still || GLPano.slides), 4000);
+    const moved = () => view.heading !== at.az || view.pitch !== at.pitch, at = { az: view.heading, pitch: view.pitch };
+    await waitFor(() => GLPano.ready && (GLPano.still || GLPano.slides || moved()), 4000);
+    if (moved()) film.style.transitionDuration = '120ms';  // a finger is already turning the new view
     film.style.opacity = 0; setTimeout(() => film.remove(), FADE + 50); over(); Ripple.play(play);
     const ahead = [...CUR.peaks.filter((p) => p.visible), ...CUR.more].some((p) => Math.abs(angDiff(p.az, view.heading)) < view.hfov / 2);
     if (S.best && !ahead) animateTo(S.best.az, LEVEL, 2600);   // nothing with a name ahead: on to the best view
     return true;
   }
-  function over() { trip = null; setDiving(false); if (intro && intro.stage === 'fly') endReveal(); $('play').classList.remove('peakfly'); viewMoved(); }
-  function left(landed) { landed(); trip = null; setDiving(false); $('play').classList.remove('peakfly'); return false; }
+  function over() { trip = null; setDiving(false); if (intro && intro.stage === 'fly') endReveal(); $('play').classList.remove('peakfly', 'pf-wait'); viewMoved(); }
+  function left(landed) { landed(); trip = null; setDiving(false); $('play').classList.remove('peakfly', 'pf-wait'); return false; }
   function turn(az, pitch) {
     const far = Math.abs(angDiff(az, view.heading)), ms = reduced || far < 0.01 ? 0 : TURN * clamp(far / 0.9, 0.45, 1.5);
     animateTo(az, pitch, Math.max(1, ms)); return new Promise((r) => setTimeout(r, ms + 20));

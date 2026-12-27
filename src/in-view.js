@@ -45,14 +45,25 @@ const InView = (() => {
     const list = seen(), from = PeakFly.from; el.innerHTML = '';
     const head = document.createElement('p'); head.textContent = list.length ? `${list.length} mountain${list.length > 1 ? 's' : ''} in view` : 'No mountain with a name in view'; el.append(head);
     if (from) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'iv-back'; b.textContent = `Fly back to ${from.short || from.name}`;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'iv-back';
+      b.textContent = quiz() ? 'Fly back' : `Fly back to ${from.short || from.name}`;                  // that top can be a question from here
       b.onclick = () => { close(); PeakFly.home(); }; el.append(b);
     }
     const rows = document.createElement('div'); rows.className = 'iv-rows'; rows.append(...list.map(row)); el.append(rows);
     el.hidden = false; btn.classList.add('on'); btn.setAttribute('aria-expanded', 'true');
-    const first = el.querySelector('button'); if (first) first.focus({ preventScroll: true });
+    const first = el.querySelector('.iv-row button'); if (first) first.focus({ preventScroll: true });
   }
-  function close() { if (el.hidden) return; el.hidden = true; btn.classList.remove('on'); btn.setAttribute('aria-expanded', 'false'); }
+  function close() {
+    if (el.hidden) return; if (el.contains(document.activeElement)) btn.focus({ preventScroll: true });
+    el.hidden = true; btn.classList.remove('on'); btn.setAttribute('aria-expanded', 'false');
+  }
+  // a touch or a press anywhere else closes it, so it never stands over a view that moves; on the picture that touch is used up
+  let shut = false;
+  for (const t of ['pointerdown', 'click']) document.addEventListener(t, (e) => {
+    if (t === 'pointerdown') shut = false;
+    if (el.hidden || el.contains(e.target) || btn.contains(e.target)) return;
+    shut = t === 'pointerdown'; close();
+  }, true);
 
   // the mountain under a tap at x, y: the nearest top above it or beside it, as long as the ground there is as far as the mountain
   function at(x, y) {
@@ -68,14 +79,15 @@ const InView = (() => {
     return best;
   }
   function tap(e) {                                        // true when the tap was meant for the list or a mountain
-    if (!el.hidden) { close(); return true; }
+    if (shut) { shut = false; return true; }
     if (!CUR || scopeOn || !e || e.type !== 'pointerup') return false;
     const b = stage.getBoundingClientRect(), p = at(e.clientX - b.left, e.clientY - b.top);
     if (!p || p === infoPeak) return false;
     showPeakInfo(p); return true;
   }
   btn.onclick = (e) => { e.stopPropagation(); if (el.hidden) open(); else close(); };
-  el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); btn.focus(); } else if (e.key.startsWith('Arrow')) e.stopPropagation(); });
+  el.addEventListener('keydown', (e) => { if (e.key.startsWith('Arrow')) e.stopPropagation(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !el.hidden) { e.stopPropagation(); close(); } }, true);
   GameHooks.goHome.push(close);
   document.querySelector('#play .c-br').prepend(btn); $('play').append(el);
   return { open, close, tap, at, seen };
