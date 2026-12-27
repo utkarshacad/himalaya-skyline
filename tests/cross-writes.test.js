@@ -72,6 +72,7 @@ check((demo['a.js n'] || []).length === 3 && (demo['a.js o'] || []).length === 5
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const files = [...html.matchAll(/<script src="(src\/[\w-]+\.js)"/g)].map((m) => ({ name: path.basename(m[1]), src: fs.readFileSync(path.join(ROOT, m[1]), 'utf8') }));
 files.push({ name: 'exploded.js', src: fs.readFileSync(path.join(ROOT, 'src/exploded.js'), 'utf8') });   // loaded late, by loadExploded() in pano-ui.js
+for (const name of ['paint-shaders.js', 'paint-ground.js', 'pano-paint.js', 'paint-sun.js', 'paint-dust.js']) files.push({ name, src: fs.readFileSync(path.join(ROOT, 'src', name), 'utf8') });   // and these by loadPaint() in pano.js
 check(crossWrites([{ name: 'a.js', src: '(() => { const hidden = 1; window.shown = 2; })();' }, { name: 'b.js', src: 'hidden; shown; document;' }]).unknown.join() === 'b.js hidden', 'the counter sees a name hidden inside another file');
 check(files.length >= 12, files.length + ' page scripts read, in load order');
 const now = crossWrites(files);

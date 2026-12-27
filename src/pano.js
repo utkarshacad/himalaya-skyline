@@ -238,6 +238,15 @@ const PanoCam = {
 };
 function setEyeOffset(m) { PanoCam.flyTo(m); if (PANO2 && m > 0) finishMesh(GLPano.mesh); requestDraw(); }
 const curEye = () => CUR.eye + eyeOff;
+// ?paint, a test version: Kala Patthar's panorama painted once, with a sun that moves. Its files are loaded only with the switch.
+// The painting stands 70 m above the listed spot, so there the game's eye does too: names, distances and flying up then agree with it
+const PAINT = /[?&]paint\b/.test(location.search);
+if (PAINT) Object.assign(VIEWPOINTS.find((v) => v.id === 'kalapatthar'), { snap: 0, eyeAdd: 70 });
+async function loadPaint() {
+  for (const f of ['paint-shaders', 'paint-ground', 'pano-paint', 'paint-sun', 'paint-dust']) await new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = `src/${f}.js`; s.onload = res; s.onerror = rej; document.head.append(s); });
+  if (GLPano.ok) { GLPano.paint = PanoPaint.create(GLPano.gl); PaintSun.start(GLPano.paint); PaintDust.start(GLPano.paint); requestDraw(); }
+}
 
 const THEMES = {
   dark: { skyTop: '#1b1b1d', skyHor: '#252527', near: '#19191b', far: '#313235', lit: '#4c4f54', shadow: '#0b0b0c', snow: '#7d8188', snowAmt: .08,
@@ -506,10 +515,11 @@ function drawGL() {
   const V = drawGL.v || (drawGL.v = {});
   V.heading = view.heading; V.pitch = view.pitch; V.hfov = view.hfov; V.eye = curEye(); V.ground = CUR.ground; V.maxD = PREFS.vis * 1000;
   V.W = stage.clientWidth; V.H = stage.clientHeight; V.dpr = window.devicePixelRatio || 1;
-  V.snowLine = snowLineAt(CUR.def.lat, CUR.def.lon);
+  V.snowLine = snowLineAt(CUR.def.lat, CUR.def.lon); V.place = CUR.def.id; V.up = eyeOff;
   if (!GLPano.still) GLPano.frameTime(performance.now());   // moving: time the frames and adapt the budget
   GLPano.render(V);
   if (GLPano.fading) requestDraw();
+  if (GLPano.paint) { PaintSun.shown(GLPano.paint.shown); PaintDust.wake(); }
   stats.glFrames++;
   if (GLPano.ready) revealPano();
 }
@@ -719,7 +729,7 @@ const GLPano = (() => {
   }
   function setup() {
     jobs = null; built = false; grounds = []; kpc = gl.getExtension('KHR_parallel_shader_compile');
-    vao = null; nIdx = 0; fbo = null; crestFbo = null; texCrest = null; P.texCam = null; lastKey = ''; fw = fh = 0; P.halved = false; if (slide) slide.lost();
+    vao = null; nIdx = 0; fbo = null; crestFbo = null; texCrest = null; P.texCam = null; lastKey = ''; fw = fh = 0; P.halved = false; if (slide) slide.lost(); if (P.paint) P.paint.lost();
   }
   P.init = (canvas) => {
     P.canvas = canvas;
@@ -801,7 +811,7 @@ const GLPano = (() => {
   P.setLight = (m) => {
     if (m.parts) { for (const p of m.parts) P.setLook(p); P.mesh.light = m.light; P.mesh.whole = !!m.whole; litAt = performance.now(); return; }
     gl.bindBuffer(gl.ARRAY_BUFFER, P._bufs[1]); gl.bufferData(gl.ARRAY_BUFFER, m.attr, gl.STATIC_DRAW); P.mesh.light = m.light; litAt = performance.now(); };
-  P.clearMesh = () => { P.ready = false; P.mesh = null; if (PANO2) { freeMesh(); P.slides = false; if (slide) slide.release(); }   // back on the map: the tiles' memory goes back too
+  P.clearMesh = () => { P.ready = false; P.mesh = null; dropPaint(); if (PANO2) { freeMesh(); P.slides = false; if (slide) slide.release(); }   // back on the map: the tiles' memory goes back too
     if (vao && gl) gl.deleteVertexArray(vao); for (const b of P._bufs || []) gl.deleteBuffer(b); P._bufs = []; vao = null; nIdx = 0; };
   // every colour of a theme as a Float32Array, prepared once (nothing is converted per frame)
   // the dark look's light stands where the mesh's shadows were cast from
@@ -1053,7 +1063,7 @@ const GLPano = (() => {
   }
   function remember(v, bw, bh, s, ppr) {
     if (!last) last = {};
-    last.mesh = P.mesh; last.slid = false; if (PANO2) last.key = lookKey(v);
+    last.mesh = P.mesh; last.slid = false; last.painted = false; if (PANO2) last.key = lookKey(v);
     last.heading = v.heading; last.pitch = v.pitch; last.hfov = v.hfov; last.eye = v.eye; last.ground = v.ground; last.maxD = v.maxD;
     last.W = v.W; last.H = v.H; last.dpr = v.dpr; last.bw = bw; last.bh = bh; last.s = s; last.ppr = ppr; depthCache = null;
   }
@@ -1064,6 +1074,21 @@ const GLPano = (() => {
   const still3 = (v) => { const k = Math.min(P.DPR_MAX, v.dpr || 1, Math.sqrt(P.STILL_PX / Math.max(1, v.W * v.H))) * (P.halved ? 0.5 : 1), ex = deviceSize(stage);
     return ex && k >= Math.min(P.DPR_MAX, v.dpr || 1) && ex.cssW === v.W && ex.cssH === v.H ? { bw: ex.w, bh: ex.h, s: ex.w / v.W } : { bw: Math.round(v.W * k), bh: Math.round(v.H * k), s: k }; };
   const lightDone = () => { const B = theme && theme.bake, own = !!B && P.mesh.light === (theme.rock ? 'moon' : 'sun'); return !own || performance.now() - litAt >= LIGHT_MS; };
+  // ?paint (src/pano-paint.js, a test version): the painted picture of this place lies over the land, all of it (1), part of it while
+  // it fades or the eye rises, or none (0). At the first look it is waited for (-1), behind the dive's mist
+  P.paint = null;
+  function dropPaint() { if (P.paint) P.paint.release(); }
+  const paintShare = (v) => (P.paint && theme ? P.paint.share(v, !!theme.rock || !!dusk || P.style === 'outline' || !!P.cam, v.up) : 0);
+  function drawPaint(v, k) {
+    const t = still3(v), whole = k === 1, a = P.sweep == null ? k : k * easeIO(Math.min(1, P.sweep));
+    if (whole && (P.canvas.width !== t.bw || P.canvas.height !== t.bh)) { P.canvas.width = t.bw; P.canvas.height = t.bh; }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (whole) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+    P.fading = P.paint.frame(v, P.canvas.width, P.canvas.height, P.canvas.width / v.W, a) || P.fading && !whole;
+    if (!whole) return;
+    remember(v, t.bw >> 1, t.bh >> 1, t.s / 2, v.W / v.hfov); last.painted = true;   // distances are asked for rarely: half as fine will do
+    if (vao && nIdx) P.ready = true;
+  }
   // true: this frame came from the tiles (or the picture already up is right and they are nearly ready)
   function slideFrame(v) {
     filling = false;
@@ -1090,6 +1115,7 @@ const GLPano = (() => {
   const lookKey = (v) => [v.heading, v.pitch, v.hfov, v.eye, v.maxD, v.W, v.H, theme && theme.name, P.mesh && P.mesh.light, P.art.edges, P.art.snow, P.art.contours, P.style].join();
   // between frames, when nobody asked for a picture: the next tile beyond the view, and the distances that have arrived
   P.idle = () => {
+    if (P.paint && P.paint.shown) { if (P.paint.work(!P.still)) requestDraw(); if (!P.slides || last && last.painted) return false; }
     if (!slide || !P.slides || !slide.covered || !vao || gl.isContextLost()) return false;
     if (slide.collect() && !slide.waiting() && P.still) return true;
     if (slide.drew) slide.drew = false; else slide.ahead();   // a frame that had to draw a strip itself is not given a second one
@@ -1098,8 +1124,10 @@ const GLPano = (() => {
   P.setStillWhole = (on) => { slideOff = on; };           // tests: the same view without the tiles
   P.distance = (az, alt) => slide.distance(az, alt);
   // the whole view drawn at once into the colour and distance target, for reading it back: the tiles leave that target alone
-  const drawWhole = () => { if (!last || !last.slid) return; const v = { ...v0, ...slide.origin() }, off = slideOff; slideOff = true; P.render(v); slideOff = off; };
-  P.render = (v) => {
+  const drawWhole = () => {
+    if (last && last.painted) { const { bw, bh, s, ppr } = last; if (build() && target(bw, bh)) { scene(last, { fbo, w: bw, h: bh, s, ppr }); gl.bindFramebuffer(gl.FRAMEBUFFER, null); } return; }
+    if (!last || !last.slid) return; const v = { ...v0, ...slide.origin() }, off = slideOff; slideOff = true; P.render(v); slideOff = off; };
+  function drawLand(v) {
     if (!P.ok || !gl || gl.isContextLost() || !build()) return;
     // just after a theme switch: the view's last picture stays up until the driver has built the other ground, so nothing freezes
     if (kpc && last && !dusk && last.mesh === P.mesh && !gl.getProgramParameter(startGround(rockLook()).p, kpc.COMPLETION_STATUS_KHR)) { P.fading = true; return; }
@@ -1131,6 +1159,13 @@ const GLPano = (() => {
     }
     remember(v, bw, bh, s, ppr);
     if (vao && nIdx) P.ready = true;
+  }
+  P.render = (v) => {
+    const k = paintShare(v);
+    if (k < 0) { P.fading = true; return; }
+    if (k < 1) drawLand(v); else { P.fading = false; P.slides = false; }
+    if (k > 0 && P.ok && !gl.isContextLost()) drawPaint(v, k);
+    if (P.paint && P.paint.easing) P.fading = true;
   };
   // distance (m) at every pixel of the last frame, Infinity for sky; read only when the view settles
   P.readDepth = () => {

@@ -895,7 +895,7 @@ function applyTheme() {
 }
 document.body.dataset.theme = PREFS.theme;
 document.body.dataset.style = PREFS.style; GLPano.setStyle(PREFS.style);
-if (GLPano.init($('gl'))) { $('play').classList.add('gl'); GLPano.setTheme(PREFS.theme); GLPano.setArt({ contours: contoursOn() }); }
+if (GLPano.init($('gl'))) { $('play').classList.add('gl'); GLPano.setTheme(PREFS.theme); GLPano.setArt({ contours: contoursOn() }); if (PAINT) loadPaint().catch(() => {}); }
 GLPano.whenContext({
   // rebuild the mesh from the workers (they keep the terrain), then redraw
   restored(had) {
