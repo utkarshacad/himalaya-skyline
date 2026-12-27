@@ -11,7 +11,7 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - The place's name at the bottom of the panorama is now a button with a small sun: it tells when the sun and the moon stand clear of the mountains, for any day, in the place's own time. `src/sky-times.js`; positions from MeeusJs (MIT, `src/vendor/meeus.min.js`, 8 KB packed), loaded with the first tap.
 - The ridge comes from the worker's `calm` command (half a degree a step). If that command changes, `SkyTimes` must follow.
 - A viewpoint in Nepal is known by "Nepal" in its `state`: it gets Nepal's time, all others India's.
-- `tests/golden/pano-light` and `pano-dark` re-taken: the only changes are the small names (the entry below) and the sun in the pill.
+- `tests/golden/pano-light` and `pano-dark` re-taken: the small names (the entry below) and the sun in the pill. The old light one was also from before PR 113 (settings button and height lines, both off since 20 Dec).
 - The light and the moon in the pictures are unchanged. "Where you stand" uses the phone's time. Test: `tests/sky-times.test.js`.
 
 ## 2026-12-27, owner's agent: the panorama names 172 more mountains

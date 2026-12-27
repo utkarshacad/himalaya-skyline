@@ -77,6 +77,6 @@ const SkyTimes = (() => {
       const w = words(times(A, date, c.def, c.lat, c.lon, c.ground, land)); say(w.meta, w.txt);
     } catch (e) { say('The sun times did not load', 'Tap the place again to retry.'); }
   }
-  $('vpbar').onclick = () => open();
+  $('vpbar').onclick = (e) => { open(); if (!e.detail) $('info').querySelector('.day')?.focus(); };       // opened with the keyboard: go on in the card
   return { open, times, words, lib };
 })();

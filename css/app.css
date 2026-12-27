@@ -540,7 +540,7 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 .mark.pop { transform: scale(1.22); }
 .mark.txtbtn { width: auto; padding: 0 14px; border-radius: 19px; font-size: 13px; font-weight: 600; background: var(--accent); color: #ffffff; }
 
-#vpbar { position: absolute; z-index: 16; left: 50%; bottom: calc(56px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); transition: opacity .2s; }
+#vpbar { position: absolute; z-index: 16; left: 50%; bottom: calc(56px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); transition: opacity .2s, visibility .2s; }
 #vpbar.off { opacity: 0; pointer-events: none; visibility: hidden; }
 #vpbar svg { width: 15px; height: 15px; fill: currentColor; }
 #vpbar { cursor: pointer; border: 0; font-family: inherit; font-weight: inherit; font-size-adjust: inherit; letter-spacing: inherit; }
