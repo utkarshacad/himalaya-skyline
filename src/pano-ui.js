@@ -195,6 +195,7 @@ function updateScope(force) {
     return;
   }
   const d = depthAtAng(G, view.heading, view.pitch);
+  if (d !== d && GLPano.slides) return;                    // the tiles' distances are on their way: the card changes when they are here
   if (!(d === d) || d === Infinity) {
     const key = 'sky'; if (key === scopeKey && !force) return; scopeKey = key;
     setInfo({ nm: 'Open sky', meta: `${(wrap(view.heading) * 180 / Math.PI).toFixed(1)}° ${dirWord(view.heading)}` }, true); return;
@@ -637,8 +638,9 @@ const Ripple = (() => {
       }
       for (const { n, tag, delay } of items) {
         // one keyframe: each piece ends on its own opacity (some tags are dimmed), not on 1. Tags skip the blur:
-        // there can be dozens of them, and a blur each is costly on a phone while the camera settles
-        const from = { offset: 0, opacity: 0, translate: `0 ${RP.rise}px` }; if (!tag) from.filter = `blur(${RP.blur}px)`;
+        // there can be dozens of them, and a blur each is costly on a phone while the camera settles. ?pano=2: no blur at
+        // all, it held frames up for 50 to 130 ms on a laptop (27 Dec)
+        const from = { offset: 0, opacity: 0, translate: `0 ${RP.rise}px` }; if (!tag && !PANO2) from.filter = `blur(${RP.blur}px)`;
         anims.push(n.animate([from], { duration: RP.duration, delay, easing: ease, fill: 'backwards' }));
       }
       last = { count: items.length, animations: anims.length, origin: [Math.round(ox), Math.round(oy)], t0: performance.now(),

@@ -3,6 +3,8 @@
 // The phone performance kit, only with ?perf (perf/perf.js, docs/phone-perf-checklist.md). Written into the page so that it
 // runs next, before any WebGL context
 if (/[?&]perf(run|bar)?(=|&|$)/.test(location.search)) document.write('<script src="perf/perf.js"></script>');
+// The panorama test for a phone, only with ?panotest (perf/pano.js)
+if (/[?&]panotest(=|&|$)/.test(location.search)) document.write('<script src="perf/pano.js"></script>');
 // Round 7 (owner: the first open sat on a black screen): while the page loads, the light theme shows paper, not the dark ink
 {
   let dark = false;

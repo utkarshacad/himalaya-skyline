@@ -8,7 +8,7 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 
 | Order | File | What lives there |
 |---|---|---|
-| 0 | `src/early.js` | In the head, before the style sheets: paper or ink while the page loads, the pinch guard, the `?perf` kit; starts the download of the home map's small first ground (`takeEarlyGround`), and `fetchWhole` |
+| 0 | `src/early.js` | In the head, before the style sheets: paper or ink while the page loads, the pinch guard, the `?perf` kit and the panorama test for a phone (`?panotest`, `perf/pano.js`); starts the download of the home map's small first ground (`takeEarlyGround`), and `fetchWhole` |
 | 1 | `src/tokens.js` | `DESIGN`, built from `design/tokens.json` (`node tools/build-tokens.js`) |
 | 2 | `src/util.js` | `clamp`, `easeIO`, `glideIO`, `fmtM` (one copy each) and `TEST_HOOKS` |
 | 2 | `src/heights.js` | Reads heights from the terrain files itself (`pngPixels`, `unpackHeights`), never through a canvas; also pasted into the tile worker |
@@ -17,7 +17,7 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 5 | `src/tiles.js` | `Tiles`: the one downloader of terrain tiles, for the map, the panorama and the exploded view; its worker, the device store, the time limits |
 | 5 | `src/terra.js` | `Terra`: the default home map (WebGL2), as one IIFE |
 | 6 | `src/topo-data.js` | `VIEWPOINTS`, sections, rivers, `TOPO` contour data |
-| 7 | `src/pano-slide.js` | `PanoSlide`, `PANO2`: the panorama's finished picture kept in tiles, so a turn slides it (`?pano=2`, a test version) |
+| 7 | `src/pano-slide.js` | `PanoSlide`, `PANO2`: the panorama's finished picture kept in tiles, so a turn slides it and a zoom scales it (`?pano=2`, a test version) |
 | 7 | `src/pano.js` | Helpers, `Motion` (springs), terrain streaming, `PanoCam` (the camera), `GLPano` (the GPU panorama), `SAVE`, `PREFS`, `CUR` |
 | 8 | `src/rivers.js` | Rivers in the panorama (switched off for now) |
 | 9 | `src/pano-ui.js` | Labels, info bar, mini map, fly-up (`flyGL`), fly-in, `Ripple`, input |
