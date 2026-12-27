@@ -71,7 +71,7 @@ async function open(opts = {}) {
   let q = opts.query || '';
   if (/[?&]engine=default\b/.test(q)) q = q.replace(/[?&]engine=default\b/, '').replace(/^&/, '?');
   else if (!/[?&]engine=/.test(q)) q = q ? q + '&engine=maplibre' : '?engine=maplibre';
-  await page.goto(url + 'index.html' + q);   // opts.query: appended to the url, e.g. '?intro' keeps the landing intro
+  await page.goto(url + 'index.html' + q);   // opts.query: appended to the url
   if (!opts.visitor || /[?&]test(&|$)/.test(q)) await page.waitForFunction(() => !!window.__game);
   return { page, browser, context, errors, requests };
 }

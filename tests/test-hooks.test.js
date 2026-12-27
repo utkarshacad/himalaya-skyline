@@ -1,10 +1,10 @@
-// Test hooks (window.__game, __terra, __landing, __treks, __cabin, __diveStats) must not reach visitors.
+// Test hooks (window.__game, __terra, __landing, __treks, __diveStats) must not reach visitors.
 // Quality review 13 Dec 2026: window.__game, with functions like askBrokenWorker, shipped to every user.
 // A visitor is a browser that is not driven by WebDriver and has no ?test in the address. Playwright sets
 // navigator.webdriver, so this test hides that to act as a visitor. Runs on the default map (Terra).
 const H = require('./harness');
 
-const NAMES = ['__game', '__terra', '__landing', '__treks', '__cabin', '__diveStats'];
+const NAMES = ['__game', '__terra', '__landing', '__treks', '__diveStats'];
 const present = (page) => page.evaluate((n) => n.filter((k) => window[k] !== undefined), NAMES);
 
 async function visit(label, query, asVisitor) {

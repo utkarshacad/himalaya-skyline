@@ -64,15 +64,15 @@ H.run('soft ground: a small picture first, then the sharp one, with no jump', as
     H.check(await wait(o, 'sharp'), 'after a lost WebGL context the ground comes back sharp');
     H.check(await o.page.evaluate(() => { const t = window.__terra; while (t.gl.getError()); t._draw(); return t.gl.getError(); }) === 0, 'and it draws with no WebGL error');
   };
-  const diving = async (what) => {   // the dive and the window's flight steer the camera themselves, frame by frame: nothing is swapped in until it rests
+  const diving = async () => {   // the dive steers the camera itself, frame by frame: nothing is swapped in until it rests
     let let_go; const held = new Promise((f) => { let_go = f; });
     const o = await visit(async (r) => { await held; r.continue(); }, go); await wait(o, 'ready');
-    await o.page.evaluate((w) => { const t = window.__terra; let i = 0; const f = () => { if (window.__landed) return; i++; if (w === 'dive') t.jumpTo({ center: [86.9, 27.9 + 1e-4 * (i % 50)], zoom: 11, pitch: 50 }); else Descent.at(t, 0.5 + 1e-3 * (i % 50)); requestAnimationFrame(f); }; f(); }, what);
+    await o.page.evaluate(() => { const t = window.__terra; let i = 0; const f = () => { if (window.__landed) return; i++; t.jumpTo({ center: [86.9, 27.9 + 1e-4 * (i % 50)], zoom: 11, pitch: 50 }); requestAnimationFrame(f); }; f(); });
     let_go(); await o.page.waitForFunction(() => window.__terra._bands || window.__terra._blend || window.__terra.sharp, null, { timeout: 90000 }); await H.hold(o.page, 1500, 'an upload would start within this time');
     const mid = await o.page.evaluate(() => { const t = window.__terra; return { row: t._bands && t._bands.row, sharp: t.sharp, zoom: t.getZoom(), rest: performance.now() - t._lastMove | 0 }; });
-    H.check(mid.row === 0 && !mid.sharp, `nothing is uploaded or swapped during a ${what} (${JSON.stringify(mid)})`);
+    H.check(mid.row === 0 && !mid.sharp, `nothing is uploaded or swapped during a dive (${JSON.stringify(mid)})`);
     await o.page.evaluate(() => { window.__landed = true; });
-    H.check(await wait(o, 'sharp'), `and the map sharpens once the camera rests (${what})`);
+    H.check(await wait(o, 'sharp'), `and the map sharpens once the camera rests`);
   };
   const desktop = async () => {   // bigger screens go on to the full picture, also when the WebGL context is lost while that one downloads
     let let_full, let_half, is_asked, full = 0, half = 0; const asked = new Promise((f) => { is_asked = f; }); const hf = new Promise((f) => { let_full = f; }), hh = new Promise((f) => { let_half = f; });
@@ -90,7 +90,7 @@ H.run('soft ground: a small picture first, then the sharp one, with no jump', as
   };
   // one after the other: pages side by side only slow each other down
   const a = await slow(); await noSoft(); const d = await late(); await lost(); await desktop();
-  await flaky(); await diving('dive'); await diving('window flight');
+  await flaky(); await diving();
   const errors = [...a.errors, ...d.errors];
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   return browser;

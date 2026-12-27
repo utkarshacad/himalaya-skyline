@@ -1,5 +1,5 @@
 // Terra end-to-end user journey (?engine=terra): the real pointer path a player takes, not a render check.
-// Opens straight onto the map (Playwright sets navigator.webdriver, so the cabin is skipped), then for every
+// Opens straight onto the map (Playwright sets navigator.webdriver, so the opening drift is skipped), then for every
 // viewpoint synthesises a real mouse click on the pin and asserts the card opens for that viewpoint — this is
 // the regression guard for the dead-pin bug (marker layer was pointer-events:none with no pin opt-in). Also
 // checks the route-strip pip, a drag-pan and a wheel-zoom. Runs the whole flow in dark and in light.
