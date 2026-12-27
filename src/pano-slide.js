@@ -118,7 +118,15 @@ void main() {
       gl.bindVertexArray(vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1); gl.bindVertexArray(null);
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, null); gl.deleteTexture(t);
     };
-    S.room = size;                                        // the memory too, as soon as the size is known
+    // the memory too, as soon as the size is known, and written to once: a driver only sets it aside at the first use, which held two frames
+    // of every dive up, just as the view appeared
+    S.room = (bw, bh) => {
+      const had = tex; size(bw, bh); if (had === tex) return;
+      gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.depthMask(true);
+      for (const t of [...scratch, small]) { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.flush();
+    };
     // ---- a set: the tiles drawn for one zoom (q pixels per radian). Every set takes its layers from the same store
     const id = (x, y) => x * 4096 + y + 2048;
     const has = (s) => (x, y) => s.tiles.has(id(x, y));

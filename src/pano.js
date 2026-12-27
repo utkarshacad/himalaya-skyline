@@ -392,7 +392,7 @@ async function startWorkers(levels, vpMsg) {
   stopWorkers();
   const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
   workers = Array.from({ length: n }, makeWorker);
-  // the terrain is some 25 MB and each worker needs its own: copied in one go it held the page up for several frames
+  // the terrain is some 36 MB and each worker needs its own: copied in one go it held the page up for several frames
   const mine = workers, all = Promise.all(mine.map((w) => new Promise((res) => { w._ready = res; }))), breathe = breather();
   for (const w of mine) {
     w.postMessage({ cmd: 'init', levels: levels.map((l) => ({ ...l, data: null })), vp: vpMsg });
@@ -1094,9 +1094,9 @@ const GLPano = (() => {
   const lightDone = () => { const B = theme && theme.bake, own = !!B && P.mesh.light === (theme.rock ? 'moon' : 'sun'); return !own || performance.now() - litAt >= LIGHT_MS; };
   // true: this frame came from the tiles (or the picture already up is right and they are nearly ready)
   function slideFrame(v) {
-    filling = false;
+    filling = roomy = false;
     const can = PANO2 && !slideOff && !!vao && !!nIdx && !dusk && P.style !== 'outline' && !!theme && lightDone();
-    P.slides = can && P.sweep == null;
+    P.slides = can && P.sweep == null; roomy = can;
     if (!P.slides && !(can && P.ready && ++sweeps % 5 === 0)) return false;   // while the ranges are being revealed, a strip every few frames: at the landing the picture is ready
     try {
       if (!slide) makeSlide();
@@ -1114,7 +1114,7 @@ const GLPano = (() => {
       return true;
     } catch (e) { if (!gl.isContextLost()) { console.warn('panorama tiles: ' + e.message); slideOff = true; P.slides = false; } return false; }
   }
-  let v0 = null, filling = false, sweeps = 0, rest = false;
+  let v0 = null, roomy = false, filling = false, sweeps = 0, rest = false;
   const lookKey = (v) => [v.heading, v.pitch, v.hfov, v.eye, v.maxD, v.W, v.H, theme && theme.name, P.mesh && P.mesh.light, P.art.edges, P.art.snow, P.art.contours, P.style].join();
   // between frames, when nobody asked for a picture: the next tile beyond the view, and the distances that have arrived
   P.idle = (ask) => {                                      // ask: somebody wants distances during a move too
@@ -1137,7 +1137,7 @@ const GLPano = (() => {
     if (ex && s >= Math.min(P.DPR_MAX, v.dpr || 1) && ex.cssW === v.W && ex.cssH === v.H) { bw = ex.w; bh = ex.h; s = bw / v.W; }
     // ?pano=2: a frame drawn smaller, while the eye moves, is scaled up onto a canvas that keeps its full size. Making the canvas and
     // the targets anew at each start and stop of a flight held a frame up every time (iPhone 16, 27 Dec 2026)
-    const full = P.slides ? still3(v) : null, grow = !!full && bw < full.bw && bh < full.bh, cw = grow ? full.bw : bw, ch = grow ? full.bh : bh;
+    const full = roomy ? still3(v) : null, grow = !!full && bw < full.bw && bh < full.bh, cw = grow ? full.bw : bw, ch = grow ? full.bh : bh;
     if (P.canvas.width !== cw || P.canvas.height !== ch) { P.canvas.width = cw; P.canvas.height = ch; }
     if (!target(bw, bh)) {
       // the colour/distance target can't be built at this size: halve the scale once, then hand over to v2.4

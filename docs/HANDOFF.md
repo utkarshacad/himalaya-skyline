@@ -6,6 +6,16 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
+## 2026-12-27, owner's agent: a dive of 5 seconds, and the last stutters the owner's iPhone 16 showed
+
+- Owner: "make it short and super smooth". `DIVE` in `src/dive.js`: 4.8 s from the tap to the view, was 8. For everyone, with or without `?pano=2`.
+- For everyone: the tap on a place only opens its card, and the panorama is prepared from the next frames on (`openCard`, `src/landing.js`). `buildLevels` and `startWorkers` (`src/pano.js`) work in pieces of 1 MB with a pause for the page (`breather`). The workers get `init` without heights, then `heights` pieces, then `whole`; they answer `ready` to the last one.
+- For everyone: the screen's size is read once a frame (`cssSize.hold`, in `tick` and at a settle). Code that changes the layout inside a frame and wants the new size must run outside of it.
+- `?pano=2`: the canvas keeps its full size while the eye flies and during a reveal; a smaller frame is scaled up onto it (`P.render`). Changing its size at each start and stop held a frame up. `S.room` uses the tiles' memory once at the tap, and `S.warm` draws one tile on the map: a driver does the real work at the first use, and that fell into the dive.
+- `?panotest` also says when each late frame came ("late at").
+- Tests: `tests/pano-dive.test.js` (new), `gl-fly`, `pano-slide`, `dive`.
+- Measured on the laptop, not yet on the phone.
+
 ## 2026-12-27, owner's agent: `?pano=2` opens smoother and zooms from stored tiles; `?panotest` measures it on a phone
 
 - Asked for after the owner's first try on the iPhone: smoother, but it opened later than today's version. On the laptop it opens sooner, so the cause on the phone is not known yet. `?panotest` (`perf/pano.js`) is there to find it: one tap, five rounds by itself, a report to share. It wraps functions from outside; if `startWorkers`, `buildMesh`, `commitViewpoint`, `GLPano.setMesh` or `Dive.into` change, it must follow.
