@@ -60,7 +60,7 @@ H.run('peak-names: the smaller names', async (keep) => {
     await page.route('**/assets/data/names/*.json', async (r) => { await late; await r.continue(); });
     await H.enter(page, 'tigerhill'); await H.panoDrawn(page);
     H.check(await page.evaluate(() => !!CUR && CUR.more.length === 0), 'the panorama opens while the names are still on their way');
-    go(); await page.waitForFunction(() => document.querySelectorAll('.pk.more:not([hidden])').length > 3, null, { timeout: 20000 });
+    go(); await page.waitForFunction(() => document.querySelectorAll('.pk.more:not([hidden])').length > 3);
     H.check(errors.length === 0, 'late names: no console errors'); await page.close();
   }
   return browser;
