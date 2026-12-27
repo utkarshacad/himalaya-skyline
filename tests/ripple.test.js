@@ -39,7 +39,7 @@ H.run('ripple: the panorama opens in a wave from where you came in', async (keep
   H.check(ordered && far.delay - near.delay > 200, `ordered by distance: nearest starts at ${near.delay} ms, farthest at ${far.delay} ms`);
 
   // all of it settles: each piece ends on its own opacity, put-away panels stay away
-  await page.waitForFunction(() => !document.getAnimations().some((a) => a.effect && a.effect.getKeyframes()[0] && a.effect.getKeyframes()[0].filter === 'blur(6px)' && a.playState === 'running'), null, { timeout: 60000, polling: 200 });
+  await page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.getKeyframes && (a.effect.getKeyframes()[0] || {}).translate === '0px 10px'), null, { timeout: 60000, polling: 200 });
   const end = await page.evaluate(() => ({
     btn: +getComputedStyle(document.querySelector('#play .c-tl > *')).opacity,
     mini: +getComputedStyle(document.getElementById('mini')).opacity,
