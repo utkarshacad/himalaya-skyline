@@ -122,9 +122,9 @@ check((d => d.top < 4600 && d.sleep.m < 4600 && routes['manaslu-circuit'].points
 check((d => d.top > 5600 && d.top < 5750)(routes['dolpo-to-mustang'].days.rows.find(d => d.to === 'Camp below the pass')) && routes['dolpo-to-mustang'].gaps.length > 0, 'Dolpo to Mustang crosses the Ghami pass near its published 5,694 m and marks that stretch as unmapped');
 check([['kang-la', 'Kang La Base Camp', 5000], ['dhumdhar-kandi-pass', 'Camp 2', 5100], ['kalindi-khal', 'Kalindi Base Camp', 5750], ['dolpo-to-mustang', 'High Camp', 5550]].every(([id, camp, limit]) => routes[id].days.rows.find(d => d.to === camp).top < limit), 'the last camp before a pass is not placed behind it');
 const shown = T.filter(t => t.shown);
-check(shown.length >= 50 && shown.length <= 80, `the game shows only the best treks (${shown.length}), the rest stay hidden`);
+check(shown.length >= 50 && shown.length <= 70, `the game shows about 60 treks (${shown.length}), the rest stay hidden`);
 check(['kgl', 'tarsar-marsar', 'gaumukh-tapovan', 'kedartal'].every(i => by(i).shown && by(i).status === 'closed' && by(i).closure.text), 'closed treks the owner wants are shown, with the reason for their stamp');
-every(shown, t => t.line !== 'sketch' && t.line !== 'none' && t.nights && t.season.length && t.sources.length, 'every trek the game shows has a line, a day plan, months and a source');
+every(shown, t => (t.line === 'mapped' || t.line === 'mostly') && t.nights && t.season.length && t.sources.length, 'every trek the game shows has a real trail, a day plan, months and a source');
 every(T.filter(t => t.line === 'approximate'), t => t.verified && routes[t.id].days.rows.every(d => !d.sleep || !d.sleep.publishedM || Math.abs(d.sleep.m - d.sleep.publishedM) <= 60), 'an approximate line has its height confirmed twice and every camp within 60 m of the published height');
 const placed = fs.readFileSync(path.join(__dirname, '../tools/trek/catalog/waypoints.txt'), 'utf8').trim().split('\n').flatMap(row => {
   const [id, , all] = row.split('|');

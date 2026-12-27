@@ -3959,7 +3959,7 @@
   {
    "id": "phulara-ridge",
    "name": "Phulara Ridge",
-   "shown": true,
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -4879,7 +4879,7 @@
   {
    "id": "ranthan-kharak",
    "name": "Ranthan Kharak",
-   "shown": true,
+   "shown": false,
    "level": 2,
    "levelLabel": "Easy-Moderate",
    "country": "India",
@@ -14982,7 +14982,7 @@
   {
    "id": "biafo-hispar-snow-lake",
    "name": "Biafo–Hispar / Snow Lake",
-   "shown": true,
+   "shown": false,
    "level": 5,
    "levelLabel": "Very hard",
    "country": "Pakistan",
