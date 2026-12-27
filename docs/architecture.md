@@ -23,6 +23,7 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 9 | `src/peak-names.js` | `PeakNames`: the smaller names between the game's own peaks, from `assets/data/names/`, made by `tools/names/` |
 | 9 | `src/pano-ui.js` | Labels, info bar, mini map, fly-up (`flyGL`), fly-in, `Ripple`, input |
 | 10 | `src/calm.js` | `Calm`: small ambient movements (stars, far plane, compass needle, the postcard's paper corner) |
+| 10 | `src/sky-times.js` | `SkyTimes`: when the sun and moon stand clear of the ridge, any day (a tap on the place's name); loads `src/vendor/meeus.min.js` then |
 | 11 | `src/sound.js` | `Sound`: every sound, made in code |
 | 12 | `src/game.js` | The quiz, loading a viewpoint, `GameHooks`, the one animation loop `tick` |
 | 13 | `src/flags.js` | `Flags`: prayer flags across the photo of a won postcard |
