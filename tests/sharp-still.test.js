@@ -45,6 +45,15 @@ H.run('sharp-still: full resolution at rest, budget while moving', async (keep) 
   H.check(errors.length === 0, 'phone: no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close();
 
+  // the tiles everyone gets rest at the screen's own pixels too
+  for (const [dpr, width, height] of [[3, 390, 844], [2, 1600, 900]]) {
+    const t = await H.open({ theme: 'light', noMap: true, dpr, viewport: { width, height } }); keep(t.browser);
+    await H.enter(t.page, 'pangarchulla'); await H.panoDrawn(t.page);
+    const r = await t.page.evaluate(() => ({ ...window.__game.glBufferSize(), slides: GLPano.slides, cw: document.getElementById('gl').getBoundingClientRect().width }));
+    H.check(r.slides && r.w === Math.round(r.cw * dpr), `tiles @${dpr}: at rest ${r.w} px wide for ${r.cw} css px`);
+    await t.browser.close();
+  }
+
   // laptop at dpr 2: 1600×900 css is 5.8 M px still; moving frames stay within the 4.2 M budget, then sharp again
   ({ page, browser, errors } = await H.open({ theme: 'light', noMap: true, query: '?pano=1', dpr: 2, viewport: { width: 1600, height: 900 } }));
   keep(browser);

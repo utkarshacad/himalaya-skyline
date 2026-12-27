@@ -97,6 +97,9 @@ void main() {
     }
     function size(bw, bh) {
       if (tex && w === bw && h === bh) return;
+      try { make(bw, bh); } catch (e) { free(); throw e; }  // GLPano then draws whole frames
+    }
+    function make(bw, bh) {
       free(); w = bw; h = bh; cols = Math.ceil(bw / TW) + 1; rows = Math.ceil(bh / TH) + 1;
       // room for the view, wherever it starts, and what lies beside it or the next zoom; a wide view fills its tall tiles badly
       layers = Math.min(MOST, Math.max(cols * rows + rows, Math.ceil(cols * rows * (bw > bh ? 2.8 : 2.4))));
@@ -104,6 +107,9 @@ void main() {
       for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, p, gl.LINEAR);
       for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, p, gl.CLAMP_TO_EDGE);
       fb = gl.createFramebuffer();
+      // a phone out of graphics memory makes no store and says nothing: tiles from it would be black
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, 0);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); throw new Error('no memory for the tiles'); }
       scratch = [target(TW + 2 * PAD, rows * TH + 2 * PAD), target(cols * TW + 2 * PAD, TH + 2 * PAD)];
       small = { w: cols * TW / STEP, h: rows * TH / STEP }; small.tex = texture(small.w, small.h); small.fbo = gl.createFramebuffer();
       gl.bindFramebuffer(gl.FRAMEBUFFER, small.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, small.tex, 0);

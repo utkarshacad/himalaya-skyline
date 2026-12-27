@@ -122,7 +122,7 @@
     const s = load(); if (s && s.res) return void go(s);
     sheet(`<h3>Panorama test</h3><p>It opens Kala Patthar five times and moves by itself, in the engine everyone has now and in the old one. That takes about three minutes.</p>
       <p>Turn low power mode off, keep this page open and <b>don't touch the screen</b> until the report shows.</p><button class="go" data-b="start">Start the test</button>`);
-    box.onclick = (e) => { if (e.target.dataset.b === 'start') { box.onclick = null; const n = { t: Date.now(), res: [], at: -1 }; save(n); if (!load()) { sheet('<h3>This page cannot keep notes</h3><p>Private browsing or blocked storage stops the test. Please open the link in a normal tab.</p>'); return; } if (/[?&]pano=2/.test(location.search) && /nointro/.test(location.search)) go(n); else location.replace(addr('new')); } };
+    box.onclick = (e) => { if (e.target.dataset.b === 'start') { box.onclick = null; const n = { t: Date.now(), res: [], at: -1 }; save(n); if (!load()) { sheet('<h3>This page cannot keep notes</h3><p>Private browsing or blocked storage stops the test. Please open the link in a normal tab.</p>'); return; } if (!/[?&]pano=/.test(location.search) && /nointro/.test(location.search)) go(n); else location.replace(addr('new')); } };
   }
   window.PanoTest = { numbers, text: '', ROUNDS };
   if (document.readyState === 'complete') boot(); else addEventListener('load', boot);
