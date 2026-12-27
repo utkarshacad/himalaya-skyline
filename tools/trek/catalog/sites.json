@@ -18,6 +18,8 @@
  "hat": {"name": "Himalayan Adventure Treks", "url": "https://himalayanadventuretreks.com/tours/{}"},
  "himalayashelter": {"name": "Himalaya Shelter", "url": "https://himalayashelter.com/trek/{}"},
  "horizon:makalu": {"name": "Horizon Guides", "url": "https://horizonguides.com/nepal/trekking/treks-in-makalu"},
+ "hunzaguides:snow-lake": {"name": "Hunza Guides Pakistan", "url": "https://hunzaguidespakistan.com/tours/snow-lake-and-hispar-la-trek/"},
+"tmc": {"name": "The Mountain Company", "url": "https://www.themountaincompany.co.uk/trips/{}"},
  "hunzaguides": {"name": "Hunza Guides Pakistan", "url": "https://hunzaguidespakistan.com/trekking-programs-list/"},
  "ihdoc": {"name": "Indiahikes", "url": "https://indiahikes.com/documented-trek/{}"},
  "indiahikes": {"name": "Indiahikes", "url": "https://www.indiahikes.com/indiahikes-trek-index"},

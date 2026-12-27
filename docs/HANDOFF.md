@@ -6,6 +6,14 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
+## 2026-12-27, owner's agent: three more treks, and two that were in the wrong place
+
+- Ranthan Kharak, Phulara Ridge, and Biafo-Hispar with Snow Lake now have a line, camps, months and at least two sources; 174 treks have days. They stay hidden: the owner does not want treks with dashed lines on the shown list, which stays at 69.
+- Fixed: the old Ranthan Kharak line ran near Badiyakot, about 30 km too far west, and Phulara Ridge lay north of Sankri instead of south. Copies of the old files (the sandbox) should be replaced.
+- New `line` value `approximate` (Phulara Ridge, Biafo-Hispar): more than half has no mapped trail, but the camps fit the published heights within 60 m. Whoever draws lines: dash the `gaps` and say "approximate route". Ranthan Kharak is `partly`, so its ridge is dashed too.
+- Fixed in `measure.py`: named points and mapped camps sat one line point too far along, up to 445 m on straight stretches (Hispar La). All lines were measured again, so the route files change for most treks by a few metres. The hidden sketch `snow-lake-out-and-back` now follows the glacier too.
+- In `waypoints.txt` a point ending in `~` is one we placed ourselves by height (position `estimated`); the name `-` only steers the line.
+
 ## 2026-12-26, owner's agent: the panorama draws once, then slides (`?pano=2`, a test version)
 
 - Without `?pano=2` nothing changes. With it, `src/pano-slide.js` keeps the finished picture in tiles of screen pixels. The panorama maps azimuth to x and height angle to y in a straight line, so turning and tilting only move the picture: a frame lays the tiles out and draws at most a strip. It stays at full sharpness while it moves, and a stop no longer waits for the distances (they arrive a few frames later, `GLPano.idle`).

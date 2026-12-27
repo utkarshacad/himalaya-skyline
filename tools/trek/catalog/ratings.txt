@@ -41,7 +41,7 @@ rara-lake|1|Easy path around the lake
 shandur|1|Follows the road over a gentle pass
 tsum-valley|2|Clear valley path, landslide areas in the gorge
 brahmatal|2|Forest and ridge path, snow and ice in winter
-phulara-ridge|2|Ridge meadow, steep climb and descent
+phulara-ridge|2|Ridge meadow, steep climb and descent, loose stones in places
 pathibhara-temple|1|Stone steps to the temple
 bumthang-owl-trek|2|Forest path, muddy after rain
 dev-kyara|2|Wet stones along the stream, snow in spring

@@ -30,6 +30,8 @@ from areas import area_of  # noqa: E402
 STEP = 25  # metres between height samples
 WIGGLE = 10  # climbs and drops smaller than this are noise in the height data
 NOT_PLACES = ('peak', 'glacier', 'bridge', 'bus_stop', 'bus_station')
+# how sure we are of a named point: on the map, close to where we expect it, or placed by its published height
+POSITION = {'osm': 'mapped', 'set': 'mapped', 'guess': 'near', 'trail': 'near', 'placed': 'estimated'}
 TOLERANCE = 12  # metres a simplified line may stray from the traced one
 
 
@@ -123,7 +125,7 @@ class Line:
     def __init__(self, trace, ele):
         xy, self.parts, self.points = [], [], []
         for j, leg in enumerate(trace['legs']):
-            self.points.append((trace['wp'][j], len(xy)))
+            self.points.append((trace['wp'][j], max(len(xy) - 1, 0)))
             for part in leg:
                 first = max(len(xy) - 1, 0)
                 for q in part['g']:
@@ -195,7 +197,7 @@ def candidates(line, name, height, places):
 
     for wp, i in line.points:
         if alike(wp['name']) >= 0.84:
-            how = 'mapped' if wp['src'] == 'osm' or wp['src'] == 'set' else 'near'
+            how = POSITION[wp['src']]
             out.append((float(line.at[i]), 0, how))
             out += [(at, off, how) for at, off in line.passes(*line.xy[i], 300)]
     for names, lon, lat in places:
@@ -327,9 +329,10 @@ def encode(line):
             'name': wp['name'],
             'i': index[i],
             'm': round(line.height(line.at[i])),
-            'position': 'near' if wp['src'] in ('guess', 'trail') else 'mapped',
+            'position': POSITION[wp['src']],
         }
         for wp, i in line.points
+        if wp['name'] != '-'
     ]
     return flat, unmapped, points
 
@@ -342,6 +345,8 @@ def plan(source):
 
 def measure(t, trace, ele, places, nights):
     """Everything about one trek as a row for its area file, with the area and a remark when its days could not be placed."""
+    from build import rows as table
+
     line = Line(trace, ele)
     if line.length < 300:
         return None
@@ -361,7 +366,8 @@ def measure(t, trace, ele, places, nights):
         'line': flat,
     }
     remark = None
-    if t['id'] in nights and row['unmapped'] <= .5:      # no days on a line that is only a sketch
+    approximate = t['id'] in {r[0] for r in table('approximate.txt', 1)}
+    if t['id'] in nights and (row['unmapped'] <= .5 or approximate):      # no days on a line that is only a sketch
         source, start, sleeps, asides = nights[t['id']]
         (w, s), (e, n) = line.xy.min(0) - 0.02, line.xy.max(0) + 0.02
         close = [p for p in places if w < p[1] < e and s < p[2] < n]
