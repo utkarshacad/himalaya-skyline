@@ -11,7 +11,7 @@ const PanoPaint = (() => {
   // the one place that is prepared: its folder, where its height sheets start (zoom 13 pixels), and its eye above the ground (m)
   const PLACE = { id: 'kalapatthar', dir: 'assets/panorama/kalapatthar/', lat: 27.9957, lon: 86.8285, eyeAdd: 70,
     near: [1553836, 877816, 1536], far: [1514 * 1024, 854 * 1024, 1024], cells: { near: 16.873, far: 134.98 },
-    ready: '' };                                          // ready: a folder of finished pieces (tools/paint/). Without it the device paints them itself
+    ready: '' };                                          // ready: a folder of finished pieces. Without it the device paints them itself
   const PX0 = 2400 / (74 * RAD) * 2532 / 1400;            // dots of the painting in one radian: the size its brush strokes are measured in
   const Q = 512, EDGE = 2, M = 64;                        // dots across a piece; its border; the land around it the brush may look at
   const RING = 5, ROWS = 2, P0 = Q * RING / TAU;          // the roughest level: five pieces round, two up, so ten hold the whole circle
