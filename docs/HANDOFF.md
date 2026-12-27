@@ -15,6 +15,15 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - `Ripple` has no blur with `?pano=2`: it held frames up after every landing, in today's version too.
 - Without `?pano=2` and `?panotest` nothing changes.
 
+## 2026-12-27, owner's agent: the game opens straight on the map
+
+- Owner, 27 Dec: "why do we even need an opening page. i want the game to directly open on the map view". Every visit, the first one too, now takes the road later visits already took (`openOnMap` in `src/landing.js`). The slow glide, the first visitor's two how-to cards and shared links (`?vp=`, `?trek=`) work as before.
+- The window seat is still there behind the wordmark on the map, and with `?intro`. Whether it goes altogether is the owner's to say, so don't build on it.
+- The `himalaya-skyline-window` note in the browser is no longer read or written.
+- A first visitor who grabs the map before it has drawn still gets the how-to cards.
+- The how-to cards (`#lp-coach`) sit clear above the route strip, and on a phone above the round button too; the test measures it. If the strip grows, raise `bottom` in `css/landing.css`.
+- Test: `tests/opens-on-map.test.js` opens the page as a visitor (`visitor: true`); other tests always skipped the window, so they could not see this.
+
 ## 2026-12-27, owner's agent: three more treks, and two that were in the wrong place
 
 - Ranthan Kharak, Phulara Ridge, and Biafo-Hispar with Snow Lake now have a line, camps, months and at least two sources; 174 treks have days. They stay hidden: the owner does not want treks with dashed lines on the shown list, which stays at 69.
