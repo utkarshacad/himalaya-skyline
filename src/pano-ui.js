@@ -169,7 +169,7 @@ const peakMeta = (p) => `${fmt(p.d / 1000)} km · ${(wrap(p.az) * 180 / Math.PI)
 function showPeakInfo(p, praise, pts) {
   infoPeak = p; selPeak = p;
   setInfo({ nm: (praise || '') + p.name, sub: p.h ? `${fmt(p.h)} m` : '', meta: peakMeta(p) + (pts !== undefined ? ` · +${pts}` : ''), txt: p.fact,
-    acts: [markBtn(p, 'fav'), markBtn(p, 'flag')] }, scopeOn);
+    acts: [PeakFly.button(p), markBtn(p, 'fav'), markBtn(p, 'flag')] }, scopeOn);
   requestDraw();
 }
 // telescope: what is under the crosshair right now
@@ -309,7 +309,7 @@ function drawCompass() {
 // =====================================================================================
 // the height the panorama is seen from (viewpoint + fly height), in feet, shown under the height slider (owner, Dec 2026)
 const M_TO_FT = 3.28084;
-function flyAltText(eye) { return CUR ? `${fmt((eye == null ? curEye() : eye) * M_TO_FT)}<small>ft</small>` : ''; }
+function flyAltText(eye) { return CUR ? `${fmt((eye == null ? shownEye() : eye) * M_TO_FT)}<small>ft</small>` : ''; }
 function flyTravel() { return Math.max(1, $('fly-track').clientHeight - 28); }
 function updateFlyUIGL() {
   const f = eyeOff / EYE_MAX, tr = flyTravel();
@@ -317,7 +317,7 @@ function updateFlyUIGL() {
   $('fly-fill').style.height = (f * 100).toFixed(2) + '%';
   $('fly-track').setAttribute('aria-valuenow', Math.round(eyeOff));
   const a = $('fly-alt'); a.innerHTML = flyAltText(); a.classList.toggle('up', eyeOff >= 1);
-  $('pl-elev').textContent = `${fmt(curEye())} m`;
+  $('pl-elev').textContent = `${fmt(shownEye())} m`;
 }
 function updateFlyUI() {
   if (GLPano.ok) return updateFlyUIGL();
@@ -325,7 +325,7 @@ function updateFlyUI() {
   $('fly-down').disabled = flyIdx <= 0 || !!flying;
   const a = $('fly-alt'); a.innerHTML = flyAltText(CUR ? CUR.eye + FLY[flyIdx] : null);
   a.classList.toggle('up', flyIdx > 0);
-  $('pl-elev').textContent = `${fmt(curEye())} m`;
+  $('pl-elev').textContent = `${fmt(shownEye())} m`;
 }
 function flyStepFilm(dir) {
   if (flying || intro || !CUR || !workers.length) return;
@@ -371,7 +371,7 @@ function stepFly(t) {
     PanoCam.eye(f.to); flying = null; updateFlyUI();
   }
   requestDraw();
-  $('pl-elev').textContent = `${fmt(curEye())} m`;
+  $('pl-elev').textContent = `${fmt(shownEye())} m`;
 }
 function drawFly(W, H, dpr) {
   const f = flying, pos = f.pos;                          // 0 = snapshot, 1..nF = frames
@@ -538,7 +538,7 @@ function stepWarp(t) {
   if (u >= 1 && !f.endT && f.hasB && G && (visibleReady(G) || (f.wait = (f.wait || 0) + dt) > 2500)) { f.endT = t; PanoCam.eye(f.to); requestDraw(); flyGL().hide(); }
   if (f.endT && t - f.endT > 320) { flying = null; updateFlyUI(); }
   requestDraw();
-  $('pl-elev').textContent = `${fmt(curEye())} m`;
+  $('pl-elev').textContent = `${fmt(shownEye())} m`;
 }
 
 // =====================================================================================
@@ -742,7 +742,7 @@ function endPointer(e) {
   if (pointers.size < 2) pinchStart = null;
   if (pointers.size === 0) {
     stage.classList.remove('dragging');
-    if (dragStart && !dragStart.moved) { closeGuess(); if (!scopeOn) hideInfo(); closeTune(); }
+    if (dragStart && !dragStart.moved) { closeGuess(); if (!InView.tap(e) && !scopeOn) hideInfo(); closeTune(); }
     if (dragStart && performance.now() - lastMoveT > 90) vel = 0;
     dragStart = null;
     if (!reduced && Math.abs(vel) > 0.0002) coasting = true;

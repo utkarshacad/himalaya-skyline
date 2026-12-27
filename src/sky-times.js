@@ -62,7 +62,7 @@ const SkyTimes = (() => {
     const mine = document.createElement('input'); mine.type = 'date'; mine.className = 'day'; mine.setAttribute('aria-label', 'Day');
     mine.value = date || today(zoneOf(c.def)[1]);
     mine.onchange = () => { if (mine.value) tell(c, mine); };
-    setInfo({ nm: c.def.name, sub: `${fmt(c.eye)} m`, meta: 'Following the sun…', acts: [mine] }, true);
+    setInfo({ nm: c.def.name, sub: `${fmt(c.def.tall || c.eye)} m`, meta: 'Following the sun…', acts: [mine] }, true);
     return tell(c, mine);
   }
   async function tell(c, mine) {

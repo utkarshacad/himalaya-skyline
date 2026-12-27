@@ -5,13 +5,15 @@ in vec3 aPos;             // east, north, height (m)
 in vec4 aAttr;            // int16: nx·32767, ny·32767, conv·2000, rel m  (rel = −32768 marks a hole)
 in vec2 aFloor;           // int16: valley floor m, baked light (shadow·127 high byte, openness·255 low byte)
 uniform float uHeading, uPitch, uPpr, uEye, uW, uH, uCurv, uFar;
+uniform vec2 uGo;        // how far the eye has left the viewpoint, east and north (m): the flight to another peak
 out float vD, vH, vBehind, vFloor, vAlt;
 out vec4 vAttr; out vec2 vBake, vEN;
 invariant gl_Position;   // the two looks' grounds are laid over each other during the slow sunset (P.setDusk): same depths
 const float PI = 3.14159265358979, TAU = 6.28318530717959;
 void main() {
-  float d = length(aPos.xy);
-  float dx = mod(atan(aPos.x, aPos.y) - uHeading + PI, TAU) - PI;
+  vec2 to = aPos.xy - uGo;
+  float d = length(to);
+  float dx = mod(atan(to.x, to.y) - uHeading + PI, TAU) - PI;
   float alt = atan(aPos.z - d * d * uCurv - uEye, max(d, 1.0));
   vEN = aPos.xy; vD = d; vH = aPos.z; vAlt = alt; vAttr = vec4(aAttr.xy / 32767.0, aAttr.z / 2000.0, aAttr.w); vFloor = aFloor.x;
   { float b = aFloor.y < 0.0 ? aFloor.y + 65536.0 : aFloor.y; vBake = vec2(floor(b / 256.0) / 127.0, mod(b, 256.0) / 255.0); }
