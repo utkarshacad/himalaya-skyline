@@ -18,7 +18,7 @@ const GameTest = { VIEWPOINTS, exploded: () => (typeof Exploded === 'undefined' 
     const h = (await ask(workers[0], { cmd: 'elev', pts: q })).h;
     return pts.map((_, k) => { const gx = (h[k * 4] - h[k * 4 + 1]) / (2 * e), gy = (h[k * 4 + 2] - h[k * 4 + 3]) / (2 * e); return (gx * 0.5417 - gy * 0.5417 + 0.6428) / Math.sqrt(gx * gx + gy * gy + 1) - 0.6428; }); },
   glOn: () => GLPano.ok,
-  // ?pano=2: a frame that only draws tiles leaves the canvas as it is, and then there is nothing to read back
+  // not with ?pano=1: a frame that only draws tiles leaves the canvas as it is, and then there is nothing to read back
   glAlphaMin: () => { drawGL(); for (let i = 0; i < 90 && GLPano.slides && !GLPano.slide.settled; i++) drawGL(); const gl = GLPano.gl, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, b = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, b); let m = 255; for (let i = 3; i < b.length; i += 4) if (b[i] < m) m = b[i]; return m; },
   get guessTarget() { return guessTarget; },
   get eyeOff() { return eyeOff; }, get eyeTarget() { return eyeTarget; }, flyTravel, setEyeOffset,

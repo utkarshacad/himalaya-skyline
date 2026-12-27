@@ -344,7 +344,7 @@ async function buildMesh(opts = {}) {
   stats.meshBuilds++; stats.meshPeakMB = peak / 1048576; stats.meshMs = performance.now() - t0;
   return { cmd: 'mesh', cols, rows, light, moonAz, crew: workers[0], pos, attr, index: meshIndex(cols, rows), rings: meshRings(rows, MESH_D0, MESH_MAXD) };
 }
-// ?pano=2: the same mesh in sectors (buildSector in src/mesh.js), first with the look of the ground in sight only
+// not with ?pano=1: the same mesh in sectors (buildSector in src/mesh.js), first with the look of the ground in sight only
 async function sectors(msg, crews, each) {
   const crew = workers[0], left = Array.from({ length: MESH_COLS / SECTOR }, (_, i) => i * SECTOR);
   await Promise.all(workers.slice(0, crews).map(async (w) => {
@@ -506,7 +506,7 @@ function drawGen(g, W, H, cssPpr, dpr, ctx = pctx) {
     }
   }
 }
-let paperUp = '';                                         // ?pano=2: the paper colour now on the canvas under the GPU picture
+let paperUp = '';                                         // not with ?pano=1: the paper colour now on the canvas under the GPU picture
 function repaintPaper() { paperUp = ''; }
 function drawPano() {
   const { W, H } = cssSize(), dpr = pano.width / W, cssPpr = W / view.hfov;
@@ -780,7 +780,7 @@ const GLPano = (() => {
     } catch (e) { console.warn('WebGL2 panorama unavailable', e); P.ok = false; }
     return P.ok;
   };
-  // ?pano=2: the ground in sectors of 64 columns, each with buffers of its own, filled in one go: no driver has to copy the whole
+  // not with ?pano=1: the ground in sectors of 64 columns, each with buffers of its own, filled in one go: no driver has to copy the whole
   // ground to change a part. Numbers inside a sector fit 16 bits, so one short index serves them all, and each has a second
   // one with only the triangles in sight. A sector goes up as soon as its worker is done, so no single frame carries them all.
   let coming = null;                                       // the mesh on its way; setMesh puts it to use, and one that never arrives makes room for the next
@@ -1148,7 +1148,7 @@ const GLPano = (() => {
     let s = P.bufferScale(v.W, v.H, v.dpr), bw = Math.max(1, Math.round(v.W * s)), bh = Math.max(1, Math.round(v.H * s));
     const ex = deviceSize(stage);                          // full scale: match the screen exactly (measured on resize)
     if (ex && s >= Math.min(P.DPR_MAX, v.dpr || 1) && ex.cssW === v.W && ex.cssH === v.H) { bw = ex.w; bh = ex.h; s = bw / v.W; }
-    // ?pano=2: a frame drawn smaller, while the eye moves, is scaled up onto a canvas that keeps its full size. Making the canvas and
+    // not with ?pano=1: a frame drawn smaller, while the eye moves, is scaled up onto a canvas that keeps its full size. Making the canvas and
     // the targets anew at each start and stop of a flight held a frame up every time (iPhone 16, 27 Dec 2026)
     const full = roomy ? still3(v) : null, grow = !!full && bw < full.bw && bh < full.bh, cw = grow ? full.bw : bw, ch = grow ? full.bh : bh;
     if (P.canvas.width !== cw || P.canvas.height !== ch) { P.canvas.width = cw; P.canvas.height = ch; }

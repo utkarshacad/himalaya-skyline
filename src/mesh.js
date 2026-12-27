@@ -94,7 +94,7 @@ function mesher(levels, vp, o) {
   }
   return { cols, rows, rings, place, look, dist: () => at };
 }
-// ---------- ?pano=2: the mesh in sectors of columns, stored column by column ----------
+// ---------- not with ?pano=1: the mesh in sectors of columns, stored column by column ----------
 // Heights everywhere, but the look and the triangles only for the ground that can be seen from the eye: 14 to 41 % of it at our
 // viewpoints. The nearer ground of two columns is one unbroken sheet, so it covers everything between any two of its ring lines: a
 // triangle pair is left out when one nearer line stands above all four corners and another lies below them. (Below matters too:
