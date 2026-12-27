@@ -57,7 +57,7 @@ function glPrepRivers() {
 function glRivers() {
   if (!rivers.verts) return;
   if (!rivers.ang || Math.abs(rivers.eye - curEye()) > 1) glPrepRivers();
-  const A = rivers.ang, V = rivers.verts, maxD = PREFS.vis * 1000, g = GLPano.grid, nudge = g ? 0.6 / g.view.ppr : 0;
+  const A = rivers.ang, V = rivers.verts, maxD = PREFS.vis * 1000, g = GLPano.grid, nudge = GLPano.slides ? 0.6 * view.hfov / stage.clientWidth : g ? 0.6 / g.view.ppr : 0;
   for (let v = 0; v < rivers.nv; v++) {
     const d = A[v * 3 + 2];
     if (d < 150 || d > maxD) { rivers.vis[v] = 0; continue; }
@@ -76,6 +76,7 @@ function glRivers() {
 // ---------- drawing, for both ----------
 // Rivers are continuous smoothed polylines: a calm base stroke, plus sparkles that travel downstream.
 function drawRivers(t) {
+  if (PANO2 && !rivers.verts) return;                      // no rivers on this page: nothing was ever drawn here
   const { W, H } = cssSize(), dpr = fx.width / W;
   fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   fctx.clearRect(0, 0, W, H);

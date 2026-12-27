@@ -50,6 +50,6 @@ const GameTest = { VIEWPOINTS, exploded: () => (typeof Exploded === 'undefined' 
   askSilentWorker: (ms) => { const w = wireWorker(new Worker(URL.createObjectURL(new Blob(['onmessage = () => {};'], { type: 'text/javascript' }))));
     return ask(w, { cmd: 'x' }, [], ms).then(() => 'answered', (e) => (/timed out/.test(e.message) ? 'timeout' : e.message)).finally(() => w.terminate()); },
   tickAsleep: () => !tickOn,   // the panorama's frame loop sleeps on the home map
-  buildMeshForTest: () => buildMesh(),
+  buildMeshForTest: () => buildMesh({ cols: MESH_COLS }),
   elevAtPolarForTest: (pts) => ask(workers[0], { cmd: 'elev', pts }).then(m => m.h) };
 if (TEST_HOOKS) window.__game = GameTest;

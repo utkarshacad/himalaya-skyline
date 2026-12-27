@@ -224,7 +224,7 @@ async function buildViewpoint(def, job, loud) {
   let mesh = null;
   if (GLPano.ok) {
     say('Building the terrain mesh', 1);
-    mesh = await buildMesh({ main: main ? main.az : 0 });
+    mesh = await buildMesh({ main: main ? main.az : 0, eye: vp.eye });
     warmLive(job);
     if (!loud && map && map.isMoving) await waitFor(() => !map.isMoving() || Warm.diving || Warm.job !== job, 4000);
     warmLive(job);
@@ -280,7 +280,7 @@ function resizeCanvases() {
   // the 2D canvases (strip fallback, river overlay) keep their 2x cap; below 2x they share the stage's exact size
   const dpr = window.devicePixelRatio || 1, r = dpr > 2 ? stage.getBoundingClientRect() : null;
   const w2 = r ? Math.round(r.width * 2) : sp.w, h2 = r ? Math.round(r.height * 2) : sp.h;
-  for (const c of [pano, fx]) { c.width = w2; c.height = h2; }
+  for (const c of [pano, fx]) { c.width = w2; c.height = h2; } repaintPaper();
   const cp = measureDevice(compassC, DPR_OVERLAY, compassC.clientWidth, COMPASS_H); compassC.width = cp.w; compassC.height = cp.h;
   const mw = mini.clientWidth || 168, mp = measureDevice(mini, DPR_OVERLAY, mw, mw); mini.width = mp.w; mini.height = mp.h;
 }
@@ -342,6 +342,7 @@ function tick(t) {
       drawPano(); drawGL(); updateLabels(); drawCompass(); drawRose(); drawMini();
       if (scopeOn) updateScope(); if (guessTarget) positionGuess();
     }
+    if (PANO2 && GLPano.idle()) { glRivers(); if (scopeOn) updateScope(true); }   // the distances of the view at rest have arrived
     drawRivers(t);
     Calm.frame(t);
   } catch (e) { console.error(e); }
