@@ -103,9 +103,9 @@ const Search = (() => {
   // ---------- the field ----------
   const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.6 15.6 20.5 20.5"/></svg>';
   const box = document.createElement('div'); box.id = 'search'; box.setAttribute('role', 'search');
-  box.innerHTML = `<div class="se-field">${ICON}<input type="search" id="se-in" placeholder="Place, hike or coordinates" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
-    enterkeyhint="go"    role="combobox" aria-label="Search a place, a hike or coordinates" aria-expanded="false" aria-controls="se-list" aria-autocomplete="list">
-    <button type="button" class="se-x" aria-label="Clear" hidden><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
+  box.innerHTML = `<label class="se-field">${ICON}<input type="search" id="se-in" placeholder="Place, hike or coordinates" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+    enterkeyhint="go" role="combobox" aria-label="Search a place, a hike or coordinates" aria-expanded="false" aria-controls="se-list" aria-autocomplete="list">
+    <button type="button" class="se-x" aria-label="Clear" hidden><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></button></label>
     <div id="se-list" role="listbox" aria-label="Places" hidden></div><p class="se-say" role="status"></p>`;
   const input = box.querySelector('input'), out = box.querySelector('#se-list'), say = box.querySelector('.se-say'), x = box.querySelector('.se-x');
   const tell = (t) => { say.textContent = t; };

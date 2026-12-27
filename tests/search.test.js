@@ -15,6 +15,18 @@ async function flight(browser) {
   await page.click('#to-map'); await page.waitForFunction(() => !document.getElementById('home').classList.contains('grade') && getComputedStyle(document.getElementById('search')).visibility === 'visible');
   H.check(errors.length === 0, 'the flight: no console errors ' + errors.join(' | ').slice(0, 200)); await page.close();
 }
+// a first visitor on a short phone screen: the how-to is up, the field moves to the top, the whole list can be tapped, and a tap on a row opens the place
+async function firstVisit(browser) {
+  const { page, errors } = await H.open({ browser, visitor: true, theme: 'light', query: '?engine=terra', viewport: { width: 393, height: 660 } });
+  await page.waitForFunction(() => document.getElementById('lp-coach') && document.getElementById('lp-coach').offsetHeight);
+  await page.click('.se-field svg'); await page.fill('#se-in', 'tilicho'); await page.waitForFunction(() => document.querySelectorAll('#se-list > div').length > 3);
+  const r = await page.evaluate(() => { const rows = [...document.querySelectorAll('#se-list > div')], mid = (e) => { const b = e.getBoundingClientRect(); return document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); };
+    return { top: document.querySelector('.se-field').getBoundingClientRect().top, clear: rows.every((e) => e.contains(mid(e))) }; });
+  H.check(r.top < 40, 'a tap on the magnifier takes the field to the top of a phone'); H.check(r.clear, 'nothing lies over the list, not even the how-to'); await H.shot(page, 'search-first-visit');
+  await page.click('#se-list > div:nth-child(2)'); await page.waitForFunction(() => document.getElementById('home').classList.contains('grade'));
+  H.check(await page.evaluate(() => document.getElementById('lp-coach').offsetHeight === 0), 'a tap on a row opens the place, and the how-to does not come along');
+  H.check(errors.length === 0, 'first visit: no console errors ' + errors.join(' | ').slice(0, 200)); await page.close();
+}
 H.run('search: any place, and its panorama', async (keep) => {
   await H.serve();
   const browser = await require('playwright').chromium.launch({ args: H.LAUNCH_ARGS });
@@ -54,7 +66,7 @@ H.run('search: any place, and its panorama', async (keep) => {
   }
   H.check(holes === 0, `no sky under the mountains, all the way round (${holes} px)`);
   H.check(!asked.some((u) => /namche/i.test(u)) && !asked.some((u) => !/localhost|127\.0\.0\.1|elevation-tiles|terrarium/.test(u)), 'what is typed goes to nobody');
-  await flight(browser);
+  await flight(browser); await firstVisit(browser);
   H.check(errors.length === 0, 'no console errors ' + errors.join(' | ').slice(0, 200));
   return browser;
 });

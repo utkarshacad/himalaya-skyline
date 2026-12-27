@@ -14,6 +14,7 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - `buildViewpoint` (`src/game.js`) asks `PeakNames.survey` for such a spot: what can be seen, and where to look first.
 - `src/mesh.js`: where the ground rises from the viewer, the first ring now hangs down to the level of the feet. Before, the sky showed through there. The six viewpoints are tops, so their pictures stay the same.
 - `tools/trek/views.py` scores the view along every hike (the method of Vistarama, MIT); a hike opens at its best view among its high places.
+- The field sits above the viewpoints strip (owner's pick) and moves to the top on phones while in use (`#search.on`). The how-to card is hidden then, and in the panorama.
 - Test: `tests/search.test.js`.
 
 ## 2026-12-27, owner's agent: a dive of 5 seconds, and the last stutters the owner's iPhone 16 showed

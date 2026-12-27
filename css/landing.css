@@ -368,8 +368,9 @@ body[data-theme=dark] .se-field, body[data-theme=dark] #se-list, body[data-theme
   #search #se-list { max-height: min(300px, calc(100vh - 80px)); }                        /* what is left above a phone's keyboard */
 }
 @media (max-width: 640px) {
-  body.lp-card-open #search { opacity: 0; visibility: hidden; }
   #home #map-reset { bottom: calc(var(--route-h, 84px) + 104px + env(safe-area-inset-bottom, 0px)); }
   .terra-attrib { bottom: calc(var(--route-h, 84px) + 74px + env(safe-area-inset-bottom, 0px)); }
   #home .maplibregl-ctrl-bottom-right { bottom: calc(var(--route-h, 84px) + 74px + env(safe-area-inset-bottom, 0px)); }
 }
+@media (max-width: 760px) { body.lp-card-open #search { opacity: 0; visibility: hidden; } }
+body:has(#search.on) #lp-coach, body:has(#home.grade) #lp-coach, body:has(#home.gone) #lp-coach { display: none; }   /* the how-to never lies over the results or a panorama; it is back on the map */
