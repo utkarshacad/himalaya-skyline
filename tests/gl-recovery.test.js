@@ -1,7 +1,7 @@
 // The phone takes a page's drawing surface away when the app goes to the background (iPhones do this a lot), and gives
-// it back later. Quality review 13 Dec 2026: the cabin window and the fly-up warp did not recover (the page stayed
+// it back later. Quality review 13 Dec 2026: the cabin window (gone since 27 Dec) and the fly-up warp did not recover (the page stayed
 // without a shader program), and the panorama's frame loop kept running on the home map.
-// Checks: after losing and restoring the context, the cabin and the fly-up each have their program again; the
+// Checks: after losing and restoring the context, the fly-up has its program again; the
 // panorama frame loop sleeps on the home map, wakes when a panorama opens and sleeps again on the way back.
 const H = require('./harness');
 
@@ -22,16 +22,7 @@ async function loseAndRestore(page, sel) {
 }
 
 H.run('gl-recovery: lost drawing surfaces come back; the panorama loop sleeps at home', async (keep) => {
-  // 1. the cabin window on the title screen
-  const c = await H.open({ theme: 'light', query: '?intro', viewport: { width: 1000, height: 700 } });
-  keep(c.browser);
-  await c.page.waitForFunction(() => { const e = document.getElementById('lp-cabin'); return e && !e.hidden && document.getElementById('lc-gl').width > 0; }, null, { timeout: 90000, polling: 200 });
-  const r1 = await loseAndRestore(c.page, '#lc-gl');
-  H.check(!r1.err && r1.program && !r1.lost, 'the cabin window has its shader program again after a lost context' + (r1.err ? ': ' + r1.err : ''));
-  H.check(c.errors.length === 0, 'cabin: no console errors' + (c.errors.length ? ': ' + c.errors.slice(0, 3).join(' | ') : ''));
-  await c.browser.close();
-
-  // 2. the fly-up warp inside the panorama; and the frame loop
+  // the fly-up warp inside the panorama; and the frame loop
   const { page, browser, errors } = await H.open({ theme: 'light', query: '?engine=terra', viewport: { width: 1100, height: 700 } });
   keep(browser);
   await page.waitForFunction(() => typeof map !== 'undefined' && map && map.isTerra, null, { timeout: 90000, polling: 200 });

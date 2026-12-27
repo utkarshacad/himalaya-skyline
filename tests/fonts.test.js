@@ -4,7 +4,7 @@ const H = require('./harness');
 
 H.run('fonts: self-hosted, loaded, used', async (keep) => {
   // a visitor who once picked another lettering in the old font picker (removed 22 Dec) gets the same titles as everyone
-  const { page, browser, errors } = await H.open({ theme: 'light', noMap: true, query: '?intro', init: () => localStorage.setItem('himalaya-skyline-font', 'poster') });
+  const { page, browser, errors } = await H.open({ theme: 'light', noMap: true, init: () => localStorage.setItem('himalaya-skyline-font', 'poster') });
   keep(browser);
   const asked = [];
   page.on('request', (r) => { if (/fonts\.(googleapis|gstatic)\.com|\.woff2/.test(r.url())) asked.push(r.url()); });
