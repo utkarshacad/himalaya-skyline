@@ -1131,7 +1131,7 @@ const GLPano = (() => {
   const lookKey = (v) => [v.heading, v.pitch, v.hfov, v.eye, v.maxD, v.W, v.H, theme && theme.name, P.mesh && P.mesh.light, P.art.edges, P.art.snow, P.art.contours, P.style].join();
   // between frames, when nobody asked for a picture: the next tile beyond the view, and the distances that have arrived
   P.idle = (ask) => {                                      // ask: somebody wants distances during a move too
-    if (!slide || !P.slides || !slide.covered || !vao || gl.isContextLost()) return false;
+    if (!slide || !P.slides || !slide.covered || !vao || gl.isContextLost() || groundWaits()) return false;
     if ((P.still || ask || slide.waiting() > 12) && slide.collect() && !slide.waiting() && P.still) return true;
     if (slide.drew) slide.drew = false; else if (P.still || (rest = !rest)) slide.ahead();   // a frame that had to draw a strip itself is not given a second one
     return false;
@@ -1140,10 +1140,11 @@ const GLPano = (() => {
   P.distance = (az, alt) => slide.distance(az, alt);
   // the whole view drawn at once into the colour and distance target, for reading it back: the tiles leave that target alone
   const drawWhole = () => { if (!last || !last.slid) return; const v = { ...v0, ...slide.origin() }, off = slideOff; slideOff = true; P.render(v); slideOff = off; };
+  const groundWaits = () => kpc && last && !dusk && last.mesh === P.mesh && !gl.getProgramParameter(startGround(rockLook()).p, kpc.COMPLETION_STATUS_KHR);
   P.render = (v) => {
     if (!P.ok || !gl || gl.isContextLost() || !build()) return;
     // just after a theme switch: the view's last picture stays up until the driver has built the other ground, so nothing freezes
-    if (kpc && last && !dusk && last.mesh === P.mesh && !gl.getProgramParameter(startGround(rockLook()).p, kpc.COMPLETION_STATUS_KHR)) { P.fading = true; return; }
+    if (groundWaits()) { P.fading = true; return; }
     if (slideFrame(v)) return;
     let s = P.bufferScale(v.W, v.H, v.dpr), bw = Math.max(1, Math.round(v.W * s)), bh = Math.max(1, Math.round(v.H * s));
     const ex = deviceSize(stage);                          // full scale: match the screen exactly (measured on resize)
