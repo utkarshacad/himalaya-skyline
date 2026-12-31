@@ -1140,7 +1140,11 @@ const GLPano = (() => {
   P.distance = (az, alt) => slide.distance(az, alt);
   // the whole view drawn at once into the colour and distance target, for reading it back: the tiles leave that target alone
   const drawWhole = () => { if (!last || !last.slid) return; const v = { ...v0, ...slide.origin() }, off = slideOff; slideOff = true; P.render(v); slideOff = off; };
-  const groundWaits = () => kpc && last && !dusk && last.mesh === P.mesh && !gl.getProgramParameter(startGround(rockLook()).p, kpc.COMPLETION_STATUS_KHR);
+  // is the ground's program still being built? The driver is asked only until it has been used once: P.idle comes by at every frame
+  const groundWaits = () => {
+    if (!kpc || !last || dusk || last.mesh !== P.mesh) return false;
+    const g = startGround(rockLook()); return !g.done && !gl.getProgramParameter(g.p, kpc.COMPLETION_STATUS_KHR);
+  };
   P.render = (v) => {
     if (!P.ok || !gl || gl.isContextLost() || !build()) return;
     // just after a theme switch: the view's last picture stays up until the driver has built the other ground, so nothing freezes
