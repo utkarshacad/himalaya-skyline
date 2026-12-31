@@ -2,6 +2,15 @@
 // black. The page must notice and draw whole frames instead, the same picture as the old engine (?pano=1).
 const { H, quiet } = require('./art-util');
 
+const off = (a, b) => { let d = 0, n = 0; for (let i = 0; i < a.data.length; i += 4) { d += Math.abs(a.data[i] - b.data[i]); n++; } return d / n; };
+// the page is still finishing its opening for a moment after the panorama is drawn, in either engine (up to 3.5 of 255 off):
+// the picture counts once it is the same twice
+async function steady(page) {
+  let a = await H.pixels(page);
+  for (let i = 0; i < 40; i++) { await page.waitForTimeout(250); const b = await H.pixels(page); if (off(a, b) === 0) return b; a = b; }
+  throw new Error('the picture never came to rest');
+}
+
 H.run('pano-backup: no memory for the tiles, still a panorama', async (keep) => {
   const VIEW = { theme: 'light', noMap: true, viewport: { width: 390, height: 700 } }, shots = [];
   for (const old of [false, true]) {
@@ -16,9 +25,8 @@ H.run('pano-backup: no memory for the tiles, still a panorama', async (keep) => 
       H.check(s.refused === 1 && !s.slides && s.ok, `the store was refused once, and whole frames took over (${JSON.stringify(s)})`);
       H.check(errors.length === 0, 'no console errors');
     }
-    shots.push(await H.pixels(page)); await browser.close();
+    shots.push(await steady(page)); await browser.close();
   }
-  const [a, b] = shots; let d = 0, n = 0;
-  for (let i = 0; i < a.data.length; i += 4) { d += Math.abs(a.data[i] - b.data[i]); n++; }
-  H.check(d / n < 2, `the picture is that of the old engine (mean difference ${(d / n).toFixed(2)} of 255)`);
+  const d = off(...shots);
+  H.check(d < 2, `the picture is that of the old engine (mean difference ${d.toFixed(2)} of 255)`);
 });
