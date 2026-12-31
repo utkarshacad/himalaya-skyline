@@ -78,7 +78,7 @@ Each line scores ✓✓ great, ✓ pass or ✗ fix. A build passes when nothing 
 `perf/pano.js` measures the panorama, not the map: <https://utkarshacad.github.io/himalaya-skyline/?panotest>. One tap, then hands off for about three minutes.
 
 - After a step's late frames, "late at 412:52" means a frame of 52 ms came 412 ms into that step (up to twelve of them).
-- It taps Kala Patthar on the map, waits two seconds on its card and taps *Dive in*, five times, loading the page again each time: once to fill the terrain cache (not counted), then new, today, today, new. *New* is `?pano=2`, *today* is without it.
+- It taps Kala Patthar on the map, waits two seconds on its card and taps *Dive in*, five times, loading the page again each time: once to fill the terrain cache (not counted), then new, old, old, new. *New* is what everyone gets, *old* is `?pano=1`.
 - Per round: the time from the tap on the place to each step of the opening, then the frames of the dive, the first 1.5 s after landing, a slow turn, stopping, a fast flick, a zoom and a fly-up.
 - The table shows the average of the two rounds of each. *Late* is a frame over 25 ms, so a 60 Hz screen missed one. The text to share holds every round.
 - A round during which the page was hidden is reported but not counted. A round in which the page reloaded itself, as iOS does when memory runs out, is reported as failed.

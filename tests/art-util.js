@@ -26,7 +26,7 @@ async function capAndFlank(page, name, drop = 1800) {
   const top = g.filter(c => Math.abs(c.x - pk.x) <= 8 && near(c)).reduce((a, c) => (!a || c.y < a.y ? c : a), null);
   const x0 = top ? top.x : pk.x;
   const col = g.filter(c => Math.abs(c.x - x0) < 3 && c.y > pk.y && near(c)).sort((a, b) => a.y - b.y);
-  const cap = col.find(c => c.h < pk.h - 120) || col[0], flank = col.find(c => c.h < pk.h - drop);
+  const cap = col.find(c => c.h < pk.h - 150) || col[0], flank = col.find(c => c.h < pk.h - drop);
   return { pk, cap, flank };
 }
 module.exports = { H, lum, hex, cdist, quiet, art, box, grid, capAndFlank };

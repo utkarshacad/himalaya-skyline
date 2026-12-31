@@ -5,7 +5,7 @@ const H = require('./harness');
 
 H.run('sharp-still: full resolution at rest, budget while moving', async (keep) => {
   // the adaptive step is pure: check it in the page without any GL
-  let { page, browser, errors } = await H.open({ theme: 'light', noMap: true, dpr: 3, viewport: { width: 390, height: 844 } });
+  let { page, browser, errors } = await H.open({ theme: 'light', noMap: true, query: '?pano=1', dpr: 3, viewport: { width: 390, height: 844 } });
   keep(browser);
   const steps = await page.evaluate(() => {
     const f = window.__game.panoMoveStep, n = (v) => Array(30).fill(v), st = (level, good = 0, ceil = 0, up = false) => ({ level, good, ceil, up });
@@ -33,7 +33,7 @@ H.run('sharp-still: full resolution at rest, budget while moving', async (keep) 
   let b = await page.evaluate(() => ({ ...window.__game.glBufferSize(), cw: document.getElementById('gl').getBoundingClientRect().width }));
   H.check(b.w === Math.round(b.cw * 3), `phone @3: settled view drawn at ${b.w} px wide for ${b.cw} css px (3x)`);
   await H.shot(page, 'sharp-still-phone');
-  // while moving, a phone draws at 2x (the old size), not 3x: smoothness first
+  // while moving, a phone draws at 2x (the old size), not 3x: smoothness first. The old engine only: the tiles stay sharp in a turn (pano-slide.test.js)
   const phoneMove = await page.evaluate(() => new Promise((res) => {
     const g = window.__game; let n = 0, worst = 0;
     const tick = () => { g.view.heading += 0.003; g.onViewChanged(); requestAnimationFrame(() => {
@@ -45,8 +45,17 @@ H.run('sharp-still: full resolution at rest, budget while moving', async (keep) 
   H.check(errors.length === 0, 'phone: no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close();
 
+  // the tiles everyone gets rest at the screen's own pixels too
+  for (const [dpr, width, height] of [[3, 390, 844], [2, 1600, 900]]) {
+    const t = await H.open({ theme: 'light', noMap: true, dpr, viewport: { width, height } }); keep(t.browser);
+    await H.enter(t.page, 'pangarchulla'); await H.panoDrawn(t.page);
+    const r = await t.page.evaluate(() => ({ ...window.__game.glBufferSize(), slides: GLPano.slides, cw: document.getElementById('gl').getBoundingClientRect().width }));
+    H.check(r.slides && r.w === Math.round(r.cw * dpr), `tiles @${dpr}: at rest ${r.w} px wide for ${r.cw} css px`);
+    await t.browser.close();
+  }
+
   // laptop at dpr 2: 1600×900 css is 5.8 M px still; moving frames stay within the 4.2 M budget, then sharp again
-  ({ page, browser, errors } = await H.open({ theme: 'light', noMap: true, dpr: 2, viewport: { width: 1600, height: 900 } }));
+  ({ page, browser, errors } = await H.open({ theme: 'light', noMap: true, query: '?pano=1', dpr: 2, viewport: { width: 1600, height: 900 } }));
   keep(browser);
   await H.enter(page, 'pangarchulla', 300000);
   await page.waitForFunction(() => window.__game.glStill(), null, { timeout: 60000 });

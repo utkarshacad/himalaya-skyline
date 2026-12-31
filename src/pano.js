@@ -344,7 +344,7 @@ async function buildMesh(opts = {}) {
   stats.meshBuilds++; stats.meshPeakMB = peak / 1048576; stats.meshMs = performance.now() - t0;
   return { cmd: 'mesh', cols, rows, light, moonAz, crew: workers[0], pos, attr, index: meshIndex(cols, rows), rings: meshRings(rows, MESH_D0, MESH_MAXD) };
 }
-// ?pano=2: the same mesh in sectors (buildSector in src/mesh.js), first with the look of the ground in sight only
+// not with ?pano=1: the same mesh in sectors (buildSector in src/mesh.js), first with the look of the ground in sight only
 async function sectors(msg, crews, each) {
   const crew = workers[0], left = Array.from({ length: MESH_COLS / SECTOR }, (_, i) => i * SECTOR);
   await Promise.all(workers.slice(0, crews).map(async (w) => {
@@ -506,7 +506,7 @@ function drawGen(g, W, H, cssPpr, dpr, ctx = pctx) {
     }
   }
 }
-let paperUp = '';                                         // ?pano=2: the paper colour now on the canvas under the GPU picture
+let paperUp = '';                                         // not with ?pano=1: the paper colour now on the canvas under the GPU picture
 function repaintPaper() { paperUp = ''; }
 function drawPano() {
   const { W, H } = cssSize(), dpr = pano.width / W, cssPpr = W / view.hfov;
@@ -780,7 +780,7 @@ const GLPano = (() => {
     } catch (e) { console.warn('WebGL2 panorama unavailable', e); P.ok = false; }
     return P.ok;
   };
-  // ?pano=2: the ground in sectors of 64 columns, each with buffers of its own, filled in one go: no driver has to copy the whole
+  // not with ?pano=1: the ground in sectors of 64 columns, each with buffers of its own, filled in one go: no driver has to copy the whole
   // ground to change a part. Numbers inside a sector fit 16 bits, so one short index serves them all, and each has a second
   // one with only the triangles in sight. A sector goes up as soon as its worker is done, so no single frame carries them all.
   let coming = null;                                       // the mesh on its way; setMesh puts it to use, and one that never arrives makes room for the next
@@ -1131,7 +1131,7 @@ const GLPano = (() => {
   const lookKey = (v) => [v.heading, v.pitch, v.hfov, v.eye, v.maxD, v.W, v.H, theme && theme.name, P.mesh && P.mesh.light, P.art.edges, P.art.snow, P.art.contours, P.style].join();
   // between frames, when nobody asked for a picture: the next tile beyond the view, and the distances that have arrived
   P.idle = (ask) => {                                      // ask: somebody wants distances during a move too
-    if (!slide || !P.slides || !slide.covered || !vao || gl.isContextLost()) return false;
+    if (!slide || !P.slides || !slide.covered || !vao || gl.isContextLost() || groundWaits()) return false;
     if ((P.still || ask || slide.waiting() > 12) && slide.collect() && !slide.waiting() && P.still) return true;
     if (slide.drew) slide.drew = false; else if (P.still || (rest = !rest)) slide.ahead();   // a frame that had to draw a strip itself is not given a second one
     return false;
@@ -1140,15 +1140,20 @@ const GLPano = (() => {
   P.distance = (az, alt) => slide.distance(az, alt);
   // the whole view drawn at once into the colour and distance target, for reading it back: the tiles leave that target alone
   const drawWhole = () => { if (!last || !last.slid) return; const v = { ...v0, ...slide.origin() }, off = slideOff; slideOff = true; P.render(v); slideOff = off; };
+  // is the ground's program still being built? The driver is asked only until it has been used once: P.idle comes by at every frame
+  const groundWaits = () => {
+    if (!kpc || !last || dusk || last.mesh !== P.mesh) return false;
+    const g = startGround(rockLook()); return !g.done && !gl.getProgramParameter(g.p, kpc.COMPLETION_STATUS_KHR);
+  };
   P.render = (v) => {
     if (!P.ok || !gl || gl.isContextLost() || !build()) return;
     // just after a theme switch: the view's last picture stays up until the driver has built the other ground, so nothing freezes
-    if (kpc && last && !dusk && last.mesh === P.mesh && !gl.getProgramParameter(startGround(rockLook()).p, kpc.COMPLETION_STATUS_KHR)) { P.fading = true; return; }
+    if (groundWaits()) { P.fading = true; return; }
     if (slideFrame(v)) return;
     let s = P.bufferScale(v.W, v.H, v.dpr), bw = Math.max(1, Math.round(v.W * s)), bh = Math.max(1, Math.round(v.H * s));
     const ex = deviceSize(stage);                          // full scale: match the screen exactly (measured on resize)
     if (ex && s >= Math.min(P.DPR_MAX, v.dpr || 1) && ex.cssW === v.W && ex.cssH === v.H) { bw = ex.w; bh = ex.h; s = bw / v.W; }
-    // ?pano=2: a frame drawn smaller, while the eye moves, is scaled up onto a canvas that keeps its full size. Making the canvas and
+    // not with ?pano=1: a frame drawn smaller, while the eye moves, is scaled up onto a canvas that keeps its full size. Making the canvas and
     // the targets anew at each start and stop of a flight held a frame up every time (iPhone 16, 27 Dec 2026)
     const full = roomy ? still3(v) : null, grow = !!full && bw < full.bw && bh < full.bh, cw = grow ? full.bw : bw, ch = grow ? full.bh : bh;
     if (P.canvas.width !== cw || P.canvas.height !== ch) { P.canvas.width = cw; P.canvas.height = ch; }
