@@ -1,10 +1,10 @@
-// ?pano=2, "draw once, then slide": the stored tiles must give the picture a straight draw gives, and a turn must not draw the
+// "Draw once, then slide": the stored tiles must give the picture a straight draw gives, and a turn must not draw the
 // ground again. The mesh holds only the triangles in sight, so near ground below the first ring is checked too (Kala Patthar
 // looking north: a first version left it out and the sky showed through).
 const H = require('./harness');
 
 H.run('pano-slide: stored picture, triangles in sight, no wait at a stop', async (keep) => {
-  const { page, browser, errors } = await H.open({ theme: 'light', noMap: true, dpr: 2, viewport: { width: 300, height: 520 }, query: '?pano=2' });
+  const { page, browser, errors } = await H.open({ theme: 'light', noMap: true, dpr: 2, viewport: { width: 300, height: 520 } });
   keep(browser);
   const pure = await page.evaluate(() => {
     const { cover, runs, TW, TH } = PanoSlide, held = new Set(['1,0', '1,1', '2,0']), has = (x, y) => held.has(x + ',' + y);

@@ -14,6 +14,7 @@ H.run('last light: the slow switch from light to dark', async (keep) => {
     if (t != null) LastLight.test.seek(t);
     requestDraw(); requestAnimationFrame(() => requestAnimationFrame(() => {
       const v = GLPano.last ? GLPano.last() : null, gl = GLPano.gl, cv = GLPano.canvas, k = cv.width / cv.clientWidth; requestDraw(); drawGL();
+      for (let i = 0; i < 90 && GLPano.slides && !GLPano.slide.settled; i++) drawGL();   // a frame that leaves the finished picture standing has nothing to read back
       const px = (x, y, r) => { const n = Math.round(r * 2 * k), d = new Uint8Array(n * n * 4); gl.readPixels(Math.round((x - r) * k), Math.round(cv.height - (y + r) * k), n, n, gl.RGBA, gl.UNSIGNED_BYTE, d);
         const s = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let c = 0; c < 3; c++) s[c] += d[i + c]; return s.map((q) => q / (d.length / 4)); };
       const main = CUR.peaks.find((p) => p.name === CUR.def.main), at = project(main.az, main.d, main.hs);

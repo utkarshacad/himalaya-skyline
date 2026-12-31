@@ -1,11 +1,13 @@
-// "Draw once, then slide" (?pano=2, a test version): the panorama maps azimuth to x and height angle to y in a straight line, so
+// "Draw once, then slide": the panorama maps azimuth to x and height angle to y in a straight line, so
 // turning or tilting the view moves the picture without changing it, and zooming only scales it. The finished picture is therefore
 // kept in tiles, in the screen's own pixels. A frame that turns lays the tiles out again and draws the ground just for the strip
 // that comes into sight; a frame that zooms shows the tiles it has, scaled, while sharper ones for the zoom it is heading to are
 // drawn a strip at a time and then take over. A look may cost more per pixel (brush strokes) without costing more per frame.
 // The tiles hold for one eye height, light and look; when one of those changes, GLPano draws frames directly.
 //   PanoSlide.create(gl, { scene, finish })   scene(view, target) draws sky and ground; finish(target, x, y) draws the last pass
-const PANO2 = /[?&]pano=2\b/.test(location.search);
+// Everyone gets it since 28 Dec 2026 (owner's yes, 27 Dec). ?pano=1 is the way it was drawn before, whole at every frame: the backup, and
+// what ?panotest compares with. If the tiles fail on some device, the page draws whole frames by itself (slideOff in src/pano.js)
+const PANO2 = !/[?&]pano=1\b/.test(location.search);
 const PanoSlide = (() => {
   const TW = 128, TH = 512, STEP = 4;                     // tile size (narrow: a new one costs little, so no frame stands out); one distance sample per STEP pixels
   const PAD = 8;                                          // drawn all round a run, so a last pass that looks at its neighbours (crest lines, brush strokes) finds them
@@ -95,6 +97,9 @@ void main() {
     }
     function size(bw, bh) {
       if (tex && w === bw && h === bh) return;
+      try { make(bw, bh); } catch (e) { free(); throw e; }  // GLPano then draws whole frames
+    }
+    function make(bw, bh) {
       free(); w = bw; h = bh; cols = Math.ceil(bw / TW) + 1; rows = Math.ceil(bh / TH) + 1;
       // room for the view, wherever it starts, and what lies beside it or the next zoom; a wide view fills its tall tiles badly
       layers = Math.min(MOST, Math.max(cols * rows + rows, Math.ceil(cols * rows * (bw > bh ? 2.8 : 2.4))));
@@ -102,6 +107,9 @@ void main() {
       for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, p, gl.LINEAR);
       for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, p, gl.CLAMP_TO_EDGE);
       fb = gl.createFramebuffer();
+      // a phone out of graphics memory makes no store and says nothing: tiles from it would be black
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, 0);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); throw new Error('no memory for the tiles'); }
       scratch = [target(TW + 2 * PAD, rows * TH + 2 * PAD), target(cols * TW + 2 * PAD, TH + 2 * PAD)];
       small = { w: cols * TW / STEP, h: rows * TH / STEP }; small.tex = texture(small.w, small.h); small.fbo = gl.createFramebuffer();
       gl.bindFramebuffer(gl.FRAMEBUFFER, small.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, small.tex, 0);

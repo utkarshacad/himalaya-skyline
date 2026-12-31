@@ -8,7 +8,7 @@ H.run('peak-fly: the list of mountains, and the flight to one', async (keep) => 
   await H.serve();
   const browser = await require('playwright').chromium.launch({ args: H.LAUNCH_ARGS });
   keep(browser);
-  const { page, errors } = await H.open({ browser, theme: 'light', noMap: true, query: '?pano=2', viewport: { width: 393, height: 700 } });
+  const { page, errors } = await H.open({ browser, theme: 'light', noMap: true, viewport: { width: 393, height: 700 } });
   await H.enter(page, 'kalapatthar'); await page.waitForFunction(() => CUR.more.length); await H.panoDrawn(page);
   // the list
   await page.click('#inview-btn'); await H.shot(page, 'inview-list');

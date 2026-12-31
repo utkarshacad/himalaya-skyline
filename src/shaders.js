@@ -145,7 +145,7 @@ uniform sampler2D uCol, uDep;
 uniform float uFar, uMaxD, uEdgeK, uSkyA, uRidgeA, uSweepR, uSkyAlpha, uMaxC;
 uniform float uRho;
 uniform vec3 uLine;
-uniform ivec2 uOff;                                      // where in the two pictures this pass starts to read (a tile of ?pano=2)
+uniform ivec2 uOff;                                      // where in the two pictures this pass starts to read (a tile of src/pano-slide.js)
 out vec4 o;
 float dist(ivec2 p) {
   ivec2 sz = textureSize(uDep, 0);

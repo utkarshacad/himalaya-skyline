@@ -1,16 +1,16 @@
 // Panorama test for a real phone, only with ?panotest (loaded at the top of src/early.js). One tap, then hands off: it taps
 // Kala Patthar on the map, reads its card for two seconds, taps Dive in, turns, flicks, zooms and flies up, first with one panorama engine and then
-// with the other (?pano=2 or not: the page loads again for each), and ends with a report to share. A first round that is not
-// counted fills the terrain cache, and the order new, today, today, new is fair to both. Like perf.js it watches from outside:
+// with the other (?pano=1 is the old one: the page loads again for each), and ends with a report to share. A first round that is not
+// counted fills the terrain cache, and the order new, old, old, new is fair to both. Like perf.js it watches from outside:
 // it wraps functions, and nothing in src/ knows about it.
 (() => {
   'use strict';
-  const KEY = 'hs-panotest', PLACE = 'kalapatthar', ROUNDS = ['warm', 'new', 'today', 'today', 'new'];
+  const KEY = 'hs-panotest', PLACE = 'kalapatthar', ROUNDS = ['warm', 'new', 'old', 'old', 'new'];
   const now = () => performance.now(), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), r0 = Math.round;
   const load = () => { try { return JSON.parse(sessionStorage.getItem(KEY)); } catch (e) { return null; } };
   const save = (s) => { try { if (s) sessionStorage.setItem(KEY, JSON.stringify(s)); else sessionStorage.removeItem(KEY); } catch (e) { /* no storage: the report then covers one round */ } };
   const med = (a) => { const s = a.filter((x) => x != null && x === x).sort((x, y) => x - y); const n = s.length; return n ? +((s[n >> 1] + s[(n - 1) >> 1]) / 2).toFixed(1) : null; };
-  const addr = (kind) => { const u = new URL(location.href); u.search = '?panotest&nointro' + (kind === 'today' ? '' : '&pano=2'); u.hash = ''; return u.href; };
+  const addr = (kind) => { const u = new URL(location.href); u.search = '?panotest&nointro' + (kind === 'old' ? '&pano=1' : ''); u.hash = ''; return u.href; };
 
   // ---------------- the sheet ----------------
   let box = null;
@@ -81,13 +81,13 @@
   }
   function numbers(s) {
     const of = (kind, f) => med(s.res.filter((r) => r.kind === kind && !r.failed && !r.hidden).map(f)), rows = [];
-    const row = (name, f, unit) => rows.push([name, of('today', f), of('new', f), unit]);
+    const row = (name, f, unit) => rows.push([name, of('old', f), of('new', f), unit]);
     row('Place tapped to picture ready', (r) => r.step['first picture'], 'ms'); row('Dive in tapped to landed', (r) => r.step.landed - r.step['dive in tapped'], 'ms');
     for (const [k, name] of FRAMES) { row(name + ': late frames', (r) => r[k] && +(100 * r[k].late / r[k].frames).toFixed(1), '%'); row(name + ': longest', (r) => r[k] && r[k].worst, 'ms'); }
     return rows;
   }
   function text(s) {
-    const L = ['Himalaya Skyline panorama test, ' + new Date(s.t).toISOString().slice(0, 16).replace('T', ' ') + ' UTC', phone(), '', 'today | new'];
+    const L = ['Himalaya Skyline panorama test, ' + new Date(s.t).toISOString().slice(0, 16).replace('T', ' ') + ' UTC', phone(), '', 'old | new'];
     for (const [n, a, b, u] of numbers(s)) L.push(`${n}: ${a == null ? '-' : a} | ${b == null ? '-' : b} ${u}`);
     L.push('', 'Every round:');
     s.res.forEach((r, i) => { L.push(`${i} ${r.kind}${r.failed ? ' FAILED: ' + r.failed : ''}${r.hidden ? ' (page was hidden, not counted)' : ''}`); if (r.failed) return;
@@ -98,7 +98,7 @@
   function report(s) {
     const T = text(s), cell = (x, u) => (x == null ? '-' : u === 'ms' && x >= 1000 ? (x / 1000).toFixed(1) + ' s' : x + ' ' + u);
     sheet(`<h3>Test done, thank you</h3><p>Tap <b>Share report</b> and send it to the chat.</p><button class="go" data-b="share">Share report</button><button data-b="copy">Copy</button><button data-b="again">Run again</button>
-      <table><tr><th></th><th>today</th><th>new</th></tr>${numbers(s).map(([n, a, b, u]) => `<tr><td>${n}</td><td>${cell(a, u)}</td><td>${cell(b, u)}</td></tr>`).join('')}</table><textarea readonly></textarea>`);
+      <table><tr><th></th><th>old</th><th>new</th></tr>${numbers(s).map(([n, a, b, u]) => `<tr><td>${n}</td><td>${cell(a, u)}</td><td>${cell(b, u)}</td></tr>`).join('')}</table><textarea readonly></textarea>`);
     const area = box.querySelector('textarea'); area.value = T;
     const copy = async (e) => { try { await navigator.clipboard.writeText(T); e.target.textContent = 'Copied'; } catch (err) { area.focus(); area.select(); } };
     box.onclick = async (e) => { const b = e.target.dataset && e.target.dataset.b;
@@ -120,9 +120,9 @@
   function next(s) { const k = ROUNDS[s.res.length]; if (k) location.replace(addr(k)); else report(s); }
   function boot() {
     const s = load(); if (s && s.res) return void go(s);
-    sheet(`<h3>Panorama test</h3><p>It opens Kala Patthar five times and moves by itself, in the new engine and in today's. That takes about three minutes.</p>
+    sheet(`<h3>Panorama test</h3><p>It opens Kala Patthar five times and moves by itself, in the engine everyone has now and in the old one. That takes about three minutes.</p>
       <p>Turn low power mode off, keep this page open and <b>don't touch the screen</b> until the report shows.</p><button class="go" data-b="start">Start the test</button>`);
-    box.onclick = (e) => { if (e.target.dataset.b === 'start') { box.onclick = null; const n = { t: Date.now(), res: [], at: -1 }; save(n); if (!load()) { sheet('<h3>This page cannot keep notes</h3><p>Private browsing or blocked storage stops the test. Please open the link in a normal tab.</p>'); return; } if (/[?&]pano=2/.test(location.search) && /nointro/.test(location.search)) go(n); else location.replace(addr('new')); } };
+    box.onclick = (e) => { if (e.target.dataset.b === 'start') { box.onclick = null; const n = { t: Date.now(), res: [], at: -1 }; save(n); if (!load()) { sheet('<h3>This page cannot keep notes</h3><p>Private browsing or blocked storage stops the test. Please open the link in a normal tab.</p>'); return; } if (!/[?&]pano=/.test(location.search) && /nointro/.test(location.search)) go(n); else location.replace(addr('new')); } };
   }
   window.PanoTest = { numbers, text: '', ROUNDS };
   if (document.readyState === 'complete') boot(); else addEventListener('load', boot);

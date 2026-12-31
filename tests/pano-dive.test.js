@@ -1,9 +1,9 @@
-// ?pano=2: nothing big is made while the camera dives. The canvas keeps one size from its first frame to the landing, and the
+// Nothing big is made while the camera dives. The canvas keeps one size from its first frame to the landing, and the
 // tiles' memory has been used once before the camera leaves the map: each of these held two or three frames of every dive up.
 const H = require('./harness');
 
 H.run('pano-dive: one canvas size, and the tiles\' memory in use before the swoop', async (keep) => {
-  const { page, browser, errors } = await H.open({ theme: 'light', query: '?nointro&pano=2', dpr: 3, viewport: { width: 393, height: 852 } });
+  const { page, browser, errors } = await H.open({ theme: 'light', query: '?nointro', dpr: 3, viewport: { width: 393, height: 852 } });
   keep(browser);
   await page.waitForFunction(() => window.map && map.areTilesLoaded(), null, { timeout: 240000 });
   await page.evaluate(() => vpMarkerEls.kalapatthar.click());

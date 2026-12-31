@@ -15,6 +15,15 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - A top is a viewpoint with `place: true`, `face` (first direction), `tall` (its real height, shown instead of the drawn one) and `eyeAdd`.
 - Test: `tests/peak-fly.test.js`. Not measured on a real phone.
 
+## 2026-12-28, owner's agent: the new panorama engine is the one everyone gets
+
+- Owner, 27 Dec, asked whether every visitor should get it once the tests pass: "yes. why is that even a question". `PANO2` (`src/pano-slide.js`) is now true unless the address has `?pano=1`, the old engine, kept as the backup. `?pano=2` in older entries and links is simply what the page does now.
+- Backup by itself: if the tiles fail on a device, `src/pano.js` draws whole frames (`slideOff`), also on a phone without the graphics memory for them (`make` in `src/pano-slide.js` checks; `tests/pano-backup.test.js`); if WebGL fails, the older renderer takes over as before.
+- What a visitor notices: turning keeps the full sharpness, zooming scales stored tiles, the buttons come in without a blur, less waiting before and after the dive.
+- `?panotest` compares it with the old one (`?pano=1`); its columns are now "old" and "new".
+- Tests run on the new engine. The old one keeps its own checks in `gl-perf` and `sharp-still`. `gl-art` looks at the median of nine valley points (within 30 of the mist colour, was 20) and 150 m below a summit: the new picture sits on whole screen pixels, up to half a pixel off, and single points on an edge flipped.
+- Keep both until a phone has shown a week without trouble; then the old paths (every `!PANO2`) can go.
+
 ## 2026-12-27, owner's agent: search any place on the map
 
 - Owner: a search bar for a place, a hike or coordinates that opens the panorama there, in today's game look; the painted look later.
