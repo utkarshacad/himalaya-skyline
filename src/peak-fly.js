@@ -18,8 +18,12 @@ const PeakFly = (() => {
     const left = Math.max(1, t.d * (1 - u)), down = clamp(Math.atan2(end - up, left), -0.3, 0.2);
     return { e: Math.sin(t.az) * t.d * u, n: Math.cos(t.az) * t.d * u, up, pitch: from.pitch + (down - from.pitch) * smooth(0, 0.25, u) + (LEVEL - down) * smooth(0.6, 1, u) };
   }
-  // the ground out of sight from here has no shading yet when somebody flies off at once
-  const whole = () => { const m = GLPano.mesh; return !m || !m.eye || m.whole || (finishMesh(m), waitFor(() => m.whole || GLPano.mesh !== m, 4000)); };
+  // the ground out of sight from here has no shading yet when somebody flies off at once; just after a light / dark switch it
+  // first gets the shadows of the new look, and those too are made for the ground in sight only
+  const whole = () => {
+    const m = GLPano.mesh, lit = () => !m.relighting && m.light === meshLight(); if (!m || !m.eye) return null;
+    return waitFor(() => GLPano.mesh !== m || (lit() && (m.whole || (finishMesh(m), false))), 6000);
+  };
 
   // t: where to, from here { az, d, hs }; def: the place, or a promise of it
   async function go(t, def, returning) {
