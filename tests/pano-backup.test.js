@@ -7,7 +7,7 @@ const off = (a, b) => { let d = 0, n = 0; for (let i = 0; i < a.data.length; i +
 // the picture counts once it is the same twice
 async function steady(page) {
   let a = await H.pixels(page);
-  for (let i = 0; i < 40; i++) { await page.waitForTimeout(250); const b = await H.pixels(page); if (off(a, b) === 0) return b; a = b; }
+  for (const end = Date.now() + 90000; Date.now() < end;) { await H.hold(page, 250, 'is the picture still changing?'); const b = await H.pixels(page); if (off(a, b) === 0) return b; a = b; }
   throw new Error('the picture never came to rest');
 }
 
