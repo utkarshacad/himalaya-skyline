@@ -10,14 +10,14 @@ const BACK_VP = (() => { try { const id = sessionStorage.getItem('hs-pano-back')
 // tests, and the way back from a film, get no drift, sound or coach marks
 const QUIET = qs.has('nointro') || !!BACK_VP || navigator.webdriver;
 
-// ---------- postcards: real photographs (Wikimedia Commons), shown through an ink-wash filter ----------
+// ---------- postcards: real photographs (Wikimedia Commons), with an ink wash already in the file (tools/postcards/wash.js) ----------
 const CARDS = {
-  gulmarg:      { img: 'assets/postcards/gulmarg.jpg', credit: 'Apharwat Peak, Gulmarg by Malikjavid', lic: 'CC BY-SA 4.0', file: 'Apharwat_Peak_Gulmarg.jpg', tint: '#c8d7e6' },
-  kausani:      { img: 'assets/postcards/kausani.jpg', credit: 'Trisul and Nanda Devi from Kausani by Sanjoy Ghosh', lic: 'CC BY 2.0', file: 'Trisul,_Nanda_Devi_and_Himalayan_range_from_Kausani,_Uttarakhand.jpg', tint: '#dbe6da' },
-  pangarchulla: { img: 'assets/postcards/pangarchulla.jpg', credit: 'Pangarchulla Peak by ShwethaSulegai', lic: 'CC BY-SA 4.0', file: 'Pangarchulla_Peak.jpg', tint: '#e2dbea' },
-  abc:          { img: 'assets/postcards/abc.jpg', credit: 'Annapurna I from Base Camp by Josep M. Gracia', lic: 'CC BY-SA 4.0', file: 'ABC_-_South_face_of_Annapurna_I_from_Annapurna_Base_Camp,_Nepal,_2016.jpg', tint: '#efdccc' },
-  kalapatthar:  { img: 'assets/postcards/kalapatthar.jpg', credit: 'Everest from Kala Patthar by Bijay Chaurasia', lic: 'CC BY-SA 4.0', file: 'Close_Up_View_of_Mount_Everest_from_Kala_Patthar_(5644_m)_in_2023-IMG-3485.jpg', tint: '#f4e2d4' },
-  tigerhill:    { img: 'assets/postcards/tigerhill.jpg', credit: 'Kangchenjunga from Tiger Hill by AwanGaz', lic: 'CC BY-SA 4.0', file: 'Mount_Kangchenjunga_seen_from_Tiger_Hill.jpg', tint: '#d6e7e4' },
+  gulmarg:      { img: 'assets/postcards/wash/gulmarg.jpg', credit: 'Apharwat Peak, Gulmarg by Malikjavid', lic: 'CC BY-SA 4.0', file: 'Apharwat_Peak_Gulmarg.jpg', tint: '#c8d7e6' },
+  kausani:      { img: 'assets/postcards/wash/kausani.jpg', credit: 'Trisul and Nanda Devi from Kausani by Sanjoy Ghosh', lic: 'CC BY 2.0', file: 'Trisul,_Nanda_Devi_and_Himalayan_range_from_Kausani,_Uttarakhand.jpg', tint: '#dbe6da' },
+  pangarchulla: { img: 'assets/postcards/wash/pangarchulla.jpg', credit: 'Pangarchulla Peak by ShwethaSulegai', lic: 'CC BY-SA 4.0', file: 'Pangarchulla_Peak.jpg', tint: '#e2dbea' },
+  abc:          { img: 'assets/postcards/wash/abc.jpg', credit: 'Annapurna I from Base Camp by Josep M. Gracia', lic: 'CC BY-SA 4.0', file: 'ABC_-_South_face_of_Annapurna_I_from_Annapurna_Base_Camp,_Nepal,_2016.jpg', tint: '#efdccc' },
+  kalapatthar:  { img: 'assets/postcards/wash/kalapatthar.jpg', credit: 'Everest from Kala Patthar by Bijay Chaurasia', lic: 'CC BY-SA 4.0', file: 'Close_Up_View_of_Mount_Everest_from_Kala_Patthar_(5644_m)_in_2023-IMG-3485.jpg', tint: '#f4e2d4' },
+  tigerhill:    { img: 'assets/postcards/wash/tigerhill.jpg', credit: 'Kangchenjunga from Tiger Hill by AwanGaz', lic: 'CC BY-SA 4.0', file: 'Mount_Kangchenjunga_seen_from_Tiger_Hill.jpg', tint: '#d6e7e4' },
 };
 const ORDER = VIEWPOINTS.slice().sort((a, b) => a.lon - b.lon);
 const mainPeak = (v) => v.peaks.find(p => p[0] === v.main) || v.peaks[0];
@@ -132,7 +132,10 @@ function toast(html) {
 
 // ---------- postcards and the dive ----------
 let cardVp = null, cardTrek = null, cardAlt = null;   // cardAlt: the card's second button's trek (viewpoint card) or viewpoint (trek card)
-const warmSoon = (v, open) => requestAnimationFrame(() => setTimeout(() => { if (!Warm.diving && open()) warmViewpoint(v); }));
+const warmSoon = (v, open) => requestAnimationFrame(() => setTimeout(() => {
+  if (Warm.diving || !open()) return;
+  warmViewpoint(v); if (Warm.job.S) GLPano.makeRoom();     // built already: a card opened again
+}));
 function openCard(v) {
   const c = CARDS[v.id] || {}, m = mainPeak(v), card = $l('lp-card');
   cardVp = v; trekCardMode(null, v);
@@ -154,7 +157,7 @@ function openCard(v) {
   $l('lp-dive-btn').focus({ preventScroll: true });
 }
 function closeCard() { $l('lp-card').hidden = true; cardVp = null; if (cardTrek) { cardTrek = null; Treks.focus(null); } document.body.classList.remove('lp-card-open'); }
-function dismissCard() { closeCard(); markSelected(null); }
+function dismissCard() { closeCard(); markSelected(null); GLPano.dropRoom(); }
 $l('lp-card-close').onclick = dismissCard;
 // the postcard goes first, then the camera (src/dive.js)
 function diveInto(v) { if (Warm.diving) return; closeCard(); return Dive.into(v, mainPeak(v)); }

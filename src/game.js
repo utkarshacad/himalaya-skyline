@@ -237,6 +237,7 @@ async function buildViewpoint(def, job, loud) {
     warmLive(job);
     // up to the GPU now (one upload, while the map stands still), kept out of sight until Dive in commits it
     Warm.parked = true; GLPano.setTheme(PREFS.theme); GLPano.setMesh(mesh); mesh = true; relight();
+    if (!loud) GLPano.makeRoom();                          // and the tiles' memory, piece by piece while the card is read: at the tap it held the dive's first frames up
   }
   return { def, vp, rv, main, mesh };
 }
