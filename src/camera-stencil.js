@@ -7,42 +7,19 @@
 const Cam = (() => {
   const C = { on: false };
   const video = $('cam-video'), CAL_KEY = 'himalaya-skyline-cam';
-  let stream = null, sensor = null, iosOff = null, locked = false, drag = null, pinch = null, prevStyle = null, prevFov = 0, prevHeading = 0;
+  let stream = null, sensor = null, deaf = null, locked = false, drag = null, pinch = null, prevStyle = null, prevFov = 0, prevHeading = 0;
   const pts = new Map();
   // the correction the person dialled in (heading, pitch, lens long-side field of view) is kept per device
   let cal = { dh: 0, dp: 0, fov: 67 * Math.PI / 180 };
   try { Object.assign(cal, JSON.parse(localStorage.getItem(CAL_KEY) || '{}')); } catch (e) {}
   const saveCal = () => { try { localStorage.setItem(CAL_KEY, JSON.stringify(cal)); } catch (e) {} };
   const msg = (t) => { $('cam-msg').textContent = t || ''; };
-  const deg = (r) => r * 180 / Math.PI;
   const angD = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 
-  // direction the back camera points (W3C deviceorientation: R = Rz(alpha)·Rx(beta)·Ry(gamma), camera looks along −z)
-  function pose(alpha, beta, gamma) {
-    const a = alpha * Math.PI / 180, b = beta * Math.PI / 180, g = gamma * Math.PI / 180;
-    const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
-    const e = -(ca * sg + sa * sb * cg), n = -(sa * sg - ca * sb * cg), u = -cb * cg;
-    // the screen's right edge in the world, for the roll (screen rotation turns it within the device plane)
-    const th = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * Math.PI / 180;
-    const c1 = [ca * cg - sa * sb * sg, sa * cg + ca * sb * sg, -cb * sg], c2 = [-sa * cb, ca * cb, sb];
-    const rz = Math.cos(th) * c1[2] - Math.sin(th) * c2[2];
-    return { heading: wrap(Math.atan2(e, n)), pitch: Math.asin(Math.max(-1, Math.min(1, u))), roll: -Math.asin(Math.max(-1, Math.min(1, rz))) };
-  }
-  function onOrient(e) {
-    if (e.alpha == null) return;
-    let alpha = e.alpha;
-    // iOS: alpha starts at an arbitrary zero; webkitCompassHeading is the true compass, so learn the offset
-    if (e.webkitCompassHeading != null && !e.absolute) {
-      const raw = pose(alpha, e.beta, e.gamma).heading, off = angD(e.webkitCompassHeading * Math.PI / 180, raw);
-      iosOff = iosOff == null ? off : iosOff + angD(off, iosOff) * 0.05;
-      alpha = alpha - deg(iosOff);
-    }
-    const p = pose(alpha, e.beta, e.gamma);
-    if (!sensor) sensor = { ...p };
-    else {                                               // light smoothing: steady lines without lag
-      sensor.heading = wrap(sensor.heading + angD(p.heading, sensor.heading) * 0.3);
-      sensor.pitch += (p.pitch - sensor.pitch) * 0.3; sensor.roll += (p.roll - sensor.roll) * 0.3;
-    }
+  function onPose(p) {
+    if (!sensor) { sensor = { ...p }; return; }
+    sensor.heading = wrap(sensor.heading + angD(p.heading, sensor.heading) * 0.3);      // light smoothing: steady lines without lag
+    sensor.pitch += (p.pitch - sensor.pitch) * 0.3; sensor.roll += (p.roll - sensor.roll) * 0.3;
   }
   // the view's width follows the lens so the camera image fills the screen
   function fit() {
@@ -94,31 +71,26 @@ const Cam = (() => {
   C.start = async () => {
     if (C.on || !CUR || !GLPano.ok) { if (!GLPano.ok) alertCard('This phone can\'t run the camera stencil (it needs WebGL 2).'); return; }
     // iOS asks for motion access only from inside the tap, before anything else is awaited
-    let motion = 'granted';
-    try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') motion = await DeviceOrientationEvent.requestPermission(); } catch (e) { motion = 'denied'; }
+    const motion = await PhonePose.ask();
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
     } catch (e) { alertCard('The camera is blocked. Allow camera access for this page in your browser settings, then try again.'); return; }
     video.srcObject = stream; try { await video.play(); } catch (e) {}
     if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(onVid);
-    C.on = true; sensor = null; iosOff = null; locked = false; paintLock();
+    C.on = true; sensor = null; locked = false; paintLock();
     prevStyle = GLPano.style; prevFov = view.hfov; prevHeading = view.heading;
     GLPano.setStyle('outline');
     closeTune(); hideInfo(); if (scopeOn) $('scope-btn').click();
     setEyeOffset(0);
     $('play').classList.add('cam'); $('play').classList.remove('nostencil');
-    if (motion === 'granted') { addEventListener('deviceorientationabsolute', onAbs); addEventListener('deviceorientation', onOrientMaybe); }
-    msg(motion === 'granted' ? 'Point at the mountains, then drag the outline onto the real ridge.' : 'No compass access: drag to turn the outline by hand.');
+    if (motion) deaf = PhonePose.listen(onPose);
+    msg(motion ? 'Point at the mountains, then drag the outline onto the real ridge.' : 'No compass access: drag to turn the outline by hand.');
     locate();
   };
-  // Android sends both events; the absolute one wins once it has arrived
-  let gotAbs = false;
-  function onAbs(e) { if (e.alpha != null) gotAbs = true; onOrient(e); }
-  function onOrientMaybe(e) { if (!gotAbs) onOrient(e); }
   C.stop = () => {
     if (!C.on) return;
     C.on = false;
-    removeEventListener('deviceorientationabsolute', onAbs); gotAbs = false; removeEventListener('deviceorientation', onOrientMaybe);
+    if (deaf) deaf(); deaf = null;
     if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null;
     GLPano.setCam(null); GLPano.setStyle(prevStyle || PREFS.style);
     $('play').classList.remove('cam', 'nostencil'); msg(''); GLPano.setArt({ edges: true }); $('cam-stencil').classList.remove('on');

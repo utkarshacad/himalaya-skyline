@@ -448,6 +448,9 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 
 /* compass rose (top right) */
 #rose svg { width: 30px; height: 30px; transition: none; }
+#rose.follows { box-shadow: 0 0 0 2.5px var(--accent), 0 2px 10px rgba(0,0,0,.22); }   /* the view turns with the phone */
+#turn-say { position: absolute; top: 76px; right: 0; opacity: 0; transition: opacity .35s; pointer-events: none; color: var(--rose-txt); background: var(--rose-bg); }
+#turn-say.on { opacity: 1; }
 .tr-row { display: flex; gap: 8px; align-items: center; }
 #rose-deg { font: 600 11px/1 var(--f-mono); color: var(--rose-txt); background: var(--rose-bg); padding: 4px 7px; border-radius: 999px; }
 
