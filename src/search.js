@@ -106,8 +106,9 @@ const Search = (() => {
   box.innerHTML = `<label class="se-field">${ICON}<input type="search" id="se-in" placeholder="Place, hike or coordinates" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
     enterkeyhint="go" role="combobox" aria-label="Search a place, a hike or coordinates" aria-expanded="false" aria-controls="se-list" aria-autocomplete="list">
     <button type="button" class="se-x" aria-label="Clear" hidden><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></button></label>
-    <div id="se-list" role="listbox" aria-label="Places" hidden></div><p class="se-say" role="status"></p>`;
+    <p class="se-head" hidden></p><div id="se-list" role="listbox" aria-label="Places" hidden></div><button type="button" class="se-trip" hidden></button><p class="se-say" role="status"></p>`;
   const input = box.querySelector('input'), out = box.querySelector('#se-list'), say = box.querySelector('.se-say'), x = box.querySelector('.se-x');
+  const head = box.querySelector('.se-head'), keep = box.querySelector('.se-trip');
   const tell = (t) => { say.textContent = t; };
   function mark(i) {
     at = i; [...out.children].forEach((el, k) => el.setAttribute('aria-selected', k === at));
@@ -117,16 +118,51 @@ const Search = (() => {
     rows = found; out.innerHTML = '';
     found.forEach((p, i) => {
       const el = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small'); el.id = 'se-' + i; el.setAttribute('role', 'option');
-      b.textContent = p.name; s.textContent = p.line || about(p); el.append(b, s); el.onclick = () => go(p); out.append(el);
+      b.textContent = p.name; s.textContent = p.line || about(p); el.append(b, s); el.onclick = () => pick(p); out.append(el);
     });
     out.hidden = !found.length; input.setAttribute('aria-expanded', !!found.length); mark(found.length ? 0 : -1);
+    head.hidden = true; offer((found.find((p) => p.kind === 'Hike') || {}).name);
+  }
+  const pick = (p) => (p.kind === 'Saved' ? openTrip(p.name) : go(p));
+
+  // ---------- a hike for the trail (src/offline.js) ----------
+  const title = (t) => { head.textContent = t; head.hidden = false; };
+  let hike = null, mine = false;                            // the hike the button speaks about, and whether its own places are open
+  // the button under the list: save this hike, or take it off the device
+  function offer(name, saved) {
+    hike = name; mine = !!saved;
+    keep.hidden = !name || !Offline.can || (Offline.has(name) && !saved); keep.disabled = !!Offline.busy; if (keep.hidden) return;
+    keep.textContent = Offline.busy ? `Saving ${Offline.busy}…` : saved ? `Remove ${name} from this device` : `Save ${name} for the trail`;
+    const plainly = `Save ${name} for the trail`, size = (mb) => { if (!keep.hidden && !keep.disabled && keep.textContent === plainly) keep.textContent = `${plainly} (${mb} MB)`; };
+    if (!saved && !Offline.busy) Offline.size(name).then(size, () => {});
+    keep.onclick = saved ? () => { keep.disabled = true; Offline.remove(name).then(saves, () => { offer(name, true); tell(`${name} could not be removed. Try again.`); }); } : () => saveTrip(name);
+  }
+  // an empty field: the hikes on this device
+  function saves() {
+    const t = Offline.trips; if (input.value.trim() || !box.classList.contains('on')) return;
+    show(t.map(({ name }) => ({ name, kind: 'Saved', line: 'Opens without signal' }))); offer(null); if (t.length) title('Saved on this device');
+  }
+  async function openTrip(name) {
+    const list = await Offline.stops(name).catch(() => null); if (!list) { tell('The places of this hike did not load.'); return; }
+    show(list); title(name); offer(name, true); out.scrollTop = 0;
+  }
+  const APPLE = /iPhone|iPad/.test(navigator.userAgent);     // Safari clears what a site keeps after 7 days of use without a visit to it
+  async function saveTrip(name) {
+    const said = (t) => { if (box.classList.contains('on') && hike === name) tell(t); };       // the person may be looking at another hike by now
+    keep.disabled = true; keep.textContent = `Saving ${name}…`;
+    try {
+      await Offline.save(name, (k, all) => said(`Saving ${name}: ${Math.floor(k / all * 100)}%`));
+      const weekly = APPLE ? ' Open it once a week until then, or Safari clears it.' : '';
+      said(`${name} is saved. Without signal, open this page and tap the search field.${weekly}`);
+    } catch (e) { said(`${name} is not saved yet. ${e.message} Press again and it goes on from here.`); }
+    offer(hike, mine);
   }
   function spot(c) {
     const p = { ...c, name: `${c.lat.toFixed(4)}, ${c.lon.toFixed(4)}`, kind: 'Spot', h: 0 }, by = nearest(p, ['Town', 'Village'], 60);
     p.line = by ? `${by.d < 1 ? 'At' : `${Math.round(by.d)} km from`} ${by.p.name}` : 'This exact spot'; return p;
   }
   async function type() {
-    const text = input.value; x.hidden = !text; if (!text.trim()) { show([]); tell(''); return; }
+    const text = input.value; x.hidden = !text; if (!text.trim()) { show([]); tell(''); saves(); return; }
     const c = coordinates(text);
     if (c && !inside(c.lat, c.lon)) { show([]); tell('That is outside the Himalaya.'); return; }
     if (!list) {
@@ -139,14 +175,14 @@ const Search = (() => {
   function close() { clearTimeout(soon); input.value = ''; x.hidden = true; show([]); tell(''); input.blur(); box.classList.remove('on'); }
   function open() {
     box.classList.add('on'); for (const f of GameHooks.search) f();
-    input.focus({ preventScroll: true }); load().catch(() => {});
+    input.focus({ preventScroll: true }); load().catch(() => {}); saves();
   }
   input.addEventListener('focus', () => { if (!box.classList.contains('on')) open(); });
   input.addEventListener('input', () => { clearTimeout(soon); soon = setTimeout(type, 90); });      // not on every letter: forgiving slips goes through the whole list
   box.addEventListener('focusout', (e) => { if (e.relatedTarget && !box.contains(e.relatedTarget)) close(); });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (rows.length) mark((at + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length); }
-    else if (e.key === 'Enter') { e.preventDefault(); clearTimeout(soon); type().then(() => { if (rows[at]) go(rows[at]); }); }
+    else if (e.key === 'Enter') { e.preventDefault(); clearTimeout(soon); (input.value.trim() ? type() : Promise.resolve()).then(() => { if (rows[at]) pick(rows[at]); }); }
     else if (e.key === 'Escape') { e.preventDefault(); close(); }
   });
   x.onclick = () => { input.value = ''; type(); input.focus(); };

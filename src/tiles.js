@@ -87,6 +87,7 @@ const Tiles = (() => {
         buf = await download(u.replace('{z}', t.z).replace('{x}', t.x).replace('{y}', t.y), t); pic = buf && await read(buf);
         if (pic) { keep(t.key, buf); return { buf, px: pic.px, src: 'net' }; }
       }
+      buf = await kept(t.key); pic = buf && await read(buf); if (pic) return { buf, px: pic.px, src: 'cache' };     // no connection, and the store was only slow to answer
       throw new Error('no tile ' + t.key);
     }
     const going = new Map();   // tiles on their way: whoever asks for one meanwhile shares it
@@ -104,7 +105,11 @@ const Tiles = (() => {
       const data = await unpackHeights(await (blob || await fetchWhole(url)).arrayBuffer());
       send({ id, data }, [data.px.buffer, data.heights.buffer]);
     }
-    return (m) => (m.url ? unpack(m) : m.as === 'stored' ? kept(m.z + '/' + m.x + '/' + m.y).then((b) => send({ id: m.id, data: b })) : tile(m))
+    const drop = ({ id, keys }) => dbReady.then(() => {
+      if (db) try { const st = db.transaction('tiles', 'readwrite').objectStore('tiles'); for (const k of keys) st.delete(k); } catch (e) {}
+      send({ id });
+    });
+    return (m) => (m.keys ? drop(m) : m.url ? unpack(m) : m.as === 'stored' ? kept(m.z + '/' + m.x + '/' + m.y).then((b) => send({ id: m.id, data: b })) : tile(m))
       .catch((e) => send({ id: m.id, fail: String(e && e.message || e) }));
   }
   const KIT = [fetchWhole, inflateBytes, pngPixels, pixelMetres, unpackHeights, tileDesk];
@@ -130,6 +135,7 @@ const Tiles = (() => {
   return {
     get: (z, x, y, as) => ask({ z, x, y, as }),
     stored: (z, x, y) => ask({ z, x, y, as: 'stored' }).then((m) => m.data, () => null),
+    drop: (keys) => ask({ keys }),                         // off the device again (a saved hike, src/offline.js)
     unpack: (url, blob) => ask({ url: new URL(url, location.href).href, blob }).then((m) => m.data),   // a blob: worker can't resolve page-relative addresses
     stuck,
   };

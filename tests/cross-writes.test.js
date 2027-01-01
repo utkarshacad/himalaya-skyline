@@ -13,7 +13,7 @@ const ALLOWED = {};
 const NOT_STATE = ['pano.js fctx', 'pano.js pctx', 'pano.js labelsEl', 'pano.js compassC', 'pano.js mini', 'game.js GameHooks'];
 
 // what the browser itself provides
-const BROWSER = new Set(('DeviceOrientationEvent HTMLInputElement Image ImageData MutationObserver ResizeObserver WebGL2RenderingContext Worker addEventListener ' +
+const BROWSER = new Set(('DeviceOrientationEvent DOMParser HTMLInputElement Image ImageData MutationObserver ResizeObserver WebGL2RenderingContext Worker addEventListener ' +
   'caches cancelAnimationFrame createImageBitmap devicePixelRatio document getComputedStyle history indexedDB innerHeight innerWidth localStorage location ' +
   'maplibregl matchMedia module prompt removeEventListener requestAnimationFrame screen self sessionStorage window').split(' '));
 const WORKER = { 'mesh.js': ['levels', 'vp'] };   // the worker's own names, in a file that also runs there

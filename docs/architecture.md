@@ -37,7 +37,8 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 20 | `src/search.js` | `Search`: the search field on the map; names from `assets/data/places.json` (made by `tools/names/places.py`), coordinates, and the flight to any spot (`def.place`; its names and first direction: `PeakNames.survey`) |
 | 21 | `src/peak-fly.js` | `PeakFly`: the flight from the open panorama to the top of a mountain in view, drawn from the ground on screen (`PanoCam.go` moves the eye), and the way back |
 | 22 | `src/in-view.js` | `InView`: the "What can I see?" list, and a tap on a mountain itself |
-| 23 | `src/landing.js` | One IIFE: the opening view, postcards, route strip, keys |
+| 23 | `src/offline.js` | `Offline`: saves a hike on the device (the site's files and the tiles around its places) for the trail; `sw.js` hands the site back without a connection and is installed only then |
+| 24 | `src/landing.js` | One IIFE: the opening view, postcards, route strip, keys |
 
 Styles: `css/fonts.css` (self-hosted fonts), `css/app.css` (layout and the token variables), `css/landing.css` (postcards, treks, badges).
 
