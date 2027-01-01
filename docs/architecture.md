@@ -28,13 +28,16 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 12 | `src/game.js` | The quiz, loading a viewpoint, `GameHooks`, the one animation loop `tick` |
 | 13 | `src/flags.js` | `Flags`: prayer flags across the photo of a won postcard |
 | 14 | `src/last-light.js` | `LastLight`: the slow sunset when the panorama switches from light to dark |
-| 15 | `src/camera-stencil.js` | `Cam`: the live phone camera behind the copper outline |
+| 15 | `src/phone-pose.js`, `src/camera-stencil.js` | `PhonePose`: where the phone points (compass and tilt); `Cam`: the live phone camera behind the copper outline |
+| 15 | `src/phone-turn.js` | `PhoneTurn`: a tap on the compass and the panorama turns with the phone (touch screens) |
 | 16 | `src/home-map.js` | The home map around the engine: `map`, `selected`, markers, place labels, the MapLibre fallback; starts the map |
 | 17 | `src/test-hooks.js` | `window.__game`, for tests only |
 | 18 | `src/dive.js` | `Dive`: the camera move from the map down into a viewpoint's panorama |
 | 19 | `src/treks.js` | `Treks`: the trek list, the trails on the map, the flight into a trek's film |
 | 20 | `src/search.js` | `Search`: the search field on the map; names from `assets/data/places.json` (made by `tools/names/places.py`), coordinates, and the flight to any spot (`def.place`; its names and first direction: `PeakNames.survey`) |
-| 21 | `src/landing.js` | One IIFE: the opening view, postcards, route strip, keys |
+| 21 | `src/peak-fly.js` | `PeakFly`: the flight from the open panorama to the top of a mountain in view, drawn from the ground on screen (`PanoCam.go` moves the eye), and the way back |
+| 22 | `src/in-view.js` | `InView`: the "What can I see?" list, and a tap on a mountain itself |
+| 23 | `src/landing.js` | One IIFE: the opening view, postcards, route strip, keys |
 
 Styles: `css/fonts.css` (self-hosted fonts), `css/app.css` (layout and the token variables), `css/landing.css` (postcards, treks, badges).
 

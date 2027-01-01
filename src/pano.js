@@ -223,6 +223,7 @@ SAVE.marks = SAVE.marks || {};
 // Fly-up: raise the eye above the viewpoint, PeakFinder's "elevation offset"
 const FLY = [0, 300, 800, 1600, 3000, 5000];
 let eyeOff = 0, eyeTarget = 0;                            // v3: the eye eases toward eyeTarget (drag-to-fly)
+const eyeGo = { e: 0, n: 0 };                             // metres east and north of the viewpoint, while flying to another peak (src/peak-fly.js)
 const EYE_MAX = 5000;
 const FOV_MIN = 2.5 * Math.PI / 180, FOV_MAX = 120 * Math.PI / 180;
 function clampPitch(p) { return Math.max(-0.45, Math.min(0.75, p)); }
@@ -232,7 +233,8 @@ const PanoCam = {
   look(heading, pitch) { view.heading = heading; view.pitch = pitch; },
   lens(hfov) { view.hfov = fovTarget = hfov; },
   eye(m) { eyeOff = m; },
-  resetEye() { eyeOff = eyeTarget = 0; },
+  resetEye() { eyeOff = eyeTarget = eyeGo.e = eyeGo.n = 0; },
+  go(e, n, up) { eyeGo.e = e; eyeGo.n = n; eyeOff = eyeTarget = up; },   // the ground was built around the viewpoint: look only straight ahead on the way (drawn are the columns in view from there)
   zoomTo(hfov) { fovTarget = Math.max(FOV_MIN, Math.min(FOV_MAX, hfov)); },
   flyTo(m) { eyeTarget = Math.max(0, Math.min(EYE_MAX, m)); },
   stepZoom(dt) {                                          // true while the lens is still moving
@@ -250,6 +252,7 @@ const PanoCam = {
 };
 function setEyeOffset(m) { PanoCam.flyTo(m); if (PANO2 && m > 0) finishMesh(GLPano.mesh); requestDraw(); }
 const curEye = () => CUR.eye + eyeOff;
+const shownEye = () => (CUR.def.tall || CUR.eye) + eyeOff;   // the height one reads: on a peak its real one, the drawn top is a little lower
 
 const THEMES = {
   dark: { skyTop: '#1b1b1d', skyHor: '#252527', near: '#19191b', far: '#313235', lit: '#4c4f54', shadow: '#0b0b0c', snow: '#7d8188', snowAmt: .08,
@@ -529,7 +532,8 @@ function snowLineAt(lat, lon) {
 function drawGL() {
   if (!GLPano.ok || !GLPano.mesh || !CUR || Warm.parked) return;   // a warm build's mesh waits unseen until Dive in
   const V = drawGL.v || (drawGL.v = {});
-  V.heading = view.heading; V.pitch = view.pitch; V.hfov = view.hfov; V.eye = curEye(); V.ground = CUR.ground; V.maxD = PREFS.vis * 1000;
+  V.heading = view.heading; V.pitch = view.pitch; V.hfov = view.hfov; V.eye = curEye(); V.maxD = PREFS.vis * 1000;
+  V.ground = eyeGo.e || eyeGo.n ? null : CUR.ground; V.east = eyeGo.e; V.north = eyeGo.n;
   const { W, H } = cssSize(); V.W = W; V.H = H; V.dpr = window.devicePixelRatio || 1;
   V.snowLine = snowLineAt(CUR.def.lat, CUR.def.lon);
   if (!GLPano.still) GLPano.frameTime(performance.now());   // moving: time the frames and adapt the budget
@@ -1046,7 +1050,7 @@ const GLPano = (() => {
       // one ground, drawn by the program of the look T has
       const ground = (pr, T, rock) => {
         gl.useProgram(pr.p); const u = pr.u;
-        gl.uniform1f(u.uHeading, v.heading); gl.uniform1f(u.uPitch, v.pitch); gl.uniform1f(u.uPpr, ppr); gl.uniform1f(u.uEye, v.eye);
+        gl.uniform1f(u.uHeading, v.heading); gl.uniform1f(u.uPitch, v.pitch); gl.uniform1f(u.uPpr, ppr); gl.uniform1f(u.uEye, v.eye); gl.uniform2f(u.uGo, v.east || 0, v.north || 0);
         gl.uniform1f(u.uW, v.W); gl.uniform1f(u.uH, v.H); gl.uniform1f(u.uCurv, CURV); gl.uniform1f(u.uFar, GL_FAR); gl.uniform1f(u.uMaxD, v.maxD);
         gl.uniform3fv(u.uNear, T.near); gl.uniform3fv(u.uGlow, T.glow); gl.uniform3fv(u.uDeep, T.deep); gl.uniform3fv(u.uMist, T.mist);
         gl.uniform3fv(u.uFarC, T.far); gl.uniform3fv(u.uHor, T.skyHor);
@@ -1063,7 +1067,7 @@ const GLPano = (() => {
         gl.uniform1f(u.uHaze, T.haze); gl.uniform1f(u.uMistK, T.mistK); gl.uniform1f(u.uMistLo, T.mistLo); gl.uniform1f(u.uMistHi, T.mistHi);
         setDuskU(u, T);
         // only the columns in view (x depends on azimuth alone), plus a margin; two ranges across the seam
-        const secs = P.mesh.sec, seen = !!secs && v.eye === P.mesh.eye;   // from the ground: only the triangles in sight
+        const secs = P.mesh.sec, seen = !!secs && v.eye === P.mesh.eye && !v.east && !v.north;   // from the ground: only the triangles in sight
         if (!secs) gl.bindVertexArray(vao);
         const cols = P.mesh.cols, per = nIdx / cols, colW = TAU / cols, half = v.hfov / 2;
         const c0 = Math.floor((v.heading - half) / colW) - 2, n = Math.floor((v.heading + half) / colW) + 2 - c0 + 1;
@@ -1125,7 +1129,7 @@ const GLPano = (() => {
   // true: this frame came from the tiles (or the picture already up is right and they are nearly ready)
   function slideFrame(v) {
     filling = roomy = false;
-    const can = PANO2 && !slideOff && !!vao && !!nIdx && !dusk && P.style !== 'outline' && !!theme && lightDone();
+    const can = PANO2 && !slideOff && !!vao && !!nIdx && !dusk && !v.east && !v.north && P.style !== 'outline' && !!theme && lightDone();
     P.slides = can && P.sweep == null; roomy = can;
     if (!P.slides && !(can && P.ready && ++sweeps % 5 === 0)) return false;   // while the ranges are being revealed, a strip every few frames: at the landing the picture is ready
     try {

@@ -12,6 +12,21 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - The card: 750 ms is the end of `lpPop`, 1.6 s that of `lpDevelop`. Its photo went through an SVG filter (blur, tone steps, noise), worked out again each time an animation made or dropped a layer. The wash is now in the files (`assets/postcards/wash/`, made by `tools/postcards/wash.js` from the photographs beside them: **run it when you add one**), and card and photo keep their layers while it is open. The photo no longer starts blurred, it only fades in.
 - Dive in: `makeRoom` asked for about 50 MB in the frame of the tap, and the canvas beside it then waited for the driver. It is now taken in four pieces while the card is read (`S.step` in `src/pano-slide.js`, asked for by `warmSoon` in `src/landing.js`), and given back when the card is put away or another one opens (`GLPano.dropRoom`). A dive tapped sooner takes the rest itself.
 - Laptop, the live version and this one in turns: a card loses 31 to 70 ms to late frames instead of 62 to 90, with a noisy round on each side; the longest frame at the tap is 47 to 55 ms instead of 74. **Not measured on a phone yet**: the iPhone's `?panotest` decides.
+## 2027-01-01, owner's agent: the panorama turns with the phone
+
+- Owner: "turn with the phone is also beautiful. I would love that". On a touch screen a tap on the compass starts it, a second tap ends it and faces north. Dragging, or anything else that moves the view, ends it. With a mouse the compass faces north as before.
+- `src/phone-turn.js` (`PhoneTurn.frame`, called by `tick`). It notices other movement by comparing the view with the one it set itself, so no other file has to tell it.
+- `src/phone-pose.js` (`PhonePose`) now reads the sensor for the camera stencil too; it was inside `src/camera-stencil.js`.
+- Test: `tests/phone-turn.test.js`, with made-up readings. No real compass has been tried yet.
+
+## 2026-12-27, owner's agent: fly from peak to peak, and "What can I see?"
+
+- Owner: a list of what is in view that turns to the mountain you tap, and a flight from where you stand to a mountain, from its card or from the list, ending in the panorama from its top.
+- `src/in-view.js` (`InView`): the list button in the panorama's corner. In the quiz it shows no name, no height and no flight.
+- `src/peak-fly.js` (`PeakFly`): the way over is drawn from the mesh already on screen. `PanoCam.go(e, n, up)` (`src/pano.js`) moves the eye over the ground, the `uGo` uniform (`src/shaders.js`) moves the mesh. Always fly along the direction you look in: the mesh leaves out columns outside the view.
+- `warmViewpoint(def, { after })` (`src/game.js`) builds everything but keeps the old mesh on screen until `after` is done. Whoever changes that step must keep it, or the flight loses its ground half way.
+- A top is a viewpoint with `place: true`, `face` (first direction), `tall` (its real height, shown instead of the drawn one) and `eyeAdd`.
+- Test: `tests/peak-fly.test.js`. Not measured on a real phone.
 
 ## 2026-12-28, owner's agent: the new panorama engine is the one everyone gets
 

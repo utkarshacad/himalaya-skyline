@@ -186,7 +186,7 @@ function setDiving(on) { Warm.diving = on; }              // the dive (dive.js) 
 function warmViewpoint(def, opts = {}) {
   const j = Warm.job;
   if (j && j.def === def && !j.failed) return j.p;
-  const job = { def, id: ++Warm.seq, failed: false, t0: performance.now(), tReady: 0 };
+  const job = { def, id: ++Warm.seq, failed: false, t0: performance.now(), tReady: 0, after: opts.after };   // after: the picture on screen still needs its ground until this promise
   Warm.job = job;
   job.p = buildViewpoint(def, job, !!opts.loud).then((S) => { job.tReady = performance.now(); job.S = S; return S; },
     (e) => { job.failed = true; if (Warm.job === job) Warm.job = null; throw e; });
@@ -227,7 +227,9 @@ async function buildViewpoint(def, job, loud) {
   warmLive(job);
   const found = def.place ? await PeakNames.survey(vp, levels, w0) : null;    // a place from the search: its names and the best way to look
   if (found) { warmLive(job); vp.more = found.names; }
-  const main = found ? found.main : vp.peaks.find(p => p.name === def.main && p.visible) || vp.peaks.find(p => p.visible) || vp.peaks[0] || null;   // null: the camera, far from every listed peak
+  const best = found && found.main;
+  const listed = () => vp.peaks.find(p => p.name === def.main && p.visible) || vp.peaks.find(p => p.visible) || vp.peaks[0] || null;   // null: the camera, far from every listed peak
+  const main = def.face != null ? { az: def.face, d: 40000, hs: vp.eye } : found ? best : listed();   // face: the way the flight was heading
   let mesh = null;
   if (GLPano.ok) {
     say('Building the terrain mesh', 1);
@@ -235,10 +237,11 @@ async function buildViewpoint(def, job, loud) {
     warmLive(job);
     if (!loud && map && map.isMoving) await waitFor(() => !map.isMoving() || Warm.diving || Warm.job !== job, 4000);
     warmLive(job);
+    if (job.after) { job.waiting = true; await job.after; warmLive(job); }
     // up to the GPU now (one upload, while the map stands still), kept out of sight until Dive in commits it
     Warm.parked = true; GLPano.setTheme(PREFS.theme); GLPano.setMesh(mesh); mesh = true; relight();
   }
-  return { def, vp, rv, main, mesh };
+  return { def, vp, rv, main, mesh, best };
 }
 // the panorama for `def`, from the warm build if there is one
 async function enterViewpoint(def) {
@@ -248,6 +251,7 @@ async function enterViewpoint(def) {
     commitViewpoint(S);
     return true;
   } catch (e) {
+    if (e.message === 'warm build replaced') { hideLoader(); return false; }     // left meanwhile, or another place took over: nothing failed
     console.error(e);
     Warm.job = null;
     fail('Terrain data didn\'t arrive', 'The elevation tiles were blocked or there is no internet connection. Open this file in Chrome or Edge with an internet connection; preview panes block outside data.');
@@ -345,6 +349,7 @@ function tick(t) {
     if (intro && intro.gl) stepIntroGL(t);
     if (intro && intro.stage === 'sweep') requestDraw();
     if (Cam.on) Cam.frame();
+    PhoneTurn.frame(dt);
     LastLight.frame(t);
     if (takeDraw()) {
       drawPano(); drawGL(); updateLabels(); drawCompass(); drawRose(); drawMini();
