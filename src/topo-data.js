@@ -39,7 +39,7 @@ const VIEWPOINTS = [
       ['Nanda Devi', 30.3758, 79.9708, 7817, 'The highest mountain entirely inside India.'],
       ['Trisul', 30.3128, 79.7772, 7120, 'The trident of Shiva on the Sanctuary rim.'],
       ['Dunagiri', 30.516, 79.866, 7066, 'Visible for the whole Pangarchulla trek; the Sanjeevani mountain of the Ramayana.'],
-      ['Changabang', 30.5036, 79.9391, 6864, 'A sheer granite fin on the Sanctuary wall, one of the hardest climbs in the range.'],
+      ['Changabang', 30.5004, 79.9267, 6864, 'A sheer granite fin on the Sanctuary wall, one of the hardest climbs in the range.', 500],
       ['Hathi Parbat', 30.685, 79.7058, 6727, 'The "elephant mountain", straight north across the Dhauliganga.'],
       ['Ghori Parbat', 30.7111, 79.7008, 6708, 'Hathi\'s companion, the "horse mountain".'],
       ['Kamet', 30.92, 79.5917, 7756, 'Garhwal\'s second-highest, near the Tibet border.'],
@@ -61,7 +61,7 @@ const VIEWPOINTS = [
       ['Tharpu Chuli', 28.5617, 83.8897, 5695, 'Tent Peak, the closest summit to the camp.'],
       ['Gangapurna', 28.6057, 83.9635, 7455, 'Named for the river goddess Ganga, on the north-east of the ring.'],
       ['Gandharva Chuli', 28.5392, 83.9622, 6248, 'Machapuchare\'s neighbour; its top has been left untrodden.'],
-      ['Machapuchare', 28.495, 83.9492, 6993, 'The sacred fishtail above Pokhara, closed to climbers.'],
+      ['Machapuchare', 28.498, 83.9459, 6993, 'The sacred fishtail above Pokhara, closed to climbers.'],
     ] },
   { id: 'kalapatthar', name: 'Kala Patthar', short: 'Kala Patthar', lat: 27.9957, lon: 86.8285, snap: 300, eyeAdd: 2,
     section: 2, belt: 1, cellName: 'Nepal Himalaya · Greater', state: 'Khumbu, Nepal',
@@ -89,12 +89,12 @@ const VIEWPOINTS = [
     peaks: [
       ['Kangchenjunga', 27.7025, 88.1467, 8586, 'India\'s highest peak and the third-highest on Earth: the "five treasures of the snow".'],
       ['Kabru', 27.6339, 88.1167, 7412, 'Kangchenjunga\'s long southern ridge, on the Nepal–Sikkim border.'],
-      ['Jannu', 27.6876, 88.0498, 7710, 'Officially Kumbhakarna; its north face looks like a giant\'s head.'],
-      ['Pandim', 27.5792, 88.2111, 6691, 'Guardian peak above Dzongri, on the HMI training route.'],
+      ['Jannu', 27.684, 88.044, 7710, 'Officially Kumbhakarna; its north face looks like a giant\'s head.', 500],
+      ['Pandim', 27.5773, 88.2172, 6691, 'Guardian peak above Dzongri, on the HMI training route.'],
       ['Everest', 27.9883, 86.9253, 8849, 'Only a small tooth from here, 170 km away.'],
       ['Lhotse', 27.9617, 86.9333, 8516, 'Just right of Everest on the western horizon.'],
       ['Makalu', 27.8897, 87.0889, 8485, 'The fifth-highest mountain, closer and bolder than Everest from here.'],
-      ['Chomolhari', 27.8242, 89.27, 7326, 'The sacred border peak between Bhutan and Tibet, far to the north-east.'],
+      ['Chomolhari', 27.8276, 89.2678, 7326, 'The sacred border peak between Bhutan and Tibet, far to the north-east.'],
     ] },
 ];
 const SECTIONS = ['Punjab', 'Kumaon', 'Nepal', 'Assam'];

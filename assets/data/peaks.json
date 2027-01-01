@@ -1120,8 +1120,8 @@
    "name": "Changabang",
    "tier": 2,
    "height": 6864,
-   "lat": 30.5036,
-   "lon": 79.9391,
+   "lat": 30.5004,
+   "lon": 79.9267,
    "range": "Garhwal Himalaya",
    "country": [
     "India"
@@ -1146,7 +1146,7 @@
    "sources": [
     "https://en.wikipedia.org/wiki/Changabang"
    ],
-   "coordNote": "moved onto the highest terrain within a few km; the source point was more than 1 km off the summit"
+   "coordNote": "OpenStreetMap's summit; the higher top 1.2 km east is Kalanka (6,931 m)"
   },
   {
    "id": "hathi-parbat",
@@ -1560,8 +1560,8 @@
    ],
    "tier": 2,
    "height": 7710,
-   "lat": 27.6876,
-   "lon": 88.0498,
+   "lat": 27.6840,
+   "lon": 88.0440,
    "range": "Kangchenjunga Himal",
    "country": [
     "Nepal"
@@ -1591,15 +1591,15 @@
    "sources": [
     "https://en.wikipedia.org/wiki/Jannu"
    ],
-   "coordNote": "moved onto the highest terrain within a few km; the source point was more than 1 km off the summit"
+   "coordNote": "OpenStreetMap's summit; 0.7 km east stands a lower shoulder of 7,450 m"
   },
   {
    "id": "pandim",
    "name": "Pandim",
    "tier": 2,
    "height": 6691,
-   "lat": 27.5792,
-   "lon": 88.2111,
+   "lat": 27.5773,
+   "lon": 88.2172,
    "range": "Kangchenjunga Himal",
    "country": [
     "India (Sikkim)"
@@ -1629,8 +1629,8 @@
    ],
    "tier": 2,
    "height": 7326,
-   "lat": 27.82417,
-   "lon": 89.27,
+   "lat": 27.8276,
+   "lon": 89.2678,
    "range": "Bhutan Himalaya",
    "country": [
     "Bhutan",
@@ -1750,8 +1750,8 @@
    "name": "Bandarpunch",
    "tier": 2,
    "height": 6316,
-   "lat": 31.0263,
-   "lon": 78.5727,
+   "lat": 31.0035,
+   "lon": 78.5531,
    "range": "Garhwal Himalaya",
    "country": [
     "India"
@@ -1774,7 +1774,7 @@
    "sources": [
     "https://en.wikipedia.org/wiki/Bandarpunch"
    ],
-   "coordNote": "moved onto the highest terrain within a few km; the source point was more than 1 km off the summit"
+   "coordNote": "OpenStreetMap's summit; the higher top 3 km north-east is Kalanag (6,387 m)"
   },
   {
    "id": "machapuchare",
@@ -1785,8 +1785,8 @@
    ],
    "tier": 2,
    "height": 6993,
-   "lat": 28.495,
-   "lon": 83.94917,
+   "lat": 28.4980,
+   "lon": 83.9459,
    "range": "Annapurna Himal",
    "country": [
     "Nepal"

@@ -6,6 +6,13 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
+## 2027-01-01, owner's agent: three names stood on the wrong mountain
+
+- Changabang's position was Kalanka's, Bandarpunch's was Kalanag's, and Jannu's was a shoulder 700 m east of its top: in December they had been moved "onto the highest terrain within a few km", which finds the higher neighbour. All three are now at OpenStreetMap's summits. Pandim, Machapuchare and Chomolhari moved by about half a kilometre, also to OpenStreetMap's.
+- All 68 positions in `assets/data/peaks.json` were compared with Wikipedia's, and those seen from a viewpoint or moved by hand with OpenStreetMap's. **Never move a position onto the highest ground nearby**: check it against a second source.
+- The panorama still looks for a drawn top within 1.6 km. A sixth number in a `VIEWPOINTS` peak narrows that, for Changabang and Jannu to 500 m. `tools/sync-peaks.js` leaves it alone.
+- Jannu now counts as in sight from Tiger Hill, so its quiz has one more peak. Test: `tests/peak-places.test.js`.
+
 ## 2027-01-01, owner's agent: the last hitches of an opening card and of the tap on Dive in
 
 - The owner's iPhone 16 (`?panotest`, 1 Jan): turning, stopping, flicking, zooming and landing have no late frames; the dive takes 4.8 s. Left were four late frames of a card, always about 70, 590, 785 and 1650 ms after the tap, and one of 61 to 68 ms at Dive in (the old engine: 33).
