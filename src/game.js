@@ -135,9 +135,11 @@ async function prepareViewpoint(def, loud = true) {
   vp.lat = sn.lat; vp.lon = sn.lon; vp.eye = sn.h + def.eyeAdd; vp.ground = sn.h;
   // peaks: snap to the highest cell within 1.6 km. Some listed positions are a few km off the real summit (Dunagiri
   // snapped to a 6,112 m shoulder, so its name tag sat inside the mountain): when the terrain there is well below the
-  // listed height, look up to 5 km out, but never take a neighbour clearly higher than this peak.
-  vp.peaks = def.peaks.map(([name, lat, lon, h, fact], i) => {
+  // listed height, look up to 5 km out, but never take a neighbour clearly higher than this peak. near: another top
+  // stands so close that the tag would move onto it (Changabang's stood on Kalanka), so the search stays within this many metres.
+  vp.peaks = def.peaks.map(([name, lat, lon, h, fact, near], i) => {
     const snap = (fine) => {
+      if (near) return snapHigh(levels, lat, lon, near, Infinity, fine);
       let s = snapHigh(levels, lat, lon, 1600, Infinity, fine);
       if (s.h < h - 250) { const w = snapHigh(levels, lat, lon, 5000, h + 250, fine); if (w.h > s.h + 50) s = w; }
       return s;
