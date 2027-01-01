@@ -7,7 +7,7 @@ const PaintDust = (() => {
   const motes = Array.from({ length: N }, () => ({ x: rnd(), y: rnd(), near: rnd() ** 2.2, a: rnd() * 6.28, b: rnd() * 6.28, r: rnd() }));
   const ring = PanoPaint.spokes(512), near = (d) => d - 2 * Math.PI * Math.round(d / (2 * Math.PI));
   let paint = null, cv = null, ctx = null, on = false, last = 0;
-  const strength = () => (paint && paint.shown && !paint.easing && !intro && !reduced && !document.hidden ? PanoPaint.lightAt(paint.hour).dust * PanoPaint.sunUp(paint.hour) : 0);
+  const strength = () => (paint && paint.shown && !paint.easing && !intro && !reduced && !document.hidden ? PanoPaint.lightAt(PanoPaint.lightHour(paint.hour)).dust * paint.sunUp() : 0);
   function draw(t) {
     if (!on) return;
     const k = strength(), W = stage.clientWidth, H = stage.clientHeight, ppr = W / view.hfov, sun = PanoPaint.sunAt(paint.hour);

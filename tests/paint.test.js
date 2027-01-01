@@ -1,4 +1,4 @@
-// ?paint, the painted Kala Patthar (a test version): a normal visit loads none of it; with the switch every piece is painted once and
+// ?paint, every place painted on the device (a test version): nothing is made beforehand. A normal visit loads none of it; with the switch every piece is painted once and
 // then only the light moves, so pulling the sun or turning back paints nothing again; flying up and the map get the normal game back.
 const H = require('./harness');
 const FILES = /paint-|pano-paint|assets\/panorama/;
@@ -23,12 +23,14 @@ H.run('paint: the painted panorama is painted once, and only behind its switch',
   H.check(await page.evaluate(() => !$('sunarc').hidden), 'and the sun can be pulled');
 
   // the sun, a whole day: another picture, not one new piece of the places already painted
+  const made = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name).filter((u) => /assets\/panorama/.test(u)).length);
+  H.check(made === 0, 'nothing prepared beforehand was loaded');
   const day = await page.evaluate(async () => { const P = GLPano.paint, input = document.querySelector('#sunarc input'), seen = P.names(); let again = 0;
     for (const t of [0, 250, 500, 750, 1000]) { input.value = t; input.dispatchEvent(new Event('input')); for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame); if (!P.inView()) again++; }
     return { again, kept: seen.every((k) => P.names().includes(k)), text: document.querySelector('#sunarc output').textContent }; });
   const dusk = await mean(page);
   H.check(day.again === 0 && day.kept, 'a whole day of sun painted nothing in view again');
-  H.check(day.text === '6:10 PM' && away(morning, dusk) > 12, `the light changed the picture (${away(morning, dusk).toFixed(0)} apart, clock ${day.text})`);
+  H.check(/^(5:5|6:0)\d PM$/.test(day.text) && away(morning, dusk) > 12, `the light changed the picture (${away(morning, dusk).toFixed(0)} apart, clock ${day.text})`);
 
   // turning away and back finds the finished pieces
   const back = await page.evaluate(async () => { const P = GLPano.paint, h = view.heading; PanoCam.look(h + .3, view.pitch); viewMoved(); drawGL(); PanoCam.look(h, view.pitch); viewMoved(); drawGL(); return P.inView(); });
@@ -46,6 +48,12 @@ H.run('paint: the painted panorama is painted once, and only behind its switch',
   const air = await page.evaluate(async () => { PanoCam.eye(600); viewMoved(); for (let i = 0; i < 600 && GLPano.last().painted; i++) await new Promise(requestAnimationFrame);   // the normal look's shaders may still be building
     const up = !!GLPano.last().painted; PanoCam.resetEye(); drawGL(); return { up, down: !!GLPano.last().painted }; });
   H.check(!air.up && air.down, 'flying up shows the normal ground, back down the painting');
+  // a searched spot nobody prepared: its own painting, snow line and hour, and nothing of the last place
+  const was = await page.evaluate(() => ({ snow: PanoPaint.PLACE.snow, at: PanoPaint.PLACE.lat }));
+  await page.evaluate(async () => { await Search.load(); await enterViewpoint(Search.viewpoint({ name: 'A meadow', lat: 34.3, lon: 75.05, kind: 'Spot', h: 0 })); });
+  await there(); const other = await mean(page), now = await page.evaluate(() => ({ snow: PanoPaint.PLACE.snow, at: PanoPaint.PLACE.lat, id: PanoPaint.PLACE.id === CUR.def.id, times: Object.keys(GLPano.paint.times).length }));
+  H.check(now.id && Math.abs(now.at - 34.3) < .01 && now.snow < was.snow - 800 && other.tones > 8, `a searched meadow in Kashmir is painted too (snow from ${Math.round(now.snow)} m, ${other.tones} tones)`);
+  H.check(now.times === 6, 'and every step of it was timed');
   const freed = await page.evaluate(() => { const P = GLPano.paint; GLPano.clearMesh(); return { state: P.state, names: P.names().length, err: GLPano.gl.getError() }; });
   H.check(freed.state === 'off' && freed.names === 0 && freed.err === 0, 'back on the map its memory is given back');
   H.check(errors.length === 0, `no page errors (${errors.slice(0, 2)})`);

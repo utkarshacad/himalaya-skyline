@@ -6,6 +6,12 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
+## 2027-01-02, owner's agent: `?paint` paints any place on the device (test version, not merged)
+
+- Only with `?paint`; a normal visit loads none of it. Every viewpoint and searched spot is painted by one set of rules from its heights; the prepared Kala Patthar files are gone.
+- `src/paint-prep.js` works out snow line, ledge and arrival hour, `src/paint-worker.js` the heights, land shape and mist (in the terrain workers), `src/pano-paint.js` paints. `S.begin` is called in `buildViewpoint`, so painting starts when a card opens. One season everywhere: 22 September (owner: one general rule, not today's date).
+- The note at the top with seconds (`src/paint-times.js`) is for the owner's phone test; take it out before a release. Test: `tests/paint.test.js`.
+
 ## 2027-01-01, owner's agent: three names stood on the wrong mountain
 
 - Changabang's position was Kalanka's, Bandarpunch's was Kalanag's, and Jannu's was a shoulder 700 m east of its top: in December they had been moved "onto the highest terrain within a few km", which finds the higher neighbour. All three are now at OpenStreetMap's summits. Pandim, Machapuchare and Chomolhari moved by about half a kilometre, also to OpenStreetMap's.

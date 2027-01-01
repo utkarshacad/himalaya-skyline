@@ -131,7 +131,7 @@ async function prepareViewpoint(def, loud = true) {
   const levels = await buildLevels(vp, loud ? (d, n) => showLoader(`Streaming terrain ${d}/${n}`, d / Math.max(1, n)) : () => {});
   // snap viewer to the local high point (summits) and set eye height
   const sn = snapHigh(levels, vp.lat, vp.lon, def.snap);
-  vp.lat = sn.lat; vp.lon = sn.lon; vp.eye = sn.h + def.eyeAdd; vp.ground = sn.h;
+  vp.lat = sn.lat; vp.lon = sn.lon; vp.eye = sn.h + (PAINT ? Math.max(PAINT_EYE, def.eyeAdd) : def.eyeAdd); vp.ground = sn.h;
   // peaks: snap to the highest cell within 1.6 km. Some listed positions are a few km off the real summit (Dunagiri
   // snapped to a 6,112 m shoulder, so its name tag sat inside the mountain): when the terrain there is well below the
   // listed height, look up to 5 km out, but never take a neighbour clearly higher than this peak. near: another top
@@ -205,7 +205,7 @@ const warmLive = (job) => { if (Warm.job !== job) throw new Error('warm build re
 async function buildViewpoint(def, job, loud) {
   const say = loud ? showLoader : () => {};
   GLPano.forgetGrid();
-  const { vp, levels } = await prepareViewpoint(def, loud);
+  const asked = prepareViewpoint(def, loud), painting = GLPano.paint && GLPano.paint.begin(def), { vp, levels } = await asked;
   warmLive(job);
   // posting the terrain to the workers copies it on this thread: never in the middle of a map flight
   if (!loud && map && map.isMoving) await waitFor(() => !map.isMoving() || Warm.diving || Warm.job !== job, 4000);
@@ -214,6 +214,7 @@ async function buildViewpoint(def, job, loud) {
   await startWorkers(levels.map(l => ({ z: l.z, W: l.W, maxD: l.maxD, x0: l.x0, y0: l.y0, w: l.w, h: l.h, data: l.data })),
     { lat: vp.lat, lon: vp.lon, eye: vp.eye, maxD: vp.maxD });
   warmLive(job);
+  if (painting) painting.land(vp);
   const w0 = workers[0];
   vp.more = PeakNames.load(def);     // empty now, filled when the file is here: the panorama never waits for it
   // which quiz peaks can actually be seen (from the ground)
@@ -232,6 +233,7 @@ async function buildViewpoint(def, job, loud) {
   const best = found && found.main;
   const listed = () => vp.peaks.find(p => p.name === def.main && p.visible) || vp.peaks.find(p => p.visible) || vp.peaks[0] || null;   // null: the camera, far from every listed peak
   const main = def.face != null ? { az: def.face, d: 40000, hs: vp.eye } : found ? best : listed();   // face: the way the flight was heading
+  if (painting) painting.aim(startView(main, vp));
   let mesh = null;
   if (GLPano.ok) {
     say('Building the terrain mesh', 1);
@@ -260,15 +262,19 @@ async function enterViewpoint(def) {
     return false;
   }
 }
+// the first look: face the main peak, or north when no listed peak is in reach
+function startView(main, vp) {
+  const W = stage.clientWidth || innerWidth, H = stage.clientHeight || innerHeight;
+  const pitch = !main ? 0.03 : Math.max(0.0, Math.min(0.25, Math.atan2(main.hs - main.d * main.d * CURV - vp.eye, main.d) * 0.6));
+  return { heading: main ? main.az : 0, pitch, hfov: (W < 640 ? 50 : 62) * Math.PI / 180, W, H };
+}
 function commitViewpoint(S) {
   const { def, vp, rv, main } = S;
   const lineArr = new Int32Array(rv.lines), verts = new Float32Array(rv.verts), lines = [];
   for (let i = 0; i < lineArr.length; i += 2) { let a = 0; for (let j = 0; j < lineArr[i + 1]; j++) a = Math.max(a, verts[(lineArr[i] + j) * 4 + 3]); lines.push({ o: lineArr[i], n: lineArr[i + 1], acc: a }); }
-  // initial view: face the main peak, or north when no listed peak is in reach
-  const W = stage.clientWidth || innerWidth;
-  const startPitch = !main ? 0.03 : Math.max(0.0, Math.min(0.25, Math.atan2(main.hs - main.d * main.d * CURV - vp.eye, main.d) * 0.6));
+  const { heading, pitch: startPitch, hfov } = startView(main, vp);
   resetPanoUi();
-  openViewpoint({ def, ...vp, riverT: 450, startPitch }, { verts: RIVERS_ON ? verts : null, lines }, { heading: main ? main.az : 0, hfov: (W < 640 ? 50 : 62) * Math.PI / 180 });
+  openViewpoint({ def, ...vp, riverT: 450, startPitch }, { verts: RIVERS_ON ? verts : null, lines }, { heading, hfov });
   addDetailedRiversToMap(def.id, rivers);
   if (GLPano.ok) { GLPano.setTheme(PREFS.theme); GLPano.makeRoom(); }
   Warm.parked = false;

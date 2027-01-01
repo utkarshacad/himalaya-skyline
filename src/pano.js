@@ -257,14 +257,13 @@ const PanoCam = {
 function setEyeOffset(m) { PanoCam.flyTo(m); if (PANO2 && m > 0) finishMesh(GLPano.mesh); requestDraw(); }
 const curEye = () => CUR.eye + eyeOff;
 const shownEye = () => (CUR.def.tall || CUR.eye) + eyeOff;   // the height one reads: on a peak its real one, the drawn top is a little lower
-// ?paint, a test version: Kala Patthar's panorama painted once, with a sun that moves. Its files are loaded only with the switch.
-// The painting stands 70 m above the listed spot, so there the game's eye does too: names, distances and flying up then agree with it
+// ?paint, a test version: every panorama is painted on the device, once, with a sun that moves. Its files are loaded only with the switch.
 const PAINT = /[?&]paint\b/.test(location.search);
-if (PAINT) Object.assign(VIEWPOINTS.find((v) => v.id === 'kalapatthar'), { snap: 0, eyeAdd: 70 });
+const PAINT_EYE = 12;                                     // m above the ground: lower, the slope right in front hides the valley
 async function loadPaint() {
-  for (const f of ['paint-shaders', 'paint-ground', 'pano-paint', 'paint-sun', 'paint-dust']) await new Promise((res, rej) => {
+  for (const f of ['paint-shaders', 'paint-ground', 'paint-prep', 'pano-paint', 'paint-sun', 'paint-dust', 'paint-times']) await new Promise((res, rej) => {
     const s = document.createElement('script'); s.src = `src/${f}.js`; s.onload = res; s.onerror = rej; document.head.append(s); });
-  if (GLPano.ok) { GLPano.paint = PanoPaint.create(GLPano.gl); PaintSun.start(GLPano.paint); PaintDust.start(GLPano.paint); requestDraw(); }
+  if (GLPano.ok) { GLPano.paint = PanoPaint.create(GLPano.gl); PaintSun.start(GLPano.paint); PaintDust.start(GLPano.paint); PaintTimes.start(GLPano.paint); GLPano.paint.warm(); }
 }
 
 const THEMES = {
@@ -285,7 +284,7 @@ const TH = () => THEMES[PREFS.theme];
 function makeWorker() {
   // Build the render worker from the same modules the page uses, via importScripts (no eval, no inline concat).
   const base = new URL('.', location.href).href;
-  const files = ['src/shared.js', 'src/worker.js', 'src/mesh.js'];
+  const files = ['src/shared.js', 'src/worker.js', 'src/mesh.js', ...(PAINT ? ['src/paint-worker.js'] : [])];
   const boot = 'importScripts(' + files.map(f => JSON.stringify(base + f)).join(', ') + ');';
   const url = URL.createObjectURL(new Blob([boot], { type: 'text/javascript' }));
   const w = new Worker(url);
@@ -771,7 +770,8 @@ const GLPano = (() => {
   }
   function setup() {
     jobs = null; built = false; grounds = []; kpc = gl.getExtension('KHR_parallel_shader_compile');
-    vao = null; nIdx = 0; fbo = null; crestFbo = null; texCrest = null; coming = null; P.texCam = null; lastKey = ''; fw = fh = 0; P.halved = false; if (slide) slide.lost(); if (P.paint) P.paint.lost();
+    vao = null; nIdx = 0; fbo = null; crestFbo = null; texCrest = null; coming = null; P.texCam = null; lastKey = ''; fw = fh = 0; P.halved = false;
+      if (slide) slide.lost(); if (P.paint) P.paint.lost();
   }
   P.init = (canvas) => {
     P.canvas = canvas;

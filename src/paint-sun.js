@@ -14,11 +14,15 @@ const PaintSun = (() => {
       text-shadow: 0 0 3px var(--c-paper), 0 0 6px var(--c-paper), 0 0 10px var(--c-paper); pointer-events: none; }
     #sunarc input { position: absolute; inset: -6px -14px; width: calc(100% + 28px); height: calc(100% + 12px); margin: 0; opacity: 0; cursor: grab; touch-action: none; }
     #sunarc input:focus-visible ~ svg circle { stroke-width: 4; }`;
+  // the painter counts in sun time (noon: the sun due south); the clock shows the time people there have, on 22 September
+  let shift = 0;
+  const local = () => { const v = Warm.job ? Warm.job.def : CUR && CUR.def; if (!v) return 0;
+    const z = v.zone ? v.zone[1] : /Nepal/.test(v.state || '') ? 5.75 : 5.5; return z - v.lon / 15 - .121; };
   let paint = null, box = null, input = null;
   // the arc in the drawing's own numbers: a parabola from (12, 48) over (105, 8) to (198, 48)
   const spot = (t) => [12 + 186 * t, 48 - 160 * t * (1 - t)];
   function show(t) {
-    const h = hourOf(t), [x, y] = spot(t), c = box.querySelector('circle'), text = clock(h);
+    const h = hourOf(t), [x, y] = spot(t), c = box.querySelector('circle'), text = clock(h + shift);
     c.setAttribute('cx', x); c.setAttribute('cy', y); box.querySelector('output').textContent = text; input.setAttribute('aria-valuetext', text);
     paint.set(h); requestDraw();
   }
@@ -31,7 +35,7 @@ const PaintSun = (() => {
       <path d="${d}" stroke="var(--c-paper)" stroke-width="5" opacity=".75"/>
       <path d="${d}" stroke="var(--c-ink)" stroke-width="1.4"/><circle r="11" fill="var(--c-paper-high)" stroke="var(--c-copper)" stroke-width="2.5"/></svg><output></output>`;
     input = box.querySelector('input'); input.oninput = () => show(input.value / 1000); input.addEventListener('pointerdown', (e) => e.stopPropagation());
-    $('play').append(box); set(9.25);
+    $('play').append(box); set(9.25); p.onHour = (h) => { shift = local(); set(h); };
   }
   // only while the painting is on the screen; called for every frame GLPano draws
   function shown(on) { if (box && box.hidden === on) box.hidden = !on; }
