@@ -6,6 +6,10 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
+## 2027-01-01, owner's agent: two tests that failed on a slow machine
+
+- Tests only, the game is unchanged. `gl-terrain` read the sky while the panorama was still fading in; it now waits for the fade. `peak-fly` expected the shading even when the flight had waited its full six seconds (`whole` in `src/peak-fly.js`); that is allowed now, flying off early is not.
+
 ## 2027-01-01, owner's agent: the last hitches of an opening card and of the tap on Dive in
 
 - The owner's iPhone 16 (`?panotest`, 1 Jan): turning, stopping, flicking, zooming and landing have no late frames; the dive takes 4.8 s. Left were four late frames of a card, always about 70, 590, 785 and 1650 ms after the tap, and one of 61 to 68 ms at Dive in (the old engine: 33).
