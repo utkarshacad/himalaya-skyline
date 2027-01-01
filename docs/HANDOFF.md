@@ -6,6 +6,10 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
+## 2027-01-01, owner's agent: two tests that failed on a slow machine
+
+- Tests only, the game is unchanged. `gl-terrain` read the sky while the panorama was still fading in; it now waits for the fade. `peak-fly` expected the shading even when the flight had waited its full six seconds (`whole` in `src/peak-fly.js`); that is allowed now, flying off early is not.
+
 ## 2027-01-01, owner's agent: a saved hike works without signal
 
 - Owner: "works without signal": save a trek at home, open its panoramas on the trail. Searching a hike offers "Save ... for the trail (14 MB)"; the empty search field then lists the saved hikes, and a hike lists its places.
