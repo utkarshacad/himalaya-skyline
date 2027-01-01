@@ -168,24 +168,6 @@
 </div>
 
 <!-- ---------- Landing: title screen → contour loader → map with postcards ---------- -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-  <!-- ink-wash: almost no colour, soft posterised washes, lifted blacks, paper grain -->
-  <filter id="lp-inkwash" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-    <feColorMatrix type="saturate" values="0"/>
-    <feComponentTransfer><feFuncR type="table" tableValues="0 .1 .32 .62 .86 1"/><feFuncG type="table" tableValues="0 .1 .32 .62 .86 1"/><feFuncB type="table" tableValues="0 .1 .32 .62 .86 1"/></feComponentTransfer>
-    <feGaussianBlur stdDeviation="0.6"/>
-    <feComponentTransfer>
-      <feFuncR type="discrete" tableValues=".24 .33 .42 .52 .62 .71 .79 .86 .92 .96 .975"/>
-      <feFuncG type="discrete" tableValues=".26 .35 .44 .54 .63 .72 .80 .865 .915 .95 .965"/>
-      <feFuncB type="discrete" tableValues=".31 .40 .49 .58 .66 .74 .81 .86 .905 .935 .945"/>
-    </feComponentTransfer>
-    <feGaussianBlur stdDeviation="0.45" result="wash"/>
-    <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7" result="grain"/>
-    <feColorMatrix in="grain" type="matrix" values="0 0 0 0 .5  0 0 0 0 .47  0 0 0 0 .43  0 0 0 -1.2 .6" result="grainA"/>
-    <feBlend in="wash" in2="grainA" mode="multiply"/>
-  </filter>
-</svg>
-
 <div id="lp-card" role="dialog" aria-labelledby="lp-card-name" hidden>
   <div class="lp-photo" id="lp-photo"><img id="lp-img" alt=""><canvas id="lp-flags" aria-hidden="true" hidden></canvas><div class="lp-stamp"><div><b id="lp-stamp-h"></b><small>metres</small></div></div></div>
   <div class="lp-card-body">

@@ -218,6 +218,7 @@ body[data-theme=dark] #lp-card .lp-stamp { background: #1f232a; box-shadow: 0 0 
 body[data-theme=dark] #lp-card .lp-photo::after { opacity: .35; }
 body[data-theme=dark] #lp-card .lp-card-tag { color: var(--lp-copper); }
 body[data-theme=dark] #lp-card .lp-share { background: rgba(232,235,239,.08); color: var(--lp-ink); border-color: var(--lp-line); }
+#lp-card { will-change: transform, opacity; }   /* a layer of its own while it is open: made and unmade with each animation, a phone painted the whole card again */
 #lp-card[hidden] { display: none; }
 /* butter lamp light (owner, 22 Dec 2026): in the dark a card looks lit by a small lamp just off its left edge. Two still
    gradients whose opacity wavers out of step, so the browser only blends them and never paints again. */
@@ -238,13 +239,13 @@ body[data-theme=dark] #lp-card::after { background: radial-gradient(80% 54% at -
 #lp-card.pop { animation: lpPop .75s var(--ease-glide); }
 @keyframes lpPop { from { opacity: 0; transform: translateY(-46%) rotate(-7deg) scale(.86); } }
 .lp-photo { position: relative; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 3px; background: var(--lp-mist); }
-.lp-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: url(#lp-inkwash) contrast(1.02); transform: scale(1.03);
+.lp-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.03); will-change: transform, opacity;   /* the wash is in the file: tools/postcards/wash.js */
   transition: transform 6s ease-out; }
 #lp-card:hover .lp-photo img { transform: scale(1.06); }
 .lp-photo::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply;
   background: linear-gradient(180deg, rgba(200,215,230,.55), rgba(226,219,234,.35) 45%, rgba(244,226,212,.45)); }
 .lp-photo.develop img { animation: lpDevelop 1.6s ease-out; }
-@keyframes lpDevelop { from { opacity: 0; filter: url(#lp-inkwash) blur(6px); } }
+@keyframes lpDevelop { from { opacity: 0; } }
 .lp-photo .lp-ph { position: absolute; inset: 0; }
 #lp-flags { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; animation: lpFlags 1.2s .5s var(--ease-glide) both; }   /* prayer flags on a won card (src/flags.js), behind the height stamp */
 #lp-flags[hidden] { display: none; }
@@ -289,7 +290,7 @@ body.lp-diving #loader { opacity: 0 !important; pointer-events: none; }
 #lp-treks .tk-sw button[aria-checked=true] { background: var(--lp-copper); }
 #lp-treks .tk-sw button[aria-checked=true] i { transform: translateX(16px); }
 #lp-treks .tk-sw button:focus-visible { outline: 2px solid var(--lp-copper); outline-offset: 2px; }
-#lp-card.trek .lp-photo img { filter: none; transform: scale(1.02); }
+#lp-card.trek .lp-photo img { transform: scale(1.02); }
 #lp-card.trek .lp-photo::after { opacity: .25; }
 #lp-card.trek .lp-card-goal svg { width: 30px; height: 30px; color: var(--lp-copper); }
 /* the postcard's second button (owner, 19 Dec): Fly-In beside Dive in, or Dive in beside Fly-In */
