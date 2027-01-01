@@ -4,7 +4,7 @@
 //   PaintPrep.make(vp, near)    -> the sheets and the numbers of the place, once the terrain workers are ready
 //   PaintPrep.hour(...)         when the sun lights the view from the side
 const PaintPrep = (() => {
-  const TAU = 2 * Math.PI, RAD = Math.PI / 180, N13 = 256 * 8192, NEAR = 1536, FAR = 1024, COLS = 3072, ROWS = 800, REACH = 67000;
+  const TAU = 2 * Math.PI, RAD = Math.PI / 180, N13 = 256 * 8192, NEAR = 1536, FAR = 1024, COLS = 3072, ROWS = 800, REACH = 150000;
   const pixel = (lat, lon) => [(lon + 180) / 360 * N13, (1 - Math.asinh(Math.tan(lat * RAD)) / Math.PI) / 2 * N13];
   // the height above which snow stays in late September, at spots along the range (lat, lon, m): our estimates; in between the near ones count most
   const SNOW = [[28, 86.9, 5960], [28.2, 85.6, 5650], [29.5, 82.5, 5450], [30.7, 79.5, 5350], [32.5, 77, 4950], [34.3, 75, 4550], [35.8, 76.5, 5250], [31, 81.3, 5950], [27.7, 88.3, 5650],

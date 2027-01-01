@@ -234,23 +234,25 @@ function clampPitch(p) { return Math.max(-0.45, Math.min(0.75, p)); }
 // The one place that changes the panorama's camera. look, lens and eye set it at once and leave the redraw to the caller
 // (viewMoved after a move, newGen after a fresh start); zoomTo and flyTo set a target that step() eases to, frame by frame.
 const PanoCam = {
-  look(heading, pitch) { view.heading = heading; view.pitch = pitch; },
-  lens(hfov) { view.hfov = fovTarget = hfov; },
-  eye(m) { eyeOff = m; },
+  look(heading, pitch) { view.heading = heading; view.pitch = wish = pitch; holdLedge(); },
+  lens(hfov) { view.hfov = fovTarget = hfov; holdLedge(); },
+  eye(m) { eyeOff = m; holdLedge(); },
   resetEye() { eyeOff = eyeTarget = eyeGo.e = eyeGo.n = 0; },
   go(e, n, up) { eyeGo.e = e; eyeGo.n = n; eyeOff = eyeTarget = up; },   // the ground was built around the viewpoint: look only straight ahead on the way (drawn are the columns in view from there)
-  zoomTo(hfov) { fovTarget = Math.max(FOV_MIN, Math.min(FOV_MAX, hfov)); },
+  zoomTo(hfov) { fovTarget = Math.max(FOV_MIN, Math.min(PAINT ? paintFov() : FOV_MAX, hfov)); },
   flyTo(m) { eyeTarget = Math.max(0, Math.min(EYE_MAX, m)); },
   stepZoom(dt) {                                          // true while the lens is still moving
     if (Math.abs(fovTarget - view.hfov) <= 1e-6) return false;
     view.hfov += (fovTarget - view.hfov) * (1 - Math.exp(-dt / 90));
     if (Math.abs(fovTarget - view.hfov) < 1e-5) view.hfov = fovTarget;
+    holdLedge();
     return true;
   },
   stepEye(dt) {                                           // true while the eye is still rising or sinking
     if (eyeOff === eyeTarget) return false;
     eyeOff += (eyeTarget - eyeOff) * (1 - Math.exp(-dt / 120));
     if (Math.abs(eyeTarget - eyeOff) < 0.5) eyeOff = eyeTarget;
+    holdLedge();
     return true;
   },
 };
@@ -259,6 +261,16 @@ const curEye = () => CUR.eye + eyeOff;
 const shownEye = () => (CUR.def.tall || CUR.eye) + eyeOff;   // the height one reads: on a peak its real one, the drawn top is a little lower
 // ?paint, a test version: every panorama is painted on the device, once, with a sun that moves. Its files are loaded only with the switch.
 const PAINT = /[?&]paint\b/.test(location.search);
+// The ground at your feet stays a low strip, LEDGE pixels high, at every zoom, and nobody looks below the foot of the painting (-1.3). In the
+// air the strip is gone. Not during the dive or a flight from peak to peak: those bring their own camera and land on a view that keeps to this
+const LEDGE = 84;
+function ledgePitch(hfov, W, H) { const ppr = W / hfov, k = Math.min(1, eyeOff / 60); return (-.475 - LEDGE / ppr) * (1 - k) - 1.3 * k + H / 2 / ppr; }
+let wish = 0;                                             // the tilt the person chose: zooming out may lift it, zooming in again gives it back
+function holdLedge() {
+  if (!PAINT || !CUR || intro || Warm.diving || eyeGo.e || eyeGo.n) return;
+  const { W, H } = cssSize(); view.pitch = Math.max(wish, ledgePitch(view.hfov, W, H));
+}
+const paintFov = () => { const { W, H } = cssSize(); return Math.min(FOV_MAX, W / H * 2.8); };   // an upright phone saw far past straight up and straight down
 const PAINT_EYE = 12;                                     // m above the ground: lower, the slope right in front hides the valley
 async function loadPaint() {
   for (const f of ['paint-shaders', 'paint-ground', 'paint-prep', 'pano-paint', 'paint-sun', 'paint-dust', 'paint-times']) await new Promise((res, rej) => {
@@ -1182,6 +1194,7 @@ const GLPano = (() => {
   // between frames, when nobody asked for a picture: the next tile beyond the view, and the distances that have arrived
   P.idle = (ask) => {                                      // ask: somebody wants distances during a move too
     if (P.paint && P.paint.shown) { if (P.paint.work(!P.still)) requestDraw(); if (!P.slides || last && last.painted) return false; }
+    else if (P.paint && P.still && !P.paint.settled()) P.paint.work(true);   // the dark look is up: the painting is finished quietly, ready for the light one
     if (!slide || !P.slides || !slide.covered || !vao || gl.isContextLost() || groundWaits()) return false;
     if ((P.still || ask || slide.waiting() > 12) && slide.collect() && !slide.waiting() && P.still) return true;
     if (slide.drew) slide.drew = false; else if (P.still || (rest = !rest)) slide.ahead();   // a frame that had to draw a strip itself is not given a second one

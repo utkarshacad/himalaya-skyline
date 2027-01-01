@@ -265,8 +265,9 @@ async function enterViewpoint(def) {
 // the first look: face the main peak, or north when no listed peak is in reach
 function startView(main, vp) {
   const W = stage.clientWidth || innerWidth, H = stage.clientHeight || innerHeight;
-  const pitch = !main ? 0.03 : Math.max(0.0, Math.min(0.25, Math.atan2(main.hs - main.d * main.d * CURV - vp.eye, main.d) * 0.6));
-  return { heading: main ? main.az : 0, pitch, hfov: (W < 640 ? 50 : 62) * Math.PI / 180, W, H };
+  const level = !main ? 0.03 : Math.max(0.0, Math.min(0.25, Math.atan2(main.hs - main.d * main.d * CURV - vp.eye, main.d) * 0.6));
+  const hfov = (W < 640 ? 50 : 62) * Math.PI / 180, pitch = PAINT ? Math.max(level, -.475 - LEDGE / (W / hfov) + H / 2 / (W / hfov)) : level;
+  return { heading: main ? main.az : 0, pitch, hfov, W, H };
 }
 function commitViewpoint(S) {
   const { def, vp, rv, main } = S;

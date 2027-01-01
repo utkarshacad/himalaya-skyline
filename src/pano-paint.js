@@ -21,7 +21,7 @@ const PanoPaint = (() => {
   const STROKE = 2;                                       // one brush for every level: a sharper copy shows the same strokes, only finer
   const MID = 2, CLIMB = 300;                             // the level the climb and the contours read; how far up the second painting was made (m)
   const SKY = [-.14, 1.5];                                // and the sky
-  const WAIT_MS = 7000, FADE_MS = 700, RISE = 150;        // longest wait at the first look; its fade; metres of climb over which it gives way
+  const WAIT_MS = 7000, FADE_MS = 700, RISE = 150, REST_MS = 250;   // longest wait at the first look; its fade; metres of climb over which it gives way; a stop that long is painted anew
   const pixelOf = (p) => [(p.lon + 180) / 360 * N13, (1 - Math.asinh(Math.tan(p.lat * RAD)) / Math.PI) / 2 * N13];
   const mod = (a, n) => ((a % n) + n) % n;
   const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -104,6 +104,7 @@ const PanoPaint = (() => {
     const S = { state: 'off', more: null, lift: 0, lines: 0, climbing: false, stats: { pieces: 0, frames: 0, size: 0 }, hour: 8, fx: { hollows: 1, soft: .6, grain: 1, relief: 1 } };
     let T = {}, prog = null, land = null, top = null, edges = null, none = null, keep = null, wet = null, dry = null, fbs = null, keepFb = null, desks = new Map(), sky = null, fore = null;
     let building = null, site = {}, coming = null, aimed = null, lead = null, has = new Map(), free = [], job = null, list = null, sig = '', near = 0, deep = 5, touch = false, epoch = 0;
+    let from = 0; // from: metres above the viewpoint that the pieces are painted from
     let budget = 5e5, now_ = 0, sync = null, sent = 0, took = 0, sentWork = 0, opened = false, view = null, movedAt = 0;
 
     // ---- WebGL in short ----
@@ -241,7 +242,7 @@ const PanoPaint = (() => {
       const way = await aimed; if (!alive()) return; PLACE.ledge.head = way.heading; deep = touch ? 4 : 5; skyline();
       S.hour = PaintPrep.hour(way.heading, A, when, sunAt); if (S.onHour) S.onHour(S.hour);
       hills();
-      let n = touch ? 38 : 96;                              // 2.7 MB each: a phone keeps the view, the climb and the circle in rough, a laptop the circle
+      let n = touch ? 46 : 96;                              // 2.7 MB each: a phone keeps the view, the climb and the circle in rough, a laptop the circle
       while (!drawer(n)) n = Math.round(n * .7);
       S.stats.size = n; free = Array.from({ length: n }, (_, i) => i);
       bakeSky(touch ? 2048 : 4096); tidy();
@@ -287,7 +288,7 @@ const PanoPaint = (() => {
       return s;
     }
     // which spot of the land every dot looks at. cam: middle azimuth, middle height angle, dots per radian
-    const eyeAt = (up) => land.ground + PLACE.eyeAdd + (up ? CLIMB : 0);
+    const eyeAt = (up) => land.ground + PLACE.eyeAdd + from + (up ? CLIMB : 0);
     function spots(f, w, h, cam, half, eye) {
       const c0 = Math.floor((cam[0] - half) / TAU * land.cols), n = Math.ceil(half / Math.PI * land.cols) + 1;
       gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.viewport(0, 0, w, h); gl.depthMask(true); gl.clearBufferuiv(gl.COLOR, 0, [0, 0, 0, 0]); gl.clearBufferfv(gl.DEPTH, 0, [1]);
@@ -363,7 +364,7 @@ const PanoPaint = (() => {
       yield* inStrips(W, 1, () => { into(wet); gl.viewport(0, 0, W, W); use(prog.paint, U, { spot: s.spot, gap: cur }); full(); });
       gl.activeTexture(gl.TEXTURE0); for (const t of wet) { gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D); }
       yield 4e4;
-      const [a, b, c, d, e] = wet, K = Q + 2 * EDGE, front = !up && LO + Y * Q / P < PaintGround.TOP;
+      const [a, b, c, d, e] = wet, K = Q + 2 * EDGE, front = !up && !from && LO + Y * Q / P < PaintGround.TOP;
       if (front) { drawFront(P, (X + .5) * Q / P, LO + (Y + .5) * Q / P); yield 1.5e5; }
       yield* inStrips(K, 1.2, () => {
         into(dry); gl.viewport(0, 0, K, K); use(prog.dab, { ...U, front: front ? 1 : 0 }, { spot: s.spot, a, b, c, d, e, ...fore.layers }); full();
@@ -426,6 +427,7 @@ const PanoPaint = (() => {
     // a little painting between two frames, as much as the graphics card managed last time without falling behind
     S.work = (gentle) => {
       if (S.state !== 'ready' || !view || gl.isContextLost() || !idle()) return false;
+      if (goal !== from && S.shown) { if (performance.now() - goalAt < REST_MS) return false; raise(); return true; }
       if (sentWork) budget = Math.max(opened ? 2e4 : 2e5, Math.min(4e6, budget * (took < 20 ? (opened ? 1.35 : 2) : took < 30 ? 1 : took < 45 ? .75 : .5)));
       sentWork = 0; now_ = budget * (gentle ? .3 : 1);
       if (job && !plan().includes(job.k)) { has.delete(job.k); free.push(job.t.lay); job = null; }
@@ -450,24 +452,30 @@ const PanoPaint = (() => {
         noon: .42 + (.16 - .42) * step(10.5, 13, H) * step(17.2, 16, H), softK: S.fx.soft, relief: S.fx.relief, gr: Math.log2(PX0 / (v.ppr * scale)), b0: [...SKY, 0, 0] };
     }
     function look(v, scale) {                              // takes the view over; the pieces are planned from it
-      const n = { heading: v.heading, pitch: v.pitch, ppr: v.W / v.hfov, W: v.W, H: v.H, dots: v.W / v.hfov * Math.min(scale, touch ? 1.9 : Math.max(1, Math.sqrt(3.4e6 / (v.W * v.H)))) };
+      const n = { heading: v.heading, pitch: v.pitch, ppr: v.W / v.hfov, W: v.W, H: v.H, dots: v.W / v.hfov * Math.min(scale, touch ? 2.5 : Math.max(1, Math.sqrt(3.4e6 / (v.W * v.H)))) };
       if (!view || ['heading', 'pitch', 'ppr', 'W', 'H'].some((k) => view[k] !== n[k])) movedAt = performance.now();
       view = n;
     }
     // how much of the picture GLPano should take from here: -1 not yet (wait for it), 0 none, 1 all. up: metres above the ground eye
-    let share = 0, askedAt = 0, stepAt = 0;
+    let share = 0, askedAt = 0, stepAt = 0, goal = 0, goalAt = 0;
     S.shown = S.easing = false;
     S.share = (v, off, up) => {
       S.shown = S.easing = false; if (!PLACE.id || v.place !== PLACE.id || S.state === 'failed') { share = askedAt = 0; return 0; }
       const t = performance.now(); if (!askedAt) { askedAt = t; stamp('dive'); }
-      S.shown = !off && up < RISE;
+      S.shown = !off; if (up !== goal) { goal = up; goalAt = t; }
       const ready = S.open(v, Math.min(2.5, v.dpr || 1));
       if (!ready) stepAt = 0;
       if (!ready) return !off && !share && t - askedAt < WAIT_MS ? -1 : 0;
       const to = off ? 0 : 1; if (!share && !off && t - askedAt < WAIT_MS) share = 1;   // it came in time: no fade
       const d = stepAt ? Math.min(.1, (t - stepAt) / FADE_MS) : 0; share = to > share ? Math.min(to, share + d) : Math.max(to, share - d); stepAt = t;
-      S.easing = share !== to; return share * Math.max(0, 1 - up / RISE);
+      S.easing = share !== to; return share * Math.max(0, 1 - Math.abs(up - from) / RISE);
     };
+    // the eye has come to rest at another height: the same land, sun hours and rules, painted again from there
+    function raise() {
+      from = goal; job = list = null; opened = false; share = stepAt = 0; has = new Map(); free = Array.from({ length: S.stats.size }, (_, i) => i);
+      for (const k of ['hills', 'seen', 'book']) { gl.deleteTexture(T[k]); delete T[k]; }
+      edges = null; skyline(); hills(); tidy();
+    }
     // true once every piece in view stands, at least in rough
     S.open = (v, scale) => { if (S.state !== 'ready') return false; look(v, scale); return (opened = opened || cells(0).every((k) => { const t = has.get(k); return t && t.born; })); };
     // the steps of the newest place, in ms since it was chosen: what the phone test shows (src/paint-times.js)
@@ -549,7 +557,7 @@ const PanoPaint = (() => {
     // the programs are the same for every place: built quietly once the page is at rest
     S.warm = () => { if (!prog && !building) building = buildPrograms(() => !gl.isContextLost()).catch((e) => { building = null; console.warn('painted panorama: ' + e.message); }); };
     function forget() {
-      epoch++; T = {}; keep = wet = dry = sky = fore = view = list = job = sync = null; share = askedAt = stepAt = 0; S.shown = S.easing = false;
+      epoch++; T = {}; keep = wet = dry = sky = fore = view = list = job = sync = null; share = askedAt = stepAt = goal = from = 0; S.shown = S.easing = false;
       desks = new Map(); has = new Map(); 
       land = edges = coming = aimed = lead = null; PLACE.id = ''; S.times = {}; free = []; opened = false; sentWork = 0; budget = 5e5; S.state = 'off'; }
     S.release = () => {                                    // back on the map: the memory goes back; the programs stay

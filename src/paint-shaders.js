@@ -18,7 +18,7 @@ void main(){
   vec4 R=texelFetch(rings,ivec2(j,0),0);vec2 b=floor(texelFetch(mesh,ivec2(i,j),0).rg*255.+.5);
   float az=float(k)/float(COLS)*2.*PI,h=R.g+(b.x*256.+b.y)*R.b,d=R.r*(lean.x+lean.y*cos(2.*az)+lean.z*cos(az));
   g=d*vec2(sin(az),cos(az));
-  float al=atan(h-d*d*6.828e-8-eye,max(d,1.));gl_Position=vec4((az-cam.x)*cam.z/box.x*2.,(al-cam.y)*cam.z/box.y*2.,d/70000.*2.-1.,1.);
+  float al=atan(h-d*d*6.828e-8-eye,max(d,1.));gl_Position=vec4((az-cam.x)*cam.z/box.x*2.,(al-cam.y)*cam.z/box.y*2.,d/155000.*2.-1.,1.);
 }
 `;
 const SPOT = HEAD + 'in vec2 g;layout(location=0) out uvec2 o;void main(){o=floatBitsToUint(g);}';
@@ -252,13 +252,13 @@ void main(){
       float g1=mix(n(wash,2,q1,2.4),n(wash,2,q2,2.4),fr),g2=mix(n(wash,1,q1+9.,.8),n(wash,1,q2+9.,.8),fr);
       for(int i=0;i<2;i++){
         float m=float(1-i);vec3 G1=mix(${hx('#5b5a6c')},${hx('#726a78')},st(-.8,1.2,n2+.35*g1));
-        G1=mix(G1,${hx('#85806f')},st(.1,1.5,n1+.7*n2+.25*g1)*.6);G1=mix(G1,mix(${hx('#8a8694')},${hx('#b9a698')},m),st(.85,1.35,g2+.35*g1)*(.14+
+        G1=mix(G1,${hx('#85806f')},st(.1,1.5,n1+.7*n2+.25*g1)*.42);G1=mix(G1,mix(${hx('#8a8694')},${hx('#b9a698')},m),st(.85,1.35,g2+.35*g1)*.6*(.14+
             .20*m));
-        G1*=1.-.13*st(.7,1.4,-g2+.2*g1);
+        G1*=1.-.07*st(.7,1.4,-g2+.2*g1);
         float turf=st(5480.,5050.,hs+40.*n2),hold=max(turf,wood);vec3 own=X[i]*(1.+.02*n2);
         /* in the snow: soft wind waves, and here and there a stone or a bush that looks out */
-        vec3 sw=mix(mix(${hx('#8fa3b8')},${hx('#a7b5c6')},st(-1.2,1.3,g1*.25+n2*.6+n1*.3)),mix(${hx('#ead6c8')},${hx('#f6e8da')},st(-1.2,1.3,g1*.25+n2*.6+n1*.3)),m);
-        sw=mix(sw,mix(${hx('#6a7188')},${hx('#9a8b8c')},m),st(1.3,1.8,n2*.75+.12*g1+steep*1.1)*.6);sw=mix(sw,X[i],wood*.9);
+        vec3 sw=mix(mix(${hx('#8fa3b8')},${hx('#a7b5c6')},st(-1.2,1.3,g1*.7+g2*.25+n2*.45+n1*.2)),mix(${hx('#ead6c8')},${hx('#f6e8da')},st(-1.2,1.3,g1*.7+g2*.25+n2*.45+n1*.2)),m);
+        sw=mix(sw,mix(${hx('#6a7188')},${hx('#9a8b8c')},m),st(1.0,1.22,n2*.5+.42*g1+.34*g2+steep*1.15)*.66);sw=mix(sw,X[i],wood*.9);
         X[i]=mix(X[i],mix(mix(G1,own,max(hold,.25*st(5600.,5300.,hs))),sw,snow_[i]),fg*.94);
       }
       sA=max(sA,fg);hz_*=1.-fg;early*=1.-.7*fg;
@@ -491,7 +491,7 @@ void main(){
   vec4 R=texelFetch(rings,ivec2(j,0),0);vec2 m=floor(texelFetch(mesh,ivec2(i,j),0).rg*255.+.5);
   float az=float(k)/float(COLS)*2.*PI,h=R.g+(m.x*256.+m.y)*R.b,d=R.r*(lean.x+lean.y*cos(2.*az)+lean.z*cos(az)),z=h-d*d*6.828e-8,f=max(d,1.);
   at0=vec2(az,atan(z-eyes.x,f));at1=vec2(az,atan(z-eyes.y,f));ang=vec2(az,atan(z-eye,f));see=texelFetch(seen,ivec2(i,j),0).r-.5;hh=h;km=d*.001;
-  gl_Position=vec4((ang-cam.xy)*cam.z/box*2.,d/70000.*2.-1.,1.);
+  gl_Position=vec4((ang-cam.xy)*cam.z/box*2.,d/155000.*2.-1.,1.);
 }
 `;
 const LAND = HEAD + SCENE + `uniform highp usampler2D book;uniform vec2 grid;uniform float lines,rise;in vec2 at0,at1;in float see,hh,km;

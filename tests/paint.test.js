@@ -1,5 +1,5 @@
 // ?paint, every place painted on the device (a test version): nothing is made beforehand. A normal visit loads none of it; with the switch every piece is painted once and
-// then only the light moves, so pulling the sun or turning back paints nothing again; flying up and the map get the normal game back.
+// then only the light moves, so pulling the sun or turning back paints nothing again; flying up paints it again from there; the map gets its memory back.
 const H = require('./harness');
 const FILES = /paint-|pano-paint|assets\/panorama/;
 
@@ -44,10 +44,17 @@ H.run('paint: the painted panorama is painted once, and only behind its switch',
   const far = await page.evaluate(() => { GLPano.settle(); drawGL(); GLPano.readDepthGrid(4); const g = GLPano.grid; let n = 0; for (const d of g.data) if (Number.isFinite(d)) n++; return n / g.data.length; });
   H.check(far > .2 && far < .95, `the telescope still has its distances (${(far * 100).toFixed(0)} % ground)`);
 
-  // up in the air the normal look takes over, and nothing is left behind on the map
-  const air = await page.evaluate(async () => { PanoCam.eye(600); viewMoved(); for (let i = 0; i < 600 && GLPano.last().painted; i++) await new Promise(requestAnimationFrame);   // the normal look's shaders may still be building
-    const up = !!GLPano.last().painted; PanoCam.resetEye(); drawGL(); return { up, down: !!GLPano.last().painted }; });
-  H.check(!air.up && air.down, 'flying up shows the normal ground, back down the painting');
+  // zoomed out as far as it goes and pushed down, the picture ends inside the painting, and the stones stay a low strip (owner's iPhone, 2 Jan: a pale band)
+  const wide = await page.evaluate(async () => { const p0 = view.pitch, f0 = view.hfov, foot = () => view.pitch - cssSize().H / 2 * view.hfov / cssSize().W;
+    PanoCam.zoomTo(9); for (let i = 0; i < 300 && PanoCam.stepZoom(50); i++); PanoCam.look(view.heading, clampPitch(-9)); viewMoved();
+    const o = { foot: foot(), strip: (-.475 - foot()) * cssSize().W / view.hfov }; PanoCam.lens(f0); const back = Math.abs(view.pitch - p0); PanoCam.look(view.heading, p0); viewMoved(); return { ...o, back }; });
+  H.check(wide.foot > -1.34 && wide.strip < 100, `zoomed right out the picture ends ${(wide.foot * 57.3).toFixed(0)} degrees down, the stones ${wide.strip.toFixed(0)} px high`);
+
+  // up in the air the place is painted again from there, and again on the ground; without the stones at your feet
+  await page.evaluate(() => setEyeOffset(600)); await page.waitForFunction(() => eyeOff === 600); await page.waitForTimeout(600); await there();
+  const air = await page.evaluate(() => { const e = CUR.peaks.find((p) => p.name === 'Everest'); return { painted: GLPano.last().painted, off: Math.abs(Math.atan2(e.hs - e.d * e.d * CURV - curEye(), e.d) - GLPano.paint.skylineAt(e.az)) }; });
+  H.check(air.painted && air.off < .012, `600 m up it is painted again, from up there (Everest ${(air.off * 57.3).toFixed(2)} degrees off)`);
+
   // a searched spot nobody prepared: its own painting, snow line and hour, and nothing of the last place
   const was = await page.evaluate(() => ({ snow: PanoPaint.PLACE.snow, at: PanoPaint.PLACE.lat }));
   await page.evaluate(async () => { await Search.load(); await enterViewpoint(Search.viewpoint({ name: 'A meadow', lat: 34.3, lon: 75.05, kind: 'Spot', h: 0 })); });
