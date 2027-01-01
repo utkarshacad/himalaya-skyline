@@ -349,6 +349,7 @@ function tick(t) {
     if (intro && intro.gl) stepIntroGL(t);
     if (intro && intro.stage === 'sweep') requestDraw();
     if (Cam.on) Cam.frame();
+    PhoneTurn.frame(dt);
     LastLight.frame(t);
     if (takeDraw()) {
       drawPano(); drawGL(); updateLabels(); drawCompass(); drawRose(); drawMini();

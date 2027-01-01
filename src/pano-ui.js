@@ -258,7 +258,6 @@ $('mini-btn').onclick = () => {
   miniOn = !miniOn; mini.classList.toggle('off', !miniOn); $('mini-btn').classList.toggle('on', miniOn);
   $('mini-btn').setAttribute('aria-label', miniOn ? 'Hide the mini map' : 'Show the mini map'); if (miniOn) drawMini();
 };
-$('rose').onclick = () => { if (CUR && !flying) animateTo(0, view.pitch, 1300); };
 function drawRose() {
   const deg = wrap(view.heading) * 180 / Math.PI;
   $('rose-needle').setAttribute('transform', `rotate(${(Calm.needle() - deg).toFixed(2)})`);
@@ -765,10 +764,12 @@ function setFov(f, immediate) {
   PanoCam.zoomTo(f);
   if (immediate || reduced) { PanoCam.lens(fovTarget); viewMoved(); }
 }
+let gliding = 0;
+function stopGlide() { gliding++; coasting = false; }      // whatever still moves the view by itself stops here
 function animateTo(heading, pitch, dur = 1100) {
-  const h0 = view.heading, p0 = view.pitch, dh = angDiff(heading, h0), t0 = performance.now();
+  const h0 = view.heading, p0 = view.pitch, dh = angDiff(heading, h0), t0 = performance.now(), mine = gliding;
   if (reduced) { PanoCam.look(heading, pitch); viewMoved(); return; }
-  const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = easeIO(k);
+  const step = (t) => { if (mine !== gliding) return; const k = Math.min(1, (t - t0) / dur), e = easeIO(k);
     PanoCam.look(wrap(h0 + dh * e), p0 + (pitch - p0) * e); viewMoved(); if (k < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }

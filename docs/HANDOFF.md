@@ -6,6 +6,13 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
+## 2027-01-01, owner's agent: the panorama turns with the phone
+
+- Owner: "turn with the phone is also beautiful. I would love that". On a touch screen a tap on the compass starts it, a second tap ends it and faces north. Dragging, or anything else that moves the view, ends it. With a mouse the compass faces north as before.
+- `src/phone-turn.js` (`PhoneTurn.frame`, called by `tick`). It notices other movement by comparing the view with the one it set itself, so no other file has to tell it.
+- `src/phone-pose.js` (`PhonePose`) now reads the sensor for the camera stencil too; it was inside `src/camera-stencil.js`.
+- Test: `tests/phone-turn.test.js`, with made-up readings. No real compass has been tried yet.
+
 ## 2026-12-27, owner's agent: fly from peak to peak, and "What can I see?"
 
 - Owner: a list of what is in view that turns to the mountain you tap, and a flight from where you stand to a mountain, from its card or from the list, ending in the panorama from its top.
