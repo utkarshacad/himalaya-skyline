@@ -9,10 +9,10 @@
 const Ground = (() => {
   const ON = new URLSearchParams(location.search).get('ground') === 'fine', IDS = ['gulmarg', 'kausani', 'pangarchulla', 'abc', 'kalapatthar', 'tigerhill'];
   const has = (def) => ON && !!def && IDS.includes(def.id) && typeof DecompressionStream !== 'undefined';
-  const pause = () => new Promise((go) => setTimeout(go));
-  async function load(def, onProgress) {
-    onProgress(0, 1);
-    const r = await fetch('assets/ground/' + def.id + '.bin', { signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error('HTTP ' + r.status);
+  // Fetches and unpacks one file. It runs in a worker of its own, from its source: on the page it held up the opening card for
+  // up to 80 ms at a time. So it may use nothing from outside itself.
+  async function unpack(url) {
+    const r = await fetch(url, { signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error('HTTP ' + r.status);
     const buf = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), u8 = new Uint8Array(buf);
     const len = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(u8.subarray(4, 4 + len))), out = [];
     let p = 4 + len;
@@ -22,17 +22,27 @@ const Ground = (() => {
       p += nb;
       const N = n * 4225, data = new Uint16Array(N), hi = u8.subarray(p, p + N), lo = u8.subarray(p + N, p + 2 * N); p += 2 * N;
       if (lo.length !== N) throw new Error('cut short');
-      for (let b = 0; b < n; b++) {
-        if (b % 256 === 255) await pause();                       // about 1 M numbers at a time, so the map keeps moving
-        for (let y = 0, i = b * 4225; y < 65; y++) for (let x = 0; x < 65; x++, i++) {
-          const z = hi[i] << 8 | lo[i], guess = x ? (y ? data[i - 1] + data[i - 65] - data[i - 66] : data[i - 1]) : y ? data[i - 65] : 0;
-          data[i] = guess + (z >> 1 ^ -(z & 1));
-        }
+      for (let b = 0; b < n; b++) for (let y = 0, i = b * 4225; y < 65; y++) for (let x = 0; x < 65; x++, i++) {
+        const z = hi[i] << 8 | lo[i], guess = x ? (y ? data[i - 1] + data[i - 65] - data[i - 66] : data[i - 1]) : y ? data[i - 65] : 0;
+        data[i] = guess + (z >> 1 ^ -(z & 1));
       }
       out.push({ ...L, idx, data });
     }
-    onProgress(1, 1);
     return out;
+  }
+  const aside = (url) => new Promise((ok, no) => {
+    const src = URL.createObjectURL(new Blob([`${unpack}
+      onmessage = (e) => unpack(e.data).then((l) => postMessage({ l }, l.flatMap((x) => [x.idx.buffer, x.data.buffer])), (x) => postMessage({ fail: x.message }));`], { type: 'text/javascript' }));
+    const w = new Worker(src), end = (f, x) => { w.terminate(); URL.revokeObjectURL(src); f(x); };
+    w.onmessage = ({ data }) => (data.l ? end(ok, data.l) : end(no, new Error(data.fail)));
+    w.onerror = (e) => { e.preventDefault(); end(no, new Error('the worker broke')); };
+    w.postMessage(url);
+  });
+  async function load(def, onProgress) {
+    onProgress(0, 1);
+    const levels = await aside(new URL('assets/ground/' + def.id + '.bin', location.href).href);   // a blob: worker can't resolve page-relative addresses
+    onProgress(1, 1);
+    return levels;
   }
   // Both height maps there are shave off sharp summits (Everest 100 m, Makalu 240, Jannu 350), so each listed top is lifted to its
   // surveyed height. The lift fades out over about four times what was missing, on top of the ground's own ridges; ground that is
