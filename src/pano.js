@@ -805,17 +805,24 @@ const GLPano = (() => {
     vao = up.sec.map((S) => S.va); nIdx = cols * (rows - 1) * 6; P.mesh.seen = up.sec.reduce((n, S) => n + S.start[SECTOR], 0);
   }
   // the tiles' memory too, before the first frame needs it: while the place's card is read, or else at the tap. A card put away gives it back
-  P.dropRoom = () => { if (slide && Warm.parked && !Warm.diving) slide.release(); };
+  P.dropRoom = () => { wanted = false; if (slide && !P.ready && !Warm.diving) slide.release(); };
+  // Some 50 MB in one go, in the frame of the tap, made the canvas beside it wait for the driver: one piece every third frame.
+  let taking = false, wanted = false;
   P.makeRoom = () => {
-    const W = stage.clientWidth, H = stage.clientHeight; if (!PANO2 || !vao || !W || !H || slideOff) return;
-    try { if (!slide) makeSlide(); const k = still3({ W, H, dpr: devicePixelRatio || 1 }); slide.room(k.bw, k.bh); } catch (e) { if (!gl.isContextLost()) slideOff = true; return; }
-    // some 50 MB in one go, in the frame of the tap, made the canvas beside it wait for the driver: one piece at a time, every third frame
-    let n = 0;
+    wanted = true; if (!PANO2 || !vao || slideOff || taking) return;
+    let n = 0; taking = true; measureDevice(stage, P.DPR_MAX);   // the browser tells the exact size a frame later
     const piece = () => {
-      if (!vao || slideOff || gl.isContextLost()) return;
+      taking = false; if (!wanted || !vao || slideOff || gl.isContextLost()) return;
       let more = true;
-      if (++n % 3 === 0) try { more = slide.step(); } catch (e) { slideOff = !gl.isContextLost(); return; }
-      if (more) requestAnimationFrame(piece);
+      if (++n % 3 === 0) try {
+        if (n === 3) {
+          const W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
+          if (!slide) makeSlide();
+          measureDevice(stage, P.DPR_MAX); const k = still3({ W, H, dpr: devicePixelRatio || 1 }); slide.room(k.bw, k.bh);
+        }
+        more = slide.step();
+      } catch (e) { slideOff = !gl.isContextLost(); return; }
+      if (more) { taking = true; requestAnimationFrame(piece); }
     };
     requestAnimationFrame(piece);
   };

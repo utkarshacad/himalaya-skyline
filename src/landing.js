@@ -134,10 +134,12 @@ function toast(html) {
 let cardVp = null, cardTrek = null, cardAlt = null;   // cardAlt: the card's second button's trek (viewpoint card) or viewpoint (trek card)
 const warmSoon = (v, open) => requestAnimationFrame(() => setTimeout(() => {
   if (Warm.diving || !open()) return;
-  warmViewpoint(v); if (Warm.job.S) GLPano.makeRoom();     // built already: a card opened again
+  // then the tiles' memory, while the card is read: at the tap it held the dive's first frames up. A card closed meanwhile needs none
+  warmViewpoint(v).then(() => { if (!Warm.diving && open()) GLPano.makeRoom(); }, () => {});
 }));
 function openCard(v) {
   const c = CARDS[v.id] || {}, m = mainPeak(v), card = $l('lp-card');
+  if (cardVp !== v) GLPano.dropRoom();                     // another card's: its terrain needs the space first
   cardVp = v; trekCardMode(null, v);
   // build the panorama while the postcard is read, once the card is up: started with the tap, it held the card's first frames back
   warmSoon(v, () => cardVp === v);
