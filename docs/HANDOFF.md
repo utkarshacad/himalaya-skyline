@@ -6,6 +6,15 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
+## 2026-12-27, owner's agent: fly from peak to peak, and "What can I see?"
+
+- Owner: a list of what is in view that turns to the mountain you tap, and a flight from where you stand to a mountain, from its card or from the list, ending in the panorama from its top.
+- `src/in-view.js` (`InView`): the list button in the panorama's corner. In the quiz it shows no name, no height and no flight.
+- `src/peak-fly.js` (`PeakFly`): the way over is drawn from the mesh already on screen. `PanoCam.go(e, n, up)` (`src/pano.js`) moves the eye over the ground, the `uGo` uniform (`src/shaders.js`) moves the mesh. Always fly along the direction you look in: the mesh leaves out columns outside the view.
+- `warmViewpoint(def, { after })` (`src/game.js`) builds everything but keeps the old mesh on screen until `after` is done. Whoever changes that step must keep it, or the flight loses its ground half way.
+- A top is a viewpoint with `place: true`, `face` (first direction), `tall` (its real height, shown instead of the drawn one) and `eyeAdd`.
+- Test: `tests/peak-fly.test.js`. Not measured on a real phone.
+
 ## 2026-12-28, owner's agent: the new panorama engine is the one everyone gets
 
 - Owner, 27 Dec, asked whether every visitor should get it once the tests pass: "yes. why is that even a question". `PANO2` (`src/pano-slide.js`) is now true unless the address has `?pano=1`, the old engine, kept as the backup. `?pano=2` in older entries and links is simply what the page does now.

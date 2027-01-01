@@ -202,6 +202,9 @@ body[data-theme=light] #home.grade:not(.native) #map { filter: grayscale(1) brig
 #home .bar, #home .grid-panel, #home .maplibregl-marker, #home .maplibregl-ctrl { transition: opacity .6s ease; }
 #home.grade .bar, #home.grade .grid-panel, #home.grade .card, #home.grade .maplibregl-marker, #home.grade .maplibregl-ctrl { opacity: 0; pointer-events: none; }
 #home.instant, #home.instant #map, #home.instant .bar, #home.instant .grid-panel, #home.instant .maplibregl-marker { transition: none !important; }
+/* the flight to another peak (src/peak-fly.js): only the mountains */
+#play.peakfly .corner, #play.peakfly #vpbar, #play.peakfly #compass, #play.peakfly #labels, #play.peakfly #info { opacity: 0 !important; pointer-events: none; }
+.pf-film { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity var(--ease-glide); }
 #play.intro #pano, #play.intro #gl { background: transparent; }
 #play .corner, #play #compass, #play #labels, #play #fx { transition: opacity .8s ease; }
 #play.intro .corner, #play.intro #vpbar, #play.intro #compass, #play.intro #labels, #play.intro #calm, #play.intro #fx, #play.intro #veil { opacity: 0 !important; pointer-events: none; }
@@ -533,6 +536,30 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 #info .txt:empty { display: none; }
 #info .acts { display: flex; gap: 6px; grid-row: 1 / span 2; grid-column: 2; }
 #info .acts:empty { display: none; }
+/* what can I see? (src/in-view.js) */
+#inview { position: absolute; z-index: 24; box-sizing: border-box; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 60px); bottom: calc(56px + env(safe-area-inset-bottom, 0px)); width: 330px; max-height: min(520px, calc(100% - 130px));
+  display: flex; flex-direction: column; background: var(--iv-bg); color: var(--iv-fg); border: 1px solid var(--panel-line); border-radius: 18px; box-shadow: 0 14px 34px rgba(47,53,64,.2); overflow: hidden; font-family: var(--f-text); animation: iv-in .28s var(--ease-glide); }
+body { --iv-bg: #15181d; --iv-fg: #e8ebef; --iv-mute: #b9c1cc; }
+body[data-theme=light] { --iv-bg: #f8f5ee; --iv-fg: #2f3540; --iv-mute: #5f6774; }
+@keyframes iv-in { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { #inview { animation: none; } }
+#inview p { margin: 0; padding: 11px 16px 9px; font: italic 500 15px/1.2 var(--f-text); color: var(--iv-mute); }
+.iv-rows { overflow: hidden auto; overscroll-behavior: contain; padding-bottom: 6px; }
+.iv-row { display: flex; align-items: center; border-top: 1px solid var(--panel-line); }
+.iv-row button, .iv-back { all: unset; box-sizing: border-box; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.iv-row button:first-child { flex: 1; min-width: 0; display: grid; grid-template-columns: 24px 1fr; gap: 1px 10px; align-items: center; padding: 8px 4px 9px 14px; }
+.iv-row i { grid-row: 1 / span 2; display: grid; place-items: center; color: var(--iv-mute); }
+#inview svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.iv-row b { font: 600 17px/1.15 var(--f-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.iv-row small { font: 500 11.5px/1.3 var(--f-mono); font-size-adjust: none; color: var(--iv-mute); }
+.iv-row .iv-fly { flex: none; width: 48px; height: 48px; margin-right: 5px; border-radius: 50%; display: grid; place-items: center; color: var(--accent); }
+.iv-back { padding: 10px 16px; border-top: 1px solid var(--panel-line); font: 600 16px/1.2 var(--f-text); color: var(--c-copper-deep); }
+body[data-theme=dark] .iv-back { color: var(--accent); }
+.iv-row:hover, .iv-back:hover { background: rgba(184,115,74,.1); }
+.iv-row button:focus-visible, .iv-back:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 12px; }
+#play.peakfly.pf-wait .corner:has(#to-map) { opacity: 1 !important; pointer-events: auto; }
+#play.cam #inview, #play.peakfly #inview { display: none; }
+@media (max-width: 640px) { #inview { left: 14px; right: 14px; width: auto; bottom: calc(52px + env(safe-area-inset-bottom, 0px)); max-height: 54%; } }
 .mark { width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: #e7e9ec; cursor: pointer; display: grid; place-items: center; transition: background .2s, color .2s, transform .25s var(--ease-glide); }
 .mark svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .mark.on { color: #ffffff; background: var(--accent); }
@@ -548,7 +575,7 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 body[data-theme=light] #play #vpbar { border: 0; }
 #vpbar .sun { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; opacity: .7; margin-left: 2px; }
 #info .day { height: 38px; width: 148px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 19px; background: rgba(255,255,255,.08); color: inherit; font: 500 16px/1 var(--f-mono); color-scheme: dark; }
-@media (max-width: 640px) { #info:has(.day) { z-index: 21; background: #141518; bottom: calc(104px + env(safe-area-inset-bottom, 0px)); } }   /* the whole card over the side buttons, clear of the lowest row */
+@media (max-width: 640px) { #info:has(.day, .txtbtn) { z-index: 21; background: #141518; bottom: calc(104px + env(safe-area-inset-bottom, 0px)); } }   /* the whole card over the side buttons, clear of the lowest row */
 
 /* fly-up film: low-res frames cross-fading while the full panorama renders */
 #veil { position: absolute; inset: 0; pointer-events: none; background: var(--pano-bg); opacity: 0; transition: opacity .5s ease; z-index: 1; }
