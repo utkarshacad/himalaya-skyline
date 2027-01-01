@@ -10,8 +10,8 @@ What changed lately and what must not be undone, newest first. Several of the ow
 
 - Changabang's position was Kalanka's, Bandarpunch's was Kalanag's, and Jannu's was a shoulder 700 m east of its top: in December they had been moved "onto the highest terrain within a few km", which finds the higher neighbour. All three are now at OpenStreetMap's summits. Pandim, Machapuchare and Chomolhari moved by about half a kilometre, also to OpenStreetMap's.
 - All 68 positions in `assets/data/peaks.json` were compared with Wikipedia's, and those seen from a viewpoint or moved by hand with OpenStreetMap's. **Never move a position onto the highest ground nearby**: check it against a second source.
-- The panorama still looks for a drawn top within 1.6 km. A sixth number in a `VIEWPOINTS` peak narrows that, for Changabang and Jannu to 500 m. `tools/sync-peaks.js` leaves it alone.
-- Jannu now counts as in sight from Tiger Hill, so its quiz has one more peak. Test: `tests/peak-places.test.js`.
+- The panorama still looks for a drawn top within 1.6 km. A sixth number in a `VIEWPOINTS` peak narrows that: 500 m for Changabang, Jannu, Varaha Shikhar and Tharpu Chuli (the last two stood on ridges 1.5 km from their tops). `tools/sync-peaks.js` leaves it alone.
+- Jannu now counts as in sight from Tiger Hill, so its quiz has one more peak. The search list (`assets/data/places.json`) and the Pangarchulla film were corrected by hand, and Kalanka and Kalanag added to the search. The Annapurna film still has Machapuchare half a kilometre off, until `tools/trek/build.py` runs again. Test: `tests/peak-places.test.js`.
 
 ## 2027-01-01, owner's agent: the last hitches of an opening card and of the tap on Dive in
 

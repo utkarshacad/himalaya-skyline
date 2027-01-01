@@ -55,10 +55,10 @@ const VIEWPOINTS = [
     rivers: [['Modi Khola', 28.47, 83.87]],
     peaks: [
       ['Annapurna', 28.5961, 83.8203, 8091, 'The first eight-thousander ever climbed, in 1950. Its south face fills the sky above the camp.'],
-      ['Varaha Shikhar', 28.5783, 83.8007, 7647, 'Annapurna Fang, the sharp tooth west of the main summit.'],
+      ['Varaha Shikhar', 28.5783, 83.8007, 7647, 'Annapurna Fang, the sharp tooth west of the main summit.', 500],
       ['Khangsar Kang', 28.6137, 83.8717, 7485, 'Roc Noir, the "black rock" on the ridge north of the Sanctuary.'],
       ['Tarke Kang', 28.6069, 83.8888, 7168, 'Glacier Dome, the broad snow top that Jimmy Roberts named in 1956.'],
-      ['Tharpu Chuli', 28.5617, 83.8897, 5695, 'Tent Peak, the closest summit to the camp.'],
+      ['Tharpu Chuli', 28.5617, 83.8897, 5695, 'Tent Peak, the closest summit to the camp.', 500],
       ['Gangapurna', 28.6057, 83.9635, 7455, 'Named for the river goddess Ganga, on the north-east of the ring.'],
       ['Gandharva Chuli', 28.5392, 83.9622, 6248, 'Machapuchare\'s neighbour; its top has been left untrodden.'],
       ['Machapuchare', 28.498, 83.9459, 6993, 'The sacred fishtail above Pokhara, closed to climbers.'],
