@@ -24,7 +24,7 @@ const tidy = (n) => n.replace(/\s*\(.*?\)/g, '').replace(/[()]/g, '').replace('P
       const km = (a, b) => azDist(a.lat, a.lon, b.lat, b.lon)[1];
       for (const p of list) {
         // a mountain we know from another viewpoint is spelled the same here
-        const same = ours.find((q) => km(p, q) < 1500 || (km(p, q) < 6000 && [q.name, ...q.aka].some((n) => n.toLowerCase() === p.name.toLowerCase())));
+        const same = ours.find((q) => (km(p, q) < 1500 && !(p.ele > q.h + 30)) || (km(p, q) < 6000 && [q.name, ...q.aka].some((n) => n.toLowerCase() === p.name.toLowerCase())));
         if (same) { if (all.some((q) => q.name === same.name)) continue; p.name = same.name; p.ele = same.h; }
         // the game's own peaks keep their names: nothing else within 1.2 km of one, or with the same name
         if (vp.peaks.some((q) => km(p, q) < 1200 || q.name === p.name)) continue;

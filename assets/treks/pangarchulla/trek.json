@@ -218,8 +218,8 @@
    "id": "changabang",
    "name": "Changabang",
    "lonlat": [
-    79.9391,
-    30.5036
+    79.9267,
+    30.5004
    ],
    "ele": 6864,
    "source": "assets/data/peaks.json"

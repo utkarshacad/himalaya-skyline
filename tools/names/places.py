@@ -71,7 +71,7 @@ def main(views):
         if r['class'] in ('peak', 'volcano'):
             y, x = cell(r['lat'], r['lon']); R = 2
             win = prom[y - R:y + R + 1, x - R:x + R + 1]; j = int(win.argmax()); jy, jx = divmod(j, 2 * R + 1); key = (y - R + jy, x - R + jx); p = float(win.max()); top = float(g[key])
-            if p < 30 or top < 1200 or any(near(r, k, 1500) for k in known) or (r['elevation'] and abs(r['elevation'] - top) > 450): continue
+            if p < 30 or top < 1200 or any(near(r, k, 1500) and (r['elevation'] or 0) < k['height'] + 30 for k in known) or (r['elevation'] and abs(r['elevation'] - top) > 450): continue
             rank = (bool(r['wikidata']), p)
             if key not in tops or rank > tops[key][0]: tops[key] = (rank, r, p, r['elevation'] or top)
         elif r['class'] == 'saddle': add('Pass', r, rank=3 + bool(r['wikidata']))
