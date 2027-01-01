@@ -6,9 +6,9 @@ const fs = require('fs'), path = require('path'), { Linter } = require('eslint')
 const SRC = path.join(__dirname, '..', 'src');
 
 // how many ways through one function (if, ?:, &&, loops). Above 40 nobody can check it by reading
-const MOST_PATHS = 40, BIG = { 'cabin.js': [83], 'exploded.js': [75], 'mesh.js': [57], 'pano.js': [54], 'terra.js': [82, 51] };
+const MOST_PATHS = 40, BIG = { 'exploded.js': [75], 'mesh.js': [57], 'pano.js': [54], 'terra.js': [82, 51] };
 // lines longer than 200 characters
-const LONG = { 'cabin.js': 12, 'calm.js': 11, 'camera-stencil.js': 3, 'descent.js': 5, 'dive.js': 2, 'early.js': 1, 'exploded.js': 29, 'flags.js': 1, 'game.js': 4, 'home-map.js': 15, 'landing.js': 19, 'last-light.js': 3, 'mesh.js': 1, 'pano-ui.js': 7, 'pano.js': 5, 'shaders.js': 10, 'skyscape.js': 8, 'sound.js': 4, 'terra.js': 54, 'test-hooks.js': 6, 'tiles.js': 2, 'treks.js': 3 };
+const LONG = { 'calm.js': 11, 'camera-stencil.js': 3, 'dive.js': 2, 'early.js': 1, 'exploded.js': 29, 'flags.js': 1, 'game.js': 4, 'home-map.js': 15, 'landing.js': 19, 'last-light.js': 3, 'mesh.js': 1, 'pano-ui.js': 7, 'pano.js': 5, 'shaders.js': 10, 'skyscape.js': 8, 'sound.js': 4, 'terra.js': 54, 'test-hooks.js': 6, 'tiles.js': 2, 'treks.js': 3 };
 const DATA = ['tokens.js', 'topo-data.js'];   // tables, not code
 
 const on = 'error';

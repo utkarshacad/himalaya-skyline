@@ -42,7 +42,7 @@
   <div id="map" aria-label="Map of the Himalaya with viewpoints"></div>
   <button class="lp-round" id="map-reset" type="button" hidden aria-label="Back to the whole range" title="Back to the whole range"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path d="M8 15l2.6-4 2 2.6L14.4 10 17 15z"/></svg></button>
   <div class="bar">
-    <button class="brand lc-back" id="home-brand" type="button" title="Back to the window seat" aria-label="The Himalayan Range, choose the range you’d like to climb. Back to the window seat">The Himalayan Range <span>choose the range you’d like to climb</span></button>
+    <h1 class="brand" id="home-brand">The Himalayan Range <span>choose the range you’d like to climb</span></h1>
     <div class="spacer"></div>
   </div>
 
@@ -129,7 +129,7 @@
     </div>
   </div>
 
-  <div id="vpbar" class="pill"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><b id="pl-name"></b><small id="pl-elev"></small></div>
+  <button id="vpbar" class="pill" type="button" title="Sun and moon times"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><b id="pl-name"></b><small id="pl-elev"></small><svg class="sun" viewBox="0 0 24 24" aria-label="Sun and moon times"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M5.6 18.4l1.7-1.7M16.7 7.3l1.7-1.7"/></svg></button>
 
   <div id="info" class="off" aria-live="polite">
     <div class="nm" id="info-nm"></div>
@@ -168,33 +168,6 @@
 </div>
 
 <!-- ---------- Landing: title screen → contour loader → map with postcards ---------- -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-  <!-- ink-wash: almost no colour, soft posterised washes, lifted blacks, paper grain -->
-  <filter id="lp-inkwash" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-    <feColorMatrix type="saturate" values="0"/>
-    <feComponentTransfer><feFuncR type="table" tableValues="0 .1 .32 .62 .86 1"/><feFuncG type="table" tableValues="0 .1 .32 .62 .86 1"/><feFuncB type="table" tableValues="0 .1 .32 .62 .86 1"/></feComponentTransfer>
-    <feGaussianBlur stdDeviation="0.6"/>
-    <feComponentTransfer>
-      <feFuncR type="discrete" tableValues=".24 .33 .42 .52 .62 .71 .79 .86 .92 .96 .975"/>
-      <feFuncG type="discrete" tableValues=".26 .35 .44 .54 .63 .72 .80 .865 .915 .95 .965"/>
-      <feFuncB type="discrete" tableValues=".31 .40 .49 .58 .66 .74 .81 .86 .905 .935 .945"/>
-    </feComponentTransfer>
-    <feGaussianBlur stdDeviation="0.45" result="wash"/>
-    <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7" result="grain"/>
-    <feColorMatrix in="grain" type="matrix" values="0 0 0 0 .5  0 0 0 0 .47  0 0 0 0 .43  0 0 0 -1.2 .6" result="grainA"/>
-    <feBlend in="wash" in2="grainA" mode="multiply"/>
-  </filter>
-</svg>
-
-<div id="lp-cabin" role="region" aria-label="Himalaya Skyline: scroll to descend to the map" tabindex="-1" hidden>
-  <canvas class="lc-gl" id="lc-gl" aria-hidden="true"></canvas>
-  <div class="lc-ui">
-    <div class="lc-title"><h1 id="lc-word">Himalayas</h1><p id="lc-line">Where heaven rests its weight</p></div>
-    <div class="lc-cap" id="lc-cap"></div>
-    <div class="lc-cue" aria-hidden="true"><span>scroll to<br>descend</span><i></i></div>
-  </div>
-</div>
-
 <div id="lp-card" role="dialog" aria-labelledby="lp-card-name" hidden>
   <div class="lp-photo" id="lp-photo"><img id="lp-img" alt=""><canvas id="lp-flags" aria-hidden="true" hidden></canvas><div class="lp-stamp"><div><b id="lp-stamp-h"></b><small>metres</small></div></div></div>
   <div class="lp-card-body">
@@ -234,22 +207,27 @@
 <script src="src/pano-slide.js"></script>
 <script src="src/pano.js"></script>
 <script src="src/rivers.js"></script>
+<script src="src/peak-names.js"></script>
 <script src="src/pano-ui.js"></script>
 <script src="src/calm.js"></script>
+<script src="src/sky-times.js"></script>
 <script src="src/sound.js"></script>
 <script src="src/game.js"></script>
 <!-- Prayer flags across a won postcard -->
 <script src="src/flags.js"></script>
 <script src="src/last-light.js"></script>
+<script src="src/phone-pose.js"></script>
 <script src="src/camera-stencil.js"></script>
+<script src="src/phone-turn.js"></script>
 <script src="src/home-map.js"></script>
 <script src="src/test-hooks.js"></script>
-<!-- Descent: the one camera between the cabin window and the map -->
-<script src="src/descent.js"></script>
 <script src="src/dive.js"></script>
-<script src="src/cabin.js"></script>
 <script src="src/treks.js"></script>
-<!-- Landing: opening, postcards, route strip, keys (one IIFE) -->
+<script src="src/search.js"></script>
+<script src="src/offline.js"></script>
+<script src="src/peak-fly.js"></script>
+<script src="src/in-view.js"></script>
+<!-- Landing: the opening view, postcards, route strip, keys (one IIFE) -->
 <script src="src/landing.js"></script>
 </body>
 </html>

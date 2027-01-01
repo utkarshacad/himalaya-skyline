@@ -12,7 +12,7 @@ node run-all.js terra       # only files whose name contains 'terra'
 - `harness.js` serves the repo on a local http server (the Cache API needs a real origin), routes the
   `maplibre-gl@*` CDN URLs to `node_modules/maplibre-gl/dist`, records console errors and tile requests. `tile-host.js` hands out the terrain.
 - Screenshots go to `tests/out/` (git-ignored).
-- Automated browsers skip the landing intro; `open({ query: '?intro' })` keeps it (see `landing.test.js`).
+- Automated browsers skip the opening's drift and how-to cards; `open({ visitor: true })` keeps them (see `opens-on-map.test.js`).
 - Frame timing in headless runs is not meaningful (software rasteriser); check smoothness on a real device.
 - **Frame stepping:** `open({ clock: true })` puts the page's time under the test's control. Time flows normally
   until `H.pauseClock(page)`; after that only `H.stepFrames(page, n)` moves it, one 16 ms animation frame per step,

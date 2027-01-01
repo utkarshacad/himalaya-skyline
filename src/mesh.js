@@ -46,6 +46,7 @@ function mesher(levels, vp, o) {
   const lat0 = vp.lat, lon0 = vp.lon, q = Math.sqrt(rings[1] / rings[0]);
   const SUB = [1, Math.pow(q, -0.75), Math.pow(q, -0.375), Math.pow(q, 0.375), Math.pow(q, 0.75)];
   let at = 0;                                              // how far out the vertex just placed is
+  const feet = elevAt(levels, lon0, lat0, 0);              // the sky shader paints the ground inside the first ring as level: see place()
   function place(r, c, pos, i) {                           // returns its height, NaN where there is none
     const dr = rings[r], s = SIN[c], co = COS[c], nSub = r === 0 || r === rows - 1 ? 1 : 5;   // the first and last rings stay exact
     let d = dr, h = NaN;
@@ -55,6 +56,8 @@ function mesher(levels, vp, o) {
       if (hk === hk && !(hk <= h)) { h = hk; d = dk; }
     }
     pos[i * 3] = d * s; pos[i * 3 + 1] = d * co; pos[i * 3 + 2] = h !== h ? -1e4 : h; at = d;
+    // on a slope that rises from the viewer the first ring stands above that level ground, and the sky showed in between: hang it down to it
+    if (r === 0 && h > feet) pos[i * 3 + 2] = feet;
     return h;
   }
   function look(r, c, d, h, attr, i, bk) {
@@ -91,11 +94,12 @@ function mesher(levels, vp, o) {
   }
   return { cols, rows, rings, place, look, dist: () => at };
 }
-// ---------- ?pano=2: the mesh in sectors of columns, stored column by column ----------
+// ---------- not with ?pano=1: the mesh in sectors of columns, stored column by column ----------
 // Heights everywhere, but the look and the triangles only for the ground that can be seen from the eye: 14 to 41 % of it at our
 // viewpoints. The nearer ground of two columns is one unbroken sheet, so it covers everything between any two of its ring lines: a
 // triangle pair is left out when one nearer line stands above all four corners and another lies below them. (Below matters too:
 // where the ground falls away from the viewer's feet, the land under the first ring is in sight.) The picture stays the same. all: the look of every vertex, for a raised eye (after the opening).
+// pos and attr hold SECTOR + 1 columns: the last one is the next sector's first, so a sector can be drawn from its own buffers.
 // index: 16 bit, counted from the sector's first column; start[k]: where column k's triangles begin.
 var SECTOR = 64;
 function buildSector(levels, vp, o) {
@@ -103,7 +107,7 @@ function buildSector(levels, vp, o) {
   const P = new Float32Array(n * rows * 3), A = new Int16Array(n * rows * 6), D = new Float64Array(n * rows), H = new Float64Array(n * rows), T = new Float64Array(n * rows);
   for (let k = 0; k < n; k++) for (let r = 0; r < rows; r++) {
     const i = k * rows + r, h = H[i] = M.place(r, wrapC(k), P, i), d = D[i] = M.dist();
-    T[i] = h === h ? (h - d * d * CURV - o.eye) / d : -1e9;   // how high it stands in the view (a slope)
+    T[i] = h === h ? (P[i * 3 + 2] - d * d * CURV - o.eye) / d : -1e9;   // how high it stands in the view (a slope)
   }
   const want = new Uint8Array(n * rows), index = new Uint16Array(SECTOR * (rows - 1) * 6), start = new Uint32Array(SECTOR + 1);
   let m = 0;
@@ -129,7 +133,7 @@ function buildSector(levels, vp, o) {
   // the baked light of a vertex in between comes from its neighbours, so those are looked at too
   if (o.all) want.fill(1);
   const bk = new Uint8Array(n * rows), lastR = rows - 1;
-  if (o.sun) for (let k = 1; k <= SECTOR; k++) for (let r = 0; r < rows; r++) if (want[k * rows + r]) {
+  if (o.sun) for (let k = 1; k <= SECTOR + 1; k++) for (let r = 0; r < rows; r++) if (want[k * rows + r]) {
     const odd = wrapC(k) & 1;
     for (const kk of odd ? [k - 1, k + 1] : [k]) { const i = kk * rows + r; if (r & 1 && r !== lastR) bk[i - 1] = bk[i + 1] = 1; else bk[i] = 1; }
   }
@@ -137,13 +141,13 @@ function buildSector(levels, vp, o) {
     const i = k * rows + r;
     if (H[i] !== H[i]) { A[i * 6 + 3] = -32768; continue; }
     if (o.sun) A[i * 6 + 5] = 32767;                       // until it is looked at: open and unshadowed, so it does not stand out if the eye rises early
-    if (bk[i] || (want[i] && k && k <= SECTOR)) M.look(r, wrapC(k), D[i], H[i], A, i, !!bk[i]);
+    if (bk[i] || (want[i] && k)) M.look(r, wrapC(k), D[i], H[i], A, i, !!bk[i]);
   }
   if (o.sun) for (const odd of [0, 1]) for (let k = 0; k < n; k++) if ((wrapC(k) & 1) === odd) for (let r = 0; r < rows; r++) {
     const i = k * rows + r;
     if (!odd) { if (r & 1 && r !== lastR && bk[i - 1] && bk[i + 1]) meanLight(A, i, i - 1, i + 1); } else if (k && k <= SECTOR && want[i]) meanLight(A, i, i - rows, i + rows);
   }
-  return { c0, pos: P.slice(rows * 3, (SECTOR + 1) * rows * 3), attr: A.slice(rows * 6, (SECTOR + 1) * rows * 6), index: index.slice(0, m), start };
+  return { c0, pos: P.slice(rows * 3), attr: A.slice(rows * 6), index: index.slice(0, m), start };
 }
 // Baked light, worked out once per viewpoint while the mesh is built (owner's pick 18 Dec: "First light").
 // Shadow: march toward the sun; the steepest ridge in the way, against a penumbra of ±3.4° (BAKE_PEN), gives a soft edge.

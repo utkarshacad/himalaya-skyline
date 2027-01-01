@@ -6,6 +6,137 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
+## 2027-01-01, owner's agent: three names stood on the wrong mountain
+
+- Changabang's position was Kalanka's, Bandarpunch's was Kalanag's, and Jannu's was a shoulder 700 m east of its top: in December they had been moved "onto the highest terrain within a few km", which finds the higher neighbour. All three are now at OpenStreetMap's summits. Pandim, Machapuchare and Chomolhari moved by about half a kilometre, also to OpenStreetMap's.
+- All 68 positions in `assets/data/peaks.json` were compared with Wikipedia's, and those seen from a viewpoint or moved by hand with OpenStreetMap's. **Never move a position onto the highest ground nearby**: check it against a second source.
+- The panorama still looks for a drawn top within 1.6 km. A sixth number in a `VIEWPOINTS` peak narrows that: 500 m for Changabang, Jannu, Varaha Shikhar and Tharpu Chuli (the last two stood on ridges 1.5 km from their tops). `tools/sync-peaks.js` leaves it alone.
+- Khangsar Kang's tag still stands 1.6 km off, on the ridge towards Annapurna: the height tiles show no top of its own there. The truer heights (`?ground=fine`, not merged) give it one.
+- Jannu now counts as in sight from Tiger Hill, so its quiz has one more peak. The search list (`assets/data/places.json`) and the Pangarchulla film were corrected by hand, and Kalanka and Kalanag added to the search. The Annapurna film still has Machapuchare half a kilometre off, until `tools/trek/build.py` runs again. Test: `tests/peak-places.test.js`.
+
+## 2027-01-01, owner's agent: two tests that failed on a slow machine
+
+- Tests only, the game is unchanged. `gl-terrain` read the sky while the panorama was still fading in; it now waits for the fade. `peak-fly` expected the shading even when the flight had waited its full six seconds (`whole` in `src/peak-fly.js`); that is allowed now, flying off early is not.
+
+## 2027-01-01, owner's agent: the last hitches of an opening card and of the tap on Dive in
+
+- The owner's iPhone 16 (`?panotest`, 1 Jan): turning, stopping, flicking, zooming and landing have no late frames; the dive takes 4.8 s. Left were four late frames of a card, always about 70, 590, 785 and 1650 ms after the tap, and one of 61 to 68 ms at Dive in (the old engine: 33).
+- The card: 750 ms is the end of `lpPop`, 1.6 s that of `lpDevelop`. Its photo went through an SVG filter (blur, tone steps, noise), worked out again each time an animation made or dropped a layer. The wash is now in the files (`assets/postcards/wash/`, made by `tools/postcards/wash.js` from the photographs beside them: **run it when you add one**), and card and photo keep their layers while it is open. The photo no longer starts blurred, it only fades in.
+- Dive in: `makeRoom` asked for about 50 MB in the frame of the tap, and the canvas beside it then waited for the driver. It is now taken in four pieces while the card is read (`S.step` in `src/pano-slide.js`, asked for by `warmSoon` in `src/landing.js`), and given back when the card is put away or another one opens (`GLPano.dropRoom`). A dive tapped sooner takes the rest itself.
+- Laptop, the live version and this one in turns: a card loses 31 to 70 ms to late frames instead of 62 to 90, with a noisy round on each side; the longest frame at the tap is 47 to 55 ms instead of 74. **Not measured on a phone yet**: the iPhone's `?panotest` decides.
+
+## 2027-01-01, owner's agent: a saved hike works without signal
+
+- Owner: "works without signal": save a trek at home, open its panoramas on the trail. Searching a hike offers "Save ... for the trail (14 MB)"; the empty search field then lists the saved hikes, and a hike lists its places.
+- `src/offline.js` saves, `sw.js` hands the site back. **The service worker is installed only when somebody saves a hike**, so a mistake in it cannot reach other visitors. With a connection every file still comes from the network; only when the page itself does not come within 4 s does everything come from the copy, never a mix.
+- **A new file that the page fetches late** (not a script or style in `index.html`, not in a style sheet) must go into `assets/data/offline-files.json`, or it is missing on the trail.
+- `panoTiles(lat, lon)` (`src/pano.js`), taken out of `buildLevels`, says which tiles a panorama needs. `Tiles.drop(keys)` is new. `assets/data/trek-stops.json` comes from `tools/trek/stops.py`: run it again when a route changes.
+- Safari on an iPhone clears a site's storage after seven days of use without a visit; the page says so. The map close up is soft without signal, the panoramas are whole.
+- Test: `tests/offline.test.js`. Not tried on a real phone.
+
+## 2027-01-01, owner's agent: the panorama turns with the phone
+
+- Owner: "turn with the phone is also beautiful. I would love that". On a touch screen a tap on the compass starts it, a second tap ends it and faces north. Dragging, or anything else that moves the view, ends it. With a mouse the compass faces north as before.
+- `src/phone-turn.js` (`PhoneTurn.frame`, called by `tick`). It notices other movement by comparing the view with the one it set itself, so no other file has to tell it.
+- `src/phone-pose.js` (`PhonePose`) now reads the sensor for the camera stencil too; it was inside `src/camera-stencil.js`.
+- Test: `tests/phone-turn.test.js`, with made-up readings. No real compass has been tried yet.
+
+## 2026-12-27, owner's agent: fly from peak to peak, and "What can I see?"
+
+- Owner: a list of what is in view that turns to the mountain you tap, and a flight from where you stand to a mountain, from its card or from the list, ending in the panorama from its top.
+- `src/in-view.js` (`InView`): the list button in the panorama's corner. In the quiz it shows no name, no height and no flight.
+- `src/peak-fly.js` (`PeakFly`): the way over is drawn from the mesh already on screen. `PanoCam.go(e, n, up)` (`src/pano.js`) moves the eye over the ground, the `uGo` uniform (`src/shaders.js`) moves the mesh. Always fly along the direction you look in: the mesh leaves out columns outside the view.
+- `warmViewpoint(def, { after })` (`src/game.js`) builds everything but keeps the old mesh on screen until `after` is done. Whoever changes that step must keep it, or the flight loses its ground half way.
+- A top is a viewpoint with `place: true`, `face` (first direction), `tall` (its real height, shown instead of the drawn one) and `eyeAdd`.
+- Test: `tests/peak-fly.test.js`. Not measured on a real phone.
+
+## 2026-12-28, owner's agent: the new panorama engine is the one everyone gets
+
+- Owner, 27 Dec, asked whether every visitor should get it once the tests pass: "yes. why is that even a question". `PANO2` (`src/pano-slide.js`) is now true unless the address has `?pano=1`, the old engine, kept as the backup. `?pano=2` in older entries and links is simply what the page does now.
+- Backup by itself: if the tiles fail on a device, `src/pano.js` draws whole frames (`slideOff`), also on a phone without the graphics memory for them (`make` in `src/pano-slide.js` checks; `tests/pano-backup.test.js`); if WebGL fails, the older renderer takes over as before.
+- What a visitor notices: turning keeps the full sharpness, zooming scales stored tiles, the buttons come in without a blur, less waiting before and after the dive.
+- `?panotest` compares it with the old one (`?pano=1`); its columns are now "old" and "new".
+- Tests run on the new engine. The old one keeps its own checks in `gl-perf` and `sharp-still`. `gl-art` looks at the median of nine valley points (within 30 of the mist colour, was 20) and 150 m below a summit: the new picture sits on whole screen pixels, up to half a pixel off, and single points on an edge flipped.
+- Keep both until a phone has shown a week without trouble; then the old paths (every `!PANO2`) can go.
+
+## 2026-12-27, owner's agent: search any place on the map
+
+- Owner: a search bar for a place, a hike or coordinates that opens the panorama there, in today's game look; the painted look later.
+- `src/search.js` (field, finding, coordinates) and `assets/data/places.json` (25,500 names, about 370 KB packed, loaded when the field is first touched). Nothing typed leaves the phone. Rebuild: `tools/names/places.py`, which needs `views.csv` from `tools/trek/views.py`.
+- A searched spot is a viewpoint with `place: true` that is not in `VIEWPOINTS`. Code that looks a viewpoint up by id must cope with not finding it.
+- `buildViewpoint` (`src/game.js`) asks `PeakNames.survey` for such a spot: what can be seen, and where to look first.
+- `src/mesh.js`: where the ground rises from the viewer, the first ring now hangs down to the level of the feet. Before, the sky showed through there. The six viewpoints are tops, so their pictures stay the same.
+- `tools/trek/views.py` scores the view along every hike (the method of Vistarama, MIT); a hike opens at its best view among its high places.
+- The field sits above the viewpoints strip (owner's pick) and moves to the top on phones while in use (`#search.on`). The how-to card is hidden then, and in the panorama.
+- Test: `tests/search.test.js`.
+
+## 2026-12-27, owner's agent: a dive of 5 seconds, and the last stutters the owner's iPhone 16 showed
+
+- Owner: "make it short and super smooth". `DIVE` in `src/dive.js`: 4.8 s from the tap to the view, was 8. For everyone, with or without `?pano=2`.
+- For everyone: the tap on a place only opens its card, and the panorama is prepared from the next frames on (`warmSoon`, `src/landing.js`). `buildLevels` and `startWorkers` (`src/pano.js`) work in pieces of 1 MB with a pause for the page (`breather`). The workers get `init` without heights, then `heights` pieces, then `whole`; they answer `ready` to the last one.
+- For everyone: the screen's size is read once a frame (`cssSize.hold`, in `tick` and at a settle). Code that changes the layout inside a frame and wants the new size must run outside of it.
+- `?pano=2`: the canvas keeps its full size while the eye flies and during a reveal; a smaller frame is scaled up onto it (`P.render`). Changing its size at each start and stop held a frame up. `S.room` uses the tiles' memory once at the tap, and `S.warm` draws one tile on the map: a driver does the real work at the first use, and that fell into the dive.
+- `?pano=2`, on purpose: the first frames at rest are still the soft ones of the move (about 6 on an upright phone), until the tiles are in. One sharp straight draw there is what held the stop up; do not bring it back.
+- `?panotest` also says when each late frame came ("late at").
+- Tests: `tests/pano-dive.test.js` (new), `gl-fly`, `pano-slide`, `dive`.
+- Measured on the laptop, not yet on the phone.
+
+## 2026-12-27, owner's agent: sun and moon times over the real ridge
+
+- The place's name at the bottom of the panorama is now a button with a small sun: it tells when the sun and the moon stand clear of the mountains, for any day, in the place's own time. `src/sky-times.js`; positions from MeeusJs (MIT, `src/vendor/meeus.min.js`, 8 KB packed), loaded with the first tap.
+- The ridge comes from the worker's `calm` command (half a degree a step). If that command changes, `SkyTimes` must follow.
+- A viewpoint in Nepal is known by "Nepal" in its `state`: it gets Nepal's time, all others India's.
+- `tests/golden/pano-light` and `pano-dark` re-taken: the small names (the entry below) and the sun in the pill. The old light one was also from before PR 113 (settings button and height lines, both off since 20 Dec).
+- The light and the moon in the pictures are unchanged. "Where you stand" uses the phone's time. Test: `tests/sky-times.test.js`.
+
+## 2026-12-27, owner's agent: the panorama names 172 more mountains
+
+- Owner: "dont test run just use them", about the open code of panorama-cpp. Small names without a card now stand between the game's own peaks: `src/peak-names.js`, drawn by `updateLabels`.
+- Everything is worked out beforehand by `tools/names/` (names from OpenStreetMap, how much each top stands out, what can be seen): `assets/data/names/<viewpoint>.json`, 7 KB for all six. **Run it again** when a viewpoint, the height tiles or the sight-line rules change; a new viewpoint has no small names until then.
+- Which names show depends on the zoom only, so turning does not make them come and go. A game peak always wins the space.
+- They are not in `CUR.peaks`: the quiz, its count and the mini map do not know them, and Quiz hides them. They are in `CUR.more`.
+- `.pk` now also matches small names; use `.pk:not(.more)` for the game's peaks. Test: `tests/peak-names.test.js`.
+
+## 2026-12-27, owner's agent: a mountain whose top hides behind its own wall gets its name
+
+- Nuptse had no name from Kala Patthar, though its wall is the biggest thing in view: the sight line went to the listed top, which stands 1.3 km behind the crest one sees. Same for Kabru from Tiger Hill. No other peak at the six viewpoints changes.
+- `ownRidge` (`src/shared.js`) finds that crest: within 2.5 km of the top, no saddle deeper than 150 m between. `crestIsOf` drops it when another listed top is nearer to it (Annapurna and Fang share a ridge). The worker's `los` answers true, the crest, or null; `buildViewpoint` stores it as `p.crest`.
+- **Keep working:** anything that points at a peak on the screen goes through `projectPeak(p)` (`src/pano.js`), not `project(p.az, p.d, p.hs)`.
+- The quiz has one question more at those two places, so someone who had finished them has one left.
+- Tests: `tests/maths.test.js` (the rule), `tests/peak-tags.test.js` (both names).
+
+## 2026-12-27, owner's agent: `?pano=2` opens smoother and zooms from stored tiles; `?panotest` measures it on a phone
+
+- Asked for after the owner's first try on the iPhone: smoother, but it opened later than today's version. On the laptop it opens sooner, so the cause on the phone is not known yet. `?panotest` (`perf/pano.js`) is there to find it: one tap, five rounds by itself, a report to share. It wraps functions from outside; if `startWorkers`, `buildMesh`, `commitViewpoint`, `GLPano.setMesh` or `Dive.into` change, it must follow.
+- Zoom (`src/pano-slide.js`): tiles belong to a zoom. While the lens moves, those on hand are shown larger or smaller (about 0.8 to 1.3 times on an upright phone, about 1.9 in quick zooms with the phone held sideways, more in very quick ones) and sharper ones for where the zoom is heading are drawn one or two strips a frame; at rest the picture is exact again. A screen too large for two sets (1920 x 1080 at 2x) zooms with straight draws, as before. Zoom is therefore no longer in the list in `slideFrame`. Eye height, light and look still are.
+- The ground goes to the GPU sector by sector, each in buffers of its own (`P.startMesh`, `P.putPart`, `setSectors`), as soon as a worker has built it. `buildSector` returns 65 columns, the last one being the next sector's first.
+- The first tiles are drawn during the reveal, without the reveal in them (`bare` in `src/pano.js`: whatever a tile must not keep goes there), and `finishMesh` waits until the dive is over.
+- `Ripple` has no blur with `?pano=2`: it held frames up after every landing, in today's version too.
+- Without `?pano=2` and `?panotest` nothing changes.
+
+## 2026-12-27, owner's agent: the window seat is taken out
+
+- Owner: remove the window altogether, "but keep the code in history if i ever want that feature back". Where it is and how to bring it back: "The window seat is gone" in `docs/technical-design.md`.
+- Gone: `src/cabin.js`, `src/descent.js`, `assets/landing/`, `tools/window/`, the `glsl-descent-*` shaders, Terra's `setFlight` and `Terra.kit`, `?intro`, the perf kit's two flight steps (so new phone results have two motion steps fewer than old ones), `tests/descent.test.js` and `tests/terra-reveal.test.js`.
+- The wordmark on the map is now the page's heading (`h1`), no longer a button. The round button still goes back to the whole range.
+- `warmOpen` in `src/landing.js` became `mapUp`; `backToCabin`, `readyFlight` and `mapReady` are gone.
+
+## 2026-12-27, owner's agent: the game opens straight on the map
+
+- Owner, 27 Dec: "why do we even need an opening page. i want the game to directly open on the map view". Every visit, the first one too, now takes the road later visits already took (`openOnMap` in `src/landing.js`). The slow glide, the first visitor's two how-to cards and shared links (`?vp=`, `?trek=`) work as before.
+- The `himalaya-skyline-window` note in the browser is no longer read or written.
+- A first visitor who grabs the map before it has drawn still gets the how-to cards.
+- The how-to cards (`#lp-coach`) sit clear above the route strip, and on a phone above the round button too; the test measures it. If the strip grows, raise `bottom` in `css/landing.css`.
+- Test: `tests/opens-on-map.test.js` opens the page as a visitor (`visitor: true`); other tests always skipped the window, so they could not see this.
+
+## 2026-12-27, owner's agent: three more treks, and two that were in the wrong place
+
+- Ranthan Kharak, Phulara Ridge, and Biafo-Hispar with Snow Lake now have a line, camps, months and at least two sources; 174 treks have days. They stay hidden: the owner does not want treks with dashed lines on the shown list, which stays at 69.
+- Fixed: the old Ranthan Kharak line ran near Badiyakot, about 30 km too far west, and Phulara Ridge lay north of Sankri instead of south. Copies of the old files (the sandbox) should be replaced.
+- New `line` value `approximate` (Phulara Ridge, Biafo-Hispar): more than half has no mapped trail, but the camps fit the published heights within 60 m. Whoever draws lines: dash the `gaps` and say "approximate route". Ranthan Kharak is `partly`, so its ridge is dashed too.
+- Fixed in `measure.py`: named points and mapped camps sat one line point too far along, up to 445 m on straight stretches (Hispar La). All lines were measured again, so the route files change for most treks by a few metres. The hidden sketch `snow-lake-out-and-back` now follows the glacier too.
+- In `waypoints.txt` a point ending in `~` is one we placed ourselves by height (position `estimated`); the name `-` only steers the line.
+
 ## 2026-12-26, owner's agent: the panorama draws once, then slides (`?pano=2`, a test version)
 
 - Without `?pano=2` nothing changes. With it, `src/pano-slide.js` keeps the finished picture in tiles of screen pixels. The panorama maps azimuth to x and height angle to y in a straight line, so turning and tilting only move the picture: a frame lays the tiles out and draws at most a strip. It stays at full sharpness while it moves, and a stop no longer waits for the distances (they arrive a few frames later, `GLPano.idle`).

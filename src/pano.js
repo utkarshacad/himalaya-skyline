@@ -106,24 +106,40 @@ function loadTile(z, x, y) {
   return p;
 }
 
+// for long work on the page's own thread: after a few milliseconds of it, the page gets to draw a frame
+function breather() {
+  let since = performance.now(), most = 4;
+  return async () => {
+    const t = performance.now(); if (t - since < most) return;
+    await new Promise((go) => setTimeout(go));
+    since = performance.now(); most = Math.max(4, (since - t) / 4);   // where a frame takes long, more is done between two: the pauses must not add up to a wait
+  };
+}
+const PIECE = 1 << 18;                                    // heights handled in one go (1 MB)
 const TILES_QUIET = 45000;   // no tile at all for this long: go on without the missing ones
-async function buildLevels(vp, onProgress) {
-  const specs = [{ z: 12, maxD: 7000, cover: 9000 }, { z: 11, maxD: 20000, cover: 23000 }, { z: 10, maxD: 72000, cover: 76000 }, { z: 9, maxD: vp.maxD, cover: vp.maxD + 8000 }];
-  const jobs = [];
+// which tiles the panorama of a spot needs: fine ones close by, coarser ones further out. -> { specs, jobs }; src/offline.js saves them
+function panoTiles(lat, lon, maxD = 235000) {
+  const specs = [{ z: 12, maxD: 7000, cover: 9000 }, { z: 11, maxD: 20000, cover: 23000 }, { z: 10, maxD: 72000, cover: 76000 }, { z: 9, maxD, cover: maxD + 8000 }], jobs = [];
   for (const s of specs) {
     const W = 256 * Math.pow(2, s.z);
-    const mpp = 40075016.7 * Math.cos(vp.lat * Math.PI / 180) / W;
-    const cx = (vp.lon + 180) / 360 * W, cy = (1 - mercN(vp.lat) / Math.PI) / 2 * W, r = s.cover / mpp;
+    const mpp = 40075016.7 * Math.cos(lat * Math.PI / 180) / W;
+    const cx = (lon + 180) / 360 * W, cy = (1 - mercN(lat) / Math.PI) / 2 * W, r = s.cover / mpp;
     const tx0 = Math.floor((cx - r) / 256), tx1 = Math.floor((cx + r) / 256), ty0 = Math.floor((cy - r) / 256), ty1 = Math.floor((cy + r) / 256);
-    const L = { z: s.z, W, maxD: s.maxD, x0: tx0 * 256, y0: ty0 * 256, w: (tx1 - tx0 + 1) * 256, h: (ty1 - ty0 + 1) * 256 };
-    L.data = new Float32Array(L.w * L.h).fill(NaN);   // tiles that never arrive stay NaN: elevAt falls through to the coarser level
-    s.L = L;
+    s.L = { z: s.z, W, maxD: s.maxD, x0: tx0 * 256, y0: ty0 * 256, w: (tx1 - tx0 + 1) * 256, h: (ty1 - ty0 + 1) * 256 };
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
       // skip corner tiles that lie fully outside the circle
       const nx = Math.max(tx * 256, Math.min(cx, tx * 256 + 256)), ny = Math.max(ty * 256, Math.min(cy, ty * 256 + 256));
       if (Math.hypot(nx - cx, ny - cy) > r) continue;
-      jobs.push({ L, tx, ty, z: s.z });
+      jobs.push({ L: s.L, tx, ty, z: s.z });
     }
+  }
+  return { specs, jobs };
+}
+async function buildLevels(vp, onProgress) {
+  const { specs, jobs } = panoTiles(vp.lat, vp.lon, vp.maxD), breathe = breather();      // tiles that are already here arrive all at once
+  for (const { L } of specs) {
+    L.data = new Float32Array(L.w * L.h);
+    for (let i = 0; i < L.data.length; i += PIECE) { L.data.fill(NaN, i, i + PIECE); await breathe(); }   // tiles that never arrive stay NaN: elevAt falls through to the coarser level
   }
   let done = 0, failed = 0, over = false, clock = 0, giveUp;
   const quiet = new Promise((go) => { giveUp = go; }), beat = () => { clearTimeout(clock); clock = setTimeout(giveUp, TILES_QUIET); };
@@ -134,7 +150,7 @@ async function buildLevels(vp, onProgress) {
     while (queue.length) {
       const j = queue.shift();
       try {
-        const t = await loadTile(j.z, j.tx, j.ty); if (over) return;
+        const t = await loadTile(j.z, j.tx, j.ty); await breathe(); if (over) return;
         const ox = j.tx * 256 - j.L.x0, oy = j.ty * 256 - j.L.y0;
         for (let r = 0; r < 256; r++) j.L.data.set(t.subarray(r * 256, r * 256 + 256), (oy + r) * j.L.w + ox);
       } catch (e) { if (over) return; failed++; }
@@ -211,6 +227,7 @@ SAVE.marks = SAVE.marks || {};
 // Fly-up: raise the eye above the viewpoint, PeakFinder's "elevation offset"
 const FLY = [0, 300, 800, 1600, 3000, 5000];
 let eyeOff = 0, eyeTarget = 0;                            // v3: the eye eases toward eyeTarget (drag-to-fly)
+const eyeGo = { e: 0, n: 0 };                             // metres east and north of the viewpoint, while flying to another peak (src/peak-fly.js)
 const EYE_MAX = 5000;
 const FOV_MIN = 2.5 * Math.PI / 180, FOV_MAX = 120 * Math.PI / 180;
 function clampPitch(p) { return Math.max(-0.45, Math.min(0.75, p)); }
@@ -220,7 +237,8 @@ const PanoCam = {
   look(heading, pitch) { view.heading = heading; view.pitch = pitch; },
   lens(hfov) { view.hfov = fovTarget = hfov; },
   eye(m) { eyeOff = m; },
-  resetEye() { eyeOff = eyeTarget = 0; },
+  resetEye() { eyeOff = eyeTarget = eyeGo.e = eyeGo.n = 0; },
+  go(e, n, up) { eyeGo.e = e; eyeGo.n = n; eyeOff = eyeTarget = up; },   // the ground was built around the viewpoint: look only straight ahead on the way (drawn are the columns in view from there)
   zoomTo(hfov) { fovTarget = Math.max(FOV_MIN, Math.min(FOV_MAX, hfov)); },
   flyTo(m) { eyeTarget = Math.max(0, Math.min(EYE_MAX, m)); },
   stepZoom(dt) {                                          // true while the lens is still moving
@@ -238,6 +256,7 @@ const PanoCam = {
 };
 function setEyeOffset(m) { PanoCam.flyTo(m); if (PANO2 && m > 0) finishMesh(GLPano.mesh); requestDraw(); }
 const curEye = () => CUR.eye + eyeOff;
+const shownEye = () => (CUR.def.tall || CUR.eye) + eyeOff;   // the height one reads: on a peak its real one, the drawn top is a little lower
 // ?paint, a test version: Kala Patthar's panorama painted once, with a sun that moves. Its files are loaded only with the switch.
 // The painting stands 70 m above the listed spot, so there the game's eye does too: names, distances and flying up then agree with it
 const PAINT = /[?&]paint\b/.test(location.search);
@@ -341,7 +360,7 @@ async function buildMesh(opts = {}) {
   stats.meshBuilds++; stats.meshPeakMB = peak / 1048576; stats.meshMs = performance.now() - t0;
   return { cmd: 'mesh', cols, rows, light, moonAz, crew: workers[0], pos, attr, index: meshIndex(cols, rows), rings: meshRings(rows, MESH_D0, MESH_MAXD) };
 }
-// ?pano=2: the same mesh in sectors (buildSector in src/mesh.js), first with the look of the ground in sight only
+// not with ?pano=1: the same mesh in sectors (buildSector in src/mesh.js), first with the look of the ground in sight only
 async function sectors(msg, crews, each) {
   const crew = workers[0], left = Array.from({ length: MESH_COLS / SECTOR }, (_, i) => i * SECTOR);
   await Promise.all(workers.slice(0, crews).map(async (w) => {
@@ -354,12 +373,12 @@ async function sectors(msg, crews, each) {
 }
 let finishT = 0, CUR_EYE = 0;                                          // the eye the sectors are built for: the viewpoint's own, on the ground
 async function buildSeen(opts) {
-  const light = opts.light || meshLight(), moonAz = opts.moonAz != null ? opts.moonAz : (opts.main || 0) - MOON_LEFT, t0 = performance.now(), parts = [];
+  const light = opts.light || meshLight(), moonAz = opts.moonAz != null ? opts.moonAz : (opts.main || 0) - MOON_LEFT, t0 = performance.now(), parts = [], up = opts.look ? null : GLPano.startMesh();
   const all = eyeOff > 0 && opts.eye == null;           // seen from the air (a new place starts on the ground: only its build brings its own eye)
   if (opts.eye != null) CUR_EYE = opts.eye;
-  await sectors({ sun: bakeSun(light, moonAz), look: !!opts.look, all }, workers.length, (p) => parts.push(p));
+  await sectors({ sun: bakeSun(light, moonAz), look: !!opts.look, all }, workers.length, (p) => { parts.push(p); if (up) GLPano.putPart(up, p); });
   stats.meshBuilds++; stats.meshMs = performance.now() - t0;
-  return { cols: MESH_COLS, rows: MESH_ROWS, light, moonAz, crew: workers[0], parts, eye: CUR_EYE, whole: all };
+  return { cols: MESH_COLS, rows: MESH_ROWS, light, moonAz, crew: workers[0], parts, up, eye: CUR_EYE, whole: all };
 }
 // the look of the ground out of sight, for a raised eye: worked out quietly once the panorama is open, by half the workers
 async function finishMesh(m) {
@@ -394,12 +413,25 @@ async function startWorkers(levels, vpMsg) {
   stopWorkers();
   const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
   workers = Array.from({ length: n }, makeWorker);
-  await Promise.all(workers.map(w => new Promise((res) => { w._ready = res; w.postMessage({ cmd: 'init', levels, vp: vpMsg }); })));
+  // the terrain is some 36 MB and each worker needs its own: copied in one go it held the page up for several frames
+  const mine = workers, all = Promise.all(mine.map((w) => new Promise((res) => { w._ready = res; }))), breathe = breather();
+  for (const w of mine) {
+    w.postMessage({ cmd: 'init', levels: levels.map((l) => ({ ...l, data: null })), vp: vpMsg });
+    for (let k = 0; k < levels.length; k++) for (let i = 0; i < levels[k].data.length; i += PIECE) {
+      if (workers !== mine) return;                        // another place took over
+      const part = levels[k].data.slice(i, i + PIECE); w.postMessage({ cmd: 'heights', level: k, at: i, part }, [part.buffer]); await breathe();
+    }
+    w.postMessage({ cmd: 'whole' });
+  }
+  await all;
 }
 function stopWorkers() { for (const w of workers) w.terminate(); workers = []; dropGen(G); dropGen(Gprev); G = Gprev = null; }
 
 // ---------- generations ----------
-function cssSize() { return { W: stage.clientWidth, H: stage.clientHeight }; }
+function cssSize() { return cssSize.held || { W: stage.clientWidth, H: stage.clientHeight }; }
+// One measurement for a whole frame: asked again after a tag has moved, the browser lays the page out anew each time,
+// which cost over a quarter of a fly-up on a phone-slow laptop. The size cannot change inside a frame.
+cssSize.hold = (on) => { cssSize.held = null; if (on) cssSize.held = cssSize(); };
 // Canvas sizes in device pixels (Swarm study, 18 Dec). A canvas whose buffer is a pixel off its on-screen size gets
 // resampled by the browser and looks soft. Sizes come from the fractional CSS box (clientWidth rounds), refined by
 // ResizeObserver's device-pixel-content-box where the browser reports it; that box only corrects rounding, so it
@@ -468,7 +500,7 @@ function visibleReady(g) {
 }
 // does the current generation still cover the view sharply?
 function onSettle() {
-  if (GLPano.ok) return glSettle();
+  if (GLPano.ok) { cssSize.hold(true); try { glSettle(); } finally { cssSize.hold(false); } return; }
   if (!CUR || !G || flying || intro) return;
   const { W, H } = cssSize(), cssPpr = W / view.hfov;
   const z = cssPpr * G.s / G.ppr;
@@ -490,7 +522,7 @@ function drawGen(g, W, H, cssPpr, dpr, ctx = pctx) {
     }
   }
 }
-let paperUp = '';                                         // ?pano=2: the paper colour now on the canvas under the GPU picture
+let paperUp = '';                                         // not with ?pano=1: the paper colour now on the canvas under the GPU picture
 function repaintPaper() { paperUp = ''; }
 function drawPano() {
   const { W, H } = cssSize(), dpr = pano.width / W, cssPpr = W / view.hfov;
@@ -513,8 +545,9 @@ function snowLineAt(lat, lon) {
 function drawGL() {
   if (!GLPano.ok || !GLPano.mesh || !CUR || Warm.parked) return;   // a warm build's mesh waits unseen until Dive in
   const V = drawGL.v || (drawGL.v = {});
-  V.heading = view.heading; V.pitch = view.pitch; V.hfov = view.hfov; V.eye = curEye(); V.ground = CUR.ground; V.maxD = PREFS.vis * 1000;
-  V.W = stage.clientWidth; V.H = stage.clientHeight; V.dpr = window.devicePixelRatio || 1;
+  V.heading = view.heading; V.pitch = view.pitch; V.hfov = view.hfov; V.eye = curEye(); V.maxD = PREFS.vis * 1000;
+  V.ground = eyeGo.e || eyeGo.n ? null : CUR.ground; V.east = eyeGo.e; V.north = eyeGo.n;
+  const { W, H } = cssSize(); V.W = W; V.H = H; V.dpr = window.devicePixelRatio || 1;
   V.snowLine = snowLineAt(CUR.def.lat, CUR.def.lon); V.place = CUR.def.id; V.up = eyeOff;
   if (!GLPano.still) GLPano.frameTime(performance.now());   // moving: time the frames and adapt the budget
   GLPano.render(V);
@@ -539,7 +572,8 @@ function glSettle() {
   if (!GLPano.slides) GLPano.readDepthGrid(4);           // the tiles bring their own distances, without a wait
   glRivers();
   if (scopeOn) updateScope(true);
-  if (PANO2) { clearTimeout(finishT); finishT = setTimeout(() => finishMesh(GLPano.mesh), 1500); }
+  // never during a dive: the map needs the processor then, and the landing settles once more
+  if (PANO2) { clearTimeout(finishT); finishT = setTimeout(() => { if (!Warm.diving && !intro) finishMesh(GLPano.mesh); }, 1500); }
   drawPano(); updateLabels(); drawCompass(); drawRose(); drawMini();   // the rest of a frame, without drawing the GL one twice
 }
 function revealPano() { const v = $('veil'); if (v.style.opacity !== '0') v.style.opacity = '0'; }
@@ -551,6 +585,12 @@ function project(az, d, h) {
   const { W, H } = cssSize(), p = W / view.hfov;
   const alt = Math.atan2(h - d * d * CURV - curEye(), d);
   return { x: W / 2 + angDiff(az, view.heading) * p, y: H / 2 - (alt - view.pitch) * p, alt };
+}
+// Where a peak's name points: its top, or the crest of its own mountain while that hides the top (p.crest, ownRidge).
+// Flying up, the top rises past the crest and takes the name back, without a jump: both are drawn in the top's direction.
+function projectPeak(p) {
+  const top = project(p.az, p.d, p.hs), crest = p.crest && project(p.az, p.crest.d, p.crest.h);
+  return crest && crest.y < top.y ? crest : top;
 }
 function depthAtAng(g, az, alt) {
   if (GLPano.ok) return glDepthAtAng(az, alt);
@@ -718,7 +758,9 @@ const GLPano = (() => {
       () => { gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); draw(progSky, fbo); },
       () => filled((b) => meshAttribs(b, b), () => { gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LESS); draw(progT, fbo); }),
       () => flat(progCrest, crestFbo), () => flat(progEdge, null), () => flat(progOutl, null),
-      ...(PANO2 ? [() => { try { if (!slide) makeSlide(); slide.warm(); } catch (e) { console.warn('panorama tiles: ' + e.message); slideOff = true; } }] : []),
+      ...(PANO2 ? [() => {
+        try { if (!slide) makeSlide(); slide.warm(); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+        catch (e) { console.warn('panorama tiles: ' + e.message); slideOff = true; } }] : []),
     ];
   }
   // how the mesh's numbers are laid out, for the vertex array being filled
@@ -729,7 +771,7 @@ const GLPano = (() => {
   }
   function setup() {
     jobs = null; built = false; grounds = []; kpc = gl.getExtension('KHR_parallel_shader_compile');
-    vao = null; nIdx = 0; fbo = null; crestFbo = null; texCrest = null; P.texCam = null; lastKey = ''; fw = fh = 0; P.halved = false; if (slide) slide.lost(); if (P.paint) P.paint.lost();
+    vao = null; nIdx = 0; fbo = null; crestFbo = null; texCrest = null; coming = null; P.texCam = null; lastKey = ''; fw = fh = 0; P.halved = false; if (slide) slide.lost(); if (P.paint) P.paint.lost();
   }
   P.init = (canvas) => {
     P.canvas = canvas;
@@ -756,44 +798,65 @@ const GLPano = (() => {
     } catch (e) { console.warn('WebGL2 panorama unavailable', e); P.ok = false; }
     return P.ok;
   };
-  // ?pano=2: one buffer of vertices, column after column (the first column again at the end), cut into sectors of 64 columns. Numbers
-  // inside a sector fit 16 bits, so one short index serves the whole ground, and a second one holds only the triangles in sight
-  function setSectors(m) {
-    const { cols, rows } = m, bytes = (cols + 1) * rows * 12, bufs = [0, 1, 2, 3].map(() => gl.createBuffer()), n = cols / SECTOR;
-    P.mesh = { cols, rows, light: m.light, moonAz: m.moonAz, crew: m.crew, eye: m.eye, whole: !!m.whole, sec: [] }; P._bufs = bufs; aimMoon();
+  // not with ?pano=1: the ground in sectors of 64 columns, each with buffers of its own, filled in one go: no driver has to copy the whole
+  // ground to change a part. Numbers inside a sector fit 16 bits, so one short index serves them all, and each has a second
+  // one with only the triangles in sight. A sector goes up as soon as its worker is done, so no single frame carries them all.
+  let coming = null;                                       // the mesh on its way; setMesh puts it to use, and one that never arrives makes room for the next
+  const buffer = (kind, data) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, gl.STATIC_DRAW); return b; };
+  const dropSectors = (m) => { if (m) for (const S of m.sec) if (S) { gl.deleteVertexArray(S.va); for (const b of S.bufs) gl.deleteBuffer(b); } };
+  P.startMesh = () => { dropSectors(coming); return (coming = { sec: [] }); };
+  P.putPart = (up, p) => {
+    if (up !== coming || gl.isContextLost()) return;
     gl.bindVertexArray(null);
-    for (const b of [0, 1]) { gl.bindBuffer(gl.ARRAY_BUFFER, bufs[b]); gl.bufferData(gl.ARRAY_BUFFER, bytes, gl.STATIC_DRAW); }
-    for (const p of m.parts) { putColumns(0, p.c0, p.pos, 3); P.setLook(p); }
+    const pos = buffer(gl.ARRAY_BUFFER, p.pos), attr = buffer(gl.ARRAY_BUFFER, p.attr), seen = buffer(gl.ELEMENT_ARRAY_BUFFER, p.index), va = gl.createVertexArray();
+    gl.bindVertexArray(va); meshAttribs(pos, attr); gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
+    up.sec[p.c0 / SECTOR] = { va, bufs: [pos, attr, seen], start: p.start };
+  };
+  function setSectors(m) {
+    const { cols, rows } = m; let up = m.up;
+    if (!up || up !== coming) { up = P.startMesh(); for (const p of m.parts) P.putPart(up, p); }   // the graphics context was lost on the way
+    coming = null;
+    P.mesh = { cols, rows, light: m.light, moonAz: m.moonAz, crew: m.crew, eye: m.eye, whole: !!m.whole, sec: up.sec }; aimMoon();
     const all = new Uint16Array(SECTOR * (rows - 1) * 6); let k = 0;
     for (let c = 0; c < SECTOR; c++) for (let a = c * rows; a < (c + 1) * rows - 1; a++) for (const v of [a, a + rows, a + 1, a + rows, a + rows + 1, a + 1]) all[k++] = v;
-    vao = [];
-    for (let i = 0; i < n; i++) { const va = gl.createVertexArray(); vao.push(va); gl.bindVertexArray(va); meshAttribs(bufs[0], bufs[1], i * SECTOR * rows * 12); }
-    gl.bindVertexArray(null);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufs[2]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, all, gl.STATIC_DRAW);
-    let seen = 0; for (const p of m.parts) seen += p.index.length;
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufs[3]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, seen * 2, gl.STATIC_DRAW); seen = 0;
-    for (const p of m.parts) { gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, seen * 2, p.index); P.mesh.sec[p.c0 / SECTOR] = { at: seen, start: p.start }; seen += p.index.length; }
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
-    nIdx = cols * (rows - 1) * 6; P.mesh.seen = seen;
+    gl.bindVertexArray(null); P._bufs = [buffer(gl.ELEMENT_ARRAY_BUFFER, all)]; gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
+    vao = up.sec.map((S) => S.va); nIdx = cols * (rows - 1) * 6; P.mesh.seen = up.sec.reduce((n, S) => n + S.start[SECTOR], 0);
   }
-  // a sector's numbers (per: how many a vertex has) into buffer b; the first column goes in at the end as well
-  function putColumns(b, c0, data, per) {
-    const { cols, rows } = P.mesh; gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, P._bufs[b]);
-    gl.bufferSubData(gl.ARRAY_BUFFER, c0 * rows * 12, data); if (!c0) gl.bufferSubData(gl.ARRAY_BUFFER, cols * rows * 12, data, 0, rows * per);
-  }
-  P.setLook = (p) => putColumns(1, p.c0, p.attr, 6);
+  // the tiles' memory too, before the first frame needs it: while the place's card is read, or else at the tap. A card put away gives it back
+  P.dropRoom = () => { wanted = false; if (slide && !P.ready && !Warm.diving) slide.release(); };
+  // Some 50 MB in one go, in the frame of the tap, made the canvas beside it wait for the driver: one piece every third frame.
+  let taking = false, wanted = false;
+  P.makeRoom = () => {
+    wanted = true; if (!PANO2 || !vao || slideOff || taking) return;
+    let n = 0; taking = true; measureDevice(stage, P.DPR_MAX);   // the browser tells the exact size a frame later
+    const piece = () => {
+      taking = false; if (!wanted || !vao || slideOff || gl.isContextLost()) return;
+      let more = true;
+      if (++n % 3 === 0) try {
+        if (n === 3) {
+          const W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
+          if (!slide) makeSlide();
+          measureDevice(stage, P.DPR_MAX); const k = still3({ W, H, dpr: devicePixelRatio || 1 }); slide.room(k.bw, k.bh);
+        }
+        more = slide.step();
+      } catch (e) { slideOff = !gl.isContextLost(); return; }
+      if (more) { taking = true; requestAnimationFrame(piece); }
+    };
+    requestAnimationFrame(piece);
+  };
+  P.setLook = (p) => { gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, P.mesh.sec[p.c0 / SECTOR].bufs[1]); gl.bufferData(gl.ARRAY_BUFFER, p.attr, gl.STATIC_DRAW); };
   // columns c .. c+n-1 (no further than the last one), of all the ground or of the part in sight; returns the indices drawn
   function drawSectors(c, n, seen) {
     const per = (P.mesh.rows - 1) * 6; let drawn = 0;
     while (n > 0) {
       const i = Math.floor(c / SECTOR), a = c - i * SECTOR, k = Math.min(n, SECTOR - a), S = P.mesh.sec[i];
-      const from = seen ? S.at + S.start[a] : a * per, count = seen ? S.start[a + k] - S.start[a] : k * per;
-      gl.bindVertexArray(vao[i]); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, P._bufs[seen ? 3 : 2]); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, from * 2);
+      const from = seen ? S.start[a] : a * per, count = seen ? S.start[a + k] - S.start[a] : k * per;
+      gl.bindVertexArray(S.va); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, seen ? S.bufs[2] : P._bufs[0]); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, from * 2);
       drawn += count; c += k; n -= k;
     }
     return drawn;
   }
-  const freeMesh = () => { for (const a of [].concat(vao || [])) gl.deleteVertexArray(a); vao = null; for (const b of P._bufs || []) gl.deleteBuffer(b); P._bufs = []; };
+  const freeMesh = () => { if (P.mesh && P.mesh.sec) dropSectors(P.mesh); else if (vao) gl.deleteVertexArray(vao); vao = null; for (const b of P._bufs || []) gl.deleteBuffer(b); P._bufs = []; };
   P.setMesh = (m) => {
     if (m.parts) { P.ready = false; litAt = 0; freeMesh(); return setSectors(m); }
     P.ready = false; P.mesh = { cols: m.cols, rows: m.rows, light: m.light, moonAz: m.moonAz, crew: m.crew }; litAt = 0; aimMoon();   // the arrays live on the GPU only
@@ -811,7 +874,8 @@ const GLPano = (() => {
   P.setLight = (m) => {
     if (m.parts) { for (const p of m.parts) P.setLook(p); P.mesh.light = m.light; P.mesh.whole = !!m.whole; litAt = performance.now(); return; }
     gl.bindBuffer(gl.ARRAY_BUFFER, P._bufs[1]); gl.bufferData(gl.ARRAY_BUFFER, m.attr, gl.STATIC_DRAW); P.mesh.light = m.light; litAt = performance.now(); };
-  P.clearMesh = () => { P.ready = false; P.mesh = null; dropPaint(); if (PANO2) { freeMesh(); P.slides = false; if (slide) slide.release(); }   // back on the map: the tiles' memory goes back too
+  P.clearMesh = () => { P.ready = false; dropPaint(); if (PANO2) { freeMesh(); dropSectors(coming); coming = null; P.slides = false; if (slide) slide.release(); }   // the tiles' memory goes back too
+    P.mesh = null;
     if (vao && gl) gl.deleteVertexArray(vao); for (const b of P._bufs || []) gl.deleteBuffer(b); P._bufs = []; vao = null; nIdx = 0; };
   // every colour of a theme as a Float32Array, prepared once (nothing is converted per frame)
   // the dark look's light stands where the mesh's shadows were cast from
@@ -1000,7 +1064,7 @@ const GLPano = (() => {
       // one ground, drawn by the program of the look T has
       const ground = (pr, T, rock) => {
         gl.useProgram(pr.p); const u = pr.u;
-        gl.uniform1f(u.uHeading, v.heading); gl.uniform1f(u.uPitch, v.pitch); gl.uniform1f(u.uPpr, ppr); gl.uniform1f(u.uEye, v.eye);
+        gl.uniform1f(u.uHeading, v.heading); gl.uniform1f(u.uPitch, v.pitch); gl.uniform1f(u.uPpr, ppr); gl.uniform1f(u.uEye, v.eye); gl.uniform2f(u.uGo, v.east || 0, v.north || 0);
         gl.uniform1f(u.uW, v.W); gl.uniform1f(u.uH, v.H); gl.uniform1f(u.uCurv, CURV); gl.uniform1f(u.uFar, GL_FAR); gl.uniform1f(u.uMaxD, v.maxD);
         gl.uniform3fv(u.uNear, T.near); gl.uniform3fv(u.uGlow, T.glow); gl.uniform3fv(u.uDeep, T.deep); gl.uniform3fv(u.uMist, T.mist);
         gl.uniform3fv(u.uFarC, T.far); gl.uniform3fv(u.uHor, T.skyHor);
@@ -1017,7 +1081,7 @@ const GLPano = (() => {
         gl.uniform1f(u.uHaze, T.haze); gl.uniform1f(u.uMistK, T.mistK); gl.uniform1f(u.uMistLo, T.mistLo); gl.uniform1f(u.uMistHi, T.mistHi);
         setDuskU(u, T);
         // only the columns in view (x depends on azimuth alone), plus a margin; two ranges across the seam
-        const secs = P.mesh.sec, seen = !!secs && v.eye === P.mesh.eye;   // from the ground: only the triangles in sight
+        const secs = P.mesh.sec, seen = !!secs && v.eye === P.mesh.eye && !v.east && !v.north;   // from the ground: only the triangles in sight
         if (!secs) gl.bindVertexArray(vao);
         const cols = P.mesh.cols, per = nIdx / cols, colW = TAU / cols, half = v.hfov / 2;
         const c0 = Math.floor((v.heading - half) / colW) - 2, n = Math.floor((v.heading + half) / colW) + 2 - c0 + 1;
@@ -1069,8 +1133,10 @@ const GLPano = (() => {
   }
   // the tiles (src/pano-slide.js): usable while the picture depends on nothing but the direction
   let slide = null, slideOff = false;
+  // a tile outlives the reveal it may be drawn in, so it is drawn as if there were none
+  const bare = (f) => { const s = P.sweep; P.sweep = null; try { return f(); } finally { P.sweep = s; } };
   const makeSlide = () => { slide = P.slide = PanoSlide.create(gl, {
-    scene: (sv, to) => { if (scene(sv, to) < 0) throw new Error('scene'); }, finish: (t, x, y) => finishPass(v0, theme, t.col, t.dep, x, y) }); };
+    scene: (sv, to) => { if (bare(() => scene(sv, to)) < 0) throw new Error('scene'); }, finish: (t, x, y) => bare(() => finishPass(v0, theme, t.col, t.dep, x, y)) }); };
   const still3 = (v) => { const k = Math.min(P.DPR_MAX, v.dpr || 1, Math.sqrt(P.STILL_PX / Math.max(1, v.W * v.H))) * (P.halved ? 0.5 : 1), ex = deviceSize(stage);
     return ex && k >= Math.min(P.DPR_MAX, v.dpr || 1) && ex.cssW === v.W && ex.cssH === v.H ? { bw: ex.w, bh: ex.h, s: ex.w / v.W } : { bw: Math.round(v.W * k), bh: Math.round(v.H * k), s: k }; };
   const lightDone = () => { const B = theme && theme.bake, own = !!B && P.mesh.light === (theme.rock ? 'moon' : 'sun'); return !own || performance.now() - litAt >= LIGHT_MS; };
@@ -1091,34 +1157,34 @@ const GLPano = (() => {
   }
   // true: this frame came from the tiles (or the picture already up is right and they are nearly ready)
   function slideFrame(v) {
-    filling = false;
-    P.slides = PANO2 && !slideOff && !!vao && !!nIdx && !dusk && P.sweep == null && P.style !== 'outline' && !!theme && lightDone();
-    if (!P.slides) return false;
+    filling = roomy = false;
+    const can = PANO2 && !slideOff && !!vao && !!nIdx && !dusk && !v.east && !v.north && P.style !== 'outline' && !!theme && lightDone();
+    P.slides = can && P.sweep == null; roomy = can;
+    if (!P.slides && !(can && P.ready && ++sweeps % 5 === 0)) return false;   // while the ranges are being revealed, a strip every few frames: at the landing the picture is ready
     try {
       if (!slide) makeSlide();
       const k = still3(v); k.ppr = v.W / v.hfov; v0 = v;
-      const same = slide.aim(v, k, [k.ppr, k.s, k.bw, k.bh, v.eye, v.ground, v.maxD, v.snowLine, theme,
-        P.mesh, P.mesh.light, v.eye === P.mesh.eye || !!P.mesh.whole, P.art.edges, P.art.snow, P.art.contours]);
-      if (!same) { slide.covered = false; if (!P.still) return false; }   // the lens or the eye is moving: no tile would last longer than this frame
-      if (!slide.complete(slide.covered ? 9 : P.still ? 3 : 1)) {   // filling up after a change: a run or two a frame, and the picture on screen stays
-        slide.covered = false; filling = P.fading = true;
-        return P.still && !!last && last.key === lookKey(v);
-      }
-      slide.covered = true;
+      const up = !!last && last.key === lookKey(v);        // this very picture is on screen already; a softer frame of a move stays until its tiles are there
+      const got = slide.frame(v, k, [k.s, k.bw, k.bh, v.eye, v.ground, v.maxD, v.snowLine, theme,
+        P.mesh, P.mesh.light, v.eye === P.mesh.eye || !!P.mesh.whole, P.art.edges, P.art.snow, P.art.contours], P.still || !P.slides, up || !P.slides);
+      if (!P.slides) { if (got === 'shown') slide.ahead(true); return false; }
+      if (got === 'direct') { filling = P.still; return false; }
+      filling = P.fading = !slide.settled;                 // sharper tiles are on their way: a run a frame
+      if (got === 'not yet') return up;                    // the picture on screen stays until they are there
       if (P.canvas.width !== k.bw || P.canvas.height !== k.bh) { P.canvas.width = k.bw; P.canvas.height = k.bh; }
-      slide.show(); P.fading = false; P.ready = true;
+      slide.show(); P.ready = true;
       remember(v, k.bw, k.bh, k.s, k.ppr); last.slid = true;
       return true;
     } catch (e) { if (!gl.isContextLost()) { console.warn('panorama tiles: ' + e.message); slideOff = true; P.slides = false; } return false; }
   }
-  let v0 = null, filling = false;
+  let v0 = null, roomy = false, filling = false, sweeps = 0, rest = false;
   const lookKey = (v) => [v.heading, v.pitch, v.hfov, v.eye, v.maxD, v.W, v.H, theme && theme.name, P.mesh && P.mesh.light, P.art.edges, P.art.snow, P.art.contours, P.style].join();
   // between frames, when nobody asked for a picture: the next tile beyond the view, and the distances that have arrived
-  P.idle = () => {
+  P.idle = (ask) => {                                      // ask: somebody wants distances during a move too
     if (P.paint && P.paint.shown) { if (P.paint.work(!P.still)) requestDraw(); if (!P.slides || last && last.painted) return false; }
-    if (!slide || !P.slides || !slide.covered || !vao || gl.isContextLost()) return false;
-    if (slide.collect() && !slide.waiting() && P.still) return true;
-    if (slide.drew) slide.drew = false; else slide.ahead();   // a frame that had to draw a strip itself is not given a second one
+    if (!slide || !P.slides || !slide.covered || !vao || gl.isContextLost() || groundWaits()) return false;
+    if ((P.still || ask || slide.waiting() > 12) && slide.collect() && !slide.waiting() && P.still) return true;
+    if (slide.drew) slide.drew = false; else if (P.still || (rest = !rest)) slide.ahead();   // a frame that had to draw a strip itself is not given a second one
     return false;
   };
   P.setStillWhole = (on) => { slideOff = on; };           // tests: the same view without the tiles
@@ -1127,15 +1193,23 @@ const GLPano = (() => {
   const drawWhole = () => {
     if (last && last.painted) { const { bw, bh, s, ppr } = last; if (build() && target(bw, bh)) { scene(last, { fbo, w: bw, h: bh, s, ppr }); gl.bindFramebuffer(gl.FRAMEBUFFER, null); } return; }
     if (!last || !last.slid) return; const v = { ...v0, ...slide.origin() }, off = slideOff; slideOff = true; P.render(v); slideOff = off; };
+  // is the ground's program still being built? The driver is asked only until it has been used once: P.idle comes by at every frame
+  const groundWaits = () => {
+    if (!kpc || !last || dusk || last.mesh !== P.mesh) return false;
+    const g = startGround(rockLook()); return !g.done && !gl.getProgramParameter(g.p, kpc.COMPLETION_STATUS_KHR);
+  };
   function drawLand(v) {
     if (!P.ok || !gl || gl.isContextLost() || !build()) return;
     // just after a theme switch: the view's last picture stays up until the driver has built the other ground, so nothing freezes
-    if (kpc && last && !dusk && last.mesh === P.mesh && !gl.getProgramParameter(startGround(rockLook()).p, kpc.COMPLETION_STATUS_KHR)) { P.fading = true; return; }
+    if (groundWaits()) { P.fading = true; return; }
     if (slideFrame(v)) return;
     let s = P.bufferScale(v.W, v.H, v.dpr), bw = Math.max(1, Math.round(v.W * s)), bh = Math.max(1, Math.round(v.H * s));
     const ex = deviceSize(stage);                          // full scale: match the screen exactly (measured on resize)
     if (ex && s >= Math.min(P.DPR_MAX, v.dpr || 1) && ex.cssW === v.W && ex.cssH === v.H) { bw = ex.w; bh = ex.h; s = bw / v.W; }
-    if (P.canvas.width !== bw || P.canvas.height !== bh) { P.canvas.width = bw; P.canvas.height = bh; }
+    // not with ?pano=1: a frame drawn smaller, while the eye moves, is scaled up onto a canvas that keeps its full size. Making the canvas and
+    // the targets anew at each start and stop of a flight held a frame up every time (iPhone 16, 27 Dec 2026)
+    const full = roomy ? still3(v) : null, grow = !!full && bw < full.bw && bh < full.bh, cw = grow ? full.bw : bw, ch = grow ? full.bh : bh;
+    if (P.canvas.width !== cw || P.canvas.height !== ch) { P.canvas.width = cw; P.canvas.height = ch; }
     if (!target(bw, bh)) {
       // the colour/distance target can't be built at this size: halve the scale once, then hand over to v2.4
       if (!P.halved) { P.halved = true; return P.render(v); }
@@ -1154,8 +1228,12 @@ const GLPano = (() => {
     // compose to the canvas
     if (outl) composeOutline(v, s, ppr, T, bw, bh, true);
     else {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, bw, bh);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, grow ? crestFbo : null); gl.viewport(0, 0, bw, bh);
       finishPass(v, T, texCol, texDep, 0, 0);
+      if (grow) {
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, crestFbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+        gl.blitFramebuffer(0, 0, bw, bh, 0, 0, cw, ch, gl.COLOR_BUFFER_BIT, gl.LINEAR); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      }
     }
     remember(v, bw, bh, s, ppr);
     if (vao && nIdx) P.ready = true;

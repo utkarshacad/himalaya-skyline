@@ -29,6 +29,7 @@ function buildLabelEls() {
     labelsEl.append(el, qs, q);
     markerEls.set(p, { el, q, qs, txt, stem: el.querySelector('.stem'), key: '' });
   }
+  PeakNames.start(CUR);
   makeRiverTags();
 }
 // quiz blanks: one dash per letter, a gap between words, no height
@@ -37,7 +38,7 @@ function labelHTML(p, blank) {
   if (blank) return blankHTML(p);
   const m = marksOf(p.name);
   const mk = (m.fav ? '♥' : '') + (m.flag ? '⚑' : '');
-  return (mk ? `<span class="mk">${mk}</span>` : '') + `${p.name}<small>${fmt(p.h)}<i>m</i></small>`;
+  return (mk ? `<span class="mk">${mk}</span>` : '') + `${p.name.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`)}` + (p.h ? `<small>${fmt(p.h)}<i>m</i></small>` : '');
 }
 function updateLabels() {
   if (!CUR) return;
@@ -45,7 +46,7 @@ function updateLabels() {
   const names = [], qs = [];
   for (const p of CUR.peaks) {
     const m = markerEls.get(p); if (!m) continue;
-    const pr = project(p.az, p.d, p.hs);
+    const pr = projectPeak(p);
     const on = p.visible && p.d < maxD && pr.x > -30 && pr.x < W + 30 && pr.y > 40 && pr.y < H - 20;
     const isSolved = solved[p.name] !== undefined, mk = marksOf(p.name);
     const wantName = on && (mode === 'all' || (mode === 'quiz' && isSolved) || (mode === 'marked' && isSolved && (mk.fav || mk.flag)));
@@ -76,6 +77,7 @@ function updateLabels() {
     n.m.el.classList.toggle('solved', n.isSolved);
     n.m.el.classList.toggle('sel', selPeak === n.p);
   }
+  PeakNames.draw(mode === 'all' && !Cam.on, names.length ? band : null, maxD);   // not over the camera: its photos keep the game's own peaks
   // quiz markers sit on the same band
   qs.sort((a, b) => a.pr.x - b.pr.x);
   let lastX = -1e9, k = 0;
@@ -166,8 +168,8 @@ function markBtn(p, kind) {
 const peakMeta = (p) => `${fmt(p.d / 1000)} km · ${(wrap(p.az) * 180 / Math.PI).toFixed(1)}° ${dirWord(p.az)}`;
 function showPeakInfo(p, praise, pts) {
   infoPeak = p; selPeak = p;
-  setInfo({ nm: (praise || '') + p.name, sub: `${fmt(p.h)} m`, meta: peakMeta(p) + (pts !== undefined ? ` · +${pts}` : ''), txt: p.fact,
-    acts: [markBtn(p, 'fav'), markBtn(p, 'flag')] }, scopeOn);
+  setInfo({ nm: (praise || '') + p.name, sub: p.h ? `${fmt(p.h)} m` : '', meta: peakMeta(p) + (pts !== undefined ? ` · +${pts}` : ''), txt: p.fact,
+    acts: [PeakFly.button(p), markBtn(p, 'fav'), markBtn(p, 'flag')] }, scopeOn);
   requestDraw();
 }
 // telescope: what is under the crosshair right now
@@ -180,7 +182,7 @@ function updateScope(force) {
   let best = null, bd = 60;
   for (const p of CUR.peaks) {
     if (!p.visible) continue;
-    const pr = project(p.az, p.d, p.hs), dd = Math.hypot(pr.x - W / 2, pr.y - H / 2);
+    const pr = projectPeak(p), dd = Math.hypot(pr.x - W / 2, pr.y - H / 2);
     if (dd < bd) { bd = dd; best = p; }
   }
   if (best) {
@@ -195,6 +197,7 @@ function updateScope(force) {
     return;
   }
   const d = depthAtAng(G, view.heading, view.pitch);
+  if (d !== d && GLPano.slides) return;                    // the tiles' distances are on their way: the card changes when they are here
   if (!(d === d) || d === Infinity) {
     const key = 'sky'; if (key === scopeKey && !force) return; scopeKey = key;
     setInfo({ nm: 'Open sky', meta: `${(wrap(view.heading) * 180 / Math.PI).toFixed(1)}° ${dirWord(view.heading)}` }, true); return;
@@ -255,7 +258,6 @@ $('mini-btn').onclick = () => {
   miniOn = !miniOn; mini.classList.toggle('off', !miniOn); $('mini-btn').classList.toggle('on', miniOn);
   $('mini-btn').setAttribute('aria-label', miniOn ? 'Hide the mini map' : 'Show the mini map'); if (miniOn) drawMini();
 };
-$('rose').onclick = () => { if (CUR && !flying) animateTo(0, view.pitch, 1300); };
 function drawRose() {
   const deg = wrap(view.heading) * 180 / Math.PI;
   $('rose-needle').setAttribute('transform', `rotate(${(Calm.needle() - deg).toFixed(2)})`);
@@ -306,7 +308,7 @@ function drawCompass() {
 // =====================================================================================
 // the height the panorama is seen from (viewpoint + fly height), in feet, shown under the height slider (owner, Dec 2026)
 const M_TO_FT = 3.28084;
-function flyAltText(eye) { return CUR ? `${fmt((eye == null ? curEye() : eye) * M_TO_FT)}<small>ft</small>` : ''; }
+function flyAltText(eye) { return CUR ? `${fmt((eye == null ? shownEye() : eye) * M_TO_FT)}<small>ft</small>` : ''; }
 function flyTravel() { return Math.max(1, $('fly-track').clientHeight - 28); }
 function updateFlyUIGL() {
   const f = eyeOff / EYE_MAX, tr = flyTravel();
@@ -314,7 +316,7 @@ function updateFlyUIGL() {
   $('fly-fill').style.height = (f * 100).toFixed(2) + '%';
   $('fly-track').setAttribute('aria-valuenow', Math.round(eyeOff));
   const a = $('fly-alt'); a.innerHTML = flyAltText(); a.classList.toggle('up', eyeOff >= 1);
-  $('pl-elev').textContent = `${fmt(curEye())} m`;
+  $('pl-elev').textContent = `${fmt(shownEye())} m`;
 }
 function updateFlyUI() {
   if (GLPano.ok) return updateFlyUIGL();
@@ -322,7 +324,7 @@ function updateFlyUI() {
   $('fly-down').disabled = flyIdx <= 0 || !!flying;
   const a = $('fly-alt'); a.innerHTML = flyAltText(CUR ? CUR.eye + FLY[flyIdx] : null);
   a.classList.toggle('up', flyIdx > 0);
-  $('pl-elev').textContent = `${fmt(curEye())} m`;
+  $('pl-elev').textContent = `${fmt(shownEye())} m`;
 }
 function flyStepFilm(dir) {
   if (flying || intro || !CUR || !workers.length) return;
@@ -368,7 +370,7 @@ function stepFly(t) {
     PanoCam.eye(f.to); flying = null; updateFlyUI();
   }
   requestDraw();
-  $('pl-elev').textContent = `${fmt(curEye())} m`;
+  $('pl-elev').textContent = `${fmt(shownEye())} m`;
 }
 function drawFly(W, H, dpr) {
   const f = flying, pos = f.pos;                          // 0 = snapshot, 1..nF = frames
@@ -535,7 +537,7 @@ function stepWarp(t) {
   if (u >= 1 && !f.endT && f.hasB && G && (visibleReady(G) || (f.wait = (f.wait || 0) + dt) > 2500)) { f.endT = t; PanoCam.eye(f.to); requestDraw(); flyGL().hide(); }
   if (f.endT && t - f.endT > 320) { flying = null; updateFlyUI(); }
   requestDraw();
-  $('pl-elev').textContent = `${fmt(curEye())} m`;
+  $('pl-elev').textContent = `${fmt(shownEye())} m`;
 }
 
 // =====================================================================================
@@ -549,7 +551,8 @@ function mapHfov() {
   return 2 * Math.atan(Math.tan(v / 2) * W / H);
 }
 function eyeCamera(heading, pitch) {
-  return map.calculateCameraOptionsFromCameraLngLatAltRotation([CUR.lon, CUR.lat], curEye(), heading * 180 / Math.PI, Math.max(30, Math.min(89, 90 + pitch * 180 / Math.PI)), 0);
+  const { e, n } = eyeGo, [lat, lon] = e || n ? geoFrom(CUR.lat, CUR.lon, Math.atan2(e, n), Math.hypot(e, n)) : [CUR.lat, CUR.lon];   // on the way to another peak
+  return map.calculateCameraOptionsFromCameraLngLatAltRotation([lon, lat], curEye(), heading * 180 / Math.PI, Math.max(30, Math.min(89, 90 + pitch * 180 / Math.PI)), 0);
 }
 async function buildRevealFrames(K) {
   const { W, H } = cssSize(), q = Math.min(1.25, window.devicePixelRatio || 1), cw = Math.round(W * q), ch = Math.round(H * q);
@@ -637,8 +640,9 @@ const Ripple = (() => {
       }
       for (const { n, tag, delay } of items) {
         // one keyframe: each piece ends on its own opacity (some tags are dimmed), not on 1. Tags skip the blur:
-        // there can be dozens of them, and a blur each is costly on a phone while the camera settles
-        const from = { offset: 0, opacity: 0, translate: `0 ${RP.rise}px` }; if (!tag) from.filter = `blur(${RP.blur}px)`;
+        // there can be dozens of them, and a blur each is costly on a phone while the camera settles. not with ?pano=1: no blur at
+        // all, it held frames up for 50 to 130 ms on a laptop (27 Dec)
+        const from = { offset: 0, opacity: 0, translate: `0 ${RP.rise}px` }; if (!tag && !PANO2) from.filter = `blur(${RP.blur}px)`;
         anims.push(n.animate([from], { duration: RP.duration, delay, easing: ease, fill: 'backwards' }));
       }
       last = { count: items.length, animations: anims.length, origin: [Math.round(ox), Math.round(oy)], t0: performance.now(),
@@ -738,7 +742,7 @@ function endPointer(e) {
   if (pointers.size < 2) pinchStart = null;
   if (pointers.size === 0) {
     stage.classList.remove('dragging');
-    if (dragStart && !dragStart.moved) { closeGuess(); if (!scopeOn) hideInfo(); closeTune(); }
+    if (dragStart && !dragStart.moved) { closeGuess(); if (!InView.tap(e) && !scopeOn) hideInfo(); closeTune(); }
     if (dragStart && performance.now() - lastMoveT > 90) vel = 0;
     dragStart = null;
     if (!reduced && Math.abs(vel) > 0.0002) coasting = true;
@@ -760,10 +764,12 @@ function setFov(f, immediate) {
   PanoCam.zoomTo(f);
   if (immediate || reduced) { PanoCam.lens(fovTarget); viewMoved(); }
 }
+let gliding = 0;
+function stopGlide() { gliding++; coasting = false; }      // whatever still moves the view by itself stops here
 function animateTo(heading, pitch, dur = 1100) {
-  const h0 = view.heading, p0 = view.pitch, dh = angDiff(heading, h0), t0 = performance.now();
+  const h0 = view.heading, p0 = view.pitch, dh = angDiff(heading, h0), t0 = performance.now(), mine = gliding;
   if (reduced) { PanoCam.look(heading, pitch); viewMoved(); return; }
-  const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = easeIO(k);
+  const step = (t) => { if (mine !== gliding) return; const k = Math.min(1, (t - t0) / dur), e = easeIO(k);
     PanoCam.look(wrap(h0 + dh * e), p0 + (pitch - p0) * e); viewMoved(); if (k < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
@@ -830,7 +836,10 @@ segInit('seg-theme', PREFS.theme, (v) => setAppTheme(v));
 if (!PREFS.lv2) setPrefs({ labels: 'all', lv2: 1 });   // one-time move off the old Quiz default
 // the "Peaks named" count shows only during the quiz (owner, 19 Dec)
 function paintQuizBtn() { const b = $('quiz-btn'), on = PREFS.labels === 'quiz'; $('pl-progress').parentElement.style.display = on ? '' : 'none'; if (!b) return; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'End the quiz and show the names' : 'Start the quiz'); }
-function setLabels(v) { setPrefs(v === 'quiz' ? { labels: v } : { labels: v, lastNames: v }); requestDraw(); paintQuizBtn(); }
+function setLabels(v) {
+  setPrefs(v === 'quiz' ? { labels: v } : { labels: v, lastNames: v }); requestDraw(); paintQuizBtn();
+  if (typeof InView !== 'undefined') InView.close();       // its names were for the other way of looking
+}
 // its code is not part of the page's start: fetched once the map shows (lateStart in home-map.js), or by the first tap
 function loadExploded() {
   return loadExploded.p || (loadExploded.p = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'src/exploded.js';

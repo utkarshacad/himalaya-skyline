@@ -6,9 +6,10 @@
 //    beforeSolve, afterSolve: [fn(p, pts)]   run around naming a peak
 //    goHome: [fn()]                    run first, when the panorama goes back to the map
 //    enterVp: [fn(def)]                run once a viewpoint's panorama is set up (CUR is ready)
+//    search: [fn()]                    run when the search field on the map opens
 //    treks: []                         the trek list; treks.js fills it (the exploded view reads it)
 // =====================================================================================
-const GameHooks = { refreshHome: [], selectVp: null, beforeSolve: [], afterSolve: [], goHome: [], enterVp: [], treks: [] };
+const GameHooks = { refreshHome: [], selectVp: null, beforeSolve: [], afterSolve: [], goHome: [], enterVp: [], search: [], treks: [] };
 
 // =====================================================================================
 //  Game: guessing
@@ -33,7 +34,7 @@ function closeGuess() { guessTarget = null; gEl.hidden = true; requestDraw(); }
 function positionGuess() {
   if (!guessTarget) return;
   const { W, H } = cssSize();
-  const pr = project(guessTarget.az, guessTarget.d, guessTarget.hs);
+  const pr = projectPeak(guessTarget);
   const gw = gEl.offsetWidth, gh = gEl.offsetHeight;
   let x = pr.x - gw / 2, y = pr.y + 24;
   if (W < 640) { x = (W - gw) / 2; y = H - gh - 60; }
@@ -133,9 +134,11 @@ async function prepareViewpoint(def, loud = true) {
   vp.lat = sn.lat; vp.lon = sn.lon; vp.eye = sn.h + def.eyeAdd; vp.ground = sn.h;
   // peaks: snap to the highest cell within 1.6 km. Some listed positions are a few km off the real summit (Dunagiri
   // snapped to a 6,112 m shoulder, so its name tag sat inside the mountain): when the terrain there is well below the
-  // listed height, look up to 5 km out, but never take a neighbour clearly higher than this peak.
-  vp.peaks = def.peaks.map(([name, lat, lon, h, fact], i) => {
+  // listed height, look up to 5 km out, but never take a neighbour clearly higher than this peak. near: another top
+  // stands so close that the tag would move onto it (Changabang's stood on Kalanka), so the search stays within this many metres.
+  vp.peaks = def.peaks.map(([name, lat, lon, h, fact, near], i) => {
     const snap = (fine) => {
+      if (near) return snapHigh(levels, lat, lon, near, Infinity, fine);
       let s = snapHigh(levels, lat, lon, 1600, Infinity, fine);
       if (s.h < h - 250) { const w = snapHigh(levels, lat, lon, 5000, h + 250, fine); if (w.h > s.h + 50) s = w; }
       return s;
@@ -185,7 +188,7 @@ function setDiving(on) { Warm.diving = on; }              // the dive (dive.js) 
 function warmViewpoint(def, opts = {}) {
   const j = Warm.job;
   if (j && j.def === def && !j.failed) return j.p;
-  const job = { def, id: ++Warm.seq, failed: false, t0: performance.now(), tReady: 0 };
+  const job = { def, id: ++Warm.seq, failed: false, t0: performance.now(), tReady: 0, after: opts.after };   // after: the picture on screen still needs its ground until this promise
   Warm.job = job;
   job.p = buildViewpoint(def, job, !!opts.loud).then((S) => { job.tReady = performance.now(); job.S = S; return S; },
     (e) => { job.failed = true; if (Warm.job === job) Warm.job = null; throw e; });
@@ -212,15 +215,23 @@ async function buildViewpoint(def, job, loud) {
     { lat: vp.lat, lon: vp.lon, eye: vp.eye, maxD: vp.maxD });
   warmLive(job);
   const w0 = workers[0];
+  vp.more = PeakNames.load(def);     // empty now, filled when the file is here: the panorama never waits for it
   // which quiz peaks can actually be seen (from the ground)
   const vis = await new Promise((res) => { w0._los = res; w0.postMessage({ cmd: 'los', eye: vp.eye, items: vp.peaks.map(p => p.los) }); });
-  vp.peaks.forEach((p, i) => { p.visible = vis[i] && p.d < vp.maxD - 5000; });
+  vp.peaks.forEach((p, i) => {
+    p.crest = vis[i] && vis[i].d && crestIsOf(p, vis[i], vp.peaks) ? vis[i] : null;
+    p.visible = (vis[i] === true || !!p.crest) && p.d < vp.maxD - 5000;
+  });
   // rivers from the terrain (z10 mosaic)
   const lvl = levels.findIndex(l => l.z === 10);
   const rv = RIVERS_ON ? await new Promise((res) => { w0._riv = res; w0.postMessage({ cmd: 'rivers', level: lvl, radius: 48000, threshold: 450 }); })
     : { lines: new ArrayBuffer(0), verts: new ArrayBuffer(0) };
   warmLive(job);
-  const main = vp.peaks.find(p => p.name === def.main && p.visible) || vp.peaks.find(p => p.visible) || vp.peaks[0] || null;   // null: the camera, far from every listed peak
+  const found = def.place ? await PeakNames.survey(vp, levels, w0) : null;    // a place from the search: its names and the best way to look
+  if (found) { warmLive(job); vp.more = found.names; }
+  const best = found && found.main;
+  const listed = () => vp.peaks.find(p => p.name === def.main && p.visible) || vp.peaks.find(p => p.visible) || vp.peaks[0] || null;   // null: the camera, far from every listed peak
+  const main = def.face != null ? { az: def.face, d: 40000, hs: vp.eye } : found ? best : listed();   // face: the way the flight was heading
   let mesh = null;
   if (GLPano.ok) {
     say('Building the terrain mesh', 1);
@@ -228,10 +239,11 @@ async function buildViewpoint(def, job, loud) {
     warmLive(job);
     if (!loud && map && map.isMoving) await waitFor(() => !map.isMoving() || Warm.diving || Warm.job !== job, 4000);
     warmLive(job);
+    if (job.after) { job.waiting = true; await job.after; warmLive(job); }
     // up to the GPU now (one upload, while the map stands still), kept out of sight until Dive in commits it
     Warm.parked = true; GLPano.setTheme(PREFS.theme); GLPano.setMesh(mesh); mesh = true; relight();
   }
-  return { def, vp, rv, main, mesh };
+  return { def, vp, rv, main, mesh, best };
 }
 // the panorama for `def`, from the warm build if there is one
 async function enterViewpoint(def) {
@@ -241,6 +253,7 @@ async function enterViewpoint(def) {
     commitViewpoint(S);
     return true;
   } catch (e) {
+    if (e.message === 'warm build replaced') { hideLoader(); return false; }     // left meanwhile, or another place took over: nothing failed
     console.error(e);
     Warm.job = null;
     fail('Terrain data didn\'t arrive', 'The elevation tiles were blocked or there is no internet connection. Open this file in Chrome or Edge with an internet connection; preview panes block outside data.');
@@ -257,7 +270,7 @@ function commitViewpoint(S) {
   resetPanoUi();
   openViewpoint({ def, ...vp, riverT: 450, startPitch }, { verts: RIVERS_ON ? verts : null, lines }, { heading: main ? main.az : 0, hfov: (W < 640 ? 50 : 62) * Math.PI / 180 });
   addDetailedRiversToMap(def.id, rivers);
-  if (GLPano.ok) GLPano.setTheme(PREFS.theme);
+  if (GLPano.ok) { GLPano.setTheme(PREFS.theme); GLPano.makeRoom(); }
   Warm.parked = false;
   $('pl-name').textContent = def.name;
   buildLabelEls(); updateProgress(); updateFlyUI();
@@ -330,6 +343,7 @@ let lastT = performance.now(), tickOn = true;
 function tick(t) {
   const dt = Math.min(64, t - lastT); lastT = t;
   if (CUR && !$('play').classList.contains('fade')) try {
+    cssSize.hold(true);
     if (PanoCam.stepZoom(dt)) viewMoved();
     if (stepCoast(dt)) viewMoved();
     if (flying) stepFly(t);
@@ -337,15 +351,16 @@ function tick(t) {
     if (intro && intro.gl) stepIntroGL(t);
     if (intro && intro.stage === 'sweep') requestDraw();
     if (Cam.on) Cam.frame();
+    PhoneTurn.frame(dt);
     LastLight.frame(t);
     if (takeDraw()) {
       drawPano(); drawGL(); updateLabels(); drawCompass(); drawRose(); drawMini();
       if (scopeOn) updateScope(); if (guessTarget) positionGuess();
     }
-    if ((PANO2 || PAINT) && GLPano.idle()) { glRivers(); if (scopeOn) updateScope(true); }   // the distances of the view at rest have arrived
+    if ((PANO2 || PAINT) && GLPano.idle(scopeOn)) { glRivers(); if (scopeOn) updateScope(true); }   // the distances of the view at rest have arrived
     drawRivers(t);
     Calm.frame(t);
-  } catch (e) { console.error(e); }
+  } catch (e) { console.error(e); } finally { cssSize.hold(false); }
   // on the home map nothing here has work: sleep (no frame callbacks, easier on a phone's battery) until the panorama is shown
   if (!CUR || $('play').classList.contains('fade')) { tickOn = false; return; }
   requestAnimationFrame(tick);

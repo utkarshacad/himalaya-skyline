@@ -18,7 +18,8 @@ function camLerp(a, b, t) {
 // postcard's own numbers and blended to the exact one when the build is in.
 // LOOK: the hand-off look (GLPano.handoff; owner's pick 18 Dec 'mist': a veil of the panorama's mist rises from VEIL_U,
 // then the ranges sweep in through it)
-const DIVE = { DUR: 7600, ACC: 2.2, HOLD_U: .12, PANO_U: .7, SWEEP_U: .8, SWEEP_MS: 2600, BLEND_MS: 1400, VEIL_U: [.4, .8], LOOK: GLPano.handoff };
+// About 5 s from the tap to the view (it was 8 until 27 Dec 2026; owner: "make it short and super smooth")
+const DIVE = { DUR: 4400, ACC: 1.5, HOLD_U: .12, PANO_U: .7, SWEEP_U: .8, SWEEP_MS: 1700, BLEND_MS: 900, VEIL_U: [.4, .8], LOOK: GLPano.handoff };
 // Hooks for the map engine (Terra). All optional, none needed by MapLibre:
 //  map.prepareDive(endCam) -> Promise   the dive holds at its calm opening pose until this resolves (at most 15 s)
 //  window events 'hs-dive' with detail { phase: 'start' | 'hold' | 'swoop' | 'land', id, end }
@@ -54,7 +55,7 @@ async function into(v, main) {   // main: the viewpoint's main peak, [name, lat,
   build.then((ok) => {
     if (!ok || !CUR || CUR.def !== v) return;
     // the panorama, set up for its sweep (transparent until then); the path's end becomes the exact eye-level camera
-    beginReveal({ stage: 'wait', gl: true, look: DIVE.LOOK }); GLPano.reveal(0, 0);
+    beginReveal({ stage: 'wait', gl: true, look: DIVE.LOOK }); GLPano.reveal(0, 0); GLPano.moving();   // drawn at the size of a move from the start, so the sweep begins without new buffers
     play.classList.add('intro'); play.classList.remove('fade'); resizeCanvases();
     PanoCam.look(view.heading, pitch0); PanoCam.lens(hfov); requestDraw();
     endReal = camOf(eyeCamera(view.heading, view.pitch)); tReal = performance.now();

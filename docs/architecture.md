@@ -8,7 +8,7 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 
 | Order | File | What lives there |
 |---|---|---|
-| 0 | `src/early.js` | In the head, before the style sheets: paper or ink while the page loads, the pinch guard, the `?perf` kit; starts the download of the home map's small first ground (`takeEarlyGround`), and `fetchWhole` |
+| 0 | `src/early.js` | In the head, before the style sheets: paper or ink while the page loads, the pinch guard, the `?perf` kit and the panorama test for a phone (`?panotest`, `perf/pano.js`); starts the download of the home map's small first ground (`takeEarlyGround`), and `fetchWhole` |
 | 1 | `src/tokens.js` | `DESIGN`, built from `design/tokens.json` (`node tools/build-tokens.js`) |
 | 2 | `src/util.js` | `clamp`, `easeIO`, `glideIO`, `fmtM` (one copy each) and `TEST_HOOKS` |
 | 2 | `src/heights.js` | Reads heights from the terrain files itself (`pngPixels`, `unpackHeights`), never through a canvas; also pasted into the tile worker |
@@ -17,25 +17,30 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 5 | `src/tiles.js` | `Tiles`: the one downloader of terrain tiles, for the map, the panorama and the exploded view; its worker, the device store, the time limits |
 | 5 | `src/terra.js` | `Terra`: the default home map (WebGL2), as one IIFE |
 | 6 | `src/topo-data.js` | `VIEWPOINTS`, sections, rivers, `TOPO` contour data |
-| 7 | `src/pano-slide.js` | `PanoSlide`, `PANO2`: the panorama's finished picture kept in tiles, so a turn slides it (`?pano=2`, a test version) |
+| 7 | `src/pano-slide.js` | `PanoSlide`, `PANO2`: the panorama's finished picture kept in tiles, so a turn slides it and a zoom scales it (for everyone since 28 Dec; `?pano=1` is the old way, the backup) |
 | 7 | `src/pano.js` | Helpers, `Motion` (springs), terrain streaming, `PanoCam` (the camera), `GLPano` (the GPU panorama), `SAVE`, `PREFS`, `CUR` |
 | 8 | `src/rivers.js` | Rivers in the panorama (switched off for now) |
+| 9 | `src/peak-names.js` | `PeakNames`: the smaller names between the game's own peaks, from `assets/data/names/`, made by `tools/names/` |
 | 9 | `src/pano-ui.js` | Labels, info bar, mini map, fly-up (`flyGL`), fly-in, `Ripple`, input |
 | 10 | `src/calm.js` | `Calm`: small ambient movements (stars, far plane, compass needle, the postcard's paper corner) |
+| 10 | `src/sky-times.js` | `SkyTimes`: when the sun and moon stand clear of the ridge, any day (a tap on the place's name); loads `src/vendor/meeus.min.js` then |
 | 11 | `src/sound.js` | `Sound`: every sound, made in code |
 | 12 | `src/game.js` | The quiz, loading a viewpoint, `GameHooks`, the one animation loop `tick` |
 | 13 | `src/flags.js` | `Flags`: prayer flags across the photo of a won postcard |
 | 14 | `src/last-light.js` | `LastLight`: the slow sunset when the panorama switches from light to dark |
-| 15 | `src/camera-stencil.js` | `Cam`: the live phone camera behind the copper outline |
+| 15 | `src/phone-pose.js`, `src/camera-stencil.js` | `PhonePose`: where the phone points (compass and tilt); `Cam`: the live phone camera behind the copper outline |
+| 15 | `src/phone-turn.js` | `PhoneTurn`: a tap on the compass and the panorama turns with the phone (touch screens) |
 | 16 | `src/home-map.js` | The home map around the engine: `map`, `selected`, markers, place labels, the MapLibre fallback; starts the map |
 | 17 | `src/test-hooks.js` | `window.__game`, for tests only |
-| 18 | `src/descent.js` | `Descent`: the one camera between the cabin window and the home map, drawn inside Terra |
-| 19 | `src/dive.js` | `Dive`: the camera move from the map down into a viewpoint's panorama |
-| 20 | `src/cabin.js` | `Cabin`: the cabin window and its clouds, one WebGL canvas |
-| 21 | `src/treks.js` | `Treks`: the trek list, the trails on the map, the flight into a trek's film |
-| 22 | `src/landing.js` | One IIFE: the opening, postcards, route strip, keys |
+| 18 | `src/dive.js` | `Dive`: the camera move from the map down into a viewpoint's panorama |
+| 19 | `src/treks.js` | `Treks`: the trek list, the trails on the map, the flight into a trek's film |
+| 20 | `src/search.js` | `Search`: the search field on the map; names from `assets/data/places.json` (made by `tools/names/places.py`), coordinates, and the flight to any spot (`def.place`; its names and first direction: `PeakNames.survey`) |
+| 21 | `src/peak-fly.js` | `PeakFly`: the flight from the open panorama to the top of a mountain in view, drawn from the ground on screen (`PanoCam.go` moves the eye), and the way back |
+| 22 | `src/in-view.js` | `InView`: the "What can I see?" list, and a tap on a mountain itself |
+| 23 | `src/offline.js` | `Offline`: saves a hike on the device (the site's files and the tiles around its places) for the trail; `sw.js` hands the site back without a connection and is installed only then |
+| 24 | `src/landing.js` | One IIFE: the opening view, postcards, route strip, keys |
 
-Styles: `css/fonts.css` (self-hosted fonts), `css/app.css` (layout and the token variables), `css/landing.css` (title screen, postcards, treks, badges).
+Styles: `css/fonts.css` (self-hosted fonts), `css/app.css` (layout and the token variables), `css/landing.css` (postcards, treks, badges).
 
 Loaded late: `src/exploded.js` (`Exploded`, the exploded mountain behind the panorama's layers button). `loadExploded()` in `pano-ui.js` fetches it once the map shows, or at the first tap. Other files must not assume `Exploded` exists.
 
@@ -63,7 +68,7 @@ Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `p
 - **Hooks, not patches.** `landing.js` loads last and joins the game through `GameHooks` (top of `game.js`): `refreshHome`, `selectVp`, `beforeSolve`, `afterSolve`, `goHome`, `enterVp`, `treks`. Never reassign another file's function. `tests/game-hooks.test.js` fails if someone does.
 - **The frame loop.** `tick` in `game.js` runs only while a panorama is showing. It sleeps on the home map and wakes when `#play` loses its `fade` class. Terra has its own loop and also sleeps when nothing moves.
 - **Start-up order.** What the first map picture does not need waits for it: `lateStart` in `home-map.js` runs after the map's `load` and calls `GLPano.prepare()` (builds the panorama's shader programs in the background and draws each once, so the first dive does not stutter) and `loadExploded()`. A new heavy thing goes there, not at file load. `tests/speed.test.js` checks it, and also the weight of the first pictures and that no CSS rule uses `backdrop-filter`.
-- **Lost graphics context.** Terra, the panorama, the cabin and the fly-up each handle `webglcontextlost` and rebuild on `webglcontextrestored`. (`Exploded` handles the loss only: it asks the user to reopen it.) A new drawing surface must do the same (`tests/gl-recovery.test.js`).
+- **Lost graphics context.** Terra, the panorama and the fly-up each handle `webglcontextlost` and rebuild on `webglcontextrestored`. (`Exploded` handles the loss only: it asks the user to reopen it.) A new drawing surface must do the same (`tests/gl-recovery.test.js`).
 - **Test hooks.** `window.__game`, `__terra`, `__landing` and friends exist only when `TEST_HOOKS` is true: a WebDriver browser (every test) or `?test` in the address. Visitors get none (`tests/test-hooks.test.js`). Production code must never read them.
 
 ## Data
@@ -82,8 +87,6 @@ Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `p
 | Add a viewpoint or peak | `assets/data/peaks.json`, then `tools/sync-peaks.js` |
 | Change how the panorama looks | `GLPano` in `pano.js`, shaders in `shaders.js` |
 | Change the home map | `terra.js` (and `home-map.js` for markers, labels and the fallback) |
-| Change the window's painting | `tools/window/bake.py` (offline), then `descent.js` if its camera moves |
-| Change the cabin window or its clouds | `cabin.js` |
 | Change the dive | `dive.js` |
 | Add a trek, or change the Treks list or the trails | `treks.js` (its postcard is in `landing.js`) |
 | Add a title-screen or postcard feature | `landing.js`, reaching the game only through `GameHooks` |

@@ -40,7 +40,7 @@ rara-lake|l|Murma@29.52896,82.04548!; Rara Lake@29.5282,82.0926!; Chhayanath Rar
 shandur|p|Sor Laspur@36.07,72.45; Shandur Top@36.08,72.53; Phander@36.17,72.95
 tsum-valley|o|Machha Khola@28.23,84.87; Jagat@28.35,84.90; Lokpa@28.43,84.95; Chumling@28.47,85.00; Chhekampar@28.50,85.08; Nile@28.54369,85.10553!; Mu Gompa@28.5782,85.1174!
 brahmatal|o|Lohajung@30.13,79.62; Bekaltal@30.143,79.581!; Brahmatal@30.177,79.590!; Brahmatal Top@30.2035,79.5764!
-phulara-ridge|l|Sankri@31.078,78.183; Phulara Ridge@31.1345,78.1976!; Taluka@31.08,78.25
+phulara-ridge|p|Sankri@31.078,78.183; Sikolta@31.0523,78.1905~; -@31.0396,78.1912~; -@31.0301,78.1971~; Bhoj Gadi@31.0235,78.2045~; Phulara Ridge@31.0187,78.2083~; Phulara Ridge, east end@31.0228,78.2431~; Pushtara@31.0490,78.2676~; Taluka@31.08,78.25
 pathibhara-temple|o|Suketar@27.35,87.69; Pathibhara@27.43,87.77
 bumthang-owl-trek|p|Dhur@27.62,90.68; Drangela@27.59,90.60; Tharpaling@27.52,90.68
 dev-kyara|o|Jakhol@31.11117,78.22918!; Dev Kyara@31.1685,78.3186!
@@ -58,7 +58,7 @@ everest-view-panorama|o|Lukla@27.687,86.731; Phakding@27.74,86.713; Namche Bazaa
 milam-glacier|o|Munsiari@30.07,80.24; Lilam@30.11,80.26; Bugdiyar@30.20,80.24; Rilkot@30.29,80.21; Martoli@30.35,80.20; Burfu@30.37,80.19; Milam@30.43,80.15; Milam Glacier@30.47,80.12
 makra-peak|o|Shogran@34.62,73.47; Siri Paye@34.61,73.49; Makra Peak@34.57,73.49
 beas-kund|o|Solang@32.32,77.155; Dhundi@32.355,77.13; Beas Kund@32.363,77.085
-ranthan-kharak|o|Badiyakot@30.10,79.85; Ranthan Kharak@30.17,79.80
+ranthan-kharak|o|Gogina@30.07578,80.07669!; Namik@30.09884,80.08983!; Balchan Kund@30.08065,80.11395!; -@30.0826,80.1252~; -@30.0858,80.1282~; Chophu Top@30.0956,80.1308~; Ranthan Top@30.1150,80.1372~
 surya-top|o|Barsu@30.84,78.61; Dayara Bugyal@30.8362,78.5439!; Surya Top@30.8720,78.5320!
 adi-kailash-om-parvat|o|Dharchula@29.85,80.54; Gunji@30.18,80.85; Kuti@30.31,80.75; Jolingkong@30.33,80.64
 amarnath-yatra-route|p|Chandanwari@34.08,75.42; Sheshnag@34.10,75.49; Panjtarni@34.18,75.49; Amarnath@34.215,75.50; Baltal@34.25,75.41
@@ -188,8 +188,8 @@ everest-base-camp|o|Lukla@27.687,86.731; Phakding@27.74,86.713; Namche Bazaar@27
 jiri-shivalaya-to-ebc|p|Shivalaya@27.61,86.29; Bhandar@27.58,86.36; Sete@27.56,86.44; Junbesi@27.58,86.55; Nunthala@27.55,86.64; Bupsa@27.62,86.73; Chaurikharka@27.69,86.72; Phakding@27.74,86.713; Namche Bazaar@27.804,86.710; Tengboche@27.836,86.764; Dingboche@27.892,86.83; Lobuche@27.948,86.81; Gorakshep@27.98,86.829; Everest Base Camp@28.004,86.857; Gorakshep@27.98,86.829; Lobuche@27.948,86.81; Pheriche@27.895,86.82; Namche Bazaar@27.804,86.710; Lukla@27.687,86.731
 everest-three-passes|l|Lukla@27.687,86.731; Namche Bazaar@27.804,86.710; Tengboche@27.836,86.764; Dingboche@27.892,86.83; Chhukung@27.904,86.87; Kongma La@27.93,86.836; Lobuche@27.948,86.81; Gorakshep@27.98,86.829; Everest Base Camp@28.004,86.857; Lobuche@27.948,86.81; Dzongla@27.94,86.77; Cho La@27.962,86.752; Gokyo@27.954,86.695; Renjo La@27.948,86.658; Lungden@27.92,86.63; Thame@27.83,86.65; Namche Bazaar@27.804,86.710; Lukla@27.687,86.731
 parang-la|p|Kibber@32.33,78.01; Parang La@32.45,78.05; Kharsa Gongma@32.55,78.15; Kiangdom@32.75,78.27; Korzok@32.97,78.26
-snow-lake-out-and-back|o|Askole@35.68,75.82; Snow Lake@36.04936,75.57731!
-biafo-hispar-snow-lake|p|Askole@35.68,75.82; Snow Lake@36.04936,75.57731!; Hispar La@36.03,75.50; Hispar@36.17,74.99
+snow-lake-out-and-back|o|Askole@35.68,75.82; Namla@35.7283,75.8789!; Mango@35.7641,75.8300!; Baintha@35.8507,75.7704!; Snow Lake@36.0220,75.5790~
+biafo-hispar-snow-lake|p|Askole@35.68,75.82; Namla@35.7283,75.8789!; Mango@35.7641,75.8300!; Baintha@35.8507,75.7704!; Snow Lake@36.0220,75.5790~; Hispar La@36.0287,75.5300~; Hispar@36.17,74.99
 snowman-trek|p|Sharna Zampa@27.60099,89.29094!; Shing Karap@27.63925,89.25835!; Thangthangkha@27.69637,89.28716!; Jangothang@27.77288,89.33878!; Lingshi@27.86062,89.43675!; Sinche La@28.02,89.63; Laya@28.07,89.68; Lhedi@28.03,90.10; Thanza@28.09,90.21; Gophu La@27.98,90.40; Dhur@27.6114,90.6751!
 panpatia-col|p|Khirao@30.68496,79.47634!; Snout camp@30.70023,79.40879!; Panpatia Col@30.67142,79.31394!; Sujal Sarovar@30.66556,79.28399!; Madhyamaheshwar@30.635,79.222!; Ransi@30.58,79.15
 lamkhaga-pass|p|Harsil@31.0379,78.7480!; Lamkhaga Pass@31.1980,78.6530!; Chitkul@31.3515,78.4372!

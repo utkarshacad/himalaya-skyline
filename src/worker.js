@@ -4,7 +4,9 @@ let levels = null, vp = null, minGen = 0, busy = false;
 const jobs = [];
 onmessage = (e) => {
   const m = e.data;
-  if (m.cmd === 'init') { levels = m.levels; vp = m.vp; buildLUT(vp.lat); postMessage({ cmd: 'ready' }); return; }
+  if (m.cmd === 'init') { levels = m.levels; for (const l of levels) l.data = new Float32Array(l.w * l.h); vp = m.vp; buildLUT(vp.lat); return; }
+  if (m.cmd === 'heights') { levels[m.level].data.set(m.part, m.at); return; }   // the terrain comes in pieces
+  if (m.cmd === 'whole') { postMessage({ cmd: 'ready' }); return; }
   if (m.cmd === 'strip') { if (m.gen >= minGen) { jobs.push(m); kick(); } return; }
   if (m.cmd === 'cancel') { minGen = m.gen; for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].gen < minGen) jobs.splice(i, 1); return; }
   if (m.cmd === 'rivers') { postMessage(traceRivers(m)); return; }
@@ -21,7 +23,7 @@ onmessage = (e) => {
   if (m.cmd === 'elev') { postMessage({ cmd: 'elev', id: m.id, h: elevAtPolar(levels, vp, m.pts) }); return; }
   if (m.cmd === 'los') {
     const v = { lat: vp.lat, lon: vp.lon, eye: m.eye };
-    postMessage({ cmd: 'los', vis: m.items.map(it => lineOfSight(levels, v, it.az, it.d, it.h)) }); return;
+    postMessage({ cmd: 'los', vis: m.items.map(it => lineOfSight(levels, v, it.az, it.d, it.h) || ownRidge(levels, v, it.az, it.d, it.h)) }); return;   // true, the crest seen instead, or null
   }
 };
 // one strip per macrotask, so 'cancel' messages get through between strips

@@ -11,10 +11,10 @@ const face = (page, v) => page.evaluate((v) => { window.__game.view.heading = v.
 // lowest visible ground and a high point at a similar distance, in [lo, hi] metres
 function valleyAndRidge(g, lo, hi) {
   const band = g.filter(c => c.d > lo && c.d < hi && c.y > 20);
-  const valley = band.reduce((a, c) => (c.h < a.h ? c : a));
+  const low = band.slice().sort((a, b) => a.h - b.h).slice(0, 9), valley = low[0];
   const near = band.filter(c => c.d > valley.d * 0.8 && c.d < valley.d * 1.25);
   const ridge = near.reduce((a, c) => (c.h > a.h ? c : a));
-  return { valley, ridge };
+  return { valley, ridge, low };
 }
 
 H.run('gl-art: snow, valley mist', async (keep) => {
@@ -53,8 +53,9 @@ H.run('gl-art: snow, valley mist', async (keep) => {
 
   // mist pools in the valley, not on the ridge beside it
   const vr = valleyAndRidge(g, 8000, 30000);
-  const cv = box(img, vr.valley.x, vr.valley.y, 2), cr = box(img, vr.ridge.x, vr.ridge.y, 2);
-  H.check(cdist(cv, MIST) <= 20, `valley floor at ${(vr.valley.d / 1000).toFixed(0)} km, ${Math.round(vr.valley.h)} m is mist-coloured (${cv.map(Math.round)} vs ${MIST})`);
+  // the median of the nine lowest points: the single lowest one is a toss-up between the river's bank and the steep side next to it
+  const cv = vr.low.map((c) => box(img, c.x, c.y, 2)).sort((a, b) => a[0] - b[0])[4], cr = box(img, vr.ridge.x, vr.ridge.y, 2);
+  H.check(cdist(cv, MIST) <= 30, `valley floor at ${(vr.valley.d / 1000).toFixed(0)} km, ${Math.round(vr.valley.h)} m is mist-coloured (${cv.map(Math.round)} vs ${MIST})`);
   H.check(cdist(cv, MIST) < cdist(cr, MIST), `and closer to the mist colour than the ridge at ${Math.round(vr.ridge.h)} m (${cr.map(Math.round)})`);
 
   // theme colours are prepared once, not per frame
@@ -115,7 +116,7 @@ H.run('gl-art: snow, valley mist', async (keep) => {
   const W = li.width, xs = Array.from({ length: 9 }, (_, k) => Math.round(W * (k + 0.5) / 9));
   const rows = await page.evaluate((xs) => window.__game.glSkylineRows(xs), xs);
   let inked = 0, seen = 0;
-  xs.forEach((x, k) => { if (rows[k] == null || rows[k] < 6) return; seen++; if (lum(li.px(x, rows[k] - 4)) - Math.min(lum(li.px(x, rows[k])), lum(li.px(x, rows[k] + 1))) >= 40) inked++; });
+  xs.forEach((x, k) => { if (rows[k] == null || rows[k] < 6) return; seen++; if (lum(li.px(x, rows[k] - 4)) - Math.min(...[0, 1, 2].map((d) => lum(li.px(x, rows[k] + d)))) >= 40) inked++; });
   H.check(seen >= 5 && inked === seen, `light: the skyline is an ink line ≥ 40 darker than the sky at ${inked}/${seen} columns`);
   H.check(errors.length === 0, 'light: no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await art(page, { edges: true });

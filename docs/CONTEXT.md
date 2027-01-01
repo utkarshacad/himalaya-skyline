@@ -183,4 +183,6 @@ The ideas of November (game modes, content, design questions) are kept in `archi
 
 ## Landing: the night cabin (11 December 2026)
 
+**27 December 2026: no opening page.** Owner: "why do we even need an opening page. i want the game to directly open on the map view". The same day the owner had the window seat below taken out altogether, with the code kept in the history (`docs/technical-design.md`).
+
 The painted title and the contour loader were replaced, at his request, by a dark, grainy aeroplane-window view: a big, tall aircraft window in a near-black cabin with only a small view of the range, drifting like a moving flight (his references: window photos and commuting.to). No "begin" button ("there is nothing to begin"); you scroll down, the window pushes in, clouds close and part onto the peak map. Title Forum, line "Where heaven rests its weight" in Pinyon Script (11 Dec; replaced "The eternal divine"), clock in JetBrains Mono. The window photos in `assets/landing/` come from his own uploads (small, about 480 px); swap in full-size originals or credited Commons photos when available.
