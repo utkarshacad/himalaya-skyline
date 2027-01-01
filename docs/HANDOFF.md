@@ -14,6 +14,10 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - Khangsar Kang's tag still stands 1.6 km off, on the ridge towards Annapurna: the height tiles show no top of its own there. The truer heights (`?ground=fine`, not merged) give it one.
 - Jannu now counts as in sight from Tiger Hill, so its quiz has one more peak. The search list (`assets/data/places.json`) and the Pangarchulla film were corrected by hand, and Kalanka and Kalanag added to the search. The Annapurna film still has Machapuchare half a kilometre off, until `tools/trek/build.py` runs again. Test: `tests/peak-places.test.js`.
 
+## 2027-01-01, owner's agent: two tests that failed on a slow machine
+
+- Tests only, the game is unchanged. `gl-terrain` read the sky while the panorama was still fading in; it now waits for the fade. `peak-fly` expected the shading even when the flight had waited its full six seconds (`whole` in `src/peak-fly.js`); that is allowed now, flying off early is not.
+
 ## 2027-01-01, owner's agent: the last hitches of an opening card and of the tap on Dive in
 
 - The owner's iPhone 16 (`?panotest`, 1 Jan): turning, stopping, flicking, zooming and landing have no late frames; the dive takes 4.8 s. Left were four late frames of a card, always about 70, 590, 785 and 1650 ms after the tap, and one of 61 to 68 ms at Dive in (the old engine: 33).

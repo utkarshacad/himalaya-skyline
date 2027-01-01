@@ -52,10 +52,15 @@ H.run('peak-fly: the list of mountains, and the flight to one', async (keep) => 
   // and back
   await page.click('#inview-btn'); await page.click('.iv-back'); await page.waitForFunction(() => PeakFly.trip); await page.waitForFunction(() => !PeakFly.trip);
   H.check(await page.evaluate(() => CUR.def.id === 'kalapatthar' && PeakFly.from === null), 'the way back leads to the place it came from');
-  // off at once after a switch to dark: the ground that comes into sight on the way has its shading
-  await H.panoDrawn(page); const lit = await page.evaluate(async () => { setAppTheme('dark'); PeakFly.to(CUR.peaks.find((p) => p.name === 'Everest'));
-    await waitFor(() => PeakFly.trip && PeakFly.trip.u > 0.02, 20000); const m = GLPano.mesh; return { u: PeakFly.trip.u, whole: !!m.whole, busy: !!m.relighting, same: m.light === meshLight() }; });
-  H.check(lit.u > 0 && lit.whole && !lit.busy && lit.same, `after a switch to dark it waits for the new shading (${JSON.stringify(lit)})`);
+  // off at once after a switch to dark: the ground that comes into sight on the way has its shading. The flight waits for it, but
+  // six seconds at most, which a slow machine can need more than: then it must have waited them
+  await H.panoDrawn(page); const lit = await page.evaluate(async () => {
+    const m = GLPano.mesh, real = warmViewpoint, lit = () => !!m.whole && !m.relighting && m.light === meshLight(); let land; const held = new Promise((r) => { land = r; });
+    warmViewpoint = async (...a) => { await held; return real(...a); };                                // no landing before the shading has been looked at
+    setAppTheme('dark'); const t0 = performance.now(); PeakFly.to(CUR.peaks.find((p) => p.name === 'Everest'));
+    await waitFor(() => PeakFly.trip && PeakFly.trip.u > 0.02, 60000); const r = { ms: Math.round(performance.now() - t0), u: PeakFly.trip.u, lit: lit() };
+    await waitFor(() => lit() || (finishMesh(m), false), 60000); r.later = lit(); warmViewpoint = real; land(); return r; });
+  H.check(lit.u > 0 && lit.later && (lit.lit || lit.ms > 6000), `after a switch to dark it waits for the new shading, and the shading comes (${JSON.stringify(lit)})`);
   await page.waitForFunction(() => !PeakFly.trip);
   H.check(errors.length === 0, 'no console errors ' + errors.join(' | ').slice(0, 200));
   return browser;

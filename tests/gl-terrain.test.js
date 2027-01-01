@@ -27,6 +27,7 @@ H.run('gl-terrain: pangarchulla, dark', async (keep) => {
   keep(browser);
   await H.enter(page, 'pangarchulla');
   H.check(await page.evaluate(() => window.__game.glActive()), 'GL panorama is active');
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('play')).opacity === '1');      // it fades in: until then the page behind it shines through
   const img = await H.pixels(page);
   const top = img.px(img.width / 2, 2);
   H.check(near(top, hex('#0b0d11'), 6), `top-centre sky ${top} ≈ #0b0d11`);
