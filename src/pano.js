@@ -117,25 +117,29 @@ function breather() {
 }
 const PIECE = 1 << 18;                                    // heights handled in one go (1 MB)
 const TILES_QUIET = 45000;   // no tile at all for this long: go on without the missing ones
-async function buildLevels(vp, onProgress) {
-  const specs = [{ z: 12, maxD: 7000, cover: 9000 }, { z: 11, maxD: 20000, cover: 23000 }, { z: 10, maxD: 72000, cover: 76000 }, { z: 9, maxD: vp.maxD, cover: vp.maxD + 8000 }];
-  const jobs = [];
-  const breathe = breather();                              // tiles that are already here arrive all at once
+// which tiles the panorama of a spot needs: fine ones close by, coarser ones further out. -> { specs, jobs }; src/offline.js saves them
+function panoTiles(lat, lon, maxD = 235000) {
+  const specs = [{ z: 12, maxD: 7000, cover: 9000 }, { z: 11, maxD: 20000, cover: 23000 }, { z: 10, maxD: 72000, cover: 76000 }, { z: 9, maxD, cover: maxD + 8000 }], jobs = [];
   for (const s of specs) {
     const W = 256 * Math.pow(2, s.z);
-    const mpp = 40075016.7 * Math.cos(vp.lat * Math.PI / 180) / W;
-    const cx = (vp.lon + 180) / 360 * W, cy = (1 - mercN(vp.lat) / Math.PI) / 2 * W, r = s.cover / mpp;
+    const mpp = 40075016.7 * Math.cos(lat * Math.PI / 180) / W;
+    const cx = (lon + 180) / 360 * W, cy = (1 - mercN(lat) / Math.PI) / 2 * W, r = s.cover / mpp;
     const tx0 = Math.floor((cx - r) / 256), tx1 = Math.floor((cx + r) / 256), ty0 = Math.floor((cy - r) / 256), ty1 = Math.floor((cy + r) / 256);
-    const L = { z: s.z, W, maxD: s.maxD, x0: tx0 * 256, y0: ty0 * 256, w: (tx1 - tx0 + 1) * 256, h: (ty1 - ty0 + 1) * 256 };
-    L.data = new Float32Array(L.w * L.h);
-    for (let i = 0; i < L.data.length; i += PIECE) { L.data.fill(NaN, i, i + PIECE); await breathe(); }   // tiles that never arrive stay NaN: elevAt falls through to the coarser level
-    s.L = L;
+    s.L = { z: s.z, W, maxD: s.maxD, x0: tx0 * 256, y0: ty0 * 256, w: (tx1 - tx0 + 1) * 256, h: (ty1 - ty0 + 1) * 256 };
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
       // skip corner tiles that lie fully outside the circle
       const nx = Math.max(tx * 256, Math.min(cx, tx * 256 + 256)), ny = Math.max(ty * 256, Math.min(cy, ty * 256 + 256));
       if (Math.hypot(nx - cx, ny - cy) > r) continue;
-      jobs.push({ L, tx, ty, z: s.z });
+      jobs.push({ L: s.L, tx, ty, z: s.z });
     }
+  }
+  return { specs, jobs };
+}
+async function buildLevels(vp, onProgress) {
+  const { specs, jobs } = panoTiles(vp.lat, vp.lon, vp.maxD), breathe = breather();      // tiles that are already here arrive all at once
+  for (const { L } of specs) {
+    L.data = new Float32Array(L.w * L.h);
+    for (let i = 0; i < L.data.length; i += PIECE) { L.data.fill(NaN, i, i + PIECE); await breathe(); }   // tiles that never arrive stay NaN: elevAt falls through to the coarser level
   }
   let done = 0, failed = 0, over = false, clock = 0, giveUp;
   const quiet = new Promise((go) => { giveUp = go; }), beat = () => { clearTimeout(clock); clock = setTimeout(giveUp, TILES_QUIET); };

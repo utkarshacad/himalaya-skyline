@@ -1,0 +1,15 @@
+[
+ "src/shared.js",
+ "src/worker.js",
+ "src/mesh.js",
+ "src/exploded.js",
+ "src/vendor/meeus.min.js",
+ "assets/data/peaks.json",
+ "assets/data/places.json",
+ "assets/data/trek-stops.json",
+ "assets/terrain/overview-z7-half.json",
+ "assets/terrain/overview-z7-half.bin",
+ "assets/terrain/overview-z7-soft.bin",
+ "assets/terrain/surround-z4.json",
+ "assets/terrain/surround-z4.bin"
+]

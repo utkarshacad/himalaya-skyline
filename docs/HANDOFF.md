@@ -13,6 +13,15 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - Dive in: `makeRoom` asked for about 50 MB in the frame of the tap, and the canvas beside it then waited for the driver. It is now taken in four pieces while the card is read (`S.step` in `src/pano-slide.js`, asked for by `warmSoon` in `src/landing.js`), and given back when the card is put away or another one opens (`GLPano.dropRoom`). A dive tapped sooner takes the rest itself.
 - Laptop, the live version and this one in turns: a card loses 31 to 70 ms to late frames instead of 62 to 90, with a noisy round on each side; the longest frame at the tap is 47 to 55 ms instead of 74. **Not measured on a phone yet**: the iPhone's `?panotest` decides.
 
+## 2027-01-01, owner's agent: a saved hike works without signal
+
+- Owner: "works without signal": save a trek at home, open its panoramas on the trail. Searching a hike offers "Save ... for the trail (14 MB)"; the empty search field then lists the saved hikes, and a hike lists its places.
+- `src/offline.js` saves, `sw.js` hands the site back. **The service worker is installed only when somebody saves a hike**, so a mistake in it cannot reach other visitors. With a connection every file still comes from the network; only when the page itself does not come within 4 s does everything come from the copy, never a mix.
+- **A new file that the page fetches late** (not a script or style in `index.html`, not in a style sheet) must go into `assets/data/offline-files.json`, or it is missing on the trail.
+- `panoTiles(lat, lon)` (`src/pano.js`), taken out of `buildLevels`, says which tiles a panorama needs. `Tiles.drop(keys)` is new. `assets/data/trek-stops.json` comes from `tools/trek/stops.py`: run it again when a route changes.
+- Safari on an iPhone clears a site's storage after seven days of use without a visit; the page says so. The map close up is soft without signal, the panoramas are whole.
+- Test: `tests/offline.test.js`. Not tried on a real phone.
+
 ## 2027-01-01, owner's agent: the panorama turns with the phone
 
 - Owner: "turn with the phone is also beautiful. I would love that". On a touch screen a tap on the compass starts it, a second tap ends it and faces north. Dragging, or anything else that moves the view, ends it. With a mouse the compass faces north as before.
