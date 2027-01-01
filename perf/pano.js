@@ -3,14 +3,17 @@
 // with the other (?pano=1 is the old one: the page loads again for each), and ends with a report to share. A first round that is not
 // counted fills the terrain cache, and the order new, old, old, new is fair to both. Like perf.js it watches from outside:
 // it wraps functions, and nothing in src/ knows about it.
+// With ?panotest&ground=fine it compares today's heights with the truer ones (src/ground.js) instead, in the same engine.
 (() => {
   'use strict';
-  const KEY = 'hs-panotest', PLACE = 'kalapatthar', ROUNDS = ['warm', 'new', 'old', 'old', 'new'];
+  const KEY = 'hs-panotest', PLACE = 'kalapatthar';
   const now = () => performance.now(), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), r0 = Math.round;
   const load = () => { try { return JSON.parse(sessionStorage.getItem(KEY)); } catch (e) { return null; } };
+  const GROUND = /[?&]ground=fine\b/.test(location.search) || !!(load() || {}).ground;
+  const ROUNDS = GROUND ? ['warm old', 'warm', 'new', 'old', 'old', 'new'] : ['warm', 'new', 'old', 'old', 'new'];   // heights: each kind has its own files to fetch first
   const save = (s) => { try { if (s) sessionStorage.setItem(KEY, JSON.stringify(s)); else sessionStorage.removeItem(KEY); } catch (e) { /* no storage: the report then covers one round */ } };
   const med = (a) => { const s = a.filter((x) => x != null && x === x).sort((x, y) => x - y); const n = s.length; return n ? +((s[n >> 1] + s[(n - 1) >> 1]) / 2).toFixed(1) : null; };
-  const addr = (kind) => { const u = new URL(location.href); u.search = '?panotest&nointro' + (kind === 'old' ? '&pano=1' : ''); u.hash = ''; return u.href; };
+  const addr = (kind) => { const u = new URL(location.href); u.search = '?panotest&nointro' + (/old/.test(kind) ? (GROUND ? '' : '&pano=1') : GROUND ? '&ground=fine' : ''); u.hash = ''; return u.href; };
 
   // ---------------- the sheet ----------------
   let box = null;
@@ -60,7 +63,7 @@
     await dive; mark('landed'); watching = false; R.upload = r0(R.upload); R.held = (Dive.stats.last || {}).holdReason || ''; R.dive = W.cut();
     await sleep(1500); R.landing = W.cut();
     if (!CUR || !GLPano.ok || !GLPano.ready) throw new Error('the panorama did not open');
-    if (kind === 'warm') { W.end(); return R; }
+    if (/^warm/.test(kind)) { W.end(); return R; }
     await quiet(); W.cut();
     await move(2500, (k, dt) => PanoCam.look(view.heading + 0.25 * dt, view.pitch)); R.slow = W.cut(); R.size = GLPano.canvas.width + ' x ' + GLPano.canvas.height;
     await sleep(700); R.stop = W.cut(); await quiet(); W.cut();
@@ -87,7 +90,7 @@
     return rows;
   }
   function text(s) {
-    const L = ['Himalaya Skyline panorama test, ' + new Date(s.t).toISOString().slice(0, 16).replace('T', ' ') + ' UTC', phone(), '', 'old | new'];
+    const L = [`Himalaya Skyline panorama test${GROUND ? ', today\'s heights (old) against the truer ones (new)' : ''}, ` + new Date(s.t).toISOString().slice(0, 16).replace('T', ' ') + ' UTC', phone(), '', 'old | new'];
     for (const [n, a, b, u] of numbers(s)) L.push(`${n}: ${a == null ? '-' : a} | ${b == null ? '-' : b} ${u}`);
     L.push('', 'Every round:');
     s.res.forEach((r, i) => { L.push(`${i} ${r.kind}${r.failed ? ' FAILED: ' + r.failed : ''}${r.hidden ? ' (page was hidden, not counted)' : ''}`); if (r.failed) return;
@@ -120,9 +123,9 @@
   function next(s) { const k = ROUNDS[s.res.length]; if (k) location.replace(addr(k)); else report(s); }
   function boot() {
     const s = load(); if (s && s.res) return void go(s);
-    sheet(`<h3>Panorama test</h3><p>It opens Kala Patthar five times and moves by itself, in the engine everyone has now and in the old one. That takes about three minutes.</p>
+    sheet(`<h3>Panorama test</h3><p>It opens Kala Patthar ${ROUNDS.length} times and moves by itself, ${GROUND ? 'with the mountains everyone has now and with the truer ones' : 'in the engine everyone has now and in the old one'}. That takes about ${GROUND ? 'four' : 'three'} minutes.</p>
       <p>Turn low power mode off, keep this page open and <b>don't touch the screen</b> until the report shows.</p><button class="go" data-b="start">Start the test</button>`);
-    box.onclick = (e) => { if (e.target.dataset.b === 'start') { box.onclick = null; const n = { t: Date.now(), res: [], at: -1 }; save(n); if (!load()) { sheet('<h3>This page cannot keep notes</h3><p>Private browsing or blocked storage stops the test. Please open the link in a normal tab.</p>'); return; } if (!/[?&]pano=/.test(location.search) && /nointro/.test(location.search)) go(n); else location.replace(addr('new')); } };
+    box.onclick = (e) => { if (e.target.dataset.b === 'start') { box.onclick = null; const n = { t: Date.now(), res: [], at: -1, ground: GROUND }; save(n); if (!load()) { sheet('<h3>This page cannot keep notes</h3><p>Private browsing or blocked storage stops the test. Please open the link in a normal tab.</p>'); return; } if (!GROUND && !/[?&]pano=/.test(location.search) && /nointro/.test(location.search)) go(n); else location.replace(addr(ROUNDS[0])); } };
   }
   window.PanoTest = { numbers, text: '', ROUNDS };
   if (document.readyState === 'complete') boot(); else addEventListener('load', boot);
