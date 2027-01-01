@@ -6,6 +6,13 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
+## 2027-01-01, owner's agent: the last hitches of an opening card and of the tap on Dive in
+
+- The owner's iPhone 16 (`?panotest`, 1 Jan): turning, stopping, flicking, zooming and landing have no late frames; the dive takes 4.8 s. Left were four late frames of a card, always about 70, 590, 785 and 1650 ms after the tap, and one of 61 to 68 ms at Dive in (the old engine: 33).
+- The card: 750 ms is the end of `lpPop`, 1.6 s that of `lpDevelop`. Its photo went through an SVG filter (blur, tone steps, noise), worked out again each time an animation made or dropped a layer. The wash is now in the files (`assets/postcards/wash/`, made by `tools/postcards/wash.js` from the photographs beside them: **run it when you add one**), and card and photo keep their layers while it is open. The photo no longer starts blurred, it only fades in.
+- Dive in: `makeRoom` asked for about 50 MB in the frame of the tap, and the canvas beside it then waited for the driver. It is now taken in four pieces while the card is read (`S.step` in `src/pano-slide.js`, asked for by `warmSoon` in `src/landing.js`), and given back when the card is put away or another one opens (`GLPano.dropRoom`). A dive tapped sooner takes the rest itself.
+- Laptop, the live version and this one in turns: a card loses 31 to 70 ms to late frames instead of 62 to 90, with a noisy round on each side; the longest frame at the tap is 47 to 55 ms instead of 74. **Not measured on a phone yet**: the iPhone's `?panotest` decides.
+
 ## 2027-01-01, owner's agent: a saved hike works without signal
 
 - Owner: "works without signal": save a trek at home, open its panoramas on the trail. Searching a hike offers "Save ... for the trail (14 MB)"; the empty search field then lists the saved hikes, and a hike lists its places.

@@ -60,7 +60,7 @@ void main() {
 
   function create(gl, draw) {
     const S = { stats: { fills: 0, tiles: 0, slid: 0, scaled: 0 }, covered: false };
-    let prog = null, U = null, vao = null, quads = null, tex = null, fb = null, layers = 0, w = 0, h = 0, cols = 0, rows = 0, scratch = [], small = null;
+    let prog = null, U = null, vao = null, quads = null, tex = null, fb = null, layers = 0, w = 0, h = 0, cols = 0, rows = 0, scratch = [], small = null, todo = [];
     let key = [], sets = [], spareLayers = [], reads = [], spare = [], at = null;
     let turn = 0, pitch = 0, lastHeading = null, a0 = 0, dirX = 1, dirY = 1, q = 0, zoom = 1, up = null, goal = null, goingOut = false, beat = false, pace = 0, short = false;
     const quad = new Float32Array(MOST * 3);
@@ -93,16 +93,30 @@ void main() {
       for (const t of scratch) { gl.deleteFramebuffer(t.fbo); gl.deleteTexture(t.col); gl.deleteTexture(t.dep); gl.deleteRenderbuffer(t.rb); }
       if (small) { gl.deleteFramebuffer(small.fbo); gl.deleteTexture(small.tex); small = null; }
       if (tex) { gl.deleteTexture(tex); gl.deleteFramebuffer(fb); tex = null; }
-      scratch = [];
+      scratch = []; todo = [];
     }
     function size(bw, bh) {
-      if (tex && w === bw && h === bh) return;
-      try { make(bw, bh); } catch (e) { free(); throw e; }  // GLPano then draws whole frames
+      if (!(w === bw && h === bh && (tex || todo.length))) make(bw, bh);
+      while (todo.length) S.step();
     }
+    // one piece of the memory; true while there is more to do
+    S.step = () => {
+      if (todo.length) try { todo.shift()(); } catch (e) { free(); throw e; }  // GLPano then draws whole frames
+      return todo.length > 0;
+    };
     function make(bw, bh) {
       free(); w = bw; h = bh; cols = Math.ceil(bw / TW) + 1; rows = Math.ceil(bh / TH) + 1;
       // room for the view, wherever it starts, and what lies beside it or the next zoom; a wide view fills its tall tiles badly
       layers = Math.min(MOST, Math.max(cols * rows + rows, Math.ceil(cols * rows * (bw > bh ? 2.8 : 2.4))));
+      todo = [store, () => scratch.push(wiped(target(TW + 2 * PAD, rows * TH + 2 * PAD))), () => scratch.push(wiped(target(cols * TW + 2 * PAD, TH + 2 * PAD))), smaller];
+      S.clear();
+    }
+    // written to once: a driver only sets memory aside at its first use, which held two frames of every dive up, just as the view appeared
+    function wiped(t) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.depthMask(true);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.flush(); return t;
+    }
+    function store() {
       tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, TW + 2, TH + 2, layers);
       for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, p, gl.LINEAR);
       for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, p, gl.CLAMP_TO_EDGE);
@@ -110,11 +124,12 @@ void main() {
       // a phone out of graphics memory makes no store and says nothing: tiles from it would be black
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, 0);
       if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); throw new Error('no memory for the tiles'); }
-      scratch = [target(TW + 2 * PAD, rows * TH + 2 * PAD), target(cols * TW + 2 * PAD, TH + 2 * PAD)];
+      wiped({ fbo: fb });
+    }
+    function smaller() {
       small = { w: cols * TW / STEP, h: rows * TH / STEP }; small.tex = texture(small.w, small.h); small.fbo = gl.createFramebuffer();
       gl.bindFramebuffer(gl.FRAMEBUFFER, small.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, small.tex, 0);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      S.clear();
+      wiped(small);
     }
     // on the map (GLPano.prepare): built and drawn once, since iOS only finishes a program at its first draw. That fell on the landing
     // of the very first dive. One tile, into the canvas as a real frame does; the caller wipes it
@@ -126,15 +141,8 @@ void main() {
       gl.bindVertexArray(vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1); gl.bindVertexArray(null);
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, null); gl.deleteTexture(t);
     };
-    // the memory too, as soon as the size is known, and written to once: a driver only sets it aside at the first use, which held two frames
-    // of every dive up, just as the view appeared
-    S.room = (bw, bh) => {
-      const had = tex; size(bw, bh); if (had === tex) return;
-      gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.depthMask(true);
-      for (const t of [...scratch, small]) { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.flush();
-    };
+    // the memory too, as soon as the size is known: what is left to do is taken in pieces with S.step. A frame that needs it sooner does the rest itself
+    S.room = (bw, bh) => { if (!(w === bw && h === bh && (tex || todo.length))) make(bw, bh); };
     // ---- a set: the tiles drawn for one zoom (q pixels per radian). Every set takes its layers from the same store
     const id = (x, y) => x * 4096 + y + 2048;
     const has = (s) => (x, y) => s.tiles.has(id(x, y));
@@ -145,7 +153,7 @@ void main() {
     }
     S.clear = () => { sets = []; up = goal = null; spareLayers = Array.from({ length: layers }, (_, i) => layers - 1 - i); for (const a of reads) a.tiles = []; S.covered = false; };
     S.release = () => { free(); w = h = layers = 0; S.clear(); };
-    S.lost = () => { tex = null; prog = null; scratch = []; small = null; reads = []; spare = []; w = h = layers = 0; S.clear(); };
+    S.lost = () => { tex = null; prog = null; scratch = []; todo = []; small = null; reads = []; spare = []; w = h = layers = 0; S.clear(); };
     // the block of tiles of set s that the view needs; own: a view of the screen's size at the set's own zoom (what a zoom out is heading to)
     function box(s, own) {
       const r = own ? 1 : s.q / q, bw = w * r, bh = h * r;
