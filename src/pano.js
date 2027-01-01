@@ -136,6 +136,7 @@ function panoTiles(lat, lon, maxD = 235000) {
   return { specs, jobs };
 }
 async function buildLevels(vp, onProgress) {
+  if (Ground.has(vp.def)) try { return await Ground.load(vp.def, onProgress); } catch (e) { console.warn('ground pack: ' + e.message); }   // without its pack a viewpoint opens on the tiles
   const { specs, jobs } = panoTiles(vp.lat, vp.lon, vp.maxD), breathe = breather();      // tiles that are already here arrive all at once
   for (const { L } of specs) {
     L.data = new Float32Array(L.w * L.h);
@@ -407,7 +408,7 @@ async function startWorkers(levels, vpMsg) {
   // the terrain is some 36 MB and each worker needs its own: copied in one go it held the page up for several frames
   const mine = workers, all = Promise.all(mine.map((w) => new Promise((res) => { w._ready = res; }))), breathe = breather();
   for (const w of mine) {
-    w.postMessage({ cmd: 'init', levels: levels.map((l) => ({ ...l, data: null })), vp: vpMsg });
+    w.postMessage({ cmd: 'init', levels: levels.map((l) => ({ ...l, n: l.data.length, data: null })), vp: vpMsg });
     for (let k = 0; k < levels.length; k++) for (let i = 0; i < levels[k].data.length; i += PIECE) {
       if (workers !== mine) return;                        // another place took over
       const part = levels[k].data.slice(i, i + PIECE); w.postMessage({ cmd: 'heights', level: k, at: i, part }, [part.buffer]); await breathe();

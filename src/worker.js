@@ -4,7 +4,7 @@ let levels = null, vp = null, minGen = 0, busy = false;
 const jobs = [];
 onmessage = (e) => {
   const m = e.data;
-  if (m.cmd === 'init') { levels = m.levels; for (const l of levels) l.data = new Float32Array(l.w * l.h); vp = m.vp; buildLUT(vp.lat); return; }
+  if (m.cmd === 'init') { levels = m.levels; for (const l of levels) l.data = l.idx ? new Uint16Array(l.n) : new Float32Array(l.w * l.h); vp = m.vp; buildLUT(vp.lat); return; }
   if (m.cmd === 'heights') { levels[m.level].data.set(m.part, m.at); return; }   // the terrain comes in pieces
   if (m.cmd === 'whole') { postMessage({ cmd: 'ready' }); return; }
   if (m.cmd === 'strip') { if (m.gen >= minGen) { jobs.push(m); kick(); } return; }
@@ -172,11 +172,11 @@ function traceRivers(m) {
   const gcx = (vp.lon + 180) / 360 * L.W - L.x0, gcy = (1 - mercN(vp.lat) / Math.PI) / 2 * L.W - L.y0;
   const mpp = 40075016.7 * Math.cos(vp.lat * Math.PI / 180) / L.W;
   const rpx = radius / mpp;
-  const x0 = Math.max(1, Math.floor(gcx - rpx)), x1 = Math.min(L.w - 2, Math.ceil(gcx + rpx));
-  const y0 = Math.max(1, Math.floor(gcy - rpx)), y1 = Math.min(L.h - 2, Math.ceil(gcy + rpx));
+  const x0 = Math.max(1, Math.floor(gcx - rpx)), x1 = Math.min((L.idx ? L.nbx * 64 : L.w) - 2, Math.ceil(gcx + rpx));
+  const y0 = Math.max(1, Math.floor(gcy - rpx)), y1 = Math.min((L.idx ? L.nby * 64 : L.h) - 2, Math.ceil(gcy + rpx));
   const w = x1 - x0 + 1, h = y1 - y0 + 1, n = w * h;
   const e = new Float32Array(n);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = L.data[(y + y0) * L.w + (x + x0)]; e[y * w + x] = v === v ? v : 0; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = L.idx ? blockPixel(L, x + x0, y + y0) : L.data[(y + y0) * L.w + (x + x0)]; e[y * w + x] = v === v ? v : 0; }
   const filled = new Float32Array(n), parent = new Int32Array(n).fill(-1), closed = new Uint8Array(n), order = new Int32Array(n);
   // binary heap
   const hi = new Int32Array(n), hk = new Float32Array(n); let hn = 0, on = 0;

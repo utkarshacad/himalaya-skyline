@@ -129,6 +129,7 @@ async function prepareViewpoint(def, loud = true) {
   const vp = { def, lat: def.lat, lon: def.lon, maxD: 235000 };
   buildLUT(vp.lat);
   const levels = await buildLevels(vp, loud ? (d, n) => showLoader(`Streaming terrain ${d}/${n}`, d / Math.max(1, n)) : () => {});
+  Ground.lift(levels, def.peaks);
   // snap viewer to the local high point (summits) and set eye height
   const sn = snapHigh(levels, vp.lat, vp.lon, def.snap);
   vp.lat = sn.lat; vp.lon = sn.lon; vp.eye = sn.h + def.eyeAdd; vp.ground = sn.h;
@@ -209,7 +210,7 @@ async function buildViewpoint(def, job, loud) {
   if (!loud && map && map.isMoving) await waitFor(() => !map.isMoving() || Warm.diving || Warm.job !== job, 4000);
   warmLive(job);
   say('Tracing rivers and sight lines', 1);
-  await startWorkers(levels.map(l => ({ z: l.z, W: l.W, maxD: l.maxD, x0: l.x0, y0: l.y0, w: l.w, h: l.h, data: l.data })),
+  await startWorkers(levels.map(l => ({ z: l.z, W: l.W, maxD: l.maxD, x0: l.x0, y0: l.y0, w: l.w, h: l.h, data: l.data, idx: l.idx, nbx: l.nbx, nby: l.nby, q: l.q })),
     { lat: vp.lat, lon: vp.lon, eye: vp.eye, maxD: vp.maxD });
   warmLive(job);
   const w0 = workers[0];

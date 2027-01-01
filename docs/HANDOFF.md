@@ -6,6 +6,16 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
+## 2027-01-01, owner's agent: truer mountains, a test version (`?ground=fine`)
+
+- Off by default: without `?ground=fine` the panorama reads the same tiles into the same mesh. The owner has not chosen it yet.
+- With it, the six viewpoints open from one file each (`assets/ground/<id>.bin`, Copernicus GLO-30, 3.4 to 7.7 MB) and `Ground.lift` raises each listed top to its surveyed height, on packs and on tiles. Both satellite height maps shave off sharp summits (Everest 100 m, Makalu 240, Jannu 240 to 350). The shape of a lifted tip is ours: only its height is surveyed.
+- 51 peak views, the ground's top against the listed height: median 109 m off now, 70 with the packs alone, 2 with the lift; over 100 m off 27, 21, 0.
+- The mesh is today's. A test on 26 Dec used twice the columns and crowded rings; that gave four times the triangles and no better skyline.
+- Peaks that count as in sight change: Kamet from Kausani and Jannu from Tiger Hill come in, Changabang from Pangarchulla goes. Check these with photos before it goes live.
+- A level from a pack has `idx` instead of `w`, `h`: read heights with `elevAt` or `blockPixel`, never straight from `L.data`.
+- Still to do before it goes live: the Copernicus credit line, the packs in a saved hike (`src/offline.js`), a run on the owner's iPhone. Test: `tests/ground.test.js`.
+
 ## 2027-01-01, owner's agent: the last hitches of an opening card and of the tap on Dive in
 
 - The owner's iPhone 16 (`?panotest`, 1 Jan): turning, stopping, flicking, zooming and landing have no late frames; the dive takes 4.8 s. Left were four late frames of a card, always about 70, 590, 785 and 1650 ms after the tap, and one of 61 to 68 ms at Dive in (the old engine: 33).
