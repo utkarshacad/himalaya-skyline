@@ -14,7 +14,8 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - The mesh is today's. A test on 26 Dec used twice the columns and crowded rings; that gave four times the triangles and no better skyline.
 - One more peak counts as in sight: Kamet from Kausani, which clears the ridge in front by 77 m at 119 km. No photo or guide found that names it.
 - A level from a pack has `idx` instead of `w`, `h`: read heights with `elevAt` or `blockPixel`, never straight from `L.data`.
-- Still to do before it goes live: the Copernicus credit line, the packs in a saved hike (`src/offline.js`), a run on the owner's iPhone. Test: `tests/ground.test.js`.
+- The Copernicus credit is in the map's (i) button, the README and `assets/ground/ATTRIBUTION.md`. A saved hike needs no pack: without a connection the viewpoint opens on the saved tiles.
+- Still to do before it goes live: the owner's yes, and a run on the owner's iPhone. Test: `tests/ground.test.js`.
 
 ## 2027-01-01, owner's agent: three names stood on the wrong mountain
 

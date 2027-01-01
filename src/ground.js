@@ -43,7 +43,10 @@ const Ground = (() => {
     for (const [, lat, lon, top] of peaks.slice().sort((a, b) => b[3] - a[3])) for (const L of levels) {
       const mpp = 40075016.7 * Math.cos(lat * Math.PI / 180) / L.W;
       const X = (lon + 180) / 360 * L.W - L.x0, Y = (1 - mercN(lat) / Math.PI) / 2 * L.W - L.y0, w = L.idx ? L.nbx * 64 : L.w, h = L.idx ? L.nby * 64 : L.h;
-      const around = (x0, y0, r, each) => { const k = r / mpp; for (let y = Math.max(0, Math.ceil(y0 - k)); y <= Math.min(h - 1, y0 + k); y++) for (let x = Math.max(0, Math.ceil(x0 - k)); x <= Math.min(w - 1, x0 + k); x++) { const d = Math.hypot(x - x0, y - y0) * mpp; if (d < r) each(x, y, d); } };
+      const around = (x0, y0, r, each) => {
+        const k = r / mpp;
+        for (let y = Math.max(0, Math.ceil(y0 - k)); y <= Math.min(h - 1, y0 + k); y++)
+          for (let x = Math.max(0, Math.ceil(x0 - k)); x <= Math.min(w - 1, x0 + k); x++) { const d = Math.hypot(x - x0, y - y0) * mpp; if (d < r) each(x, y, d); } };
       const at = (x, y) => (L.idx ? blockPixel(L, x, y) : L.data[y * L.w + x]);
       let best = -1e9, bx = 0, by = 0;
       around(X, Y, Math.max(NEAR, mpp * 1.5), (x, y) => { const v = at(x, y); if (v > best) { best = v; bx = x; by = y; } });
@@ -55,7 +58,8 @@ const Ground = (() => {
   function put(L, x, y, v) {
     if (!L.idx) { L.data[y * L.w + x] = v; return; }
     const n = Math.round((v + 500) / L.q);                 // a pixel on a block's edge is kept by its neighbours too
-    for (let by = y >> 6; by >= 0 && by * 64 + 64 >= y; by--) for (let bx = x >> 6; bx >= 0 && bx * 64 + 64 >= x; bx--) { const o = L.idx[by * L.nbx + bx]; if (o >= 0) L.data[o * 4225 + (y - by * 64) * 65 + x - bx * 64] = n; }
+    for (let by = y >> 6; by >= 0 && by * 64 + 64 >= y; by--) for (let bx = x >> 6; bx >= 0 && bx * 64 + 64 >= x; bx--) {
+      const o = L.idx[by * L.nbx + bx]; if (o >= 0) L.data[o * 4225 + (y - by * 64) * 65 + x - bx * 64] = n; }
   }
   return { has, load, lift };
 })();
