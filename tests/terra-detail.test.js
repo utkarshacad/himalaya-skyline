@@ -38,6 +38,13 @@ H.run('terra: M2 detail patch sharpens the close-up as tiles land, off at overvi
   const off = await page.waitForFunction(() => window.__terra._detailMix < 0.1, null, { timeout: 60000 }).then(() => true).catch(() => false);
   H.check(off, 'detail patch eases off at overview zoom (mix ' + (await page.evaluate(() => window.__terra._detailMix.toFixed(2))) + ')');
 
+  // the contour lines are not drawn under the patch: back at the overview a slow fade left a square hole in them for over a second
+  const gone = await page.evaluate(() => { const t = window.__terra, d = t._draw, o = t._drawOverlay, raf = window.requestAnimationFrame; let n = 0, now = performance.now() + 1e5;
+    t._draw = t._drawOverlay = () => {}; window.requestAnimationFrame = () => 0; t._detailMix = 0.5; t._last = now;
+    try { while (t._detailMix > 0.01 && n < 200) { n++; t._frame(now += 16); } } finally { delete t._draw; delete t._drawOverlay; window.requestAnimationFrame = raf; t._running = false; t._last = performance.now(); t._needDraw = true; }
+    return { ms: n * 16, zoom: t.s.zoom, own: t._draw === d && t._drawOverlay === o }; });
+  H.check(gone.zoom < 6 && gone.own && gone.ms <= 400, `zoomed out, the last half of the patch is gone within 0.4 s of frames (${gone.ms} ms)`);
+
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 4).join(' | ') : ''));
   return browser;
 });

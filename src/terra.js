@@ -786,7 +786,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         const sameLvl = this._det && this._mixLvl === this._det.z;
         if (sameLvl && full) this._mixReady = true;   // once a level has filled, panning keeps it (new tiles enter at the patch rim, where detail is faded)
         const mixT = zr * (sameLvl && this._mixReady ? 1 : 0), mistT = (this.anim || this.coasting) ? 0 : zr * clamp(1 - lf, 0, 1) * 0.7;
-        const ke = 1 - Math.exp(-dt / 0.3);
+        // zoomed out again, the last of the patch goes quickly: the contour lines are not drawn under it, and they left a square hole for over a second
+        const ke = 1 - Math.exp(-dt / (0.06 + 0.24 * clamp((this.s.zoom - 7.1) * 4, 0, 1)));
         this._detailMix = (this._detailMix || 0) + (mixT - (this._detailMix || 0)) * ke;
         this._mistAmt = (this._mistAmt || 0) + (mistT - (this._mistAmt || 0)) * ke;
         if (Math.abs(this._detailMix - mixT) <= 0.004 && Math.abs(this._mistAmt - mistT) <= 0.004){ this._detailMix = mixT; this._mistAmt = mistT; }

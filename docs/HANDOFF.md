@@ -6,6 +6,11 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
+## 2027-01-02, owner's agent: no square hole in the contour lines after zooming out
+
+- Zoomed out from close up, the close-up patch faded for over a second, and the contour lines are not drawn under it. Below zoom 7.1 it now goes in about a quarter of a second (`_frame` in `src/terra.js`, test in `tests/terra-detail.test.js`).
+- Two tests that turned `main` red after the night map: `early-ground` asked for the old night's line colour, `buttons` pressed buttons while a slow machine drew the ground (it now runs that part with drawing off).
+
 ## 2027-01-02, owner's agent: the night map is the day map in moonlight
 
 - Owner, 2 Jan: the night map "doesn't look good"; picked the day map in moonlight for the whole range, fading into today's snow and stone near the ground. The dark panorama is unchanged.

@@ -13,14 +13,14 @@ const bare = () => [...document.querySelectorAll('.rb')].filter((b) => !b.queryS
 
 H.run('buttons: cut paper everywhere, each with a name', async (keep) => {
   for (const [theme, viewport] of [['light', { width: 390, height: 844 }], ['dark', { width: 1440, height: 900 }]]) {
-    const { page, browser, errors } = await H.open({ theme, viewport, query: '?engine=terra&nointro' }); keep(browser);
+    const { page, browser, errors } = await H.open({ theme, viewport, query: '?engine=terra&nointro', drawSwitch: true }); keep(browser);
     await H.terraDrawn(page);
     for (const sel of ['#lp-treks-chip', '#home .lp-theme', '#map-in', '.se-field']) { const k = await paper(page, sel); H.check(k > .25, `${theme}: ${sel} is cut paper (${(k * 100).toFixed(0)}%)`); }
-    const z = await page.evaluate(() => map.getZoom()); for (let i = 0; i < 3; i++) await page.click('#map-in');
-    await page.waitForFunction((z) => map.getZoom() > z + 1.4, z);
+    await H.drawing(page, false);   // pressing buttons, not pictures: near the ground a frame takes a slow machine seconds, and a press waits for frames
+    const z = await page.evaluate(() => map.getZoom()); for (let i = 1; i <= 2; i++) { await page.click('#map-in'); await page.waitForFunction((to) => map.getZoom() > to, z + .7 * i); }
     const z2 = await page.evaluate(() => map.getZoom()); await page.click('#map-reset'); await page.waitForFunction((z) => map.getZoom() < z - .2, z2);
     H.check(true, `${theme}: the plus goes closer, the folded map shows the whole range again`);
-    await H.terraIdle(page); await H.shot(page, `buttons-map-${theme}`);
+    await H.drawing(page, true); await page.evaluate(() => { window.__terra._needDraw = true; }); await H.terraIdle(page); await H.shot(page, `buttons-map-${theme}`);
     const tied = await page.evaluate(() => { const path = document.querySelector('#lp-route .cord path'), m = path.getScreenCTM(), n = path.getTotalLength();
       return [0, n].map((d, i) => { const q = path.getPointAtLength(d).matrixTransform(m), b = document.querySelectorAll('#lp-route > .rb')[i], r = b.getBoundingClientRect();
         return Math.hypot(q.x - (r.left + r.right) / 2, q.y - (r.top + r.bottom) / 2) < r.width / 2 - 4 && b.contains(document.elementFromPoint(q.x, q.y)) && getComputedStyle(b).zIndex === '1'; }); });
