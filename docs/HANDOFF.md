@@ -11,7 +11,7 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - The six viewpoints now open from one file each (`assets/ground/<id>.bin`, Copernicus GLO-30, 3.4 to 7.7 MB) and `Ground.lift` raises each listed top to its surveyed height, on packs and on tiles. Both satellite height maps shave off sharp summits (Everest 100 m, Makalu 240, Jannu 240 to 350). The shape of a lifted tip is ours: only its height is surveyed.
 - 51 peak views, the ground's top against the listed height: median 109 m off before, 70 with the packs alone, 2 with the lift; over 100 m off 27, 21, 0.
 - The mesh is today's. A test on 26 Dec used twice the columns and crowded rings; that gave four times the triangles and no better skyline.
-- One more peak counts as in sight: Kamet from Kausani, which clears the ridge in front by 77 m at 119 km. No photo or guide found that names it.
+- The same peaks count as in sight as before. A top at its real height has to clear the ground in front by about a pixel (`slack` in `lineOfSight`): Kamet from Kausani clears it by less, so it stays out.
 - A level from a pack has `idx` instead of `w`, `h`: read heights with `elevAt` or `blockPixel`, never straight from `L.data`.
 - The Copernicus credit is in the map's (i) button, the README and `assets/ground/ATTRIBUTION.md`. A saved hike needs no pack: without a connection the viewpoint opens on the saved tiles.
 - The file is fetched and unpacked in a worker of its own (on the page it held up the opening card for up to 80 ms). Ten silent seconds end it and the viewpoint opens on the tiles; with no signal a place seen before opens from the browser's own copy.

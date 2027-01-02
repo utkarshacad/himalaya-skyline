@@ -146,10 +146,11 @@ async function prepareViewpoint(def, loud = true) {
     };
     // The refined point places the name tag on the drawn summit. Whether the peak counts as visible is still decided
     // on the coarse point: the sight-line check is tuned to it, and the refined, slightly higher top would let far peaks
-    // that the drawn terrain hides (Kamet from Kausani) through.
+    // that the drawn terrain hides through. A top at its real height (Ground.lift) needs no allowance: it has to clear
+    // what is in front by about a pixel, or its name points at nothing (Kamet from Kausani, 0.00063).
     const s = snap(true), c = snap(false);
     const [az, d] = azDist(vp.lat, vp.lon, s.lat, s.lon), [cAz, cD] = azDist(vp.lat, vp.lon, c.lat, c.lon);
-    return { name, lat: s.lat, lon: s.lon, h, hs: s.h, az, d, fact, rank: i, visible: false, los: { az: cAz, d: cD, h: c.h } };
+    return { name, lat: s.lat, lon: s.lon, h, hs: s.h, az, d, fact, rank: i, visible: false, los: { az: cAz, d: cD, h: c.h, slack: Math.abs(c.h - h) < 50 ? -0.0007 : undefined } };
   });
   return { vp, levels };
 }
@@ -254,7 +255,7 @@ async function enterViewpoint(def) {
     commitViewpoint(S);
     return true;
   } catch (e) {
-    if (e.message === 'warm build replaced') { hideLoader(); return false; }     // left meanwhile, or another place took over: nothing failed
+    if (e.replaced || e.message === 'warm build replaced') { hideLoader(); return false; }     // left meanwhile, or another place took over: nothing failed
     console.error(e);
     Warm.job = null;
     fail('Terrain data didn\'t arrive', 'The elevation tiles were blocked or there is no internet connection. Open this file in Chrome or Edge with an internet connection; preview panes block outside data.');

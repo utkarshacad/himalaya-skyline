@@ -60,14 +60,15 @@ function azDist(lat0, lon0, lat, lon) {
   let az = Math.atan2(dx, dy); if (az < 0) az += Math.PI * 2;
   return [az, Math.hypot(dx, dy)];
 }
-function lineOfSight(levels, vp, az, dTarget, hTarget) {
-  // true if nothing between viewer and target rises above the sight line
+// true if nothing between viewer and target rises above the sight line. slack (radians): how far it may, as the height tiles
+// shave summits off; below 0, by how much the top has to clear it
+function lineOfSight(levels, vp, az, dTarget, hTarget, slack = 0.0006) {
   const angT = Math.atan2(hTarget - dTarget * dTarget * CURV - vp.eye, dTarget);
   let d = 60;
   while (d < dTarget * 0.985 - 150) {
     const [la, lo] = geoFrom(vp.lat, vp.lon, az, d);
     const h = elevAt(levels, lo, la, d);
-    if (h === h && Math.atan2(h - d * d * CURV - vp.eye, d) > angT + 0.0006) return false;
+    if (h === h && Math.atan2(h - d * d * CURV - vp.eye, d) > angT + slack) return false;
     d += Math.max(20, d * 0.004);
   }
   return true;

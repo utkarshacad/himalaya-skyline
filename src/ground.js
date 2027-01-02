@@ -20,7 +20,7 @@ const Ground = (() => {
     const r = await fetch(url, { signal: ac.signal }).catch(kept);
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const size = +r.headers.get('content-length') || 0;
-    const count = new TransformStream({ transform(part, to) { beat(); got += part.length; if (size) say(Math.min(1, got / size)); to.enqueue(part); } });
+    const count = new TransformStream({ transform(part, to) { beat(); got += part.length; say(size ? Math.min(1, got / size) : 0); to.enqueue(part); } });
     const buf = await new Response(r.body.pipeThrough(count).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), u8 = new Uint8Array(buf);
     const len = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(u8.subarray(4, 4 + len))), out = [];
     clearTimeout(clock);
@@ -44,7 +44,8 @@ const Ground = (() => {
   let busy = null;
   const aside = (url, say) => new Promise((ok, no) => {
     const src = URL.createObjectURL(new Blob([`${unpack}
-      onmessage = (e) => unpack(e.data, (at) => postMessage({ at })).then((l) => postMessage({ l }, l.flatMap((x) => [x.idx.buffer, x.data.buffer])), (x) => postMessage({ fail: x.message }));`], { type: 'text/javascript' }));
+      onmessage = (e) => unpack(e.data, (at) => postMessage({ at })).then(
+        (l) => postMessage({ l }, l.flatMap((x) => [x.idx.buffer, x.data.buffer])), (x) => postMessage({ fail: x.message }));`], { type: 'text/javascript' }));
     const w = new Worker(src), me = { url, stop: (x) => end(no, x) }; let clock = 0;
     const end = (f, x) => { clearTimeout(clock); w.terminate(); URL.revokeObjectURL(src); if (busy === me) busy = null; f(x); };
     const beat = () => { clearTimeout(clock); clock = setTimeout(() => me.stop(new Error('the worker went silent')), 20000); };
@@ -55,11 +56,16 @@ const Ground = (() => {
     w.postMessage(url);
     say(0, me);
   });
-  // tilesHere: does this device already have the viewpoint's height tiles (a saved hike, an earlier visit)? Asked when the file
-  // is not here after five seconds: then the tiles are quicker than a weak line.
+  // tilesHere: does this device already have the viewpoint's height tiles (a saved hike, an earlier visit)? Asked when after
+  // five seconds the file would still take longer than five more: then the tiles are quicker than a weak line.
   async function load(def, onProgress, tilesHere) {
-    let at = 0, job = null;
-    const slow = setTimeout(async () => { if (tilesHere && at < 1 && await tilesHere() && at < 1) job.stop(new Error('a slow line, and the tiles are here')); }, 5000);
+    let at = 0, job = null, slow = 0; const t0 = performance.now();
+    const look = async () => {
+      const t = performance.now() - t0; if (!tilesHere || at === 1) return;
+      if (at && t / at - t < 5000) slow = setTimeout(look, 5000);      // nearly here
+      else if (await tilesHere() && at < 1) job.stop(new Error('a slow line, and the tiles are here'));
+    };
+    slow = setTimeout(look, 5000);
     try {
       return await aside(new URL('assets/ground/' + def.id + '.bin', location.href).href,           // a blob: worker can't resolve page-relative addresses
         (x, me) => { at = x; job = me; onProgress(Math.round(x * 100), 100); });
