@@ -77,7 +77,8 @@ const PeakFly = (() => {
     if (S.best && !ahead) animateTo(S.best.az, LEVEL, 2600);   // nothing with a name ahead: on to the best view
     return true;
   }
-  function over() { trip = null; setDiving(false); PanoCam.look(view.heading, view.pitch); if (intro && intro.stage === 'fly') endReveal(); $('play').classList.remove('peakfly', 'pf-wait'); viewMoved(); }
+  function over() { trip = null; setDiving(false); PanoCam.look(view.heading, view.pitch);
+    if (intro && intro.stage === 'fly') endReveal(); $('play').classList.remove('peakfly', 'pf-wait'); viewMoved(); }
   function left(landed) { landed(); trip = null; setDiving(false); $('play').classList.remove('peakfly', 'pf-wait'); return false; }
   function turn(az, pitch) {
     const far = Math.abs(angDiff(az, view.heading)), ms = reduced || far < 0.01 ? 0 : TURN * clamp(far / 0.9, 0.45, 1.5);
