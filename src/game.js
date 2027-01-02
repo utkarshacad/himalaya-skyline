@@ -129,8 +129,10 @@ async function prepareViewpoint(def, loud = true) {
   const vp = { def, lat: def.lat, lon: def.lon, maxD: 235000 };
   buildLUT(vp.lat);
   const levels = await buildLevels(vp, loud ? (d, n) => showLoader(`Streaming terrain ${d}/${n}`, d / Math.max(1, n)) : () => {});
+  Ground.lift(levels, def.peaks);
   // snap viewer to the local high point (summits) and set eye height
-  const sn = snapHigh(levels, vp.lat, vp.lon, def.snap);
+  // in a ground pack to within 15 m: 50 m beside Pangarchulla's top its last 3 m hid half the view
+  const sn = snapHigh(levels, vp.lat, vp.lon, def.snap, Infinity, !!levels[0]?.idx);
   vp.lat = sn.lat; vp.lon = sn.lon; vp.eye = sn.h + def.eyeAdd; vp.ground = sn.h;
   // peaks: snap to the highest cell within 1.6 km. Some listed positions are a few km off the real summit (Dunagiri
   // snapped to a 6,112 m shoulder, so its name tag sat inside the mountain): when the terrain there is well below the
@@ -145,10 +147,11 @@ async function prepareViewpoint(def, loud = true) {
     };
     // The refined point places the name tag on the drawn summit. Whether the peak counts as visible is still decided
     // on the coarse point: the sight-line check is tuned to it, and the refined, slightly higher top would let far peaks
-    // that the drawn terrain hides (Kamet from Kausani) through.
+    // that the drawn terrain hides through. In a ground pack a top at its real height needs no allowance: it has to clear
+    // what is in front by about a pixel, or its name points at nothing (Kamet from Kausani, 0.00063).
     const s = snap(true), c = snap(false);
     const [az, d] = azDist(vp.lat, vp.lon, s.lat, s.lon), [cAz, cD] = azDist(vp.lat, vp.lon, c.lat, c.lon);
-    return { name, lat: s.lat, lon: s.lon, h, hs: s.h, az, d, fact, rank: i, visible: false, los: { az: cAz, d: cD, h: c.h } };
+    return { name, lat: s.lat, lon: s.lon, h, hs: s.h, az, d, fact, rank: i, visible: false, los: { az: cAz, d: cD, h: c.h, slack: levels[0]?.idx && Math.abs(c.h - h) < 50 ? -0.0007 : undefined } };
   });
   return { vp, levels };
 }
@@ -211,7 +214,7 @@ async function buildViewpoint(def, job, loud) {
   if (!loud && map && map.isMoving) await waitFor(() => !map.isMoving() || Warm.diving || Warm.job !== job, 4000);
   warmLive(job);
   say('Tracing rivers and sight lines', 1);
-  await startWorkers(levels.map(l => ({ z: l.z, W: l.W, maxD: l.maxD, x0: l.x0, y0: l.y0, w: l.w, h: l.h, data: l.data })),
+  await startWorkers(levels.map(l => ({ z: l.z, W: l.W, maxD: l.maxD, x0: l.x0, y0: l.y0, w: l.w, h: l.h, data: l.data, idx: l.idx, nbx: l.nbx, nby: l.nby, q: l.q })),
     { lat: vp.lat, lon: vp.lon, eye: vp.eye, maxD: vp.maxD });
   warmLive(job);
   const w0 = workers[0];
@@ -253,7 +256,7 @@ async function enterViewpoint(def) {
     commitViewpoint(S);
     return true;
   } catch (e) {
-    if (e.message === 'warm build replaced') { hideLoader(); return false; }     // left meanwhile, or another place took over: nothing failed
+    if (e.replaced || e.message === 'warm build replaced') { hideLoader(); return false; }     // left meanwhile, or another place took over: nothing failed
     console.error(e);
     Warm.job = null;
     fail('Terrain data didn\'t arrive', 'The elevation tiles were blocked or there is no internet connection. Open this file in Chrome or Edge with an internet connection; preview panes block outside data.');

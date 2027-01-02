@@ -20,7 +20,7 @@ check(['Kalanka', 'Kalanag'].every((n) => list.some((q) => q[0] === n)), 'the hi
 
 // the panorama's own placing, over made-up ground: a 6,800 m top with a 6,930 m one 1.2 km east of it
 const game = rd('src/game.js'), lat0 = 30.5, lon0 = 79.9, k = 111320 * Math.cos(lat0 * Math.PI / 180);
-const G = new Function('ground', rd('src/shared.js') + `;const forgetTiles = () => {}, showLoader = () => {}, buildLevels = async () => []; elevAt = ground;` + game.slice(game.indexOf('async function prepareViewpoint('), game.indexOf('// Pre-building a viewpoint')) + ';return prepareViewpoint;')(
+const G = new Function('ground', rd('src/shared.js') + `;const forgetTiles = () => {}, showLoader = () => {}, Ground = { lift() {} }, buildLevels = async () => []; elevAt = ground;` + game.slice(game.indexOf('async function prepareViewpoint('), game.indexOf('// Pre-building a viewpoint')) + ';return prepareViewpoint;')(
   (levels, lon, lat) => { const x = (lon - lon0) * k, y = (lat - lat0) * 111320; return Math.max(3000, 6800 - Math.hypot(x, y), 6930 - Math.hypot(x - 1200, y)); });
 for (const [n, r] of [['Changabang', 500], ['Jannu', 500], ['Varaha Shikhar', 500], ['Tharpu Chuli', 500]]) check(new RegExp(`\\['${n}',.*', ${r}\\],`).test(rd('src/topo-data.js')), `${n}: the panorama looks for its top within ${r} m only`);
 (async () => {

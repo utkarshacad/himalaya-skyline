@@ -113,7 +113,9 @@ function lateStart() {
 }
 function initMap() {
   const DEM = { type: 'raster-dem', tiles: demProtocol() ? ['hdem://{z}/{x}/{y}'] : TILE_URLS.slice(0, 1), encoding: 'terrarium', tileSize: 256, maxzoom: 12,
-    attribution: 'Terrain: Mapzen / AWS Terrain Tiles (SRTM, GMTED, ETOPO1) · Rivers: Natural Earth and traced from terrain' };
+    attribution: 'Terrain: Mapzen / AWS Terrain Tiles (SRTM, GMTED, ETOPO1); panoramas: Copernicus DEM, '
+      + '© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved'
+      + ' · Rivers: Natural Earth and traced from terrain' };
   const mapOpts = {
     container: 'map',
     style: {

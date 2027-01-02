@@ -30,9 +30,9 @@ const VIEWPOINTS = [
       ['Kamet', 30.92, 79.5917, 7756, 'The second-highest peak in Garhwal, standing near the Tibet border.'],
       ['Dunagiri', 30.516, 79.866, 7066, 'The mountain of the Sanjeevani herb in the Ramayana.'],
     ] },
-  { id: 'pangarchulla', name: 'Pangarchulla summit', short: 'Pangarchulla', lat: 30.4239, lon: 79.5916, snap: 900, eyeAdd: 2,
+  { id: 'pangarchulla', name: 'Pangarchulla summit', short: 'Pangarchulla', lat: 30.4239, lon: 79.5916, snap: 900, eyeAdd: 29,   // the summit is 4,590 m; satellites flatten it to 4,563, a dune that filled the view's corner
     section: 1, belt: 1, cellName: 'Kumaon Himalaya · edge of the Greater', state: 'Uttarakhand',
-    blurb: 'Your December trek. A 4,580 m summit above Auli with a 360° ring of Garhwal giants: Nanda Devi to the east, Dunagiri and Hathi Parbat to the north, Chaukhamba to the west.',
+    blurb: 'Your December trek. A 4,590 m summit above Auli with a 360° ring of Garhwal giants: Nanda Devi to the east, Dunagiri and Hathi Parbat to the north, Chaukhamba to the west.',
     main: 'Dunagiri',
     rivers: [['Alaknanda', 30.552, 79.574], ['Dhauliganga', 30.49, 79.645], ['Rishiganga', 30.52, 79.73]],
     peaks: [
@@ -56,8 +56,8 @@ const VIEWPOINTS = [
     peaks: [
       ['Annapurna', 28.5961, 83.8203, 8091, 'The first eight-thousander ever climbed, in 1950. Its south face fills the sky above the camp.'],
       ['Varaha Shikhar', 28.5783, 83.8007, 7647, 'Annapurna Fang, the sharp tooth west of the main summit.', 500],
-      ['Khangsar Kang', 28.6137, 83.8717, 7485, 'Roc Noir, the "black rock" on the ridge north of the Sanctuary.'],
-      ['Tarke Kang', 28.6069, 83.8888, 7168, 'Glacier Dome, the broad snow top that Jimmy Roberts named in 1956.'],
+      ['Khangsar Kang', 28.6137, 83.8717, 7485, 'Roc Noir, the "black rock" on the ridge north of the Sanctuary.', 500],
+      ['Tarke Kang', 28.6069, 83.8888, 7168, 'Glacier Dome, the broad snow top that Jimmy Roberts named in 1956.', 500],
       ['Tharpu Chuli', 28.5617, 83.8897, 5695, 'Tent Peak, the closest summit to the camp.', 500],
       ['Gangapurna', 28.6057, 83.9635, 7455, 'Named for the river goddess Ganga, on the north-east of the ring.'],
       ['Gandharva Chuli', 28.5392, 83.9622, 6248, 'Machapuchare\'s neighbour; its top has been left untrodden.'],

@@ -14,12 +14,26 @@ function mercFast(lat) {
   const t = f - i; return LUT[i] * (1 - t) + LUT[i + 1] * t;
 }
 function sampleLevel(L, lon, lat) {
+  if (L.idx) return sampleBlocks(L, lon, lat);
   const gx = (lon + 180) / 360 * L.W - L.x0;
   const gy = (1 - mercFast(lat) / Math.PI) / 2 * L.W - L.y0;
   if (gx < 0 || gy < 0 || gx >= L.w - 1 || gy >= L.h - 1) return NaN;
   const ix = gx | 0, iy = gy | 0, fx = gx - ix, fy = gy - iy, i = iy * L.w + ix, d = L.data, w = L.w;
   return (d[i] * (1 - fx) + d[i + 1] * fx) * (1 - fy) + (d[i + w] * (1 - fx) + d[i + w + 1] * fx) * fy;
 }
+// A level from a ground pack (src/ground.js): only some 64 px blocks are there, each kept with one more row and column, so
+// a lookup never leaves its block. Its pixels are read at their centres (x0, y0 hold the half pixel). A missing block is NaN.
+function sampleBlocks(L, lon, lat) {
+  const gx = (lon + 180) / 360 * L.W - L.x0, gy = (1 - mercFast(lat) / Math.PI) / 2 * L.W - L.y0;
+  if (!(gx >= 0 && gy >= 0)) return NaN;
+  const ix = gx | 0, iy = gy | 0, bx = ix >> 6, by = iy >> 6;
+  if (bx >= L.nbx || by >= L.nby) return NaN;
+  const o = L.idx[by * L.nbx + bx]; if (o < 0) return NaN;
+  const fx = gx - ix, fy = gy - iy, d = L.data, i = o * 4225 + (iy & 63) * 65 + (ix & 63);
+  return ((d[i] * (1 - fx) + d[i + 1] * fx) * (1 - fy) + (d[i + 65] * (1 - fx) + d[i + 66] * fx) * fy) * L.q - 500;
+}
+// one pixel of such a level, NaN where its block is missing
+function blockPixel(L, x, y) { const o = L.idx[(y >> 6) * L.nbx + (x >> 6)]; return o < 0 ? NaN : L.data[o * 4225 + (y & 63) * 65 + (x & 63)] * L.q - 500; }
 function elevAt(levels, lon, lat, dist) {
   for (let k = 0; k < levels.length; k++) {
     const L = levels[k];
@@ -46,14 +60,15 @@ function azDist(lat0, lon0, lat, lon) {
   let az = Math.atan2(dx, dy); if (az < 0) az += Math.PI * 2;
   return [az, Math.hypot(dx, dy)];
 }
-function lineOfSight(levels, vp, az, dTarget, hTarget) {
-  // true if nothing between viewer and target rises above the sight line
+// true if nothing between viewer and target rises above the sight line. slack (radians): how far it may, as the height tiles
+// shave summits off; below 0, by how much the top has to clear it
+function lineOfSight(levels, vp, az, dTarget, hTarget, slack = 0.0006) {
   const angT = Math.atan2(hTarget - dTarget * dTarget * CURV - vp.eye, dTarget);
   let d = 60;
   while (d < dTarget * 0.985 - 150) {
     const [la, lo] = geoFrom(vp.lat, vp.lon, az, d);
     const h = elevAt(levels, lo, la, d);
-    if (h === h && Math.atan2(h - d * d * CURV - vp.eye, d) > angT + 0.0006) return false;
+    if (h === h && Math.atan2(h - d * d * CURV - vp.eye, d) > angT + slack) return false;
     d += Math.max(20, d * 0.004);
   }
   return true;
