@@ -6,6 +6,11 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
+## 2027-01-02, owner's agent: no square hole in the contour lines after zooming out
+
+- Zoomed out from close up, the close-up patch faded for over a second, and the contour lines are not drawn under it. Below zoom 7.1 it now goes in about a quarter of a second (`_patchEase` in `src/terra.js`, test in `tests/terra-detail.test.js`).
+- Two tests that turned `main` red after the night map: `early-ground` asked for the old night's line colour, `buttons` pressed buttons while a slow machine drew the ground (it now runs that part with drawing off).- `H.enter` in `tests/harness.js` waits until the panorama has faded in, so no test has to do that itself any more.
+
 ## 2027-01-02, owner's agent: no card over a dive
 
 - The owner's card for Kala Patthar was still open inside the panorama and had to be closed by hand. The card does close at the tap on Dive in, but the map's places could still be touched while the camera flew, and that opened a card again, on top of the panorama. Seen on the live site by touching the place during the dive; the owner's own touch was not recorded.
