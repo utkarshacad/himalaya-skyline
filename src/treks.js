@@ -57,8 +57,8 @@ const Treks = (() => {
     if (!slow) for (const f of ['heights-near.bin', 'heights-far.bin', 'flythrough.html']) fetch(t.dir + f, { priority: 'low' }).catch(() => {});
   }
   function open(t) {
-    if (Warm.diving) return;                               // as selectVp
     for (const p of document.querySelectorAll('.lp-pop')) p.hidden = true;
+    if (Warm.diving) return;                               // as selectVp
     card.dismiss();
     if (innerWidth < 640) setGrid(false);
     focus(t); warm(t);
