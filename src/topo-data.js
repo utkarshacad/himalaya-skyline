@@ -30,7 +30,7 @@ const VIEWPOINTS = [
       ['Kamet', 30.92, 79.5917, 7756, 'The second-highest peak in Garhwal, standing near the Tibet border.'],
       ['Dunagiri', 30.516, 79.866, 7066, 'The mountain of the Sanjeevani herb in the Ramayana.'],
     ] },
-  { id: 'pangarchulla', name: 'Pangarchulla summit', short: 'Pangarchulla', lat: 30.4239, lon: 79.5916, snap: 900, eyeAdd: 2,
+  { id: 'pangarchulla', name: 'Pangarchulla summit', short: 'Pangarchulla', lat: 30.4239, lon: 79.5916, snap: 900, eyeAdd: 29,   // the summit is 4,590 m; satellites flatten it to 4,563, a dune that filled the view's corner
     section: 1, belt: 1, cellName: 'Kumaon Himalaya · edge of the Greater', state: 'Uttarakhand',
     blurb: 'Your December trek. A 4,580 m summit above Auli with a 360° ring of Garhwal giants: Nanda Devi to the east, Dunagiri and Hathi Parbat to the north, Chaukhamba to the west.',
     main: 'Dunagiri',

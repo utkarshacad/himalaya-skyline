@@ -48,8 +48,8 @@ H.run('ground: truer heights, and the ways back', async (keep) => {
   const d = await open({ browser: a.browser });
   // on a summit nothing within 60 m stands above the eye: a few steps below it, the slope in front hid half the view
   const over = await d.page.evaluate(async () => { const { vp, levels } = await prepareViewpoint(VIEWPOINTS.find((v) => v.id === 'pangarchulla'), false); let m = -1e9;
-    for (let a = 0; a < 360; a += 5) for (let r = 4; r <= 60; r += 4) { const [la, lo] = geoFrom(vp.lat, vp.lon, a * Math.PI / 180, r); m = Math.max(m, elevAt(levels, lo, la, r) - vp.eye); } return m; });
-  H.check(over < 0, `on Pangarchulla one stands on the top: the ground around is ${(-over).toFixed(1)} m below the eye`);
+    for (let a = 0; a < 360; a += 5) for (let r = 4; r <= 60; r += 4) { const [la, lo] = geoFrom(vp.lat, vp.lon, a * Math.PI / 180, r); m = Math.max(m, Math.atan2(elevAt(levels, lo, la, r) - vp.eye, r) * 57.3); } return { m, eye: vp.eye }; });
+  H.check(over.m < -20 && Math.abs(over.eye - 4592) < 5, `on Pangarchulla one stands on the top, at its real height (${over.eye.toFixed(0)} m): the ground around is ${(-over.m).toFixed(0)} degrees down or more`);
   // the lift raises the slopes beside a top too: each name must still stand on its own one
   const tags = await d.page.evaluate(async () => { const { vp } = await prepareViewpoint(VIEWPOINTS.find((v) => v.id === 'abc'), false); return vp.peaks.map((p, i) => [p.name, Math.round(azDist(vp.def.peaks[i][1], vp.def.peaks[i][2], p.lat, p.lon)[1])]); });
   H.check(tags.every(([, m]) => m < 500), `around Annapurna every name stands on its own top (${tags.map((t) => t.join(' ')).join(', ')} m)`);
