@@ -21,6 +21,10 @@ H.run('buttons: cut paper everywhere, each with a name', async (keep) => {
     const z2 = await page.evaluate(() => map.getZoom()); await page.click('#map-reset'); await page.waitForFunction((z) => map.getZoom() < z - .2, z2);
     H.check(true, `${theme}: the plus goes closer, the folded map shows the whole range again`);
     await H.terraIdle(page); await H.shot(page, `buttons-map-${theme}`);
+    const tied = await page.evaluate(() => { const path = document.querySelector('#lp-route .cord path'), m = path.getScreenCTM(), n = path.getTotalLength();
+      return [0, n].map((d, i) => { const q = path.getPointAtLength(d).matrixTransform(m), b = document.querySelectorAll('#lp-route > .rb')[i], r = b.getBoundingClientRect();
+        return Math.hypot(q.x - (r.left + r.right) / 2, q.y - (r.top + r.bottom) / 2) < r.width / 2 - 4 && b.contains(document.elementFromPoint(q.x, q.y)) && getComputedStyle(b).zIndex === '1'; }); });
+    H.check(tied.every(Boolean), `${theme}: the cord is tied behind both arrow buttons (${tied})`);
     await page.evaluate(() => document.querySelector('#lp-route li[data-id=pangarchulla] button').click()); await page.waitForFunction(() => !document.getElementById('lp-card').hidden);
     const words = await page.evaluate(() => [...document.querySelectorAll('.lp-card-row .paper-pill')].filter((b) => !b.hidden).map((b) => b.textContent));
     H.check(words.join() === 'Dive in,Fly-In,Close', `${theme}: the place card's paper pills (${words.join(', ')})`);

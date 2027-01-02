@@ -319,11 +319,11 @@ GameHooks.search.push(() => { if (!$l('lp-card').hidden) dismissCard(); });
 function buildRoute() {
   const home = $l('home'); if (!home || $l('lp-route')) return;
   const nav = document.createElement('nav'); nav.id = 'lp-route'; nav.setAttribute('aria-label', 'Route stops, west to east');
-  // the places as beads on a cord that hangs between two buttons; each bead lies on the cord's curve
-  const bead = (v, i) => { const x = 5 + i * 90 / (ORDER.length - 1), t = (x + 4) / 108;
-    return `<li data-id="${v.id}" style="left:${x}%;top:${(24 + 56 * t * (1 - t)).toFixed(1)}px"><button type="button" title="${v.cellName}"><i class="dot"></i><span class="nm">${v.short}</span></button></li>`; };
+  // the places as beads on a cord that hangs between two buttons, tied behind them; each bead lies on the cord's curve
+  const bead = (v, i) => { const x = 5 + i * 90 / (ORDER.length - 1), t = (x + 8) / 116;
+    return `<li data-id="${v.id}" style="left:${x}%;top:${(28 + 52 * t * (1 - t)).toFixed(1)}px"><button type="button" title="${v.cellName}"><i class="dot"></i><span class="nm">${v.short}</span></button></li>`; };
   nav.innerHTML = `<button class="rb" type="button" data-step="-1" aria-label="Previous stop">${Paper.face('back')}</button><div class="cord">
-    <svg viewBox="0 0 100 62" preserveAspectRatio="none" aria-hidden="true"><path d="M-4 24Q50 52 104 24"/></svg><ol>${ORDER.map(bead).join('')}</ol></div>
+    <svg viewBox="0 0 100 62" preserveAspectRatio="none" aria-hidden="true"><path d="M-8 28Q50 54 108 28"/></svg><ol>${ORDER.map(bead).join('')}</ol></div>
     <button class="rb" type="button" data-step="1" aria-label="Next stop">${Paper.face('next')}</button>`;
   home.append(nav);
   nav.addEventListener('click', (e) => {
