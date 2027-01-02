@@ -6,7 +6,7 @@ const PhoneTurn = (() => {
   const btn = $('rose'), able = () => 'DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches;
   let stop = null, to = null, mine = null, moving = false, clock = 0;
   // a word beside the compass, gone by itself
-  const note = document.createElement('span'); note.id = 'turn-say'; note.className = 'pill'; note.setAttribute('role', 'status'); $('rose-deg').after(note); let hush = 0;
+  const note = document.createElement('span'); note.id = 'turn-say'; note.className = 'pill'; note.setAttribute('role', 'status'); document.querySelector('.tr-row').after(note); let hush = 0;
   const say = (t) => { note.textContent = t; note.classList.add('on'); clearTimeout(hush); hush = setTimeout(() => note.classList.remove('on'), 4500); };
 
   function paint() {

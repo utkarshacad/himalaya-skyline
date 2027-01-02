@@ -208,7 +208,7 @@ function updateScope(force) {
 }
 $('scope-btn').onclick = () => {
   scopeOn = !scopeOn; scopeKey = '';
-  $('scope-btn').classList.toggle('on', scopeOn); $('scope').classList.toggle('off', !scopeOn);
+  paintMore(); $('scope-btn').classList.toggle('on', scopeOn); $('scope').classList.toggle('off', !scopeOn);
   if (scopeOn) updateScope(true); else { info.classList.add('off'); $('vpbar').classList.remove('off'); selPeak = null; requestDraw(); }
 };
 
@@ -256,12 +256,18 @@ function drawMini() {
 }
 $('mini-btn').onclick = () => {
   miniOn = !miniOn; mini.classList.toggle('off', !miniOn); $('mini-btn').classList.toggle('on', miniOn);
-  $('mini-btn').setAttribute('aria-label', miniOn ? 'Hide the mini map' : 'Show the mini map'); if (miniOn) drawMini();
+  $('mini-btn').setAttribute('aria-label', miniOn ? 'Hide the mini map' : 'Show the mini map'); paintMore(); if (miniOn) drawMini();
 };
+// the beads (owner, 2 Jan 2027: extras tucked away) open the mini map and telescope buttons; a choice, or a press anywhere else, closes them
+function showMore(on) { $('more').hidden = !on; $('more-btn').setAttribute('aria-expanded', on); }
+$('more-btn').onclick = () => showMore($('more').hidden);
+$('more').addEventListener('click', () => { showMore(false); $('more-btn').focus({ preventScroll: true }); });
+document.addEventListener('pointerdown', (e) => { if (!$('more').hidden && !e.target.closest('#more, #more-btn')) showMore(false); }, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') showMore(false); });
+const paintMore = () => $('more-btn').classList.toggle('on', miniOn || scopeOn);
 function drawRose() {
   const deg = wrap(view.heading) * 180 / Math.PI;
-  $('rose-needle').setAttribute('transform', `rotate(${(Calm.needle() - deg).toFixed(2)})`);
-  $('rose-deg').textContent = Math.round(deg) % 360 + '°';
+  $('rose-needle').setAttribute('transform', `rotate(${(Calm.needle() - deg).toFixed(2)} 24 24)`);
 }
 // the degree strip along the bottom (owner, 15 Dec: taller and easier to read, and its ends turn the view)
 const COMPASS_H = 46;
@@ -310,12 +316,13 @@ function drawCompass() {
 const M_TO_FT = 3.28084;
 function flyAltText(eye) { return CUR ? `${fmt((eye == null ? shownEye() : eye) * M_TO_FT)}<small>ft</small>` : ''; }
 function flyTravel() { return Math.max(1, $('fly-track').clientHeight - 28); }
+// the bird shows while you are up, or on the way
+function paintUpBtn(up) { $('lift').classList.toggle('up', up); $('up-btn').classList.toggle('on', up); $('up-btn').setAttribute('aria-pressed', up); $('up-btn').setAttribute('aria-label', up ? 'Land' : 'Fly up'); }
 function updateFlyUIGL() {
-  const f = eyeOff / EYE_MAX, tr = flyTravel();
-  $('fly-handle').style.transform = `translateY(${-f * tr}px)`;
-  $('fly-fill').style.height = (f * 100).toFixed(2) + '%';
-  $('fly-track').setAttribute('aria-valuenow', Math.round(eyeOff));
-  const a = $('fly-alt'); a.innerHTML = flyAltText(); a.classList.toggle('up', eyeOff >= 1);
+  const y = `translateY(${-eyeOff / EYE_MAX * flyTravel()}px)`, h = $('fly-handle');
+  h.style.transform = y; h.classList.toggle('beat', Math.abs(eyeTarget - eyeOff) > 40);
+  $('fly-track').setAttribute('aria-valuenow', Math.round(eyeOff)); paintUpBtn(eyeOff >= 1 || eyeTarget >= 1);
+  const a = $('fly-alt'); a.style.transform = y; a.innerHTML = flyAltText();
   $('pl-elev').textContent = `${fmt(shownEye())} m`;
 }
 function updateFlyUI() {
@@ -323,7 +330,6 @@ function updateFlyUI() {
   $('fly-up').disabled = flyIdx >= FLY.length - 1 || !!flying;
   $('fly-down').disabled = flyIdx <= 0 || !!flying;
   const a = $('fly-alt'); a.innerHTML = flyAltText(CUR ? CUR.eye + FLY[flyIdx] : null);
-  a.classList.toggle('up', flyIdx > 0);
   $('pl-elev').textContent = `${fmt(shownEye())} m`;
 }
 function flyStepFilm(dir) {
@@ -795,14 +801,14 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault(); e.stopPropagation(); tr.setPointerCapture(e.pointerId);
     const now = performance.now();
     if (now - lastTap < 320) { lastTap = 0; start = null; setEyeOffset(0); return; }
-    lastTap = now; start = { y: e.clientY, eye: eyeTarget };
+    lastTap = now; start = { y: e.clientY, eye: eyeTarget }; $('lift').classList.add('held');
   });
   tr.addEventListener('pointermove', (e) => {
     if (!start) return;
     if (Math.abs(e.clientY - start.y) > 3) lastTap = 0;
     setEyeOffset(start.eye + (start.y - e.clientY) / flyTravel() * EYE_MAX);
   });
-  const end = () => { start = null; };
+  const end = () => { start = null; $('lift').classList.remove('held'); };
   tr.addEventListener('pointerup', end); tr.addEventListener('pointercancel', end);
   tr.addEventListener('dblclick', (e) => { e.preventDefault(); setEyeOffset(0); });
   tr.addEventListener('keydown', (e) => {
@@ -811,6 +817,9 @@ window.addEventListener('keydown', (e) => {
     if (e.key === 'Home') { e.preventDefault(); setEyeOffset(0); }
   });
 })();
+$('fly-handle').innerHTML = Paper.BIRD;
+const FLY_FIRST = 1000;                                    // metres the bird climbs by itself; pulled, it goes on to EYE_MAX
+$('up-btn').onclick = () => { if (!CUR || intro) return; setEyeOffset(eyeTarget >= 1 ? 0 : FLY_FIRST); updateFlyUI(); try { Sound.tick(); } catch (e) {} };
 $('fly-up').onclick = () => flyStep(1);
 $('fly-down').onclick = () => flyStep(-1);
 
@@ -872,10 +881,7 @@ function setAppTheme(v) {
   for (const b of document.querySelectorAll('.lp-theme')) paintThemeBtn(b);
 }
 // the panorama's button steps through the fly-through's three looks: paper -> dawn -> dark -> paper (the map's button
-// stays a plain light / dark switch). Like the fly-through, it shows the look the next tap brings.
-const SUN_SVG = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
-const DAWN_SVG = '<svg viewBox="0 0 24 24"><path d="M2.5 18h19M6.5 15a5.5 5.5 0 0 1 11 0M12 4.5v3M4.6 8.6l1.8 1.8M19.4 8.6l-1.8 1.8"/></svg>';
-const MOON_SVG = '<svg viewBox="0 0 24 24"><path d="M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2z"/></svg>';
+// stays a plain light / dark switch). The button shows the look you are in: the sun up, the sun rising, the moon out.
 const panoLook = () => PREFS.theme === 'dark' ? 'dark' : panoLightLook();
 function cyclePanoLook() {
   const next = { paper: 'dawn', dawn: 'dark', dark: 'paper' }[panoLook()];
@@ -885,17 +891,11 @@ function cyclePanoLook() {
   setAppTheme(next === 'dark' ? 'dark' : 'light');
 }
 function paintThemeBtn(b) {
-  if (b.id === 'theme-btn') {
-    const next = { paper: 'dawn', dawn: 'dark', dark: 'paper' }[panoLook()], name = { paper: 'Paper look', dawn: 'Dawn look', dark: 'Dark mode' }[next];
-    b.innerHTML = next === 'dark' ? MOON_SVG : next === 'dawn' ? DAWN_SVG : SUN_SVG;
-    b.setAttribute('aria-label', 'Switch to ' + name.toLowerCase()); b.title = name; b.dataset.look = panoLook();
-    b.setAttribute('aria-pressed', PREFS.theme === 'dark'); return;
-  }
-  const dark = PREFS.theme === 'dark';
-  b.innerHTML = dark ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>'
-    : '<svg viewBox="0 0 24 24"><path d="M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2z"/></svg>';
-  b.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode'); b.title = dark ? 'Light mode' : 'Dark mode';
-  b.setAttribute('aria-pressed', dark);
+  const dark = PREFS.theme === 'dark', pano = b.id === 'theme-btn';
+  const next = pano ? { paper: 'dawn', dawn: 'dark', dark: 'paper' }[panoLook()] : null, name = pano ? { paper: 'Paper look', dawn: 'Dawn look', dark: 'Dark mode' }[next] : dark ? 'Light mode' : 'Dark mode';
+  if (!b.firstChild) Paper.dress(b, 'sky');               // once: the sun and moon then turn by themselves (css/buttons.css)
+  b.dataset.look = pano ? panoLook() : dark ? 'dark' : 'paper';
+  b.setAttribute('aria-label', 'Switch to ' + name.toLowerCase()); b.title = name; b.setAttribute('aria-pressed', dark);
 }
 function applyTheme() {
   document.body.dataset.theme = PREFS.theme;
