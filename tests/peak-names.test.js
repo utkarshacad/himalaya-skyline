@@ -53,7 +53,7 @@ H.run('peak-names: the smaller names', async (keep) => {
     H.check(errors.length === 0, `${vp}: no console errors`);
     await page.close();
   }
-  // these two pointed 6 and 8 px above their tops after the ground packs came: the lists are measured on the packs
+  // these two pointed 9 and 8 px above their tops after the ground packs came: the lists are measured on the packs
   for (const [vp, name] of [['gulmarg', 'Khare ka neza'], ['kalapatthar', 'Ombigaichen']]) {
     const { page } = await H.open({ browser, theme: 'light', noMap: true, viewport: { width: 1400, height: 760 } });
     await H.enter(page, vp); await page.waitForFunction(() => CUR.more, null, { timeout: 20000 });

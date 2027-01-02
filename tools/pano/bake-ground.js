@@ -30,7 +30,7 @@ async function dense(def, s) {                               // the whole square
 (async () => {
   const def = E.VIEWPOINTS.find((v) => v.id === process.argv[2]); E.buildLUT(def.lat);
   const D = []; for (const s of SPEC) D.push(await dense(def, s));
-  const sn = E.snapHigh(D, def.lat, def.lon, def.snap), eye = sn.h + def.eyeAdd;
+  const sn = E.snapHigh(D, def.lat, def.lon, def.snap, Infinity, true), eye = sn.h + def.eyeAdd;
   for (const L of D) { L.nbx = Math.ceil(L.w / N) - 1; L.nby = Math.ceil(L.h / N) - 1; L.on = new Uint8Array(L.nbx * L.nby);   // the last row and column would lack their extra line
     for (let y = 0; y < L.nby; y++) for (let x = 0; x < L.nbx; x++) { const X = L.px + x * N, Y = L.py + y * N, nx = Math.max(X, Math.min(L.cx, X + N)), ny = Math.max(Y, Math.min(L.cy, Y + N)); if (Math.hypot(nx - L.cx, ny - L.cy) * L.mpp <= L.disc) L.on[y * L.nbx + x] = 1; } }
   // what can be seen: a march along 14,400 directions, over the finest heights there are

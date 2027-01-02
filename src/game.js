@@ -132,7 +132,7 @@ async function prepareViewpoint(def, loud = true) {
   Ground.lift(levels, def.peaks);
   // snap viewer to the local high point (summits) and set eye height
   // in a ground pack to within 15 m: 50 m beside Pangarchulla's top its last 3 m hid half the view
-  const sn = snapHigh(levels, vp.lat, vp.lon, def.snap, Infinity, !!levels[0].idx);
+  const sn = snapHigh(levels, vp.lat, vp.lon, def.snap, Infinity, !!levels[0]?.idx);
   vp.lat = sn.lat; vp.lon = sn.lon; vp.eye = sn.h + def.eyeAdd; vp.ground = sn.h;
   // peaks: snap to the highest cell within 1.6 km. Some listed positions are a few km off the real summit (Dunagiri
   // snapped to a 6,112 m shoulder, so its name tag sat inside the mountain): when the terrain there is well below the
@@ -151,7 +151,7 @@ async function prepareViewpoint(def, loud = true) {
     // what is in front by about a pixel, or its name points at nothing (Kamet from Kausani, 0.00063).
     const s = snap(true), c = snap(false);
     const [az, d] = azDist(vp.lat, vp.lon, s.lat, s.lon), [cAz, cD] = azDist(vp.lat, vp.lon, c.lat, c.lon);
-    return { name, lat: s.lat, lon: s.lon, h, hs: s.h, az, d, fact, rank: i, visible: false, los: { az: cAz, d: cD, h: c.h, slack: levels[0].idx && Math.abs(c.h - h) < 50 ? -0.0007 : undefined } };
+    return { name, lat: s.lat, lon: s.lon, h, hs: s.h, az, d, fact, rank: i, visible: false, los: { az: cAz, d: cD, h: c.h, slack: levels[0]?.idx && Math.abs(c.h - h) < 50 ? -0.0007 : undefined } };
   });
   return { vp, levels };
 }
