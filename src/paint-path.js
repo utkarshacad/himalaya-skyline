@@ -1,11 +1,11 @@
 // The sun and its path across the sky of the painted panorama (?paint, a test version): a dotted copper arch with the hours on it, behind the
-// ridges, and the sun standing on it. The sun is always there, the arch only while the sun is pulled (owner, 2 Jan 2027). The arch is a
-// drawing and always bends (owner's rule: never a straight line): it leaves the ridge where the sun truly comes up at this place and meets it
-// where it truly goes. Light and shadows follow the true sun. They have sheets of their own under the peak names, drawn only when the panorama
-// itself is drawn.
+// ridges, and the sun standing on it. The sun is always there, the arch from the first touch of the sun on, not when a place opens (owner, 2
+// Jan 2027). The arch is a drawing and always bends (owner's rule: never a straight line): it leaves the ridge where the sun truly comes up at
+// this place and meets it where it truly goes. Light and shadows follow the true sun. They have sheets of their own under the peak names,
+// drawn only when the panorama itself is drawn.
 const PaintPath = (() => {
-  const RAD = Math.PI / 180, TAU = 2 * Math.PI, N = 2000, FROM = 5, STEP = .125, LINGER = 1200, near = (d) => d - TAU * Math.round(d / TAU);
-  let paint = null, sky = null, sun_ = null, css = null, arch = null, key = '', open = false, held = false, later = 0;   // sky: the sheet of the arch; sun_: the sun's
+  const RAD = Math.PI / 180, TAU = 2 * Math.PI, N = 2000, FROM = 5, STEP = .125, near = (d) => d - TAU * Math.round(d / TAU);
+  let paint = null, sky = null, sun_ = null, css = null, arch = null, key = '', open = false;   // sky: the sheet of the arch; sun_: the sun's
   // one piece of an ellipse through the two ends, walked at an even pace; angles in radians. way: hour -> true place of the sun; edge: height of the land there
   function make(way, edge) {
     const over = (h) => { const s = way(h); return s.al > edge(s.az); }, noon = 12;
@@ -68,16 +68,18 @@ const PaintPath = (() => {
     if (!open) return; const pts = arch.line.map((p) => [X(p.az), Y(p.al)]);
     if (pts.some(([x, y]) => seen(x, y, STEP * .4 * ppr + 40))) line(ready(sky, v, X, Y), pts, ppr, sx, sy, X, Y, seen);
   }
-  // the sun is being pulled (true), was let go (false), or moved a step by a key (nothing): the arch fades in, stays a moment and fades out
-  function pull(on) {
-    if (on !== undefined) held = on; clearTimeout(later);
-    if (!open) { open = true; requestDraw(); } sky.cv.style.opacity = 1;
-    if (!held) later = setTimeout(() => { sky.cv.style.opacity = 0; later = setTimeout(() => { open = false; wipe(sky); }, 400); }, LINGER);
+  // the arch: away when a place opens; the first touch of the sun, on the little arc or in the sky, brings it and it stays
+  function show(on) { if (open === on) return; open = on; sky.cv.style.opacity = on ? 1 : 0; if (on) requestDraw(); }
+  function tap(e) {
+    const v = drawGL.v; if (!paint || !paint.shown || !v) return false;
+    const sun = spot(paint.hour), b = stage.getBoundingClientRect(), ppr = v.W / v.hfov, x = e.clientX - b.left - v.W / 2, y = e.clientY - b.top - v.H / 2;
+    if (Math.hypot(x - near(sun.az - v.heading) * ppr, y + (sun.al - v.pitch) * ppr) > 30 || sun.al < paint.skylineAt(sun.az)) return false;
+    show(true); return true;
   }
   function start(p) {
     paint = p; sky = sheet('sunpath'); sun_ = sheet('sundisc'); sky.cv.style.opacity = 0; sky.cv.style.transition = 'opacity .3s';
     const s = getComputedStyle(document.documentElement), c = (n) => s.getPropertyValue(n).trim();
     css = { paper: c('--c-paper'), ink: c('--c-ink'), copper: c('--c-copper'), deep: c('--c-copper-deep'), font: `italic 600 16px ${c('--f-text')}` };
   }
-  return { start, follow, draw, spot, pull, arch: () => arch };
+  return { start, follow, draw, spot, show, tap, open: () => open, arch: () => arch };
 })();

@@ -34,10 +34,9 @@ const PaintSun = (() => {
     box.innerHTML = `<input type="range" min="0" max="1000" aria-label="Time of day"><svg viewBox="0 0 210 58" aria-hidden="true">
       <path d="${d}" stroke="var(--c-paper)" stroke-width="5" opacity=".75"/>
       <path d="${d}" stroke="var(--c-ink)" stroke-width="1.4"/><circle r="11" fill="var(--c-paper-high)" stroke="var(--c-copper)" stroke-width="2.5"/></svg><output></output>`;
-    input = box.querySelector('input'); input.oninput = () => { PaintPath.pull(); show(input.value / 1000); };
-    input.addEventListener('pointerdown', (e) => { e.stopPropagation(); PaintPath.pull(true); });
-    for (const end of ['pointerup', 'pointercancel', 'lostpointercapture', 'touchend', 'touchcancel']) input.addEventListener(end, () => PaintPath.pull(false));
-    $('play').append(box); set(9.25); p.onHour = (h) => { shift = local(); set(h); };
+    input = box.querySelector('input'); input.oninput = () => { PaintPath.show(true); show(input.value / 1000); };
+    input.addEventListener('pointerdown', (e) => { e.stopPropagation(); PaintPath.show(true); });
+    $('play').append(box); set(9.25); p.onHour = (h) => { shift = local(); PaintPath.show(false); set(h); };
   }
   // only while the painting is on the screen; called for every frame GLPano draws
   function shown(on) { if (box && box.hidden === on) box.hidden = !on; }

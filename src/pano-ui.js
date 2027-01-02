@@ -742,7 +742,7 @@ function endPointer(e) {
   if (pointers.size < 2) pinchStart = null;
   if (pointers.size === 0) {
     stage.classList.remove('dragging');
-    if (dragStart && !dragStart.moved) { closeGuess(); if (!InView.tap(e) && !scopeOn) hideInfo(); closeTune(); }
+    if (dragStart && !dragStart.moved) { closeGuess(); if (!(GLPano.paint && PaintPath.tap(e)) && !InView.tap(e) && !scopeOn) hideInfo(); closeTune(); }
     if (dragStart && performance.now() - lastMoveT > 90) vel = 0;
     dragStart = null;
     if (!reduced && Math.abs(vel) > 0.0002) coasting = true;

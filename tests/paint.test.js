@@ -32,20 +32,22 @@ H.run('paint: the painted panorama is painted once, and only behind its switch',
   H.check(day.again === 0 && day.kept, 'a whole day of sun painted nothing in view again');
   H.check(/^(5:5|6:0)\d PM$/.test(day.text) && away(morning, dusk) > 12, `the light changed the picture (${away(morning, dusk).toFixed(0)} apart, clock ${day.text})`);
 
-  // the sun's path in the sky: always an arch (owner's rule), from ridge to ridge, there only while the sun is pulled
+  // the sun's path in the sky: always an arch (owner's rule), from ridge to ridge, there from the first touch of the sun on
   const path_ = await page.evaluate(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const pulled = PaintPath.open(); GLPano.paint.onHour(16);   // pulled above: now as if the place had just opened, in the afternoon
     const A = PaintPath.arch(), ink = (id = 'sunpath') => { const cv = $(id); const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 0; return n; };
     const bend = []; for (let i = 2; i < A.line.length; i++) { const [a, b, c] = [A.line[i - 2], A.line[i - 1], A.line[i]]; bend.push((c.al - b.al) * (b.az - a.az) - (b.al - a.al) * (c.az - b.az)); }
     const S = PanoPaint.sunAt, off = (h) => Math.hypot(A.at(h).az - S(h).az, A.at(h).al - S(h).al), h0 = view.heading, p0 = view.pitch, P = GLPano.paint, sun = PaintPath.spot(P.hour);
-    PanoCam.look(sun.az, p0); viewMoved(); await wait(2200); drawGL(); const quiet = ink(), disc = ink('sundisc');
-    PaintPath.pull(true); await wait(2200); drawGL(); const seen = ink(), t = performance.now(); for (let i = 0; i < 60; i++) PaintPath.draw(drawGL.v); const ms = (performance.now() - t) / 60;
-    const was = P.shown; P.shown = false; PaintPath.draw(drawGL.v); const gone = ink() + ink('sundisc'); P.shown = was; drawGL(); PaintPath.pull(false); await wait(2200); const after = ink(); PanoCam.look(h0, p0); viewMoved(); drawGL();
-    return { round: bend.every((b) => b < 0), rise: off(A.up), set: off(A.down), quiet, disc, seen, gone, after, ms };
+    PanoCam.look(sun.az, p0); viewMoved(); await wait(100); drawGL(); const quiet = ink(), disc = ink('sundisc');
+    const s = { clientX: innerWidth / 2, clientY: innerHeight / 2 - (sun.al - view.pitch) * drawGL.v.W / view.hfov };
+    const miss = PaintPath.tap({ ...s, clientX: 20 }), hit = PaintPath.tap(s); await wait(500); drawGL(); const seen = ink(), t = performance.now(); for (let i = 0; i < 60; i++) PaintPath.draw(drawGL.v); const ms = (performance.now() - t) / 60;
+    const was = P.shown; P.shown = false; PaintPath.draw(drawGL.v); const gone = ink() + ink('sundisc'); P.shown = was; drawGL(); const after = ink(); PanoCam.look(h0, p0); viewMoved(); drawGL();
+    return { round: bend.every((b) => b < 0), rise: off(A.up), set: off(A.down), quiet, disc, seen, gone, after, miss, hit, pulled, ms };
   });
   console.log(`  the sun's path costs ${path_.ms.toFixed(2)} ms of the processor a frame here`);
   H.check(path_.round, 'the path of the sun bends all the way'); H.check(path_.rise < .02 && path_.set < .02, 'it starts and ends where the sun truly rises and sets');
-  H.check(path_.quiet === 0 && path_.disc > 1000 && path_.after === 0, 'the sun always shows, its path only while the sun is pulled');
+  H.check(path_.quiet === 0 && path_.disc > 1000 && path_.pulled && path_.hit && !path_.miss && path_.after > 1000, 'no path when the place opens; a tap on the sun brings it and it stays');
   H.check(path_.seen > 1000 && path_.gone === 0, `it is drawn in the painting (${path_.seen} dots) and nowhere else`);
 
   // turning away and back finds the finished pieces
