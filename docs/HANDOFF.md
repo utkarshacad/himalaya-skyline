@@ -10,6 +10,7 @@ What changed lately and what must not be undone, newest first. Several of the ow
 
 - The owner's card for Kala Patthar was still open inside the panorama and had to be closed by hand. The card does close at the tap on Dive in, but the map's places could still be touched while the camera flew, and that opened a card again, on top of the panorama. Seen on the live site by touching the place during the dive; the owner's own touch was not recorded.
 - `selectVp` and the treks' `open` now do nothing while a dive runs (`Warm.diving`). Test: `tests/dive-hold.test.js`, which fails without it.
+- `tests/gl-edges.test.js` now waits until the page has faded in, as `gl-terrain` does: it read the picture too early on a slow machine.
 
 ## 2027-01-02, owner's agent: the night map is the day map in moonlight
 
