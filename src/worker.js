@@ -23,7 +23,8 @@ onmessage = (e) => {
   if (m.cmd === 'elev') { postMessage({ cmd: 'elev', id: m.id, h: elevAtPolar(levels, vp, m.pts) }); return; }
   if (m.cmd === 'los') {
     const v = { lat: vp.lat, lon: vp.lon, eye: m.eye };
-    postMessage({ cmd: 'los', vis: m.items.map(it => lineOfSight(levels, v, it.az, it.d, it.h, it.slack) || ownRidge(levels, v, it.az, it.d, it.h)) }); return;   // true, the crest seen instead, or null
+    const see = (it) => lineOfSight(levels, v, it.az, it.d, it.h, it.slack) || ownRidge(levels, v, it.az, it.d, it.h);
+    postMessage({ cmd: 'los', vis: m.items.map(see) }); return;   // true, the crest seen instead, or null
   }
 };
 // one strip per macrotask, so 'cancel' messages get through between strips

@@ -37,6 +37,8 @@ H.run('ground: truer heights, and the ways back', async (keep) => {
   await H.enter(c.page, 'kalapatthar', 180000);
   const tiles = await look(c.page);
   H.check(far(c).length > 0 && Math.abs(worst(tiles)[1]) <= 15, `a pack that never arrives: the viewpoint opens on the tiles, its tops lifted too (worst ${worst(tiles).join(' ')} m)`);
+  const seen = await c.page.evaluate(async () => { const { vp } = await warmViewpoint(VIEWPOINTS.find((v) => v.id === 'pangarchulla')); return vp.peaks.filter((p) => !p.visible).map((p) => p.name); });
+  H.check(!seen.length, `and from Pangarchulla every peak of the quiz is in sight on the tiles too (${seen.join(', ') || 'none missing'})`);
   // the tiles are on the device now: a file that does not come is not waited for, not even ten seconds
   await c.page.unroute(/assets\/ground\//); await c.page.route(/assets\/ground\//, () => {});
   const wait = await c.page.evaluate(async () => { const t = performance.now(); await buildLevels({ ...VIEWPOINTS.find((v) => v.id === 'kalapatthar'), def: VIEWPOINTS.find((v) => v.id === 'kalapatthar'), maxD: 235000 }, () => {}); return (performance.now() - t) / 1000; });
@@ -44,6 +46,10 @@ H.run('ground: truer heights, and the ways back', async (keep) => {
   await c.page.close();
 
   const d = await open({ browser: a.browser });
+  // on a summit nothing within 60 m stands above the eye: a few steps below it, the slope in front hid half the view
+  const over = await d.page.evaluate(async () => { const { vp, levels } = await prepareViewpoint(VIEWPOINTS.find((v) => v.id === 'pangarchulla'), false); let m = -1e9;
+    for (let a = 0; a < 360; a += 5) for (let r = 4; r <= 60; r += 4) { const [la, lo] = geoFrom(vp.lat, vp.lon, a * Math.PI / 180, r); m = Math.max(m, elevAt(levels, lo, la, r) - vp.eye); } return m; });
+  H.check(over < 0, `on Pangarchulla one stands on the top: the ground around is ${(-over).toFixed(1)} m below the eye`);
   // the lift raises the slopes beside a top too: each name must still stand on its own one
   const tags = await d.page.evaluate(async () => { const { vp } = await prepareViewpoint(VIEWPOINTS.find((v) => v.id === 'abc'), false); return vp.peaks.map((p, i) => [p.name, Math.round(azDist(vp.def.peaks[i][1], vp.def.peaks[i][2], p.lat, p.lon)[1])]); });
   H.check(tags.every(([, m]) => m < 500), `around Annapurna every name stands on its own top (${tags.map((t) => t.join(' ')).join(', ')} m)`);
