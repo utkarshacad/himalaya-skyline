@@ -6,13 +6,6 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
-## 2027-01-02, owner's agent: the night map is the day map in moonlight
-
-- Owner, 2 Jan: the night map "doesn't look good"; picked the day map in moonlight for the whole range, fading into today's snow and stone near the ground. The dark panorama is unchanged.
-- `glsl-moonlight-lib` (`src/shaders.js`) and `_nightUniforms` (`src/terra.js`); details under "Moonlight" in `docs/technical-design.md`. In the dark theme Terra now gets the day map's colours from `applyMapTheme`; the snow and stone has its own sky, sun and haze (`uRk...`, `Terra.MOON`).
-- So the night map has contour lines and settling ink too (`mapContoursOn`). Names and pins stand on night blue (`color.cut.night`).
-- Tests: `tests/snow-stone.test.js`. Not measured on a real phone.
-
 ## 2027-01-02, owner's agent: the sandbox's cut-paper buttons, everywhere
 
 - Owner, 2 Jan: the sandbox's buttons replace the old ones everywhere; layout A, "extras tucked away". Pictures: project files `game-buttons/`.

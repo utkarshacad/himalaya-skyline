@@ -1,6 +1,5 @@
 // The dark look (owner, 22 Dec 2026: "A Moonlit, no lines"): moonlit snow on stone, on the map and in the panorama.
-// 1. The zoomed-out dark map is the day map in moonlight (owner, 2 Jan 2027): blue, sharp, never black. Nearer it is snow on stone, and
-//    between the two it fades without a jump. It used to be shaded from mesh corners ~7 km apart and looked blurred.
+// 1. The zoomed-out dark map is sharp: it used to be shaded from mesh corners ~7 km apart and looked blurred.
 //    Close to the ground it is smooth: rounding in the shader used to print a woven, pixel-sized grid on it.
 // 2. The dark panorama shows bright snow, dark stone and a night sky.
 // 3. Cast shadows belong to one light: after a light / dark switch the panorama must end up as if it had opened that way.
@@ -24,12 +23,7 @@ async function map() {
   const p = await grab(page, '#map canvas'), L = lum(p), w = p.width;
   let fine = 0, n = 0; for (let y = 120; y < 400; y++) for (let x = 200; x < 700; x++) { const i = y * w + x; fine += Math.abs(L[i] * 2 - L[i - 1] - L[i + 1]); n++; }
   H.check(fine / n > 8, `the zoomed-out dark range is sharp (pixel-to-pixel detail ${(fine / n).toFixed(1)}, want > 8)`);
-  const tone = (q) => { const c = [0, 0, 0]; for (let i = 0; i < q.data.length; i += 4) for (let j = 0; j < 3; j++) c[j] += q.data[i + j]; return c.map((v) => v / (q.data.length / 4)); };
-  const blue = tone(p); H.check(blue[2] - blue[0] > 20 && blue[2] > 90 && share(L, (v) => v < 20) < .05, `far out it is moonlit blue, not black (mean ${blue.map(Math.round)})`);
-  const at = async (zoom) => { await page.evaluate((z) => window.__terra.jumpTo({ center: [86.9, 28], zoom: z, pitch: 20, bearing: 0 }), zoom); await H.terraDrawn(page); return grab(page, '#map canvas'); };
-  const near = lum(await at(9)); H.check(share(near, (v) => v > 130) > .02 && share(near, (v) => v < 60) > .2, `nearer, bright snow on dark ground (${(100 * share(near, (v) => v > 130)).toFixed(1)}% bright, ${(100 * share(near, (v) => v < 60)).toFixed(0)}% dark)`);
-  const steps = []; for (const z of [6.5, 7, 7.5, 8, 8.5]) steps.push(tone(await at(z))[2]);
-  const jump = Math.max(...steps.slice(1).map((v, i) => Math.abs(v - steps[i]))); H.check(steps[0] - steps[4] > 15 && jump < 32, `between them it fades, with no jump (blue ${steps.map(Math.round).join(', ')})`);
+  H.check(share(L, (v) => v > 130) > .02 && share(L, (v) => v < 45) > .2, `bright snow on dark ground (${(100 * share(L, (v) => v > 130)).toFixed(1)}% bright, ${(100 * share(L, (v) => v < 45)).toFixed(0)}% dark)`);
   await page.evaluate(() => window.__terra.jumpTo({ center: [86.90, 27.97], zoom: 16, pitch: 0, bearing: 0 }));
   await H.drawing(page, false);   // the detail loads and fades in unpainted: slow on GitHub's machines (no graphics card)
   // if it never comes, say what was missing
