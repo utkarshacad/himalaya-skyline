@@ -78,15 +78,15 @@ CSS custom properties on `body[data-theme]` theme the labels, the telescope and 
 - A single `requestAnimationFrame` loop redraws only when something moved. It also draws the river glints.
 
 ### Chrome
-- Round icon buttons in the corners:
-  - map / back;
-  - compass rose, which toggles the mini-map;
-  - fly-up chevrons;
-  - sliders (visibility 20–230 km, contours; owner, 13 Dec: the Names and Look switches were removed, names are shown by default and the round ? button starts the quiz);
-  - zoom;
-  - telescope.
+- Cut-paper buttons in the corners (2 Jan 2027, the owner's sandbox design; `src/buttons.js`, `css/buttons.css`):
+  - top left: the map, sound;
+  - top right: the beads (they open a small column with the mini map and the telescope), day and night, the compass;
+  - bottom left: "What can I see?", the exploded mountain, the phone camera, the quiz;
+  - bottom right: Fly-In where a film exists, the bird (1,000 m up, and down again), plus and minus;
+  - the bird on a thread, left: drag it to choose the height.
+- Visibility and contours are fixed (owner, 13 and 19 Dec); `?lab` shows their sliders.
 - A thin degree ruler runs along the bottom.
-- The bottom pill shows the viewpoint. The **info bar** replaces it for:
+- The viewpoint's name stands at the bottom as plain hand-lettered text. The **info bar** replaces it for:
   - a tapped label;
   - a just-solved peak (with its fact);
   - telescope readings: terrain height and distance from the depth buffer, or "Unnamed peak · Name it".

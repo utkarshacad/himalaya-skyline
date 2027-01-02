@@ -36,7 +36,8 @@ H.run('ripple: the panorama opens in a wave from where you came in', async (keep
   const sorted = it.slice().sort((a, b) => a.d - b.d);
   let ordered = true; for (let i = 1; i < sorted.length; i++) if (sorted[i].delay < sorted[i - 1].delay) ordered = false;
   const near = sorted[0], far = sorted[sorted.length - 1];
-  H.check(ordered && far.delay - near.delay > 200, `ordered by distance: nearest starts at ${near.delay} ms, farthest at ${far.delay} ms`);
+  // 150: with the cut-paper buttons (2 Jan 2027) the nearest piece stands further from the middle, so the wave has less way to go
+  H.check(ordered && far.delay - near.delay > 150, `ordered by distance: nearest starts at ${near.delay} ms, farthest at ${far.delay} ms`);
 
   // all of it settles: each piece ends on its own opacity, put-away panels stay away
   await page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.getKeyframes && (a.effect.getKeyframes()[0] || {}).translate === '0px 10px'), null, { timeout: 60000, polling: 200 });

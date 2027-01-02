@@ -107,7 +107,8 @@ const COACH = [
 function coach(i = 0) {
   let c = $l('lp-coach'); if (!c) { c = document.createElement('div'); c.id = 'lp-coach'; c.setAttribute('role', 'dialog'); document.body.append(c); }
   const [t, p, svg] = COACH[i];
-  c.innerHTML = `${svg}<b>${t}</b><p>${p}</p><div class="row"><span class="dots">${COACH.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</span><button class="lp-btn primary" type="button">${i < COACH.length - 1 ? 'Next' : 'Let’s go'}</button></div>`;
+  c.innerHTML = `${svg}<b>${t}</b><p>${p}</p><div class="row"><span class="dots">${COACH.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</span><button type="button"></button></div>`;
+  Paper.pill(c.querySelector('button'), i < COACH.length - 1 ? 'Next' : 'Let’s go', true);
   c.style.animation = 'none'; void c.offsetWidth; c.style.animation = '';
   c.querySelector('button').onclick = () => { Sound.tick(); if (i < COACH.length - 1) coach(i + 1); else { c.remove(); try { localStorage.setItem('himalaya-skyline-coached', '1'); } catch (e) {} } };
 }
@@ -117,7 +118,7 @@ function addHomeChrome() {
   // no summit counter in the bar (owner, 19 Dec: there will be 200+ places, counting them means nothing); badges live on the pins and postcards
   const bar = document.querySelector('#home .bar'); if (!bar || bar.querySelector('.lp-icons')) return;
   const icons = document.createElement('div'); icons.className = 'lp-icons';
-  icons.innerHTML = `<button class="lp-round lp-sound" type="button"></button><button class="lp-round lp-theme" type="button"></button>`;
+  icons.innerHTML = `<button class="rb lp-sound" type="button"></button><button class="rb lp-theme" type="button"></button>`;
   bar.append(icons);
   for (const b of document.querySelectorAll('.lp-theme')) { paintThemeBtn(b); b.onclick = () => { if (b.id === 'theme-btn') cyclePanoLook(); else setAppTheme(PREFS.theme === 'dark' ? 'light' : 'dark'); Sound.tick(); }; }
   // the panorama gets a sound button beside "back to the map"
@@ -160,7 +161,7 @@ function openCard(v) {
 }
 function closeCard() { $l('lp-card').hidden = true; cardVp = null; if (cardTrek) { cardTrek = null; Treks.focus(null); } document.body.classList.remove('lp-card-open'); }
 function dismissCard() { closeCard(); markSelected(null); GLPano.dropRoom(); }
-$l('lp-card-close').onclick = dismissCard;
+Paper.pill($l('lp-card-close'), 'Close').onclick = dismissCard;
 // the postcard goes first, then the camera (src/dive.js)
 function diveInto(v) { if (Warm.diving) return; closeCard(); return Dive.into(v, mainPeak(v)); }
 $l('lp-dive-btn').onclick = () => { if (cardTrek) Treks.fly(cardTrek); else if (cardVp) diveInto(cardVp); };
@@ -219,12 +220,12 @@ if (INK_ON) (() => {
 function trekCardMode(t, v) {
   const card = $l('lp-card'), alt = $l('lp-alt-btn');
   cardTrek = t; card.classList.toggle('trek', !!t); Flags.show(!t && !!v && earned(v));   // prayer flags across a won card
-  $l('lp-dive-btn').textContent = t ? 'Fly-In' : 'Dive in';   // owner, 19 Dec: the film button is called "Fly-In"
+  Paper.pill($l('lp-dive-btn'), t ? 'Fly-In' : 'Dive in', true);   // owner, 19 Dec: the film button is called "Fly-In"
   cardAlt = t ? (VIEWPOINTS.find(x => x.id === t.vp) || null) : (v && Treks.TREKS.find(x => x.vp === v.id)) || null;
   alt.hidden = !cardAlt;
   if (!cardAlt) return;
-  if (t) { alt.textContent = 'Dive in'; alt.title = `Dive in to the view from ${cardAlt.short}`; const at = cardAlt; warmSoon(at, () => cardAlt === at && !card.hidden); }
-  else { alt.innerHTML = `${Treks.ICON}<span>Fly-In</span>`; alt.title = `Fly-In: the ${cardAlt.days}-day ${cardAlt.name} trek as a 3D film`; }
+  if (t) { Paper.pill(alt, 'Dive in'); alt.title = `Dive in to the view from ${cardAlt.short}`; const at = cardAlt; warmSoon(at, () => cardAlt === at && !card.hidden); }
+  else { Paper.pill(alt, 'Fly-In'); alt.title = `Fly-In: the ${cardAlt.days}-day ${cardAlt.name} trek as a 3D film`; }
 }
 $l('lp-alt-btn').onclick = () => {
   const a = cardAlt; if (!a) return; Sound.tick();
@@ -315,13 +316,15 @@ GameHooks.search.push(() => { if (!$l('lp-card').hidden) dismissCard(); });
 })();
 
 // ---------- the route strip ----------
-const ARROW = (d) => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
 function buildRoute() {
   const home = $l('home'); if (!home || $l('lp-route')) return;
   const nav = document.createElement('nav'); nav.id = 'lp-route'; nav.setAttribute('aria-label', 'Route stops, west to east');
-  nav.innerHTML = `<button class="lp-rt-arrow" type="button" data-step="-1" aria-label="Previous stop">${ARROW('M15 5l-7 7 7 7')}</button><ol>` +
-    ORDER.map((v, i) => `<li data-id="${v.id}"><button type="button" title="${v.cellName}"><span class="n">${String(i + 1).padStart(2, '0')}</span><i class="dot"></i><span class="nm">${v.short}</span></button></li>`).join('') +
-    `</ol><button class="lp-rt-arrow" type="button" data-step="1" aria-label="Next stop">${ARROW('M9 5l7 7-7 7')}</button>`;
+  // the places as beads on a cord that hangs between two buttons, tied behind them; each bead lies on the cord's curve
+  const bead = (v, i) => { const x = 5 + i * 90 / (ORDER.length - 1), t = (x + 8) / 116;
+    return `<li data-id="${v.id}" style="left:${x}%;top:${(28 + 52 * t * (1 - t)).toFixed(1)}px"><button type="button" title="${v.cellName}"><i class="dot"></i><span class="nm">${v.short}</span></button></li>`; };
+  nav.innerHTML = `<button class="rb" type="button" data-step="-1" aria-label="Previous stop">${Paper.face('back')}</button><div class="cord">
+    <svg viewBox="0 0 100 62" preserveAspectRatio="none" aria-hidden="true"><path d="M-8 28Q50 54 108 28"/></svg><ol>${ORDER.map(bead).join('')}</ol></div>
+    <button class="rb" type="button" data-step="1" aria-label="Next stop">${Paper.face('next')}</button>`;
   home.append(nav);
   nav.addEventListener('click', (e) => {
     const li = e.target.closest('li[data-id]'); if (li) return selectVp(VIEWPOINTS.find(v => v.id === li.dataset.id));

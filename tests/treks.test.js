@@ -13,7 +13,7 @@ H.run('treks: button, trails switch, trek postcard, ?trek= link, fly into the fi
     keep(browser);
     console.log(' engine: ' + eng);
     await page.waitForFunction(() => typeof map !== 'undefined' && map && map.getLayer && map.getLayer('hs-treks'), null, { timeout: 180000, polling: 500 });
-    const chip = await page.evaluate(() => { const c = document.getElementById('lp-treks-chip'); return c && { text: c.textContent.trim(), vis: c.getBoundingClientRect().width > 0 }; });
+    const chip = await page.evaluate(() => { const c = document.getElementById('lp-treks-chip'); return c && { text: c.getAttribute('aria-label'), vis: c.getBoundingClientRect().width > 0 }; });
     H.check(chip && chip.text === 'Treks' && chip.vis, 'a visible "Treks" button sits in the top bar');
     const vis0 = await page.evaluate(() => [map.getLayoutProperty ? map.getLayoutProperty('hs-treks', 'visibility') : map.getLayer('hs-treks').layout.visibility,
       !document.querySelector('.trek-marker')]);

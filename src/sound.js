@@ -1,10 +1,6 @@
 // ---------- sound: everything synthesised here, nothing downloaded ----------
 // wind, prayer-flag chimes, a singing bowl, a slow grand swell with a horn call, and a bansuri-like flute far across the valley
 const Sound = (() => {
-  const ICON = {
-    soundOn: '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11"/></svg>',
-    soundOff: '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
-  };
   let ctx = null, master, wet, dry, echoIn, on = false, timers = [], windG, windF, whistleG, whistleF, noise;
   const SKEY = 'himalaya-skyline-sound';
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -138,7 +134,7 @@ const Sound = (() => {
   function clearAll() { for (const t of timers) clearTimeout(t); timers = []; }
   function setOn(v, opts = {}) {
     on = !!v; try { sessionStorage.setItem(SKEY, on ? '1' : '0'); } catch (e) {}
-    for (const b of document.querySelectorAll('.lp-sound')) { b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Turn the sound off' : 'Turn the sound on'); b.title = on ? 'Sound on' : 'Sound off'; b.innerHTML = on ? ICON.soundOn : ICON.soundOff; }
+    for (const b of document.querySelectorAll('.lp-sound')) { b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Turn the sound off' : 'Turn the sound on'); b.title = on ? 'Sound on' : 'Sound off'; if (!b.firstChild) Paper.dress(b, 'sound'); b.classList.toggle('on', on); }
     if (on) {
       if (!init()) return; ctx.resume(); const t = ctx.currentTime;
       master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(0.9, t, 0.8);

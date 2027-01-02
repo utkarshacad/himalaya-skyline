@@ -27,12 +27,12 @@ H.run('gl-play: kausani', async (keep) => {
   H.check(prog === `1/${nVis}`, `progress ${prog} (want 1/${nVis}; plan expected 1/7)`);
 
   // ---- telescope
-  await page.click('#scope-btn'); await H.panoDrawn(page);
+  await page.click('#more-btn'); await page.click('#scope-btn'); await H.panoDrawn(page);
   const sc = await page.textContent('#info-nm');
   H.check(/^Terrain|^Unnamed peak|^Open sky/.test(sc) || (await page.evaluate((t) => window.__game.CUR.peaks.some(p => t.includes(p.name)), sc)), `telescope reads "${sc}"`);
   const scDepth = await page.evaluate(() => window.__game.depthAtCentre());
   H.check(scDepth > 0, `telescope depth under the crosshair: ${Math.round(scDepth)} m`);
-  await page.click('#scope-btn');
+  await page.click('#more-btn'); await page.click('#scope-btn');
 
   // ---- 120 pan frames: no re-render on the processor
   const s0 = await page.evaluate(() => window.__game.stats());

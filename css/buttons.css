@@ -1,0 +1,99 @@
+/* The cut-paper buttons: discs, strips and pills (src/buttons.js draws them). Shared by the game and the trek films.
+   Colours come from design/tokens.json ("cut"); the paper is the same by day and by night. */
+/* cut-tokens-css:begin */
+:root {
+  --cut-paper: #f1e5cd;
+  --cut-on: #e6cda9;
+  --cut-ink: #3c3344;
+  --cut-indigo: #5c7391;
+  --cut-snow: #fbeee0;
+  --cut-edge: #6a4a44;
+  --cut-shadow: #4a5876;
+  --cut-halo: #2f3550;
+  --cut-pill: #b0683f;
+  --cut-pill-edge: #6a3a2c;
+  --cut-pill-ridge: #8d4f33;
+  --cut-pill-text: #fff6ea;
+  --cut-copper: #b8734a; --f-hand: "IM Fell English", "Cormorant Garamond", Georgia, serif; --cut-out: cubic-bezier(.16,1,.3,1);
+}
+/* cut-tokens-css:end */
+.cut { overflow: visible; display: block; }
+.cut .l { fill: none; stroke: var(--cut-line, var(--cut-ink)); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cut .l.b { stroke-width: 3.6; }
+.cut .l.c { stroke: var(--cut-copper); stroke-width: 2.6; }
+.cut .f { fill: var(--cut-indigo); }
+.cut .a { fill: var(--cut-copper); }
+.cut .w { fill: var(--cut-snow); }
+.cut .k { fill: var(--cut-ink); }
+.cut .l.qm { stroke: var(--cut-snow); stroke-width: 2.8; }
+.cut .q2 { fill: var(--cut-snow); }
+.cut .bd { fill: var(--cut-paper); stroke: var(--cut-edge); stroke-width: 1.4; transition: fill .2s; }
+.cut .sh { fill: var(--cut-shadow); opacity: .5; }
+
+.rb { position: relative; flex: none; box-sizing: border-box; width: var(--disc, 58px); height: var(--disc, 58px); padding: 0; margin: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; color: var(--cut-ink);
+  display: block; cursor: pointer; pointer-events: auto; touch-action: manipulation; transition: transform .18s var(--cut-out); -webkit-tap-highlight-color: transparent; }
+.rb.sm { width: 46px; height: 46px; }
+.rb > .cut { width: 100%; height: 100%; }
+.rb:active { transform: scale(.9); }
+.rb.on .bd, .rb[aria-expanded=true] .bd { fill: var(--cut-on); }
+.rb:focus-visible, .paper-pill:focus-visible { outline: 2px solid var(--cut-copper); outline-offset: 2px; }
+@media (hover: hover) { .rb:hover .bd, .paper-pill:not(.copper):hover .bd { fill: var(--cut-on); } }
+@media (max-width: 640px) { .rb { --disc: 52px; } }
+@media (max-height: 480px) { .rb { --disc: 46px; } }
+
+/* a strip or pill of paper behind words */
+.sheet { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sheet .bd { stroke-width: 1.8px; vector-effect: non-scaling-stroke; }
+.paper-pill { position: relative; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 20px 3px; border: 0; background: none; box-shadow: none; cursor: pointer;
+  font: italic 400 21px/1 var(--f-hand); font-size-adjust: none; letter-spacing: 0; color: var(--cut-ink); transition: transform .18s var(--cut-out); -webkit-tap-highlight-color: transparent; }
+.paper-pill { border-radius: 9px; }
+.paper-pill[hidden] { display: none; }
+.paper-pill:active { transform: scale(.95); }
+.paper-pill:disabled { opacity: .4; cursor: default; }
+.paper-pill > span { position: relative; white-space: nowrap; }
+.paper-pill.copper { color: var(--cut-pill-text); }
+.copper .sheet .bd { fill: var(--cut-pill); stroke: var(--cut-pill-edge); }
+.copper .sheet .sh { fill: var(--cut-ink); opacity: .45; }
+.copper .sheet .rg { fill: var(--cut-pill-ridge); }
+.copper .sheet .mi { fill: var(--cut-snow); opacity: .3; }
+
+/* what a button shows about its state */
+.cut g, .cut path { transform-box: view-box; }
+.m-ring, .m-gust, .rb.on .m-mute, .rb .m-rest, .rb.on .m-go, .rb .m-shut, .rb.on .m-open, .rb .m-off { opacity: 0; }
+.rb.on .m-ring, .rb.on .m-rest, .rb.on .m-shut, .rb.on .m-off { opacity: 1; }
+.m-orb .w { stroke: var(--cut-ink); stroke-width: 2; }   /* the moon, pale on pale paper */
+.m-orb { transform-origin: 24px 40px; transition: transform 1.1s cubic-bezier(.65,0,.35,1); }
+[data-look=dawn] .m-orb { transform: translateY(10px); }   /* the sun comes up over the hills */
+[data-look=dark] .m-orb { transform: rotate(180deg); }      /* and the moon is out */
+
+/* one small movement each, when pressed */
+.m-flag { transform-origin: 29px 12px; } .go .m-flag { animation: cut-flap .42s ease-in-out 3; }
+.m-trail { stroke-dasharray: 3.5 4; } .go .m-trail { animation: cut-walk 1.2s linear; }
+.m-bell, .m-lamp { transform-origin: 24px 6px; } .go .m-bell, .go .m-lamp { animation: cut-swing 1.3s ease-in-out; }
+.m-p1 { transform-origin: 18px 0; } .m-p3 { transform-origin: 30px 0; } .go .m-p1, .go .m-p3 { animation: cut-fold .8s cubic-bezier(.65,0,.35,1); }
+.go .m-s1 { animation: cut-lift 1s cubic-bezier(.65,0,.35,1); } .go .m-s3 { animation: cut-drop 1s cubic-bezier(.65,0,.35,1); }
+.m-lens { transform-origin: 24px 26px; } .go .m-lens { animation: cut-lens .7s var(--cut-out); }
+.m-hold { transform-origin: 24px 42px; } .go .m-hold { animation: cut-hold .9s var(--cut-out); }
+.m-turn { transform-origin: 24px 24px; } .go .m-turn { animation: cut-turn .5s var(--cut-out); }
+.go .m-left { animation: cut-left .5s ease-out; } .go .m-right { animation: cut-right .5s ease-out; }
+.m-gust { stroke-dasharray: 14 14; } .go .m-gust { animation: cut-blow .6s ease-out; }
+.m-wing { transform-origin: 24px 24px; } .go .m-wing { animation: cut-wing 1s ease-in-out; }
+.m-soar { transform-origin: 24px 18px; } .go .m-soar { animation: cut-soar .9s ease-in-out; }
+.rb.on.go .m-ring { animation: cut-pulse .65s ease-out 2; }
+@keyframes cut-flap { 0%,100%{ transform:skewY(0) scaleX(1) } 30%{ transform:skewY(-11deg) scaleX(.9) } 70%{ transform:skewY(9deg) scaleX(1.05) } }
+@keyframes cut-walk { to{ stroke-dashoffset:-30 } }
+@keyframes cut-swing { 0%,100%{ transform:rotate(0) } 18%{ transform:rotate(17deg) } 42%{ transform:rotate(-13deg) } 64%{ transform:rotate(7deg) } 84%{ transform:rotate(-3deg) } }
+@keyframes cut-fold { 0%,100%{ transform:scaleX(1) } 45%{ transform:scaleX(.12) } }
+@keyframes cut-lift { 45%{ transform:translateY(-6px) } }
+@keyframes cut-drop { 45%{ transform:translateY(5px) } }
+@keyframes cut-lens { 35%{ transform:scale(.25) } }
+@keyframes cut-hold { 35%{ transform:translateY(3px) rotate(-5deg) } }
+@keyframes cut-turn { from{ transform:rotate(-90deg) } }
+@keyframes cut-left { 40%{ transform:translateX(-6px) } }
+@keyframes cut-right { 40%{ transform:translateX(6px) } }
+@keyframes cut-blow { 0%{ opacity:0;stroke-dashoffset:14 } 40%{ opacity:1 } 100%{ opacity:0;stroke-dashoffset:-10 } }
+@keyframes cut-wing { 30%{ transform:translate(4px,-5px) rotate(-7deg) } 65%{ transform:translate(-2px,2px) rotate(4deg) } }
+@keyframes cut-soar { 25%{ transform:translateY(3px) rotate(7deg) } 60%{ transform:translateY(-5px) rotate(-9deg) } }
+@keyframes cut-pulse { 0%{ opacity:0;transform:none } 40%{ opacity:1 } 100%{ opacity:0 } }
+@keyframes cut-beat { 0%,100%{ transform:scale(1.1,1.05) } 50%{ transform:scaleY(-.7) } }
+@media (prefers-reduced-motion: reduce) { .go .cut * { animation: none !important; } .m-orb { transition: none; } }
