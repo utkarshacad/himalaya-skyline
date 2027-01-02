@@ -58,6 +58,7 @@ const Treks = (() => {
   }
   function open(t) {
     for (const p of document.querySelectorAll('.lp-pop')) p.hidden = true;
+    if (Warm.diving) return;                               // as selectVp
     card.dismiss();
     if (innerWidth < 640) setGrid(false);
     focus(t); warm(t);

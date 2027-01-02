@@ -45,6 +45,7 @@ function refreshHome() {
 function markSelected(v) { selected = v; refreshHome(); }   // v: a viewpoint, or null for none
 // the viewpoint's card is the landing page's postcard (GameHooks.selectVp, src/landing.js); without it, just mark it selected
 function selectVp(v) {
+  if (Warm.diving) return;                                 // a touch on the map while the camera flies into a place
   if (GameHooks.selectVp) return GameHooks.selectVp(v);
   markSelected(v);
 }

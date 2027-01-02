@@ -7,6 +7,7 @@ H.run('gl-edges: ink lines on paper, none in the dark', async (keep) => {
   const { page, browser, errors } = await H.open({ theme: 'light', noMap: true, init: () => localStorage.setItem('trek-theme', 'light') });
   keep(browser);
   await H.enter(page, 'pangarchulla');
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('play')).opacity === '1');      // it fades in: until then the page behind it shines through
   // hide the DOM overlays so they can't sit on the sampled pixels
   await page.addStyleTag({ content: '#labels, .corner, #vpbar, #compass { display: none !important; }' });
   const W = await page.evaluate(() => innerWidth);
