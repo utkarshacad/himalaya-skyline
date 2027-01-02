@@ -337,6 +337,16 @@ vec3 snowStone(float h, vec3 n, vec2 m, float px, float open, float occ, float s
   vec3 lightC = uRk[6] * (0.55 + 0.45 * g.z) * occ + uRk[5] * uRkK.y * pow(d, 1.25) * mix(1.0, occ, 0.5);
   col *= lightC; return col / (1.0 + 0.22 * col * col);   // bright snow rolls off instead of burning out
 }`;
+// The night map far out is the day map in moonlight (owner, 2 Jan 2027): the finished picture, less coloured and with firmer
+// lines, under a blue light from the top right. Coming near it fades into snow and stone (uNight: 0 far out .. 1 near).
+window.GLSL['glsl-moonlight-lib'] = `uniform float uNight; uniform vec3 uRkTop, uRkHorizon;
+vec3 moonlight(vec3 c, vec2 res){
+  c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 0.45);
+  c = clamp(clamp((c - 0.5) * 1.6 + 0.5, 0.0, 1.0) * 1.1, 0.0, 1.0);
+  vec2 p = gl_FragCoord.xy / res; float r = 2.0 * length(vec2((p.x - 0.7) / 1.3, (0.86 - p.y) / 0.85));
+  vec3 mid = vec3(0.435, 0.478, 0.592);
+  return c * (r < 1.0 ? mix(vec3(0.639, 0.671, 0.753), mid, r) : mix(mid, vec3(0.278, 0.318, 0.431), min(1.0, r - 1.0)));
+}`;
 window.GLSL['glsl-terra-ground-vs'] = `#version 300 es
 precision highp float;
 layout(location=0) in vec2 aTex;          // mosaic texcoords [0,1], v grows south
@@ -446,7 +456,9 @@ out vec4 o;
 // #include dither-lib
 #ifdef ROCK
 // #include snowstone-lib
+uniform vec3 uRkSun, uRkFog; uniform float uRkFogAmt;
 #endif
+// #include moonlight-lib
 // round 12 (owner: near hills dark and blobby): inside the close-up detail patch the coarse overview mesh rode above the
 // fine valleys and hid them, so the near ground showed big smooth lumps. There the overview is pushed to the back of the
 // depth range: the patch always wins, and the overview still fills any sliver the patch leaves (no holes).
@@ -458,16 +470,26 @@ void main(){
     if (all(greaterThan(wq, uFineR.xy)) && all(lessThan(wq, uFineR.zw))) discard;
     gl_FragDepth = (uPatchR.z > uPatchR.x && all(greaterThan(wq, uPatchR.xy)) && all(lessThan(wq, uPatchR.zw))) ? 0.99999 : gl_FragCoord.z; }
   vec3 col;
+  float fog = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
+  // the map continues past the range as a low foothill field (backdrop), then melts into the sky at the far skirt
+  // edge over a fixed SCREEN width (fwidth gives UV-per-pixel), so a tilted view never ends in a hard diagonal
+  // border the way a fixed UV band did near the range's south edge (§13 #5). BK=1.0 -> outer border at vT = -1 / 2.
+  vec2 duv = vec2(min(vT.x + 1.0, 2.0 - vT.x), min(vT.y + 1.0, 2.0 - vT.y));
+  vec2 ppx = max(fwidth(vT), vec2(1e-6));
+  float edge = smoothstep(0.0, 1.0, clamp(min(duv.x / ppx.x, duv.y / ppx.y) / 70.0, 0.0, 1.0));
 #ifdef ROCK
-  {
+  vec3 near = vec3(0.0);
+  if (uNight > 0.0)   {
     vec2 rw = uMos.xy + vT * uMos.zw, m = uRkO + vT * uMos.zw * 40075016.0; float px = max(length(dFdx(m)), length(dFdy(m))), hh = vH, open = 0.0; vec3 n = vec3(vN.xy / 0.3, vN.z);
     if (gl_FragDepth < 0.99999) {                // under the close-up patch only slivers show: the mesh's own slope will do
       vec2 q = vec2(9.0 / 2816.0, 9.0 / 1536.0);   // ~8 km around: how far this spot stands above its valleys
       n = pixRaw(hh); open = hh - 0.25 * (groundH(vT + vec2(q.x, q.y)) + groundH(vT + vec2(-q.x, q.y)) + groundH(vT + vec2(q.x, -q.y)) + groundH(vT - q));
     } else px = 1e5;
-    col = snowStone(hh, n, m, px, open, rkOpen(open), 1.0, uSun, rkSnowLine(rw));
+    near = mix(snowStone(hh, n, m, px, open, rkOpen(open), 1.0, uRkSun, rkSnowLine(rw)), uRkFog, fog * uRkFogAmt);
+    near = mix(mix(uRkHorizon, uRkTop, smoothstep(0.0, 1.0, gl_FragCoord.y / uRes.y)), near, edge);
   }
-#else
+  if (uNight < 1.0) {
+#endif
   {                                                               // the drawn look
     float t = clamp((vH - uRampRange.x) / (uRampRange.y - uRampRange.x), 0.0, 1.0);
     vec3 base = texture(uRamp, vec2(t, 0.5)).rgb;
@@ -489,7 +511,6 @@ void main(){
       col = mix(col, pano, uPano);
     }
   }
-#endif
   if (uContourAmt > 0.0) {
     float g = vH / uContourInt, w = fwidth(g), f = abs(fract(g + 0.5) - 0.5);
     col = mix(col, uContourCol, (1.0 - smoothstep(0.0, max(w, 1e-4), f)) * uContourAmt);
@@ -515,16 +536,15 @@ void main(){
     a = min(1.0, a * (1.0 + 0.3 * ink));
     col = mix(col, uTopoCol * (1.0 - 0.55 * ink), a * mix(uTopoAmt, max(uTopoAmt, 0.8 * smoothstep(0.0, 0.3, uTopoAmt)), ink) * (1.0 - smoothstep(400.0, 1200.0, fw)));   // only where lines would fuse into a solid fill
   }
-  float fog = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
   col = mix(col, uFog, fog * uFogAmt);
-  // the map continues past the range as a low foothill field (backdrop), then melts into the sky at the far skirt
-  // edge over a fixed SCREEN width (fwidth gives UV-per-pixel), so a tilted view never ends in a hard diagonal
-  // border the way a fixed UV band did near the range's south edge (§13 #5). BK=1.0 -> outer border at vT = -1 / 2.
-  vec2 duv = vec2(min(vT.x + 1.0, 2.0 - vT.x), min(vT.y + 1.0, 2.0 - vT.y));
-  vec2 ppx = max(fwidth(vT), vec2(1e-6));
-  float edge = smoothstep(0.0, 1.0, clamp(min(duv.x / ppx.x, duv.y / ppx.y) / 70.0, 0.0, 1.0));
   vec3 sky = mix(uHorizon, uTop, smoothstep(0.0, 1.0, gl_FragCoord.y / uRes.y));
   col = mix(sky, col, edge);
+#ifdef ROCK
+  col = moonlight(col, uRes); }
+  col = mix(col, near, uNight);
+#else
+  if (uNight >= 0.0) col = moonlight(col, uRes);   // the first night, until the ROCK program is built
+#endif
   col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), uGrade);
   o = vec4(dither8(col), 1.0);
 }`;
@@ -628,19 +648,26 @@ out vec4 o;
 // #include dither-lib
 #ifdef ROCK
 // #include snowstone-lib
+uniform vec3 uRkSun, uRkFog; uniform float uRkFogAmt;
 #endif
+// #include moonlight-lib
+uniform vec2 uRes;
 void main(){
   if (all(greaterThan(vW, uFineR.xy)) && all(lessThan(vW, uFineR.zw))) discard;
   if (uFade.y > 0.5) { ivec2 it = ivec2(floor(vW * uDetN)), cc = ivec2(it.x % 5, it.y % 5); if (vA <= 0.0 || uCell[cc.y * 5 + cc.x] != it) discard; }   // no tile yet: the coarser ground shows
   vec3 col;
+  float fog = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
 #ifdef ROCK
-  {
+  vec3 near = vec3(0.0);
+  if (uNight > 0.0)   {
     float px = max(length(dFdx(vM)), length(dFdy(vM))); vec2 q = vec2(8000.0 / 40075016.0);
     float hh; vec3 n = pixRaw(hh);
     float open = hh - 0.25 * (ovF(vW + q) + ovF(vW - q) + ovF(vW + vec2(q.x, -q.y)) + ovF(vW + vec2(-q.x, q.y)));
-    col = snowStone(hh, n, vM, px, open, rkOpen(open), 1.0, uSun, rkSnowLine(vW));
+    near = mix(snowStone(hh, n, vM, px, open, rkOpen(open), 1.0, uRkSun, rkSnowLine(vW)), uRkFog, fog * uRkFogAmt);
+    near = mix(near, uRkHorizon, uMistAmt * (1.0 - 0.6 * vDet));
   }
-#else
+  if (uNight < 1.0) {
+#endif
   {                                                               // the drawn look
     float t = clamp((vH - uRampRange.x) / (uRampRange.y - uRampRange.x), 0.0, 1.0);
     vec3 base = texture(uRamp, vec2(t, 0.5)).rgb;
@@ -658,13 +685,17 @@ void main(){
       col = mix(col, pano, uPano);
     }
   }
-#endif
   if (uContourAmt > 0.0) { float g = vH / uContourInt, w = fwidth(g), f = abs(fract(g + 0.5) - 0.5);
     col = mix(col, uContourCol, (1.0 - smoothstep(0.0, max(w, 1e-4), f)) * uContourAmt); }
-  float fog = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
   col = mix(col, uFog, fog * uFogAmt);
   // §13.8: detail still arriving reads as a soft mist that clears; strongest where detail has not landed yet
   col = mix(col, uMistCol, uMistAmt * (1.0 - 0.6 * vDet));
+#ifdef ROCK
+  col = moonlight(col, uRes); }
+  col = mix(col, near, uNight);
+#else
+  if (uNight >= 0.0) col = moonlight(col, uRes);   // the first night, until the ROCK program is built
+#endif
   col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), uGrade);
   o = vec4(dither8(col), vA);
 }`;
@@ -675,4 +706,7 @@ precision highp float;
 uniform vec2 uRes; uniform vec3 uTop, uHorizon;
 out vec4 o;
 // #include dither-lib
-void main(){ float t = gl_FragCoord.y / uRes.y; o = vec4(dither8(mix(uHorizon, uTop, smoothstep(0.0, 1.0, t))), 1.0); }`;
+// #include moonlight-lib
+void main(){ float t = smoothstep(0.0, 1.0, gl_FragCoord.y / uRes.y); vec3 c = mix(uHorizon, uTop, t);
+  if (uNight >= 0.0) c = mix(moonlight(c, uRes), mix(uRkHorizon, uRkTop, t), uNight);   // below 0: day
+  o = vec4(dither8(c), 1.0); }`;
