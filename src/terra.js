@@ -103,7 +103,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       this.bounds = opts.maxBounds || [[66, 20], [102, 41]];
       this.art = [[70, 25], [98, 38]];   // the bundled picture's extent (replaced by the mosaic's own on load); the camera never shows past it
       this.minZoom = 3.6; this.maxZoom = 20; this.exag = 1.0;   // maxZoom high so the soft floor (not a zoom cap) stops the descent at the ground
-      if (opts.dark) this._light = false;                       // opens dark: build that look's programs, not the light ones first
+      if (opts.dark) this._light = false;                       // opens dark: see _lookWanted
       this.grade = 0; this.anim = null; this.coasting = false; this.ready = false; this.sharp = false; this._needDraw = true;
       this._inks = []; this.ev = {}; this._sources = {}; this._layers = []; this._images = {}; this._markers = [];
       this.sky = { top: [.9, .93, .96], horizon: [.96, .92, .89] };
@@ -235,8 +235,11 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     _extraTiles(c, z, s = this.s){ const n = 1 << z, W = 2 * Math.PI * R, br = s.bearing * D2R, half = Math.atan(Math.tan(FOVY / 2) * this._W / this._H) + 0.25;
       return this._blockTiles(c, z).filter(t => { const dx = ((t.x + 0.5) / n - 0.5) * W - c.ex, dy = (0.5 - (t.y + 0.5) / n) * W - c.ey, dist = Math.hypot(dx, dy) * n / W;
         if (dist < 1) return true; let a = Math.abs(Math.atan2(dx, dy) - br) % (2 * Math.PI); if (a > Math.PI) a = 2 * Math.PI - a; return a < half + Math.asin(Math.min(1, 0.71 / dist)); }); }
+    // how far a close-up patch fades in one frame. Zoomed out again it goes quickly: the contour lines are not drawn under it,
+    // and they had a square hole for over a second
+    _patchEase(dt){ return 1 - Math.exp(-dt / (0.06 + 0.24 * clamp((this.s.zoom - 7.1) * 4, 0, 1))); }
     // load, fade in and fade out the extra patches; true while one still fades. this._extra: level -> { mix, up, full, c }
-    _stepExtra(dt, ask){ const want = this._extraLevels(), k = 1 - Math.exp(-dt / 0.3); let busy = false;
+    _stepExtra(dt, ask){ const want = this._extraLevels(), k = this._patchEase(dt); let busy = false;
       for (const z of want) if (!this._extra[z]) this._extra[z] = { mix: 0, up: false, full: false, c: null };
       for (const key in this._extra){ const z = +key, p = this._extra[z], on = want.includes(z);
         if (z === this._mixLvl){ delete this._extra[z]; this._needDraw = true; continue; }   // the main patch draws this level now
@@ -304,30 +307,44 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     // 19 Dec (iPhone: GPU setup 1.5 s held the first picture to 3.1 s): the close-up detail program is not needed for the
     // first, whole-range frame. It compiles in the background and is taken into use once ready (never blocking a frame
     // where the driver can tell us it is still building); until then the overview draws without the detail patch.
-    _detailReady(quiet){ if (this.pDetail) return true; const gl = this.gl, L = this._looks[this._look], x = L.detP;
+    _detailReady(quiet){ if (this.pDetail) return true; const gl = this.gl, L = this._looks[this._look];
+      if (!L.detP){ if (this._light === false && this._badLook !== 1) return false; L.detP = L.startDetail(); }   // the day's close-up is not built for a night visitor
+      const x = L.detP;
       if (this._kpc && !gl.getProgramParameter(x.p, this._kpc.COMPLETION_STATUS_KHR)){ if (!quiet) this._needDraw = true; return false; }   // a frame that wants it asks again next frame; quiet: just a look, no redraw
       this.pDetail = L.pDetail = this._progEnd(x); this.detailBuiltAt = performance.now();
       this.uD = L.uD = this._detailUniforms(L.pDetail);
       return true; }
     _detailUniforms(p){ const u = {}; for (const n of Terra.DETAIL_UNIFORMS) u[n] = this.gl.getUniformLocation(p, n); return u; }
-    // The ground has two looks, each with its own two programs: 0 = drawn (light), 1 = snow and stone (dark). A visitor only
-    // waits for the one on screen. The other is built at a theme switch, not ahead of time: on an iPhone that background work
-    // is the likely cause of 136 and 151 ms pauses while the camera moved (22 Dec). _lookReady keeps the switch from freezing.
+    // The ground has two looks, each with its own two programs: 0 = drawn (the day, and by itself the moonlit night far out),
+    // 1 = moonlight that turns into snow and stone. The first night needs nothing built: look 0 draws it in the same frame,
+    // look 1 is built behind it and fades in (owner, 2 Jan 2027: the first switch was very slow). Not ahead of time: on an
+    // iPhone that background work is the likely cause of 136 and 151 ms pauses while the camera moved (22 Dec).
     _startLook(k){ const s = (id) => { const x = this._src(id); return k ? x.replace(/^.*\n/, (first) => first + '#define ROCK\n') : x; };
       return this._looks[k] = this._looks[k] || { groundP: this._progStart(s('glsl-terra-ground-vs'), s('glsl-terra-ground-fs')), startDetail: () => this._progStart(s('glsl-terra-detail-vs'), s('glsl-terra-detail-fs')) }; }
-    // after a theme switch the last picture stays on screen until the new look's programs are built (true at once where the driver can't say)
-    _lookReady(){ const k = this._light === false ? 1 : 0; if (this._look === k || this._badLook === k || !this._kpc || this._blank) return true;   // _blank: a resize has just cleared the picture, so there is nothing to keep
-      const L = this._startLook(k), done = (x) => this.gl.isContextLost() || this.gl.getProgramParameter(x.p, this._kpc.COMPLETION_STATUS_KHR); L.detP = L.detP || L.startDetail();
-      return !!(done(L.groundP) && (!(this._detailMix > 0.01) || done(L.detP))); }
-    _useLook(){ const k = this._light === false ? 1 : 0; if (this._look === k || this._badLook === k) return; const gl = this.gl, L = this._startLook(k), first = this._look < 0;
+    _built(x){ return !this._kpc || this.gl.isContextLost() || !!this.gl.getProgramParameter(x.p, this._kpc.COMPLETION_STATUS_KHR); }
+    _lookWanted(){ if (this._light !== false || this._badLook === 1) return 0;
+      if (this._look === 1) return 1;
+      const L = this._looks[1]; return L && L.detP && this._built(L.groundP) && this._built(L.detP) ? 1 : 0; }
+    // the first moonlit picture is on the screen: now build snow and stone, asking ten times a second without drawing
+    _buildRock(){ if (this._rockT) return;
+      const step = () => { this._rockT = 0; if (this._light !== false || this.gl.isContextLost()) return;
+        const L = this._startLook(1); L.detP = L.detP || L.startDetail();
+        if (this._lookWanted()) this._needDraw = true; else if (this._badLook !== 1) this._rockT = setTimeout(step, 100); };
+      this._rockT = setTimeout(step, 300); }
+    // back to the day close to the ground: the last picture stays until the day's close-up is built (true at once where the driver can't say)
+    _lookReady(){ const k = this._lookWanted(); if (this._look === k || this._badLook === k || !this._kpc || this._blank) return true;   // _blank: a resize has just cleared the picture, so there is nothing to keep
+      const L = this._startLook(k); L.detP = L.detP || L.startDetail();
+      return this._built(L.groundP) && (!(this._detailMix > 0.01) || this._built(L.detP)); }
+    _useLook(){ const k = this._lookWanted(); if (this._look === k || this._badLook === k) return; const gl = this.gl, L = this._startLook(k), first = this._look < 0;
       // at a theme switch a look that can't be built leaves the old one on the map; at the start it means no Terra (MapLibre takes over)
       try { if (!L.pGround){ const p = this._progEnd(L.groundP); L.uG = {}; for (const n of Terra.GROUND_UNIFORMS) L.uG[n] = gl.getUniformLocation(p, n); L.pGround = p; }
-        L.detP = L.detP || L.startDetail();              // see _detailReady
+        if (k || this._light !== false) L.detP = L.detP || L.startDetail();   // see _detailReady
         if (!first && this._detailMix > 0.01 && !L.pDetail) L.pDetail = this._progEnd(L.detP);   // switched close to the ground: the patch must not blink out
       } catch (e) { if (first) throw e; if (!gl.isContextLost()){ this._badLook = k; console.warn('map look', e); } return; }
+      if (this._bridged) this._rockAt = Infinity;   // snow and stone fade in over the moonlight
       this._look = k; this.pGround = L.pGround; this.uG = L.uG; this.pDetail = L.pDetail || null; if (L.pDetail && !L.uD) L.uD = this._detailUniforms(L.pDetail); this.uD = L.uD || {};
       if (!first) setTimeout(() => this._warmDetail(), 400); }   // draw the new close-up shader once at rest, not first in the middle of a dive
-    _src(id){ return window.GLSL[id].replace('// #include dither-lib', window.GLSL['glsl-dither-lib']).replace('// #include snowstone-lib', window.GLSL['glsl-snowstone-lib']); }
+    _src(id){ return window.GLSL[id].replace('// #include dither-lib', window.GLSL['glsl-dither-lib']).replace('// #include moonlight-lib', window.GLSL['glsl-moonlight-lib']).replace('// #include snowstone-lib', window.GLSL['glsl-snowstone-lib']); }
     _initGL(){
       const gl = this.canvas.getContext('webgl2', { antialias: !/[?&]noaa(&|$)/.test(location.search), depth: true, powerPreference: 'high-performance' });
       this.gl = gl; if (!gl) throw new Error('no webgl2');
@@ -337,7 +354,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       this.pSky = this._prog(this._src('glsl-terra-sky-vs'), this._src('glsl-terra-sky-fs'));
       this._kpc = gl.getExtension('KHR_parallel_shader_compile');
       this._looks = []; this._look = -1; this._badLook = -1; this._useLook();
-      this.uS = {}; for (const n of ['uRes', 'uTop', 'uHorizon']) this.uS[n] = gl.getUniformLocation(this.pSky, n);
+      this.uS = {}; for (const n of ['uRes', 'uTop', 'uHorizon', 'uNight', 'uRkTop', 'uRkHorizon']) this.uS[n] = gl.getUniformLocation(this.pSky, n);
       // fullscreen triangle for the sky
       this.skyVAO = gl.createVertexArray(); gl.bindVertexArray(this.skyVAO);
       const sb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, sb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -651,22 +668,19 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     // §13.7: drive the light-theme sky/sun/mist by the local hour; a fixed Summit Noir night in dark. applyMapTheme
     // calls this for Terra after it has set the base theme, so the hour palette overrides the static light sky.
     setDayNight(isLight){ this._light = isLight; clearInterval(this._todTimer); this._todTimer = null;
-      // the light theme's hour palette moves the sun and tints the detail mist (_applyTod); dark keeps the fixed sun and
-      // the horizon mist, or a switch to dark (even mid-flight) kept the light theme's sun and mist (M5 theme-switch test)
-      if (!isLight){ this.hill.sun = Terra.MOON.dir; this._mistCol = null; }
-      const gt = GL_THEMES[isLight ? 'light' : 'dark']; this._pano = { near: hex(gt.near), far: hex(gt.far), lit: hex(gt.near), litK: 0, blend: isLight ? 1 : 0, boost: 0 };   // dark is snow and stone at every height
+      const gt = GL_THEMES.light; this._pano = { near: hex(gt.near), far: hex(gt.far), lit: hex(gt.near), litK: 0, blend: isLight ? 1 : 0, boost: 0 };   // dark is snow and stone at every height
       // round 12 (owner: near hills dark and blobby): the light close-up look, picked from renders; &close=ink|paper|dawn to compare
       if (isLight){ const L = Terra.closeLook(), d = GL_THEMES.dawn;
         if (L === 'paper') Object.assign(this._pano, { blend: 0, boost: 1.5 });
         else if (L === 'dawn') this._pano = { near: hex(d.near), far: hex(d.far), lit: hex(d.lit), litK: 0.35, blend: 1, boost: 1.5 }; }   // §13.4 reuse the panorama's ink-wash / Summit-Noir range tones
-      if (isLight){ this._applyTod(); this._todTimer = setInterval(() => this._applyTod(), 60000); }   // step the sky forward through the day
+      this._applyTod(); if (isLight) this._todTimer = setInterval(() => this._applyTod(), 60000);   // step the sky forward through the day; the moon stands still
       return this; }
     _todPalette(h){ h = ((h % 24) + 24) % 24; let i = 0; for (; i < TOD.length; i++){ const a = TOD[i], b = TOD[(i + 1) % TOD.length];
       let hc = h; if (b.c < a.c && (h < a.c)) hc = h + 24; const end = b.c < a.c ? b.c + 24 : b.c;
       if (hc >= a.c && hc <= end){ const f = (1 - Math.cos(Math.PI * (hc - a.c) / (end - a.c))) / 2, L = (x, y) => x + (y - x) * f, C = (p, q) => { const u = hex(p), v = hex(q); return [L(u[0], v[0]), L(u[1], v[1]), L(u[2], v[2])]; };
         return { top: C(a.top, b.top), low: C(a.low, b.low), lit: C(a.lit, b.lit), shade: C(a.shade, b.shade), mist: C(a.mist, b.mist), sun: norm([L(a.sun[0], b.sun[0]), L(a.sun[1], b.sun[1]), L(a.sun[2], b.sun[2])]) }; } }
       const p = TOD[0]; return { top: hex(p.top), low: hex(p.low), lit: hex(p.lit), shade: hex(p.shade), mist: hex(p.mist), sun: norm(p.sun) }; }
-    _applyTod(){ if (!this._light) return; const d = new Date(), p = this._todPalette(d.getHours() + d.getMinutes() / 60);
+    _applyTod(){ const d = new Date(), p = this._todPalette(this._light === false ? 10 : d.getHours() + d.getMinutes() / 60);
       this.sky.top = p.top; this.sky.horizon = p.low; this.hill.lit = p.lit; this.hill.shade = p.shade; this.hill.sun = p.sun; this._mistCol = p.mist;
       this._needDraw = true; this._wake(); }
     // Ink settling: the contour lines round a place darken outwards, then dry. It costs two uniforms on the ground that is
@@ -721,7 +735,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(img.data.buffer || img.data), img.width, img.height), 0, 0); this._images[id] = c; return this; }
     updateImage(id, img){ return this.addImage(id, img); }
     addControl(){ return this; }
-    remove(){ cancelAnimationFrame(this._raf); this._mosRun = -1; clearTimeout(this._mosRetry); clearInterval(this._todTimer); this._ro.disconnect(); this.canvas.remove(); this.overlay.remove(); this._markerLayer.remove(); }
+    remove(){ cancelAnimationFrame(this._raf); this._mosRun = -1; clearTimeout(this._mosRetry); clearInterval(this._todTimer); clearTimeout(this._rockT); this._ro.disconnect(); this.canvas.remove(); this.overlay.remove(); this._markerLayer.remove(); }
     _place(mk){ const p = this.project(mk.ll); const off = mk.anchor === 'bottom' ? 'translate(-50%,-100%)' : 'translate(-50%,-50%)';
       if (p.x < -1e4) { mk.wrap.style.visibility = 'hidden'; } else { mk.wrap.style.visibility = 'visible'; mk.wrap.style.transform = `translate(${p.x}px,${p.y}px) ${off}`; } }
 
@@ -775,7 +789,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         const sameLvl = this._det && this._mixLvl === this._det.z;
         if (sameLvl && full) this._mixReady = true;   // once a level has filled, panning keeps it (new tiles enter at the patch rim, where detail is faded)
         const mixT = zr * (sameLvl && this._mixReady ? 1 : 0), mistT = (this.anim || this.coasting) ? 0 : zr * clamp(1 - lf, 0, 1) * 0.7;
-        const ke = 1 - Math.exp(-dt / 0.3);
+        const ke = this._patchEase(dt);
         this._detailMix = (this._detailMix || 0) + (mixT - (this._detailMix || 0)) * ke;
         this._mistAmt = (this._mistAmt || 0) + (mistT - (this._mistAmt || 0)) * ke;
         if (Math.abs(this._detailMix - mixT) <= 0.004 && Math.abs(this._mistAmt - mistT) <= 0.004){ this._detailMix = mixT; this._mistAmt = mistT; }
@@ -784,7 +798,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       // soft to sharp ground over about half a second, in at least four steps also when frames are slow (never a jump)
       if (this._blend){ const b = this._blend; b.k += Math.min(now - (b.at || now - 16), 125) / 500; b.at = now; if (b.k >= 1){ this.gl.deleteTexture(b.tex); this._blend = null; this._nowSharp(); } this._needDraw = moving = true; }
       if (this._inks.length){ this._inkNow(); this._needDraw = true; }   // the last draw is without ink
-      if (this._needDraw && this.ready && this._lookReady()){ if (this._firstDrawReady === undefined) this._firstDrawReady = true; this._mat = null; this._draw(); this._drawOverlay(); this._needDraw = !!this._lblFading;
+      if (this._needDraw && this.ready && this._lookReady()){ if (this._firstDrawReady === undefined) this._firstDrawReady = true; this._mat = null; this._draw(); this._drawOverlay(); this._needDraw = !!this._lblFading || (this._rockIn() < 1 && this.s.zoom > 6.6);
         if (!this._warmed){ this._warmed = true; setTimeout(() => this._warmDetail(), 50); } }
       else if (this._needDraw && this.gl && this.pSky && !this.ready){ if (this._firstDrawReady === undefined) this._firstDrawReady = false; this._drawSky(); this._needDraw = false; }   // first picture: show the sky at once while the mosaic decodes, instead of a blank wait
       if (this._bands) this._stepBands();
@@ -818,17 +832,24 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       gl.viewport(0, 0, this.canvas.width, this.canvas.height);
       const bg = hex(this._bg || '#f4f1e9'); gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.disable(gl.DEPTH_TEST); gl.useProgram(this.pSky); gl.bindVertexArray(this.skyVAO);
-      gl.uniform2f(this.uS.uRes, this.canvas.width, this.canvas.height); gl.uniform3fv(this.uS.uTop, this.sky.top); gl.uniform3fv(this.uS.uHorizon, this.sky.horizon);
+      gl.uniform2f(this.uS.uRes, this.canvas.width, this.canvas.height); gl.uniform3fv(this.uS.uTop, this.sky.top); gl.uniform3fv(this.uS.uHorizon, this.sky.horizon); this._nightUniforms(this.uS);
       gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); }
     // the dark theme's ground, moonlit snow on stone (glsl-snowstone-lib), for the overview's program and the close-up's
-    _rockUniforms(u, fog, wu, wv){ const gl = this.gl, L = Terra.MOON, dark = this._look === 1; if (!dark) return;
+    _rockUniforms(u, wu, wv){ const gl = this.gl, L = Terra.MOON, dark = this._look === 1; if (!dark) return this._nightUniforms(u);
       const far = clamp((9.5 - this.s.zoom) / 3.5, 0, 1), amt = L.fogAmt + (0.95 - L.fogAmt) * (1 - far);   // one pixel covers a kilometre up here: lift the slopes so they read
       gl.uniform3fv(u.uRk, L.rock); gl.uniform3f(u.uRkK, L.gain[0] + (L.gain[1] - L.gain[0]) * far, L.light, 0);
       // the 198 km square of the noise that the camera looks at, and where (wu, wv) lies in it (see glsl-snowstone-lib)
       const W = 40075016, Q = 198000, qx = Math.floor((this.s.lon + 180) / 360 * W / Q), qy = Math.floor((1 - Math.asinh(Math.tan(this.s.lat * Math.PI / 180)) / Math.PI) / 2 * W / Q);
       gl.uniform2i(u.uRkAt, qx, qy); gl.uniform2f(u.uRkO, wu * W - qx * Q, wv * W - qy * Q);
-      gl.uniform3fv(u.uFog, fog); gl.uniform1f(u.uFogAmt, amt); }
-    _draw(){ const gl = this.gl, mt = this._mat = this._matrices(); this._useLook(); this._blank = false;
+      gl.uniform3fv(u.uRkSun, L.dir); gl.uniform3fv(u.uRkFog, L.fog); gl.uniform1f(u.uRkFogAmt, amt); this._nightUniforms(u); }
+    // how far the night has gone from the moonlit map to snow and stone: with the zoom, as the contour lines fade (below 0: day)
+    _nightUniforms(u){ const gl = this.gl, k = this._look === 1 ? Terra.ease01((this.s.zoom - 6.6) / 1.9) * this._rockIn() : 0;
+      gl.uniform1f(u.uNight, this._light === false ? k : -1); gl.uniform3fv(u.uRkTop, Terra.MOON.top); gl.uniform3fv(u.uRkHorizon, Terra.MOON.horizon); }
+    _rockIn(){ return this._rockAt === Infinity ? 0 : this._rockAt ? Terra.ease01((performance.now() - this._rockAt) / 700) : 1; }
+    _draw(){ const gl = this.gl, mt = this._mat = this._matrices();
+      if (this._rockAt === Infinity) this._rockAt = performance.now();   // the fade counts from the second frame: the first can block
+      this._useLook(); this._blank = false;
+      this._bridged = this._light === false && this._look === 0; if (this._bridged) this._buildRock();
       // §13.4 blend into the panorama look as the eye nears the ground: pastel atlas above ~25 km, full ink-wash / Summit Noir below ~3 km (smoothstep on log-altitude).
       // Only at detail zooms — above zoom 9 the eye is always far (blend 0), and skipping _eyeInfo keeps the opening draw light.
       if (this.ready && this.s.zoom > 9){ const eagl = Math.max(1, this._eyeInfo(this.s).agl), pt = clamp((Math.log(25000) - Math.log(eagl)) / (Math.log(25000) - Math.log(3000)), 0, 1); this._panoBlend = pt * pt * (3 - 2 * pt) * (this._pano.blend == null ? 1 : this._pano.blend); }
@@ -838,16 +859,16 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       const closeness = clamp((this.s.zoom - 9) / 2, 0, 1);
       // round 5 (owner): with the contour lines off, the light overview washed out to almost blank paper. In light the
       // overview gets ~1.6x the relief and half the fog; up close (closeness 1) both are back to the tuned values
-      const lit = this._light !== false ? 1 - closeness : 0;
+      const lit = 1 - closeness;
       const shadeStr = (0.22 + this.hill.str * 0.6) * (1 + 1.9 * closeness) * (1 + 0.6 * lit), shadeDeep = 0.16 + 0.34 * closeness + 0.12 * lit;
       const fogAmt = 0.62 - 0.3 * lit;
       gl.viewport(0, 0, this.canvas.width, this.canvas.height);
       const bg = hex(this._bg || '#f4f1e9'); gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       // sky
       gl.disable(gl.DEPTH_TEST); gl.useProgram(this.pSky); gl.bindVertexArray(this.skyVAO);
-      gl.uniform2f(this.uS.uRes, this.canvas.width, this.canvas.height); gl.uniform3fv(this.uS.uTop, this.sky.top); gl.uniform3fv(this.uS.uHorizon, this.sky.horizon);
+      gl.uniform2f(this.uS.uRes, this.canvas.width, this.canvas.height); gl.uniform3fv(this.uS.uTop, this.sky.top); gl.uniform3fv(this.uS.uHorizon, this.sky.horizon); this._nightUniforms(this.uS);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      const horizon = this.sky.horizon, top = this.sky.top, fog = this._light === false ? Terra.MOON.fog : this._fog || this.sky.horizon;
+      const horizon = this.sky.horizon, top = this.sky.top, fog = this._fog || this.sky.horizon;
       // ground
       gl.enable(gl.DEPTH_TEST); gl.useProgram(this.pGround); gl.bindVertexArray(this.groundVAO);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.heightTex); gl.uniform1i(this.uG.uHeight, 0);
@@ -888,11 +909,11 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
       const solid = (u, p) => box(u, p && p.solid ? p : null, Terra.PATCH_SOLID);
       box(this.uG.uPatchR, patches[0], Terra.PATCH_CORE); solid(this.uG.uFineR, patches[1]);
       if (last > 0) gl.depthRange(last * SLICE, 1);
-      this._rockUniforms(this.uG, fog, this.mosU0, this.mosV0);
+      this._rockUniforms(this.uG, this.mosU0, this.mosV0);
       gl.drawElements(gl.TRIANGLES, this.meshN, gl.UNSIGNED_INT, 0);
       // ---- M2 close-up: the detail patch over the overview (ease state is maintained in _frame) ----
       if (patches.length){
-        gl.useProgram(this.pDetail); gl.bindVertexArray(this.patchVAO);
+        gl.useProgram(this.pDetail); gl.bindVertexArray(this.patchVAO); gl.uniform2f(this.uD.uRes, this.canvas.width, this.canvas.height);
         gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -1); gl.depthFunc(gl.LEQUAL);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.heightTex); gl.uniform1i(this.uD.uHeight, 0);
         gl.activeTexture(gl.TEXTURE2); gl.uniform1i(this.uD.uDetail, 2);
@@ -915,7 +936,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         patches.forEach((p, i) => { const n = 1 << p.z; if (i) gl.depthRange((last - i) * SLICE, (last - i + 1) * SLICE);
           gl.bindTexture(gl.TEXTURE_2D, p.ring.tex); gl.uniform1f(this.uD.uDetN, n); gl.uniform2iv(this.uD.uCell, p.ring.cellXY);
           { const x = Math.floor(p.u * n), y = Math.floor(p.v * n); gl.uniform2i(this.uD.uTile0, x, y); gl.uniform2f(this.uD.uTileC, p.u * n - x, p.v * n - y); }
-          this._rockUniforms(this.uD, fog, p.u, p.v);
+          this._rockUniforms(this.uD, p.u, p.v);
           gl.uniform2f(this.uD.uPatchC, p.u, p.v); gl.uniform2f(this.uD.uPatchH, p.h, p.h); gl.uniform2f(this.uD.uStep, 2 * p.h / this._dg, 2 * p.h / this._dg);
           gl.uniform1f(this.uD.uDetailMix, p.mix); gl.uniform2f(this.uD.uFade, p.a, p.edge); solid(this.uD.uFineR, patches[i + 1]);
           gl.drawElements(gl.TRIANGLES, this.patchN, gl.UNSIGNED_INT, 0); });
@@ -1127,8 +1148,8 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
   // gestures can tilt at most 35° when zoomed out, opening up to 89° by zoom 7.5 (scripted flights are not limited)
   Terra.pitchCap = (z) => 35 + 54 * clamp((z - 5.5) / 2, 0, 1);
   Terra.closeLook = () => { const m = /[?&]close=(ink|paper|dawn)/.exec(location.search); return m ? m[1] : Terra.CLOSE_LOOK; };
-  Terra.GROUND_UNIFORMS = ['uHeight', 'uSoft', 'uSoftK', 'uHF', 'uHFOn', 'uPixN', 'uPatchR', 'uFineR', 'uPanoLit', 'uPanoLitK', 'uSur', 'uSurR', 'uSurOn', 'uTopoR', 'uTopoAmt', 'uTopoCol', 'uInkN', 'uInk', 'uDpr', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief', 'uRk', 'uRkK', 'uRkAt', 'uRkO'];
-  Terra.DETAIL_UNIFORMS = ['uHeight', 'uHF', 'uHFOn', 'uPanoLit', 'uPanoLitK', 'uDetail', 'uFade', 'uFineR', 'uMos', 'uDetN', 'uCell', 'uPatchC', 'uTile0', 'uTileC', 'uPatchH', 'uStep', 'uOrigin', 'uView', 'uProj', 'uExag', 'uDetailMix', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uMistCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uMistAmt', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief', 'uRk', 'uRkK', 'uRkAt', 'uRkO'];
+  Terra.GROUND_UNIFORMS = ['uNight', 'uRkTop', 'uRkHorizon', 'uRkSun', 'uRkFog', 'uRkFogAmt', 'uHeight', 'uSoft', 'uSoftK', 'uHF', 'uHFOn', 'uPixN', 'uPatchR', 'uFineR', 'uPanoLit', 'uPanoLitK', 'uSur', 'uSurR', 'uSurOn', 'uTopoR', 'uTopoAmt', 'uTopoCol', 'uInkN', 'uInk', 'uDpr', 'uTexel', 'uStep', 'uMos', 'uOrigin', 'uView', 'uProj', 'uExag', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uRes', 'uTop', 'uHorizon', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief', 'uRk', 'uRkK', 'uRkAt', 'uRkO'];
+  Terra.DETAIL_UNIFORMS = ['uRes', 'uNight', 'uRkTop', 'uRkHorizon', 'uRkSun', 'uRkFog', 'uRkFogAmt', 'uHeight', 'uHF', 'uHFOn', 'uPanoLit', 'uPanoLitK', 'uDetail', 'uFade', 'uFineR', 'uMos', 'uDetN', 'uCell', 'uPatchC', 'uTile0', 'uTileC', 'uPatchH', 'uStep', 'uOrigin', 'uView', 'uProj', 'uExag', 'uDetailMix', 'uRamp', 'uRampRange', 'uSun', 'uLit', 'uShade', 'uFog', 'uContourCol', 'uMistCol', 'uFogRange', 'uShadeStr', 'uFogAmt', 'uGrade', 'uContourAmt', 'uContourInt', 'uMistAmt', 'uPano', 'uPanoNear', 'uPanoFar', 'uShadeDeep', 'uCloseness', 'uRelief', 'uRk', 'uRkK', 'uRkAt', 'uRkO'];
   Terra.INK_S = 7; Terra.INK_R = 0.0042;   // seconds until dry; reach as a share of the world's width (about 145 km here)
   Terra.INK_OFF_S = 1.2;   // how fast an earlier place dries when a new one starts
   Terra.ease01 = (x) => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); };
@@ -1136,7 +1157,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
   Terra.CLOSE_LOOK = 'dawn';  // light-theme close-up look (round 12, owner's pick 13 Dec: Dawn); 'ink' (ink-wash, until round 11) and 'paper' stay for &close=
   // the dark theme's light and air (owner, 22 Dec: Moonlit; colours in design/tokens.json noir.snowStone). gain: how much
   // steeper slopes are drawn, close up and zoomed out
-  { const S = DESIGN.themes.dark.snowStone; Terra.MOON = { rock: new Float32Array(snowStoneColours(S.map).flatMap(hex)), fog: hex(S.map.haze), fogAmt: 0.4, light: 0.95, dir: norm([-0.62, 0.45, 0.6]), gain: [1.15, 4] }; }
+  { const S = DESIGN.themes.dark.snowStone; Terra.MOON = { rock: new Float32Array(snowStoneColours(S.map).flatMap(hex)), fog: hex(S.map.haze), top: hex(DESIGN.themes.dark.skyTop), horizon: hex(DESIGN.themes.dark.skyHorizon), fogAmt: 0.4, light: 0.95, dir: norm([-0.62, 0.45, 0.6]), gain: [1.15, 4] }; }
   Terra.DETAIL_LEAN = 0.3;
   Terra.PATCH_CORE = 0.9;    // round 12: inside this fraction of the patch the overview mesh never hides the detail   // round 12: how far the detail patch leans from the look-at point toward the eye when tilted
   Terra.PATCH_R = 2.1;       // half the width of a detail patch, in its own tiles

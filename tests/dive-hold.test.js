@@ -23,8 +23,10 @@ async function watchDive(page) {
   });
   // software GL on a shared CI runner can keep the main thread busy for a while after a dive (other waits here allow 240 s)
   await page.click('#lp-dive-btn', { timeout: 120000 });
+  // a second touch lands on the map while the camera flies: no card may open over the dive (owner's iPhone, 2 Jan 2027)
+  const diving = await page.evaluate(() => { const on = Warm.diving; for (const el of Object.values(vpMarkerEls)) el.click(); Treks.TREKS.forEach((t) => Treks.open(t)); return on; });
   await page.waitForFunction(() => { const d = window.__game.diveStats(); return d && d.total && d.tap > window.__W.t0; }, null, { timeout: 240000, polling: 200 });
-  return page.evaluate(() => ({ ...window.__W, stats: window.__game.diveStats(), ready: window.__game.ready(), intro: document.getElementById('play').classList.contains('intro') }));
+  return page.evaluate((diving) => ({ ...window.__W, diving, card: !document.getElementById('lp-card').hidden, stats: window.__game.diveStats(), ready: window.__game.ready(), intro: document.getElementById('play').classList.contains('intro') }), diving);
 }
 
 H.run('dive: tapped before the build is in → calm hold, then the swoop; home and dive again (Terra, phone)', async (keep) => {
@@ -35,6 +37,7 @@ H.run('dive: tapped before the build is in → calm hold, then the swoop; home a
   await openCard(page, 'pangarchulla');
   const r = await watchDive(page);
   H.check(!r.loader && !r.overlay, 'no loading screen on an early tap');
+  H.check(r.diving && !r.card, 'a place touched on the map during the dive opens no card over the panorama');
   H.check(r.firstMove != null && r.firstMove < 800, `the opening move starts at once (${r.firstMove} ms)`);
   const ph = r.phases.map(p => p[0]).join();
   // one calm hold at most: before the swoop for the build, or just after it for the map's close-up tiles or the panorama's

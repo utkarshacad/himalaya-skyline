@@ -24,6 +24,25 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - Left as it is: behind Khangsar Kang the lift leaves a step of up to 46 m at the edge of a fine block, out of sight from the camp.
 - The way back is `?ground=tiles`; `?panotest&ground=fine` compares the two. Tests about tiles ask for them. Test: `tests/ground.test.js`.
 
+## 2027-01-02, owner's agent: no square hole in the contour lines after zooming out
+
+- Zoomed out from close up, the close-up patch faded for over a second, and the contour lines are not drawn under it. Below zoom 7.1 it now goes in about a quarter of a second (`_patchEase` in `src/terra.js`, test in `tests/terra-detail.test.js`).
+- Two tests that turned `main` red after the night map: `early-ground` asked for the old night's line colour, `buttons` pressed buttons while a slow machine drew the ground (it now runs that part with drawing off).- `H.enter` in `tests/harness.js` waits until the panorama has faded in, so no test has to do that itself any more.
+
+## 2027-01-02, owner's agent: no card over a dive
+
+- The owner's card for Kala Patthar was still open inside the panorama and had to be closed by hand. The card does close at the tap on Dive in, but the map's places could still be touched while the camera flew, and that opened a card again, on top of the panorama. Seen on the live site by touching the place during the dive; the owner's own touch was not recorded.
+- `selectVp` and the treks' `open` now do nothing while a dive runs (`Warm.diving`). Test: `tests/dive-hold.test.js`, which fails without it.
+- `tests/gl-edges.test.js` now waits until the page has faded in, as `gl-terrain` does: it read the picture too early on a slow machine.
+
+## 2027-01-02, owner's agent: the night map is the day map in moonlight
+
+- Owner, 2 Jan: the night map "doesn't look good"; picked the day map in moonlight for the whole range, fading into today's snow and stone near the ground. The dark panorama is unchanged.
+- `glsl-moonlight-lib` (`src/shaders.js`) and `_nightUniforms` (`src/terra.js`); details under "Moonlight" in `docs/technical-design.md`. In the dark theme Terra now gets the day map's colours from `applyMapTheme`; the snow and stone has its own sky, sun and haze (`uRk...`, `Terra.MOON`).
+- So the night map has contour lines and settling ink too (`mapContoursOn`). Names and pins stand on night blue (`color.cut.night`).
+- The first switch to night no longer waits for a program to be built (owner: "very slow the first time"): keep `moonlight()` in the day's ground programs. Test: `tests/terra-firstpaint.test.js`.
+- Tests: `tests/snow-stone.test.js`. Not measured on a real phone.
+
 ## 2027-01-02, owner's agent: the sandbox's cut-paper buttons, everywhere
 
 - Owner, 2 Jan: the sandbox's buttons replace the old ones everywhere; layout A, "extras tucked away". Pictures: project files `game-buttons/`.

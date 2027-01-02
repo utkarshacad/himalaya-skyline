@@ -56,7 +56,7 @@ H.run('peak-names: the smaller names', async (keep) => {
   // these two pointed 9 and 8 px above their tops after the ground packs came: the lists are measured on the packs
   for (const [vp, name] of [['gulmarg', 'Khare ka neza'], ['kalapatthar', 'Ombigaichen']]) {
     const { page } = await H.open({ browser, theme: 'light', noMap: true, viewport: { width: 1400, height: 760 } });
-    await H.enter(page, vp); await page.waitForFunction(() => CUR.more, null, { timeout: 20000 });
+    await H.enter(page, vp); await page.waitForFunction(() => CUR.more, null, { timeout: 60000 });
     await page.evaluate((n) => { const q = CUR.more.find((m) => m.name === n); PanoCam.look(q.az, 0.05); PanoCam.lens(0.8); window.__game.onViewChanged(); }, name); await H.panoDrawn(page);
     const off = await page.evaluate((n) => { const s = projectPeak(CUR.more.find((m) => m.name === n)), D = window.__game.GLPano.readDepth(), x = Math.round(s.x * D.s);
       let y = 0; while (y < D.h && D.data[y * D.w + x] === Infinity) y++; return y / D.s - s.y; }, name);

@@ -36,15 +36,20 @@
 
 /* home in dark mode (moon button): charcoal chrome over the night atlas */
 body[data-theme=dark] #home { color-scheme: dark; --text: #e8ebef; --muted: #aab2bd; --lp-ink: #e8ebef; --lp-ink2: #b9c1cc; --lp-ink3: #8f98a5; --lp-line: rgba(232,235,239,.16); }
+body[data-theme=dark] #home { --night: var(--cut-night); }   /* the moonlit map's blue, behind names and the title */
+body[data-theme=dark] #home:has(.maplibregl-map) { --night: var(--c-paper); }   /* the fallback map stays charcoal */
 body[data-theme=dark] #home #map { background: var(--c-paper); }
-body[data-theme=dark] #home .bar { background: linear-gradient(180deg, rgba(18,20,24,.92), rgba(18,20,24,0)); }
+body[data-theme=dark] #home .bar { background: linear-gradient(180deg, color-mix(in srgb, var(--night) 75%, transparent), transparent); }
 body[data-theme=dark] #home .chip, body[data-theme=dark] #home .maplibregl-ctrl-group { background: var(--c-chrome); color: var(--lp-ink); border-color: var(--lp-line); }
 body[data-theme=dark] #home .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1) brightness(.92); }
-body[data-theme=dark] #home .vp-marker .mt { filter: drop-shadow(0 0 2px rgba(18,20,24,.95)) drop-shadow(0 1px 5px rgba(18,20,24,.8)); }
-body[data-theme=dark] #home .vp-marker .mt .body { fill: rgba(31,35,42,.8); }
-/* names stand on moonlit snow as often as on dark plain (22 Dec): a dark edge all round the letters, then a soft fall-off */
+body[data-theme=dark] #home .vp-marker .mt { filter: drop-shadow(0 0 2px var(--night)) drop-shadow(0 1px 5px var(--night)); }
+body[data-theme=dark] #home .vp-marker .mt .body { fill: var(--cut-snow); stroke: var(--cut-ink); }
+body[data-theme=dark] #home .vp-marker .mt .snow { fill: var(--cut-ink); }
+body[data-theme=dark] #home .vp-marker:is(:hover, .sel, .done) .mt .body { fill: var(--cut-copper); stroke: var(--cut-snow); }   /* chosen or won */
+body[data-theme=dark] #home .vp-marker:is(:hover, .sel, .done) .mt .snow { fill: var(--cut-snow); }
+/* names stand on the blue night map and on moonlit snow: a night-blue edge all round the letters, then a soft fall-off */
 body[data-theme=dark] #home .vp-marker .nm, body[data-theme=dark] #home .brand, body[data-theme=dark] #home .brand span {
-  text-shadow: 1px 0 1px var(--c-paper), -1px 0 1px var(--c-paper), 0 1px 1px var(--c-paper), 0 -1px 1px var(--c-paper), 0 0 5px var(--c-paper), 0 0 12px var(--c-paper); }
+  text-shadow: 1px 0 1px var(--night), -1px 0 1px var(--night), 0 1px 1px var(--night), 0 -1px 1px var(--night), 0 0 5px var(--night), 0 0 12px var(--night); }
 /* home: the pastel atlas by default */
 #home { color-scheme: light; --text: #2f3540; --muted: #5f6774; --chrome: rgba(246,243,236,.88); --chrome-line: rgba(47,53,64,.14);
   --panel-bg: rgba(246,243,236,.9); --panel-fg: #2f3540; --panel-mute: #7a818c; --panel-line: rgba(47,53,64,.12); --chip-on: rgba(184,115,74,.1);

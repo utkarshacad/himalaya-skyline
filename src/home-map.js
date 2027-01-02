@@ -45,6 +45,7 @@ function refreshHome() {
 function markSelected(v) { selected = v; refreshHome(); }   // v: a viewpoint, or null for none
 // the viewpoint's card is the landing page's postcard (GameHooks.selectVp, src/landing.js); without it, just mark it selected
 function selectVp(v) {
+  if (Warm.diving) return;                                 // a touch on the map while the camera flies into a place
   if (GameHooks.selectVp) return GameHooks.selectVp(v);
   markSelected(v);
 }
@@ -176,8 +177,9 @@ function initMap() {
 }
 
 // Place labels as map images: no glyph server needed, and no page elements to reposition every frame
-// dark: brighter letters with a dark edge, since the ground can be bright snow or black plain (22 Dec)
-const placeInk = () => { const N = DESIGN.themes.dark; return PREFS.theme === 'dark' ? [N.ink2, N.labelHalo] : [DESIGN.themes.light.ink3, null]; };
+// dark: brighter letters with a dark edge, since the ground can be bright snow or night blue
+const placeInk = () => { const N = DESIGN.themes.dark, cut = (n) => getComputedStyle(document.documentElement).getPropertyValue('--cut-' + n).trim();
+  return PREFS.theme === 'dark' ? (window.ENGINE_TERRA ? [cut('snow'), cut('night')] : [N.ink2, N.labelHalo]) : [DESIGN.themes.light.ink3, null]; };
 const regionInk = () => (PREFS.theme === 'dark' ? .85 : .6);   // how strong the big region names are
 function placeLabelImage(name, kind, [color, halo]) {
   const R = 2, city = kind === 'city', c = document.createElement('canvas'), g = c.getContext('2d');
@@ -333,12 +335,12 @@ function mapGradeTo(target, ms) {
 }
 function applyMapTheme(gradeOnly) {
   if (!map || !map.getLayer || !map.getLayer('relief')) return;
-  const L = PREFS.theme !== 'dark';   // pastel atlas by default; the moon button switches map and panorama together
+  const L = map.isTerra || PREFS.theme !== 'dark';   // pastel atlas by default; the moon button switches map and panorama together
   if (map.isTerra) map.setGrade(MAP_GRADE);
   const G = map.isTerra ? (c => c) : gradeHex, Ga = (a) => a.map(G);
   try {
     // colours from the design tokens: the pastel atlas by day, Summit Noir charcoal by night (owner, 12 Dec 2026)
-    const A = DESIGN.themes.atlas, N = DESIGN.themes.dark, tod = L ? todNow() : null, r = DESIGN.timeOfDay.reach;
+    const A = DESIGN.themes.atlas, N = DESIGN.themes.dark, tod = L && PREFS.theme !== 'dark' ? todNow() : null, r = DESIGN.timeOfDay.reach;
     const four = (c) => [c, c, c, c];
     map.setPaintProperty('bg', 'background-color', G(L ? A.paper : N.paper));
     map.setPaintProperty('relief', 'color-relief-color', ['interpolate', ['linear'], ['elevation'], ...[].concat(...(L ? A.relief : N.relief).map(([e, c]) => [e, G(c)]))]);
@@ -354,7 +356,7 @@ function applyMapTheme(gradeOnly) {
     map.setSky({ 'sky-color': G(sky.top), 'horizon-color': G(sky.hor), 'fog-color': G(sky.fog), 'sky-horizon-blend': 0.7, 'horizon-fog-blend': FOG_HORIZON, 'fog-ground-blend': FOG_GROUND, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 10, 1, 13, 0] });
     for (const id of ['lp-topo', 'lp-topo-dots']) if (map.getLayer(id)) map.setPaintProperty(id, 'line-color', G(L ? A.contour : N.contour));
     if (map.getLayer('place-lbl')) map.setPaintProperty('place-lbl', 'icon-opacity', ['match', ['get', 'kind'], 'region', regionInk() * (1 - MAP_GRADE), 1 - MAP_GRADE]);
-    if (map.isTerra) map.setDayNight(L);   // §13.7: Terra drives the light sky/sun by the local hour (fixed night in dark)
+    if (map.isTerra) map.setDayNight(PREFS.theme !== 'dark');   // §13.7: Terra drives the light sky/sun by the local hour (fixed night in dark)
     if (!gradeOnly) recolorPlaceLabels();
     if (map.terrain) { map.terrain.tileManager.freeRtt(); map.triggerRepaint(); }   // redraw the drape over the 3D terrain now, not at the next move
   } catch (e) { console.warn(e); }

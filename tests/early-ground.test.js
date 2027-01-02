@@ -37,8 +37,9 @@ H.run('early ground: the terrain picture does not wait for the code', async (kee
   send();
   await page.waitForFunction(() => window.__terra.getLayer && window.__terra.getLayer('lp-topo') && document.readyState === 'complete', null, { timeout: 60000 });   // every script has run and DOMContentLoaded has fired
   await page.waitForFunction(() => window.__terra._loadSent, null, { timeout: 60000 });
-  const got = await page.evaluate(() => ({ line: window.__terra.getLayer('lp-topo').paint['line-color'] }));
-  H.check(!/544840/i.test(JSON.stringify(got.line)), `dark theme: contour lines have the dark theme's colour (${JSON.stringify(got.line)})`);
+  // the night map is the day map in moonlight (2 Jan 2027), so the lines keep the day's colour; the light and the names on it are the night's
+  const got = await page.evaluate(() => { const t = window.__terra, ten = t._todPalette(10); return { light: t._light, sky: String(t.sky.top) === String(ten.top), sun: String(t.hill.sun) === String(ten.sun), sleeps: t._todTimer == null }; });
+  H.check(got.light === false && got.sky && got.sun && got.sleeps, `dark theme: the map has the night's light (${JSON.stringify(got)})`);
   const errors = [...t.errors, ...m.errors];
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   return browser;

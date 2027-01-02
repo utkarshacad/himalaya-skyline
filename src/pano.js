@@ -218,7 +218,7 @@ const contoursOn = () => !!(PREFS.ct || {})[PREFS.theme];
 // saw it do nothing on the map. lp-topo/lp-topo-dots honour layout visibility in both engines.
 // owner, 13 Dec: the map opened washed out because the panorama's Contours switch had hidden the map's lines. The
 // map's contour lines are part of the light map's look (on in light, off in Summit Noir); the switch is for the panorama
-const mapContoursOn = () => PREFS.theme !== 'dark';
+const mapContoursOn = () => !!window.ENGINE_TERRA || PREFS.theme !== 'dark';   // Terra's night is the same map in moonlight
 function applyMapContours() { if (!map || !map.getLayer) return; const vis = mapContoursOn() ? 'visible' : 'none';
   for (const id of ['lp-topo', 'lp-topo-dots']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
   if (vis === 'none' && map.inkOff) map.inkOff();   // no lines, nothing for the ink to darken
