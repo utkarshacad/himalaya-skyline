@@ -50,6 +50,10 @@ H.run('paint: the painted panorama is painted once, and only behind its switch',
     const o = { foot: foot(), strip: (-.475 - foot()) * cssSize().W / view.hfov }; PanoCam.lens(f0); const back = Math.abs(view.pitch - p0); PanoCam.look(view.heading, p0); viewMoved(); return { ...o, back }; });
   H.check(wide.foot > -1.34 && wide.strip < 100, `zoomed right out the picture ends ${(wide.foot * 57.3).toFixed(0)} degrees down, the stones ${wide.strip.toFixed(0)} px high`);
 
+  // every arrival shows the strip at your feet, also where the highest peak makes one look up (it was gone there, owner 2 Jan)
+  const feet = await page.evaluate(() => { const v = startView({ az: 1, hs: CUR.eye + 9000, d: 9000 }, { eye: CUR.eye }); return (-.475 - (v.pitch - v.H / 2 * v.hfov / v.W)) * v.W / v.hfov; });
+  H.check(Math.abs(feet - 84) < 1, `looking up at a high peak the strip is still ${feet.toFixed(0)} px`);
+
   // up in the air the place is painted again from there, and again on the ground; without the stones at your feet
   await page.evaluate(() => setEyeOffset(600)); await page.waitForFunction(() => eyeOff === 600); await page.waitForTimeout(600); await there();
   const air = await page.evaluate(() => { const e = CUR.peaks.find((p) => p.name === 'Everest'); return { painted: GLPano.last().painted, off: Math.abs(Math.atan2(e.hs - e.d * e.d * CURV - curEye(), e.d) - GLPano.paint.skylineAt(e.az)) }; });

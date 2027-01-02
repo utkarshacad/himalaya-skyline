@@ -182,6 +182,8 @@ void main(){
     A=mix(slo(fA,uf,l-3.),A,w);B=mix(ben(fB,uf,l-3.),B,w);
   }
   float h=w>=1.?bi(nH,u,.5):mix(bi(fH,(u+fo)/8.,1.),w>0.?bi(nH,u,.5):0.,w);
+  /* beyond the far sheet (some 65 km) only the outlines are known: the brush makes up snow and rock there */
+  vec2 qf=min(uf,1.-uf);float known=w>0.?1.:st(.0,.04,min(qf.x,qf.y));A*=known;B.xyz*=known;h=mix(snowAt+350.,h,known);
 #define BR(s) (w>.5?slo(nA,un,log2(max(mpd*(s)/cellN*1.1,1.))):slo(fA,uf,log2(max(mpd*(s)/cellN*1.1,1.))-3.))
   vec4 g13=BR(13.);vec3 N1=nor(A.xy),N3=nor(A.zw);float steep=length(A.xy);
   vec2 gb=vec2(g13.z,-g13.w),rt=vec2(cos(ang.x),-sin(ang.x)),tw=-vec2(sin(ang.x),cos(ang.x));
@@ -271,11 +273,14 @@ void main(){
     float wide=w>.5?cu2(nB,un,max(l+2.5,5.)).w:cu2(fB,uf,max(l-.5,2.5)).w,low=(wide-B.w)*7.+.22*cb,hollow=st(.12,1.,low)*aoK,rib=st(.12,.9,-low)*aoK;
     X[0]=glaze(X[0],vec3(.60,.57,.70),hollow*.50)*(1.+.05*rib);X[1]=glaze(X[1],vec3(.55,.58,.74),hollow*.55)*(1.+.10*rib);
   }
-  /* the thin veil (owner's pick, 27 Dec): a little mist in the hollows and at the foot of the next ridge, and air that hides 8 % of a slope at 5 km, 30 % at 15 km */
+  /* far mountains keep their snow and rock under the veil (owner, 2 Jan: "as if they're not painted at all") */
+  float fk=.9*st(8.,22.,km);hz_*=1.-.6*st(15.,50.,km);
+  for(int i=0;i<2;i++){vec3 m=i==0?vec3(.80,.72,.69):vec3(.53,.59,.67);X[i]=mix(m,X[i],1.+fk);}
+  /* the thin veil (owner's pick, 27 Dec): a little mist in the hollows and at the foot of the next ridge, and air that hides 8 % of a slope at 5 km, 30 % at 15 km, never more than half */
   {
     float wd=w>.5?cu2(nB,un,max(l+4.,6.)).w:cu2(fB,uf,max(l+1.,3.)).w,pit=st(.6,.1,wd);
     wet*=clamp(.75*(.45+.7*pit+.22*n1+.12*n2)+.34*st(.15,.9,hz_),0.,1.);
-    float air=(1.-exp(-max(km-2.,0.)/36.))*mix(1.,.62,st(groundAt-1000.,groundAt+1400.,h))*(1.+.10*n2);wet=1.-(1.-wet)*(1.-clamp(air,0.,.9));
+    float air=.5*(1.-exp(-max(km-2.,0.)/14.))*mix(1.,.62,st(groundAt-1000.,groundAt+1400.,h))*(1.+.10*n2);wet=1.-(1.-wet)*(1.-clamp(air,0.,.9));
   }
   oa=vec4(clamp(X[0],0.,1.),clamp(hz_/1.4,0.,1.));ob=vec4(clamp(X[1],0.,1.),wet);
   oc=vec4(lean.xy*.5+.5,clamp(early/1.4+.5,0.,1.),km<4.6?.5-.5*soft:.5+.5*st(5.,11.,km));
@@ -442,8 +447,8 @@ vec3 scene(vec3 q,vec2 at,vec2 eye,float open_,float ink){
     float square=clamp((dot(N,S)-th)*1.25,-.2,1.),side=dot(N.xy,S.xy)/max(length(S.xy),.2);
     L*=mix(1.,.92+.24*square,relief);Z*=mix(1.,1.12+.28*side,relief);
     X=mix(Z*mix(vec3(1),cool*1.22,noon),L*mix(vec3(1),key*1.05,keyK*.85),li);
-    X=mix(X,vec3(.725,.706,.776),far*.55*away);X=mix(X,vec3(.80,.79,.78),.05*away);
-    X=mix(X,haze,clamp(A.a*1.4*hazeK*1.1,0.,.6));
+    X=mix(X,vec3(.725,.706,.776),far*.20*away);X=mix(X,vec3(.80,.79,.78),.05*away);
+    X=mix(X,haze,clamp(A.a*1.4*hazeK*1.1*mix(1.,.5,away),0.,.6));
   }
   else{
     float vis=st(-.2,.2,sun+e);X=mix(L,Z,(1.-li)*.8);X=mix(X,vec3(.725,.706,.776),far*mix(.24,.64,away));

@@ -266,7 +266,7 @@ async function enterViewpoint(def) {
 function startView(main, vp) {
   const W = stage.clientWidth || innerWidth, H = stage.clientHeight || innerHeight;
   const level = !main ? 0.03 : Math.max(0.0, Math.min(0.25, Math.atan2(main.hs - main.d * main.d * CURV - vp.eye, main.d) * 0.6));
-  const hfov = (W < 640 ? 50 : 62) * Math.PI / 180, pitch = PAINT ? Math.max(level, -.475 - LEDGE / (W / hfov) + H / 2 / (W / hfov)) : level;
+  const hfov = (W < 640 ? 50 : 62) * Math.PI / 180, pitch = PAINT ? -.475 - LEDGE / (W / hfov) + H / 2 / (W / hfov) : level;   // the ledge shows at every arrival
   return { heading: main ? main.az : 0, pitch, hfov, W, H };
 }
 function commitViewpoint(S) {
