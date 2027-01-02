@@ -32,7 +32,7 @@ const VIEWPOINTS = [
     ] },
   { id: 'pangarchulla', name: 'Pangarchulla summit', short: 'Pangarchulla', lat: 30.4239, lon: 79.5916, snap: 900, eyeAdd: 29,   // the summit is 4,590 m; satellites flatten it to 4,563, a dune that filled the view's corner
     section: 1, belt: 1, cellName: 'Kumaon Himalaya · edge of the Greater', state: 'Uttarakhand',
-    blurb: 'Your December trek. A 4,580 m summit above Auli with a 360° ring of Garhwal giants: Nanda Devi to the east, Dunagiri and Hathi Parbat to the north, Chaukhamba to the west.',
+    blurb: 'Your December trek. A 4,590 m summit above Auli with a 360° ring of Garhwal giants: Nanda Devi to the east, Dunagiri and Hathi Parbat to the north, Chaukhamba to the west.',
     main: 'Dunagiri',
     rivers: [['Alaknanda', 30.552, 79.574], ['Dhauliganga', 30.49, 79.645], ['Rishiganga', 30.52, 79.73]],
     peaks: [
