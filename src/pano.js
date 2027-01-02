@@ -136,7 +136,9 @@ function panoTiles(lat, lon, maxD = 235000) {
   return { specs, jobs };
 }
 async function buildLevels(vp, onProgress) {
-  if (Ground.has(vp.def)) try { return await Ground.load(vp.def, onProgress); } catch (e) { console.warn('ground pack: ' + e.message); }   // without its pack a viewpoint opens on the tiles
+  if (Ground.has(vp.def)) try {
+    return await Ground.load(vp.def, onProgress, async () => (await Promise.all(panoTiles(vp.lat, vp.lon, vp.maxD).jobs.map((j) => Tiles.stored(j.z, j.tx, j.ty)))).every(Boolean));
+  } catch (e) { if (e.replaced) throw e; console.warn('ground pack: ' + e.message); }      // without its pack a viewpoint opens on the tiles
   const { specs, jobs } = panoTiles(vp.lat, vp.lon, vp.maxD), breathe = breather();      // tiles that are already here arrive all at once
   for (const { L } of specs) {
     L.data = new Float32Array(L.w * L.h);

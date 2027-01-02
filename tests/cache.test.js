@@ -2,8 +2,8 @@
 const H = require('./harness');
 
 H.run('cache: kausani twice in one browser context', async (keep) => {
-  // noMap: the home map streams the same Terrarium URLs; leave it out so only the panorama's fetches count
-  const { page, browser, errors, requests } = await H.open({ theme: 'dark', noMap: true });
+  // noMap: the home map streams the same Terrarium URLs; leave it out so only the panorama's fetches count. ground=tiles: a pack asks for no tiles
+  const { page, browser, errors, requests } = await H.open({ theme: 'dark', noMap: true, query: '?ground=tiles' });
   keep(browser);
   await H.enter(page, 'kausani');
   const first = requests.length;

@@ -223,9 +223,10 @@ function traceRivers(m) {
   }
   for (let i = 0; i < n; i++) if (isCh[i]) inflow[parent[i]]++;
   const verts = [], lines = [];
+  const mid = L.idx ? 0 : 0.5;                             // a pack's x0, y0 hold the half pixel already
   const pushLine = (cells) => {
     if (cells.length < 2) return;
-    let X = cells.map(c => c % w + x0 + L.x0 + 0.5), Y = cells.map(c => ((c / w) | 0) + y0 + L.y0 + 0.5);
+    let X = cells.map(c => c % w + x0 + L.x0 + mid), Y = cells.map(c => ((c / w) | 0) + y0 + L.y0 + mid);
     let E = cells.map(c => e[c]), A = cells.map(c => acc[c]);
     for (let it = 0; it < 2; it++) {                       // 1-2-1 smoothing, ends pinned
       const sm = (v) => v.map((x, j) => j === 0 || j === v.length - 1 ? x : (v[j - 1] + 2 * x + v[j + 1]) / 4);

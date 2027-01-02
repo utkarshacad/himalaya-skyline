@@ -37,9 +37,16 @@ H.run('ground: truer heights, and the ways back', async (keep) => {
   await H.enter(c.page, 'kalapatthar', 180000);
   const tiles = await look(c.page);
   H.check(far(c).length > 0 && Math.abs(worst(tiles)[1]) <= 15, `a pack that never arrives: the viewpoint opens on the tiles, its tops lifted too (worst ${worst(tiles).join(' ')} m)`);
+  // the tiles are on the device now: a file that does not come is not waited for, not even ten seconds
+  await c.page.unroute(/assets\/ground\//); await c.page.route(/assets\/ground\//, () => {});
+  const wait = await c.page.evaluate(async () => { const t = performance.now(); await buildLevels({ ...VIEWPOINTS.find((v) => v.id === 'kalapatthar'), def: VIEWPOINTS.find((v) => v.id === 'kalapatthar'), maxD: 235000 }, () => {}); return (performance.now() - t) / 1000; });
+  H.check(wait > 4 && wait < 9.5, `with its tiles on the device a viewpoint leaves a weak line after five seconds (${wait.toFixed(1)} s)`);
   await c.page.close();
 
   const d = await open({ browser: a.browser });
+  // the lift raises the slopes beside a top too: each name must still stand on its own one
+  const tags = await d.page.evaluate(async () => { const { vp } = await prepareViewpoint(VIEWPOINTS.find((v) => v.id === 'abc'), false); return vp.peaks.map((p, i) => [p.name, Math.round(azDist(vp.def.peaks[i][1], vp.def.peaks[i][2], p.lat, p.lon)[1])]); });
+  H.check(tags.every(([, m]) => m < 500), `around Annapurna every name stands on its own top (${tags.map((t) => t.join(' ')).join(', ')} m)`);
   await d.page.route(/assets\/ground\//, () => {});            // asked, never answered
   const s = await d.page.evaluate(async () => { const t = performance.now(); return Ground.load(VIEWPOINTS[0], () => {}).then(() => 'loaded', (e) => e.message).then((m) => ({ m, s: (performance.now() - t) / 1000 })); });
   H.check(/silent/.test(s.m) && s.s < 20, `a line that goes silent is given up after ten seconds, not a minute (${s.m}, ${s.s.toFixed(1)} s)`);

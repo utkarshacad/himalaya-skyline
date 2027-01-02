@@ -2,7 +2,7 @@
 // tools/pano/bake-ground.js from Copernicus GLO-30. The same four levels as buildLevels, and the fine ones reach further
 // out, but only over ground that can be seen from the viewpoint. Read by sampleBlocks in src/shared.js.
 //   Ground.has(def)   -> is there a pack for this viewpoint, and are packs on
-//   Ground.load(def)  -> its levels
+//   Ground.load(def, onProgress, tilesHere) -> its levels
 //   Ground.lift(levels, peaks) lifts the listed tops to their surveyed heights, on packs and on tiles
 // File, gzipped: u32 length, that many bytes of JSON, then for each level its blocks' map (1 byte each) and its numbers,
 // all high bytes before all low ones. A number is the difference from what its left, upper and upper-left neighbours suggest.
@@ -39,20 +39,31 @@ const Ground = (() => {
     }
     return out;
   }
+  // One file at a time: asking for another viewpoint ends the download of the one before. A worker that says nothing for
+  // twenty seconds is taken for dead (a phone short of memory ends one without a word).
+  let busy = null;
   const aside = (url, say) => new Promise((ok, no) => {
     const src = URL.createObjectURL(new Blob([`${unpack}
       onmessage = (e) => unpack(e.data, (at) => postMessage({ at })).then((l) => postMessage({ l }, l.flatMap((x) => [x.idx.buffer, x.data.buffer])), (x) => postMessage({ fail: x.message }));`], { type: 'text/javascript' }));
-    const w = new Worker(src), end = (f, x) => { w.terminate(); URL.revokeObjectURL(src); f(x); };
-    w.onmessage = ({ data }) => ('at' in data ? say(data.at) : data.l ? end(ok, data.l) : end(no, new Error(data.fail)));
-    w.onerror = (e) => { e.preventDefault(); end(no, new Error('the worker broke')); };
+    const w = new Worker(src), me = { url, stop: (x) => end(no, x) }; let clock = 0;
+    const end = (f, x) => { clearTimeout(clock); w.terminate(); URL.revokeObjectURL(src); if (busy === me) busy = null; f(x); };
+    const beat = () => { clearTimeout(clock); clock = setTimeout(() => me.stop(new Error('the worker went silent')), 20000); };
+    if (busy && busy.url !== url) busy.stop(Object.assign(new Error('another viewpoint was asked for'), { replaced: true }));
+    busy = me; beat();
+    w.onmessage = ({ data }) => { beat(); if ('at' in data) say(data.at, me); else if (data.l) end(ok, data.l); else me.stop(new Error(data.fail)); };
+    w.onerror = (e) => { e.preventDefault(); me.stop(new Error('the worker broke')); };
     w.postMessage(url);
+    say(0, me);
   });
-  async function load(def, onProgress) {
-    onProgress(0, 100);
-    const levels = await aside(new URL('assets/ground/' + def.id + '.bin', location.href).href,
-      (at) => onProgress(Math.round(at * 100), 100));           // a blob: worker can't resolve page-relative addresses
-    onProgress(100, 100);
-    return levels;
+  // tilesHere: does this device already have the viewpoint's height tiles (a saved hike, an earlier visit)? Asked when the file
+  // is not here after five seconds: then the tiles are quicker than a weak line.
+  async function load(def, onProgress, tilesHere) {
+    let at = 0, job = null;
+    const slow = setTimeout(async () => { if (tilesHere && at < 1 && await tilesHere() && at < 1) job.stop(new Error('a slow line, and the tiles are here')); }, 5000);
+    try {
+      return await aside(new URL('assets/ground/' + def.id + '.bin', location.href).href,           // a blob: worker can't resolve page-relative addresses
+        (x, me) => { at = x; job = me; onProgress(Math.round(x * 100), 100); });
+    } finally { clearTimeout(slow); }
   }
   // Both height maps there are shave off sharp summits (Everest 100 m, Makalu 240, Jannu 350), so each listed top is lifted to its
   // surveyed height. The lift fades out over about four times what was missing, on top of the ground's own ridges; ground that is

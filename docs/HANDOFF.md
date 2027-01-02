@@ -16,6 +16,9 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - The Copernicus credit is in the map's (i) button, the README and `assets/ground/ATTRIBUTION.md`. A saved hike needs no pack: without a connection the viewpoint opens on the saved tiles.
 - The file is fetched and unpacked in a worker of its own (on the page it held up the opening card for up to 80 ms). Ten silent seconds end it and the viewpoint opens on the tiles; with no signal a place seen before opens from the browser's own copy.
 - The owner's iPhone 16, 2 Jan, tiles against packs: picture ready 2.1 s both, no late frames in turning, flicking, zooming and landing with either, card 0.8 % late with both, dive 1.0 % against 2.1 % late (3 and 6 frames of about 280, longest 42 and 43 ms).
+- A line that is there but slow: after five seconds the viewpoint opens on the tiles, if the device has them all (a saved hike, an earlier visit). Otherwise it keeps waiting for the file as long as something arrives.
+- Found on the way and fixed: rivers traced from a pack lay half a pixel off (95 m at z10); Khangsar Kang's and Tarke Kang's names look for their top within 500 m, as the lift raised each other's slopes; the night sky's skyline (`calmSurvey`) stepped over sharp summits and began 30 m out, so a star could shine through a mountain (at Pangarchulla 794 of 2,552 directions were more than half a degree off, now 2).
+- Left as it is: behind Khangsar Kang the lift leaves a step of up to 46 m at the edge of a fine block, out of sight from the camp.
 - The way back is `?ground=tiles`; `?panotest&ground=fine` compares the two. Tests about tiles ask for them. Test: `tests/ground.test.js`.
 
 ## 2027-01-01, owner's agent: three names stood on the wrong mountain
