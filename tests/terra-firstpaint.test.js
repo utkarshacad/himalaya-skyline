@@ -61,18 +61,19 @@ H.run('terra: first picture is the sky (before the mosaic) and the loop sleeps w
     const far = (a, b) => { let m = 0; for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i] - b[i])); return m; };
     for (let i = 0; i < 400 && (t._needDraw || t._running); i++) await frame();
     const day = px();
-    t._draw = function () { n++; return d.call(this); };
+    let first = null;   // noted in the frame itself: a slow machine may start the other program before the third one
+    t._draw = function () { n++; d.call(this); first = first || { n, look: t._look, built: !!t._looks[1] }; };
     t._kpc = { COMPLETION_STATUS_KHR: 37297 }; g.getProgramParameter = (p, q) => (q === 37297 ? !busy : ask(p, q));
     try {
       t.setDayNight(false); for (let i = 0; i < 3; i++) await frame();
-      const first = { n, look: t._look, built: !!t._looks[1] }, moon = px();
+      const moon = px();
       for (let i = 0; i < 600 && !t._looks[1]; i++) await frame();
       n = 0; for (let i = 0; i < 20; i++) await frame();
       const wait = { n, look: t._look, asked: !!t._looks[1] };
       busy = false; for (let i = 0; i < 600 && t._look !== 1; i++) await frame();
       return { first, wait, look: t._look, turned: far(day, moon), jump: far(moon, px()) };
     } finally { delete t._draw; delete g.getProgramParameter; t._kpc = k; } });
-  H.check(sw.first.n > 0 && sw.first.look === 0 && !sw.first.built && sw.turned > 40, `the first night is on the map in the next frames, with nothing built yet (${JSON.stringify(sw.first)}, colours moved by ${sw.turned})`);
+  H.check(sw.first && sw.first.look === 0 && !sw.first.built && sw.turned > 40, `the first night is on the map in the next frames, with nothing built yet (${JSON.stringify(sw.first)}, colours moved by ${sw.turned})`);
   H.check(sw.wait.asked && sw.wait.n === 0 && sw.wait.look === 0, `snow and stone is built behind it without redrawing the map (${JSON.stringify(sw.wait)})`);
   H.check(sw.look === 1 && sw.jump <= 3, `and takes over far out without a visible change (${sw.jump} of 255)`);
   await page.evaluate(() => window.__terra.setDayNight(true));
