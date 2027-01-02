@@ -11,7 +11,7 @@ const PaintGround = (() => {
   // the height angle where our own ground ends and the drop begins: uneven, never far from 25 degrees down
   // It dips where the view opens and rises a little on both sides of it. L: head (that direction), snow, grass, green (0 to 1), seed
   let head = 0;
-  const crest = (az) => -.475 - .05 * Math.cos(5 * (az - head)) + .022 * Math.sin(3 * az + 1) + .018 * Math.sin(8 * az + 2.2) + .011 * Math.sin(19 * az) + .006 * Math.sin(43 * az + .6);
+  const crest = (az) => -.465 - .02 * Math.cos(5 * (az - head)) + .014 * Math.sin(3 * az + 1) + .018 * Math.sin(8 * az + 2.2) + .011 * Math.sin(19 * az) + .006 * Math.sin(43 * az + .6);
   const reach = (az) => EYE / Math.tan(-crest(az));       // the same, in metres from the feet
 
   function build(L) {
