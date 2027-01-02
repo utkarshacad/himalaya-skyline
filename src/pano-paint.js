@@ -530,6 +530,7 @@ const PanoPaint = (() => {
     S.canClimb = () => S.inView() && !!T.seen && above().every((k) => (has.has(k) && has.get(k).born));
     S.names = () => [...has].filter(([, t]) => t.born).map(([k]) => k);   // the finished pieces (tests)
     // where the land ends against the sky (height angle), `up` metres above the hill: exact once the land or its edge has been read
+    Object.defineProperty(S, 'edge', { get: () => (edges ? `${PLACE.id} ${from} fine` : top ? `${PLACE.id} ${from}` : '') });   // which edge that is: changes with the place and its height
     S.skylineAt = (az, up = 0) => {
       if (!edges && !top) return 0;
       if (!edges) return Math.max(...[-2, -1, 0, 1, 2].map((i) => top[mod(Math.round(az / TAU * 1024) + i, 1024)])) - 2 * TAU / 1024;

@@ -273,9 +273,10 @@ function holdLedge() {
 const paintFov = () => { const { W, H } = cssSize(); return Math.min(FOV_MAX, W / H * 2.8); };   // an upright phone saw far past straight up and straight down
 const PAINT_EYE = 12;                                     // m above the ground: lower, the slope right in front hides the valley
 async function loadPaint() {
-  for (const f of ['paint-shaders', 'paint-ground', 'paint-prep', 'pano-paint', 'paint-sun', 'paint-dust', 'paint-times']) await new Promise((res, rej) => {
+  for (const f of ['paint-shaders', 'paint-ground', 'paint-prep', 'pano-paint', 'paint-sun', 'paint-path', 'paint-dust', 'paint-times']) await new Promise((res, rej) => {
     const s = document.createElement('script'); s.src = `src/${f}.js`; s.onload = res; s.onerror = rej; document.head.append(s); });
-  if (GLPano.ok) { GLPano.paint = PanoPaint.create(GLPano.gl); PaintSun.start(GLPano.paint); PaintDust.start(GLPano.paint); PaintTimes.start(GLPano.paint); GLPano.paint.warm(); }
+  if (GLPano.ok) { GLPano.paint = PanoPaint.create(GLPano.gl); PaintSun.start(GLPano.paint); PaintPath.start(GLPano.paint);
+    PaintDust.start(GLPano.paint); PaintTimes.start(GLPano.paint); GLPano.paint.warm(); }
 }
 
 const THEMES = {
@@ -561,9 +562,10 @@ function drawGL() {
   const { W, H } = cssSize(); V.W = W; V.H = H; V.dpr = window.devicePixelRatio || 1;
   V.snowLine = snowLineAt(CUR.def.lat, CUR.def.lon); V.place = CUR.def.id; V.up = eyeOff;
   if (!GLPano.still) GLPano.frameTime(performance.now());   // moving: time the frames and adapt the budget
+  if (GLPano.paint) PaintPath.follow();
   GLPano.render(V);
   if (GLPano.fading) requestDraw();
-  if (GLPano.paint) { PaintSun.shown(GLPano.paint.shown); PaintDust.wake(); }
+  if (GLPano.paint) { PaintSun.shown(GLPano.paint.shown); PaintPath.draw(V); PaintDust.wake(); }
   stats.glFrames++;
   if (GLPano.ready) revealPano();
 }

@@ -10,7 +10,7 @@ const PaintDust = (() => {
   const strength = () => (paint && paint.shown && !paint.easing && !intro && !reduced && !document.hidden ? PanoPaint.lightAt(PanoPaint.lightHour(paint.hour)).dust * paint.sunUp() : 0);
   function draw(t) {
     if (!on) return;
-    const k = strength(), W = stage.clientWidth, H = stage.clientHeight, ppr = W / view.hfov, sun = PanoPaint.sunAt(paint.hour);
+    const k = strength(), W = stage.clientWidth, H = stage.clientHeight, ppr = W / view.hfov, sun = PaintPath.spot(paint.hour);
     const sx = W / 2 + near(sun.az - view.heading) * ppr, sy = H / 2 - (sun.al - view.pitch) * ppr, R = REACH * ppr;
     if (k < .02 || sx < -R || sx > W + R || sy < -R || sy > H + R) { on = false; cv.hidden = true; return; }
     requestAnimationFrame(draw); if (t - last < MS) return;

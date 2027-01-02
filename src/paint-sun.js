@@ -39,5 +39,5 @@ const PaintSun = (() => {
   }
   // only while the painting is on the screen; called for every frame GLPano draws
   function shown(on) { if (box && box.hidden === on) box.hidden = !on; }
-  return { start, set, shown };
+  return { start, set, shown, hour: (clock) => clock - shift };   // hour: the painter's hour for a time on the clock there
 })();

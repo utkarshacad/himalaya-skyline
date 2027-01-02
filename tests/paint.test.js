@@ -32,6 +32,19 @@ H.run('paint: the painted panorama is painted once, and only behind its switch',
   H.check(day.again === 0 && day.kept, 'a whole day of sun painted nothing in view again');
   H.check(/^(5:5|6:0)\d PM$/.test(day.text) && away(morning, dusk) > 12, `the light changed the picture (${away(morning, dusk).toFixed(0)} apart, clock ${day.text})`);
 
+  // the sun's path in the sky: always an arch (owner's rule), from ridge to ridge, drawn where the sun is and gone with the dark look
+  const path_ = await page.evaluate(() => {
+    const A = PaintPath.arch(), cv = $('sunpath'), ink = () => { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 0; return n; };
+    const bend = []; for (let i = 2; i < A.line.length; i++) { const [a, b, c] = [A.line[i - 2], A.line[i - 1], A.line[i]]; bend.push((c.al - b.al) * (b.az - a.az) - (b.al - a.al) * (c.az - b.az)); }
+    const S = PanoPaint.sunAt, off = (h) => Math.hypot(A.at(h).az - S(h).az, A.at(h).al - S(h).al), h0 = view.heading, p0 = view.pitch, P = GLPano.paint, sun = PaintPath.spot(P.hour);
+    PanoCam.look(sun.az, p0); viewMoved(); drawGL(); const seen = ink(), t = performance.now(); for (let i = 0; i < 60; i++) PaintPath.draw(drawGL.v); const ms = (performance.now() - t) / 60;
+    const was = P.shown; P.shown = false; PaintPath.draw(drawGL.v); const gone = ink(); P.shown = was; PanoCam.look(h0, p0); viewMoved(); drawGL();
+    return { round: bend.every((b) => b < 0), rise: off(A.up), set: off(A.down), seen, gone, ms };
+  });
+  console.log(`  the sun's path costs ${path_.ms.toFixed(2)} ms of the processor a frame here`);
+  H.check(path_.round, 'the path of the sun bends all the way'); H.check(path_.rise < .02 && path_.set < .02, 'it starts and ends where the sun truly rises and sets');
+  H.check(path_.seen > 1000 && path_.gone === 0, `it is drawn in the painting (${path_.seen} dots) and nowhere else`);
+
   // turning away and back finds the finished pieces
   const back = await page.evaluate(async () => { const P = GLPano.paint, h = view.heading; PanoCam.look(h + .3, view.pitch); viewMoved(); drawGL(); PanoCam.look(h, view.pitch); viewMoved(); drawGL(); return P.inView(); });
   H.check(back, 'turning back finds every piece finished');

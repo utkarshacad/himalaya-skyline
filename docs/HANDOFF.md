@@ -12,6 +12,7 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - `src/paint-prep.js` works out snow line, ledge and arrival hour, `src/paint-worker.js` the heights, land shape and mist (in the terrain workers), `src/pano-paint.js` paints. `S.begin` is called in `buildViewpoint`, so painting starts when a card opens. One season everywhere: 22 September (owner: one general rule, not today's date).
 - After the owner's iPhone test (painted in about 5 to 7 s): with `?paint` the view's foot is held (`holdLedge`, `src/pano.js`) so the stones stay an 84 px strip and nothing below the painting shows; after a fly up the place is painted again from there (`raise`); land reaches 150 km; phones paint a level finer; with the dark look on, the painting is finished in the background.
 - Far mountains (owner, 2 Jan: "as if they're not painted"): the veil stops at half, and the far tint and haze in `SCENE` are weaker. Every arrival shows the ledge (`startView`, end of `src/peak-fly.js`).
+- The sun and its path (`src/paint-path.js`): the sandbox's dotted copper arch, made for each place from true sunrise to true sunset over its own ridges, always bent. It is a drawing: `S.spot` puts the painted glow there, shadows follow the true sun. Own canvas under the peak names, drawn only with the panorama.
 - The note at the top with seconds (`src/paint-times.js`) is for the owner's phone test; take it out before a release. Test: `tests/paint.test.js`.
 
 ## 2027-01-01, owner's agent: three names stood on the wrong mountain
