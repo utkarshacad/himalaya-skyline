@@ -404,7 +404,7 @@ function mapUnavailable(why) {
   const box = document.createElement('div'), tag = document.createElement('span'), p = document.createElement('p');
   box.className = 'card map-off'; box.setAttribute('role', 'status'); tag.className = 'tag';
   tag.textContent = 'Map unavailable'; p.textContent = MAP_OFF_TEXT[why] || MAP_OFF_TEXT.error;
-  box.append(tag, p); $('map').replaceChildren(box);
+  box.append(tag, p); $('map').replaceChildren(box); $('map-tools').hidden = true;
 }
 // Terra's terrain picture failed to arrive and is being asked for again: say so instead of showing an empty sky
 function mapWaiting(on) {

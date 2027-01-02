@@ -426,6 +426,7 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 /* without WebGL2 the height goes in steps */
 #play:not(.gl) #up-btn, #play:not(.gl) .fly .track { display: none; }
 #play:not(.gl) .fly .rb { display: block; }
+@media (max-width: 640px) { #play:has(#info:not(.off)) #lift { bottom: calc(272px + env(safe-area-inset-bottom, 0px)); } }   /* above an open peak card */
 #play:not(.gl) #lift { visibility: visible; opacity: 1; }
 #play:not(.gl) .fly .alt { position: static; }
 .fly .rb:disabled { opacity: .5; cursor: default; }

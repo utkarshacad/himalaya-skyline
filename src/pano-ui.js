@@ -260,10 +260,11 @@ $('mini-btn').onclick = () => {
 };
 // the beads (owner, 2 Jan 2027: extras tucked away) open the mini map and telescope buttons; a choice, or a press anywhere else, closes them
 function showMore(on) { $('more').hidden = !on; $('more-btn').setAttribute('aria-expanded', on); }
-$('more-btn').onclick = () => showMore($('more').hidden);
+$('more-btn').onclick = (e) => { showMore($('more').hidden); if (!e.detail && !$('more').hidden) $('mini-btn').focus(); };   // opened with the keyboard: on to the first of the two
 $('more').addEventListener('click', () => { showMore(false); $('more-btn').focus({ preventScroll: true }); });
 document.addEventListener('pointerdown', (e) => { if (!$('more').hidden && !e.target.closest('#more, #more-btn')) showMore(false); }, true);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') showMore(false); });
+document.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || $('more').hidden) return;
+  const inside = $('more').contains(document.activeElement); showMore(false); if (inside) $('more-btn').focus(); });
 const paintMore = () => $('more-btn').classList.toggle('on', miniOn || scopeOn);
 function drawRose() {
   const deg = wrap(view.heading) * 180 / Math.PI;

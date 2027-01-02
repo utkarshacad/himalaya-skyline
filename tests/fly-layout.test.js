@@ -25,7 +25,27 @@ H.run('fly-layout: the bird and the corner buttons stay clear of each other', as
     H.check(r.handleHit, `${tag}: a press on the handle reaches the handle`);
     H.check(r.inView, `${tag}: the fly control is fully on screen`);
     H.check(errors.length === 0, `${tag}: no console errors` + (errors.length ? ': ' + errors.slice(0, 2).join(' | ') : ''));
+    if (vp.width === 393) {   // on a phone a peak's card opens over the lowest buttons: the bird must stay in reach
+      await page.evaluate(() => document.querySelector('#labels .pk .txt').click()); await page.waitForFunction(() => !document.getElementById('info').classList.contains('off'));
+      await page.waitForFunction(() => document.getElementById('info').getBoundingClientRect().top > document.getElementById('lift').getBoundingClientRect().bottom, null, { timeout: 20000 }).catch(() => {});
+      const gap = await page.evaluate(() => document.getElementById('info').getBoundingClientRect().top - document.getElementById('lift').getBoundingClientRect().bottom);
+      H.check(gap > 0, `${tag}: an open peak card leaves the bird free (${gap.toFixed(0)} px between them)`);
+    }
     if (vp.height === 393) await H.shot(page, 'fly-layout-landscape-phone');
+    await browser.close();
+  }
+  // the home map's buttons, at the shapes a review found them overlapping (2 Jan 2027), and the first visitor's how-to
+  for (const vp of [{ width: 390, height: 844 }, { width: 640, height: 360 }, { width: 568, height: 320 }, { width: 680, height: 900 }, { width: 375, height: 553 }]) {
+    const { page, browser } = await H.open({ theme: 'light', viewport: vp, query: '?engine=terra&nointro' }); keep(browser);
+    await page.waitForSelector('#lp-route .cord');
+    const bad = await page.evaluate(() => {
+      const b = [...document.querySelectorAll('#home .rb, #search .se-field')].filter((e) => e.getBoundingClientRect().width), R = b.map((e) => e.getBoundingClientRect()), out = [];
+      const nm = (e) => e.id || e.getAttribute('aria-label') || e.className;
+      R.forEach((r, i) => { if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) out.push(nm(b[i]) + ' off the screen');
+        for (let j = i + 1; j < R.length; j++) { const q = R[j]; if (r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom) out.push(nm(b[i]) + ' on ' + nm(b[j])); } });
+      return { n: b.length, out };
+    });
+    H.check(bad.n >= 9 && !bad.out.length, `${vp.width}x${vp.height}: ${bad.n} map buttons, nothing overlaps or leaves the screen` + (bad.out.length ? ` (${bad.out.join(', ')})` : ''));
     await browser.close();
   }
 });
