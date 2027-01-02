@@ -235,8 +235,11 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
     _extraTiles(c, z, s = this.s){ const n = 1 << z, W = 2 * Math.PI * R, br = s.bearing * D2R, half = Math.atan(Math.tan(FOVY / 2) * this._W / this._H) + 0.25;
       return this._blockTiles(c, z).filter(t => { const dx = ((t.x + 0.5) / n - 0.5) * W - c.ex, dy = (0.5 - (t.y + 0.5) / n) * W - c.ey, dist = Math.hypot(dx, dy) * n / W;
         if (dist < 1) return true; let a = Math.abs(Math.atan2(dx, dy) - br) % (2 * Math.PI); if (a > Math.PI) a = 2 * Math.PI - a; return a < half + Math.asin(Math.min(1, 0.71 / dist)); }); }
+    // how far a close-up patch fades in one frame. Zoomed out again it goes quickly: the contour lines are not drawn under it,
+    // and they had a square hole for over a second
+    _patchEase(dt){ return 1 - Math.exp(-dt / (0.06 + 0.24 * clamp((this.s.zoom - 7.1) * 4, 0, 1))); }
     // load, fade in and fade out the extra patches; true while one still fades. this._extra: level -> { mix, up, full, c }
-    _stepExtra(dt, ask){ const want = this._extraLevels(), k = 1 - Math.exp(-dt / 0.3); let busy = false;
+    _stepExtra(dt, ask){ const want = this._extraLevels(), k = this._patchEase(dt); let busy = false;
       for (const z of want) if (!this._extra[z]) this._extra[z] = { mix: 0, up: false, full: false, c: null };
       for (const key in this._extra){ const z = +key, p = this._extra[z], on = want.includes(z);
         if (z === this._mixLvl){ delete this._extra[z]; this._needDraw = true; continue; }   // the main patch draws this level now
@@ -786,8 +789,7 @@ window.ENGINE_TERRA = new URLSearchParams(location.search).get('engine') !== 'ma
         const sameLvl = this._det && this._mixLvl === this._det.z;
         if (sameLvl && full) this._mixReady = true;   // once a level has filled, panning keeps it (new tiles enter at the patch rim, where detail is faded)
         const mixT = zr * (sameLvl && this._mixReady ? 1 : 0), mistT = (this.anim || this.coasting) ? 0 : zr * clamp(1 - lf, 0, 1) * 0.7;
-        // zoomed out again, the last of the patch goes quickly: the contour lines are not drawn under it, and they left a square hole for over a second
-        const ke = 1 - Math.exp(-dt / (0.06 + 0.24 * clamp((this.s.zoom - 7.1) * 4, 0, 1)));
+        const ke = this._patchEase(dt);
         this._detailMix = (this._detailMix || 0) + (mixT - (this._detailMix || 0)) * ke;
         this._mistAmt = (this._mistAmt || 0) + (mistT - (this._mistAmt || 0)) * ke;
         if (Math.abs(this._detailMix - mixT) <= 0.004 && Math.abs(this._mistAmt - mistT) <= 0.004){ this._detailMix = mixT; this._mistAmt = mistT; }
