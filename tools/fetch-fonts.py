@@ -8,7 +8,7 @@ serves as one variable file. Run it again only to add or change a family: edit F
 import hashlib, os, re, urllib.request, collections
 
 FAMILIES = ('Forum&family=Pinyon+Script&family=JetBrains+Mono:wght@400;500&family=Cinzel:wght@500;700'
-            '&family=Rozha+One'
+            '&family=Rozha+One&family=IM+Fell+English:ital@1'
             '&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600')
 KEEP = {'latin', 'devanagari'}
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36'
@@ -18,6 +18,10 @@ OUT = os.path.join(ROOT, 'assets', 'fonts')
 
 def get(url):
     return urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': UA})).read()
+
+
+# A large file whose rare letters are never used is cut down further (needs: pip install fonttools brotli)
+TRIM = {'im-fell-english-italic.woff2': 'U+0020-007E,U+00B0,U+00B7,U+00C9,U+00E0-00E2,U+00E7-00EA,U+00F1,U+00F6,U+00FC,U+2013,U+2014,U+2018,U+2019,U+201C,U+201D,U+2026'}
 
 
 def main():
@@ -45,6 +49,10 @@ def main():
         name = fam.lower().replace(' ', '-') + ('-italic' if style == 'italic' else '') + ('-deva' if sub == 'devanagari' else '') + '.woff2'
         with open(os.path.join(OUT, name), 'wb') as f:
             f.write(g['data'])
+        if name in TRIM:
+            from fontTools import subset
+            subset.main([f.name, '--unicodes=' + TRIM[name], '--no-hinting', '--flavor=woff2', '--layout-features=kern,liga', '--output-file=' + f.name])
+            g['range'] = TRIM[name]
         wr = str(lo) if lo == hi else f'{lo} {hi}'
         lines.append(f"@font-face {{ font-family: '{fam}'; font-style: {style}; font-weight: {wr}; font-display: swap; "
                      f"src: url(../assets/fonts/{name}) format('woff2'); unicode-range: {g['range']}; }}")

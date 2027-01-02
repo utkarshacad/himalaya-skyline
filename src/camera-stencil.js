@@ -99,7 +99,6 @@ const Cam = (() => {
   };
   function paintLock() {
     $('cam-lock').classList.toggle('on', locked);
-    $('cam-lock-shackle').setAttribute('d', locked ? 'M8 11V8a4 4 0 0 1 8 0v3' : 'M8 11V8a4 4 0 0 1 7.6-1.7');
     $('cam-lock').setAttribute('aria-label', locked ? 'Unlock the alignment' : 'Lock the alignment');
   }
   // drag: one finger moves the outline (heading and pitch correction); two fingers pinch the lens width

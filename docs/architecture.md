@@ -12,6 +12,7 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 1 | `src/tokens.js` | `DESIGN`, built from `design/tokens.json` (`node tools/build-tokens.js`) |
 | 2 | `src/util.js` | `clamp`, `easeIO`, `glideIO`, `fmtM` (one copy each) and `TEST_HOOKS` |
 | 2 | `src/ground.js` | The heights of a viewpoint from one file (`assets/ground/<id>.bin`, made by `tools/pano/bake-ground.js`), and every listed top lifted to its surveyed height |
+| 2 | `src/buttons.js` | `Paper`: the cut-paper buttons of the whole game and the trek films (`face`, `dress`, `pill`, `strip`), their drawings (`ICON`) and the small movement on a press; looks in `css/buttons.css` |
 | 2 | `src/heights.js` | Reads heights from the terrain files itself (`pngPixels`, `unpackHeights`), never through a canvas; also pasted into the tile worker |
 | 3 | `src/shared.js`, `mesh.js` | Maths shared with the render worker. These use `var` on purpose, because the worker `importScripts` them |
 | 4 | `src/shaders.js` | Every GLSL program as `window.GLSL[id]` |
@@ -39,7 +40,7 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 21 | `src/peak-fly.js` | `PeakFly`: the flight from the open panorama to the top of a mountain in view, drawn from the ground on screen (`PanoCam.go` moves the eye), and the way back |
 | 22 | `src/in-view.js` | `InView`: the "What can I see?" list, and a tap on a mountain itself |
 | 23 | `src/offline.js` | `Offline`: saves a hike on the device (the site's files and the tiles around its places) for the trail; `sw.js` hands the site back without a connection and is installed only then |
-| 24 | `src/landing.js` | One IIFE: the opening view, postcards, route strip, keys |
+| 24 | `src/landing.js` | One IIFE: the opening view, postcards, the thread of places with its beads, keys |
 
 Styles: `css/fonts.css` (self-hosted fonts), `css/app.css` (layout and the token variables), `css/landing.css` (postcards, treks, badges).
 
@@ -91,6 +92,7 @@ Not loaded by the page: `src/worker.js` (the render worker; `makeWorker()` in `p
 | Change the dive | `dive.js` |
 | Add a trek, or change the Treks list or the trails | `treks.js` (its postcard is in `landing.js`) |
 | Add a title-screen or postcard feature | `landing.js`, reaching the game only through `GameHooks` |
+| Add or change a button | a drawing in `ICON` in `buttons.js`, then `class="rb" data-ic="name"` in the page, or `Paper.dress(button, 'name')` from code |
 | Add or change a sound | `sound.js` |
 | Change the camera stencil | `camera-stencil.js` |
 | Add a small shared maths helper | `util.js` (page only) or `shared.js` (page and worker) |

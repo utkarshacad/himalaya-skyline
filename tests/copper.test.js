@@ -22,12 +22,11 @@ H.run('copper: the accent is copper in both themes, no pink anywhere', async (ke
     const acc = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--accent').trim().toLowerCase());
     H.check(acc === '#b8734a', `${theme}: --accent is ${acc}`);
     await H.enter(page, 'kausani');
-    // a selected peak label and an active round button use the accent
+    // the copper in a button's drawing is the accent
     const sel = await page.evaluate(() => {
-      const b = document.querySelector('.rb'); b.style.transition = 'none'; b.classList.add('on');
-      const c = getComputedStyle(b).backgroundColor; b.classList.remove('on'); return c;
+      return getComputedStyle(document.querySelector('#up-btn .a')).fill;
     });
-    H.check(sel === 'rgb(184, 115, 74)', `${theme}: an active round button is copper (${sel})`);
+    H.check(sel === 'rgb(184, 115, 74)', `${theme}: a button's copper is the accent (${sel})`);
     H.check(errors.length === 0, `${theme}: no console errors`);
     await browser.close();
   }

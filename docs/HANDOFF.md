@@ -21,6 +21,15 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - Left as it is: behind Khangsar Kang the lift leaves a step of up to 46 m at the edge of a fine block, out of sight from the camp.
 - The way back is `?ground=tiles`; `?panotest&ground=fine` compares the two. Tests about tiles ask for them. Test: `tests/ground.test.js`.
 
+## 2027-01-02, owner's agent: the sandbox's cut-paper buttons, everywhere
+
+- Owner, 2 Jan: the sandbox's buttons replace the old ones everywhere; layout A, "extras tucked away". Pictures: project files `game-buttons/`.
+- **New:** `src/buttons.js` (`Paper`: every drawing, and the one way to make a button: `class="rb" data-ic="..."` in the page, `Paper.dress` or `Paper.pill` from code), `css/buttons.css` (all button looks; its colours are written from `color.cut` in the tokens by `tools/build-tokens.js`), IM Fell English Italic for places and buttons (`font.hand`, 41 KB, does not hold up the page).
+- **Map:** whole range, plus and minus bottom right (`#map-tools`, both engines), search on a paper strip, the places as beads on a cord. On a phone an open card hides them. **Panorama:** mini map and telescope sit behind the beads button (`#more-btn`), the bird (`#up-btn`) flies 1,000 m up and lands again, and hangs on the thread to choose the height. The degree pill is gone; the compass turns as before.
+- **Trek films** use the same two files: change `tools/trek/flythrough.template.html` and both films together.
+- Each button moves once, on a press. Nothing moves by itself (speed), nothing blurs what is behind it. Tests: `tests/buttons.test.js`.
+- Not in it: animals, weather, colour and the starry night (they wait for the painted views), and the night map, which the owner does not like yet. Not measured on a real phone.
+
 ## 2027-01-01, owner's agent: three names stood on the wrong mountain
 
 - Changabang's position was Kalanka's, Bandarpunch's was Kalanag's, and Jannu's was a shoulder 700 m east of its top: in December they had been moved "onto the highest terrain within a few km", which finds the higher neighbour. All three are now at OpenStreetMap's summits. Pandim, Machapuchare and Chomolhari moved by about half a kilometre, also to OpenStreetMap's.

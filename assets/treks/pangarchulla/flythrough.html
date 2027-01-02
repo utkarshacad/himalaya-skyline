@@ -6,7 +6,7 @@
 <title>Pangarchulla fly-through</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Forum&family=JetBrains+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
-<link rel="preload" as="fetch" crossorigin href="heights-near.bin"><link rel="preload" as="fetch" crossorigin href="heights-far.bin"><script src="../../../src/heights.js"></script>
+<link rel="preload" as="fetch" crossorigin href="heights-near.bin"><link rel="preload" as="fetch" crossorigin href="heights-far.bin"><link rel="stylesheet" href="../../../css/buttons.css"><script src="../../../src/heights.js"></script>
 <script>try{if(localStorage.getItem('trek-hd')==='1'&&!sessionStorage.getItem('trek-lite')){var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='';l.href='heights-ridges.bin';document.head.appendChild(l)}}catch(e){}</script>
 <meta name="claude:search" content="A 3D film of the six-day Pangarchulla trek in the Garhwal Himalaya. The camera follows the trail over real terrain in a pale ink-and-paper style, stops at each camp, the pass and the summit, and names the peaks in view. Play, pause, drag the altitude strip or step through days with the arrow keys.">
 <style>
@@ -40,12 +40,13 @@
   #cap .s{font:500 14.5px/1.5 var(--cap);opacity:.92;border-left:1px solid var(--copper);padding-left:12px;text-shadow:0 0 6px var(--halo),0 0 12px var(--halo)}
   #cap .a{display:flex;gap:7px;align-items:center;margin-top:9px;font:italic 500 13.5px/1 var(--sans);letter-spacing:.01em;color:var(--ink-2);text-shadow:0 0 6px var(--halo)}
   #cap .a i{width:7px;height:7px;border-radius:50%;flex:none}
-  #bar{position:fixed;left:16px;right:16px;bottom:16px;height:62px;display:flex;gap:12px;align-items:center;
-    background:var(--chrome);border:1px solid var(--line);border-radius:31px;padding:0 16px 0 9px}
+  @font-face{font-family:"IM Fell English";font-style:italic;font-display:swap;src:url(../../../assets/fonts/im-fell-english-italic.woff2) format("woff2")}
+  /* the timeline is a strip of the same paper as the buttons (css/buttons.css), by day and by night */
+  #bar{position:fixed;left:14px;right:14px;bottom:16px;height:64px;display:flex;gap:12px;align-items:center;isolation:isolate;padding:0 18px 0 10px}
+  :root #bar#bar{--ink:var(--cut-ink);--ink-2:var(--cut-edge);--line:rgba(60,51,68,.22);--paper:var(--cut-paper);color:var(--ink)}
+  #bar>.sheet{z-index:-1}
   button{font:inherit;color:inherit}
-  #play{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;display:grid;place-items:center}
-  #play svg{width:15px;height:15px;fill:var(--ink)}
-  #play:focus-visible,#prof:focus-visible{outline:2px solid var(--copper);outline-offset:2px}
+  #prof:focus-visible{outline:2px solid var(--copper);outline-offset:2px}
   #prof{flex:1;min-width:0;height:46px;cursor:pointer;touch-action:none;display:block}
   #prof .line{fill:none;stroke:var(--ink);stroke-width:1.2;vector-effect:non-scaling-stroke}
   #prof .area{fill:var(--line)}
@@ -69,23 +70,17 @@
   #yours.on{opacity:1;transform:translate(-50%,0)}
   #yours h2{font:400 30px/1.1 var(--serif);letter-spacing:.06em;margin:0 0 6px;color:var(--ink);text-shadow:0 0 10px var(--halo)}
   #yours p{margin:0;font:500 14px/1.4 var(--sans);color:var(--ink-2);text-shadow:0 0 6px var(--halo)}
-  #theme{position:fixed;right:18px;top:16px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--chrome);cursor:pointer;display:grid;place-items:center}
-  #theme svg{width:20px;height:20px;fill:var(--ink)}
-  #recentre{position:fixed;right:18px;top:70px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--chrome);color:var(--ink);cursor:pointer;display:grid;place-items:center;
+  #theme{position:fixed;right:14px;top:14px}
+  #recentre{position:fixed;right:14px;top:82px;
     opacity:0;transform:scale(.85);pointer-events:none;transition:opacity .42s cubic-bezier(.16,1,.3,1),transform .42s cubic-bezier(.16,1,.3,1)}
   #recentre.on{opacity:1;transform:none;pointer-events:auto}
-  #recentre svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round}
-  :root[data-theme=dawn] #recentre{--ink:#2f3540;--line:rgba(47,53,64,.14);--chrome:rgba(246,243,236,.55)}
   #lookhint{position:fixed;left:50%;top:76px;transform:translate(-50%,8px);padding:8px 14px;border-radius:999px;background:var(--chrome);border:1px solid var(--line);
     font:500 12.5px var(--sans);color:var(--ink);opacity:0;pointer-events:none;transition:opacity .8s cubic-bezier(.16,1,.3,1),transform .8s cubic-bezier(.16,1,.3,1)}
   #lookhint.on{opacity:1;transform:translate(-50%,0)}
   canvas#gl{cursor:grab} canvas#gl:active{cursor:grabbing}
-  #back{position:fixed;left:18px;top:16px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--chrome);color:var(--ink);cursor:pointer;display:none;place-items:center;z-index:3}
-  #back svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}
-  :root.from-map #back{display:grid} :root.from-map header{left:76px}
-  :root[data-theme=dawn] #back{--ink:#2f3540;--line:rgba(47,53,64,.14);--chrome:rgba(246,243,236,.55)}
-  :root[data-theme=dawn] header,:root[data-theme=dawn] #note,:root[data-theme=dawn] #mini,:root[data-theme=dawn] #theme,:root[data-theme=dawn] #labels,:root[data-theme=dawn] #chip,:root[data-theme=dawn] #card,:root[data-theme=dawn] #beat,:root[data-theme=dawn] #yours,:root[data-theme=dawn] #bar{--ink:#2f3540;--ink-2:#5f6774;--ink-3:#5f6774;--halo:rgba(246,243,236,.55);--chrome:rgba(246,243,236,.55);--line:rgba(47,53,64,.14);color:var(--ink)}
-  :root[data-theme=dawn] #bar{--paper:#f6f3ec}   /* light timeline: paper play disc and beads, ink arrow */
+  #back{position:fixed;left:14px;top:14px;display:none;z-index:3}
+  :root.from-map #back{display:block} :root.from-map header{left:88px}
+  :root[data-theme=dawn] header,:root[data-theme=dawn] #note,:root[data-theme=dawn] #mini,:root[data-theme=dawn] #labels,:root[data-theme=dawn] #chip,:root[data-theme=dawn] #card,:root[data-theme=dawn] #beat,:root[data-theme=dawn] #yours{--ink:#2f3540;--ink-2:#5f6774;--ink-3:#5f6774;--halo:rgba(246,243,236,.55);--chrome:rgba(246,243,236,.55);--line:rgba(47,53,64,.14);color:var(--ink)}
   #err{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);max-width:min(420px,86vw);padding:18px 20px;border-radius:14px;background:var(--chrome);border:1px solid var(--line);color:var(--ink);font:15px/1.45 var(--sans);text-align:center;z-index:9}
   #err button{margin-top:10px;font:600 13px var(--sans);padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
   :root[data-theme=dawn] #cap{--chrome:rgba(47,53,64,.42)}
@@ -96,9 +91,9 @@
   #load{margin-top:12px;width:140px;height:2px;background:var(--line);border-radius:2px;overflow:hidden;transition:opacity .8s}
   #load i{display:block;height:100%;width:8%;background:var(--copper);transition:width .6s cubic-bezier(.16,1,.3,1)}
   #load.done{opacity:0}
-  #note{position:fixed;right:76px;top:30px;font-size:11.5px;color:var(--ink-3);text-align:right;text-shadow:0 0 6px var(--halo);pointer-events:none}
+  #note{position:fixed;right:88px;top:30px;font-size:11.5px;color:var(--ink-3);text-align:right;text-shadow:0 0 6px var(--halo);pointer-events:none}
   /* the trail as one fine line in the corner while the film plays (owner, 16 Dec: "just the line", no map behind it) */
-  #mini{position:fixed;right:22px;top:124px;width:168px;height:250px;pointer-events:none;overflow:hidden;transition:opacity .8s cubic-bezier(.16,1,.3,1);
+  #mini{position:fixed;right:22px;top:148px;width:168px;height:250px;pointer-events:none;overflow:hidden;transition:opacity .8s cubic-bezier(.16,1,.3,1);
     -webkit-mask-image:linear-gradient(transparent,#000 14%);mask-image:linear-gradient(transparent,#000 14%)}
   #mini path:not(.done),#mini circle{vector-effect:non-scaling-stroke}   /* not .done: pathLength dashes and non-scaling strokes disagree across browsers */
   #mini .halo{fill:none;stroke:var(--halo);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
@@ -126,7 +121,7 @@
   #beads button.done::after{background:var(--copper);border-color:var(--paper)}
   #beads button.here::after{width:10px;height:10px;box-shadow:0 0 0 4px color-mix(in srgb,var(--copper) 28%,transparent)}
   #beads button:focus-visible{outline:2px solid var(--copper);outline-offset:1px;border-radius:50%}
-  @media (max-width:640px){#mini{right:14px;top:120px;width:104px;height:155px}#mini text{display:none}#mini .done{stroke-width:3.5}#card,#chip{left:18px;top:78px}#card{max-width:calc(100vw - 36px)}:root[data-film=rest] #mini{filter:opacity(0)}#row{bottom:86px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;max-width:calc(100vw - 24px)}#beat{left:18px;top:78px;max-width:calc(100vw - 150px)}#beat .t{font-size:15px}#cap .t{font-size:19px;margin:5px 0}#cap .s{font-size:13px;line-height:1.45}h1{font-size:22px}#note{display:none}#day{display:none}}
+  @media (max-width:640px){#theme,#back{top:12px}#theme,#recentre{right:10px}#recentre{top:71px}#back{left:10px}:root.from-map header{left:74px}#mini{right:14px;top:130px;width:104px;height:155px}#mini text{display:none}#mini .done{stroke-width:3.5}#card,#chip{left:18px;top:78px}#card{max-width:calc(100vw - 36px)}:root[data-film=rest] #mini{filter:opacity(0)}#row{bottom:86px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;max-width:calc(100vw - 24px)}#beat{left:18px;top:78px;max-width:calc(100vw - 150px)}#beat .t{font-size:15px}#cap .t{font-size:19px;margin:5px 0}#cap .s{font-size:13px;line-height:1.45}h1{font-size:22px}#note{display:none}#day{display:none}}
   /* paused view (owner, 16 Dec): no story while the film flies; on pause an "ink line" card at the top left (words on the
      sky, a copper rule, one fine copper line down to the stop's pin) and a numbered row of stops above the bar.
      Looking around: the row and card step aside (the card becomes a small chip), the line map dims; back after 2 s still. */
@@ -135,20 +130,17 @@
   :root[data-theme=dawn] #card,:root[data-theme=dawn] #beat{--chrome:rgba(246,243,236,.8)}   /* the dawn ink set comes from the shared dawn list; a denser paper haze keeps the story readable over dark ground */
   #card #cap::before{display:none}
   #card{isolation:isolate}
-  #card .acts{display:flex;align-items:center;gap:6px;margin-top:12px;pointer-events:auto}
-  #card .acts button{height:30px;border-radius:999px;border:1px solid var(--line);background:var(--chrome);color:var(--ink);cursor:pointer;font:600 14px/1 var(--sans);letter-spacing:.01em}
-  #walk{padding:0 14px 0 11px;display:flex;align-items:center;gap:7px} #walk svg{width:9px;height:9px;fill:var(--copper)}
-  #card .acts #prev,#card .acts #next{width:30px;font-size:15px}
+  #card .acts{display:flex;align-items:center;gap:8px;margin-top:12px;pointer-events:auto}
   #card .acts button:disabled{opacity:.35;cursor:default}
-  #chip{position:fixed;left:24px;top:92px;height:30px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--chrome);color:var(--ink);cursor:pointer;
-    font:italic 500 15px/1 var(--cap);opacity:0;transform:translateY(-4px);pointer-events:none;visibility:hidden;transition:opacity .42s cubic-bezier(.16,1,.3,1),transform .42s cubic-bezier(.16,1,.3,1),visibility 0s .42s}
-  #chip b{font:500 10.5px var(--mono);letter-spacing:.06em;color:var(--copper-text);margin-left:6px;font-style:normal}
+  #chip{position:fixed;left:24px;top:92px;height:30px;padding:0 13px;border-radius:9px 7px 10px 6px;border:1.4px solid var(--cut-edge);background:var(--cut-paper);color:var(--cut-ink);cursor:pointer;
+    font:italic 400 18px/1 var(--f-hand);opacity:0;transform:translateY(-4px);pointer-events:none;visibility:hidden;transition:opacity .42s cubic-bezier(.16,1,.3,1),transform .42s cubic-bezier(.16,1,.3,1),visibility 0s .42s}
+  #chip b{font:500 10.5px var(--mono);letter-spacing:.06em;color:#8d4f33;margin-left:6px;font-style:normal}
   #ink{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .6s cubic-bezier(.16,1,.3,1)}
   #ink path{fill:none;stroke:var(--copper);stroke-width:1} #ink circle{fill:var(--copper)} #ink.on{opacity:.9}
   #row{position:fixed;left:50%;bottom:90px;transform:translate(-50%,6px);display:flex;gap:4px;justify-content:center;opacity:0;pointer-events:none;visibility:hidden;
     transition:opacity .42s cubic-bezier(.16,1,.3,1),transform .42s cubic-bezier(.16,1,.3,1),visibility 0s .42s}
-  #row button{flex:none;min-width:30px;height:26px;padding:0 6px;border-radius:999px;border:0;background:var(--chrome);color:var(--ink-2);cursor:pointer;font:500 10.5px/26px var(--mono);letter-spacing:.06em}
-  #row button.here{background:var(--copper);color:var(--paper)} #row button:hover{color:var(--ink)}
+  #row button{flex:none;min-width:30px;height:26px;padding:0 6px;border-radius:9px 7px 10px 6px;border:1px solid var(--cut-edge);background:var(--cut-paper);color:var(--cut-ink);cursor:pointer;font:500 10.5px/24px var(--mono);letter-spacing:.06em}
+  #row button.here{background:var(--cut-pill);color:var(--cut-pill-text)} #row button:not(.here):hover{background:var(--cut-on)}
   :root[data-film=play] #card,:root[data-film=look] #card{opacity:0;transform:translateY(-6px);pointer-events:none;visibility:hidden;transition:opacity .42s cubic-bezier(.16,1,.3,1),transform .42s cubic-bezier(.16,1,.3,1),visibility 0s .42s}
   :root[data-film=look] #chip{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition-delay:0s}
   :root[data-film=rest] #row{opacity:1;transform:translate(-50%,0);pointer-events:auto;visibility:visible;transition-delay:0s}
@@ -163,13 +155,13 @@
 <img id="poster" alt="" aria-hidden="true">
 <div id="labels"><div id="me" style="visibility:hidden"><b></b></div></div>
 <header><h1>PANGARCHULLA</h1><div id="sub"></div><div id="load"><i></i></div></header>
-<button id="back" aria-label="Back to the map" title="Back to the map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg></button>
-<button id="recentre" aria-label="Look where the film looks" title="Back to the film's view"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 1.8v3.4M12 18.8v3.4M1.8 12h3.4M18.8 12h3.4"/></svg></button>
+<button class="rb" id="back" data-ic="map" aria-label="Back to the map" title="Back to the map"></button>
+<button class="rb" id="recentre" data-ic="aim" aria-label="Look where the film looks" title="Back to the film's view"></button>
 <div id="lookhint">Drag to look around · pinch to look closer</div>
-<button id="theme" aria-label="Change the look"><svg viewBox="0 0 24 24"><path id="ti" d=""/></svg></button>
+<button class="rb" id="theme" data-ic="sky" aria-label="Change the look"></button>
 <div id="note">Terrain: free Terrarium heights · trail: OpenStreetMap</div>
 <svg id="mini" viewBox="0 0 168 250" preserveAspectRatio="xMaxYMin meet" aria-hidden="true"></svg>
-<div id="card"><div id="cap"></div><div class="acts"><button id="walk" type="button"><svg viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg>Walk on</button><button id="prev" type="button" aria-label="Previous stop">‹</button><button id="next" type="button" aria-label="Next stop">›</button></div></div>
+<div id="card"><div id="cap"></div><div class="acts"><button id="walk" type="button"></button><button class="rb sm" id="prev" data-ic="back" type="button" aria-label="Previous stop"></button><button class="rb sm" id="next" data-ic="next" type="button" aria-label="Next stop"></button></div></div>
 <button id="chip" type="button" aria-label="Back to the film's view"></button>
 <svg id="ink" aria-hidden="true"><path d=""/><circle r="2.5"/></svg>
 <div id="row" role="group" aria-label="Stops"></div>
@@ -177,11 +169,12 @@
 <div id="beat" aria-hidden="true"><div class="n"></div><div class="t"></div></div>
 <div id="yours" role="status" aria-hidden="true"><h2>Yours now</h2><p>Drag to turn the whole route · scroll to look closer · ▶ to watch again</p></div>
 <div id="bar">
-  <button id="play" aria-label="Play"><svg viewBox="0 0 16 16"><path id="pi" d="M3 1.5v13l11-6.5z"/></svg></button>
+  <button class="rb sm" id="play" data-ic="play" aria-label="Play"></button>
   <svg id="prof" tabindex="0" aria-label="Altitude profile: drag to move through the trek" viewBox="0 0 1000 46" preserveAspectRatio="none"></svg>
   <div id="day"></div>
   <div id="beads"></div>
 </div>
+<script src="../../../src/buttons.js"></script>
 
 <script type="text/plain" id="vs-ground">#version 300 es
 precision highp float; precision highp sampler2D;
@@ -726,7 +719,7 @@ var Rest=(function(){
   var btns=STOPS.map(function(st){ var b=document.createElement('button'); b.type='button'; b.textContent=(st.n<10?'0':'')+st.n; b.title=st.w.name;
     b.setAttribute('aria-label','Stop '+st.n+': '+st.w.name); b.onclick=function(){goStop(st)}; row.appendChild(b); return b });
   function near(dir){ var i; if(dir>0){for(i=0;i<STOPS.length;i++) if(STOPS[i].t>t+.6) return STOPS[i]} else {for(i=STOPS.length-1;i>=0;i--) if(STOPS[i].t<t-.6) return STOPS[i]} return null }
-  $('walk').onclick=function(){ playing=true; setIcon(); LK.home=true; need=true };
+  Paper.pill($('walk'),'Walk on',true).onclick=function(){ playing=true; setIcon(); LK.home=true; need=true };
   $('prev').onclick=function(){ var st=near(-1); if(st) goStop(st) };
   $('next').onclick=function(){ var st=near(1); if(st) goStop(st) };
   chip.onclick=function(){ LK.home=true; tMoved=-1e9; need=true };
@@ -1002,7 +995,7 @@ function drawCamps(M,TH){ if(!CAMPS||!CAMPS.vas) return; var U=CAMPS.prog.u, S=s
   gl.uniform3fv(U.uHor,hex(TH.skyHor)); gl.uniform3fv(U.uGlowC,hex(theme==='dark'?TH.copper:(TH.sunC||TH.copper))); gl.uniform1f(U.uGlowK,theme==='light'?.15:theme==='dawn'?.55:.85); gl.uniform3fv(U.uTint,theme==='dark'?hex('#dfe0e8').map(function(v){return v*.86}):[1,1,1]);
   gl.uniform1f(U.uFar,GL_FAR); gl.uniform1f(U.uMaxD,MAXD); gl.uniform1f(U.uHaze,TH.haze); gl.uniform1f(U.uHazeP,TH.hazeP);
   gl.disable(gl.CULL_FACE); gl.bindVertexArray(mesh.va); gl.drawArrays(gl.TRIANGLES,0,mesh.count); }
-function setIcon(){$('pi').setAttribute('d',playing?'M3 2h3.5v12H3zM9.5 2H13v12H9.5z':'M3 1.5v13l11-6.5z');$('play').setAttribute('aria-label',playing?'Pause':'Play')}
+function setIcon(){$('play').classList.toggle('on',playing);$('play').setAttribute('aria-label',playing?'Pause':'Play')}
 $('play').onclick=function(){playing=!playing;if(playing&&t>=tAll){t=0;snap=true;orbReset();ORB.used=false}setIcon();need=true};
 function seek(tt,hard){t=Math.max(0,Math.min(tAll,tt));if(hard)snap=true;need=true}
 function scrub(e){var b=P.getBoundingClientRect(),K=(e.clientX-b.left)/b.width*kmAll,best=0,bd=1e9;
@@ -1014,10 +1007,9 @@ addEventListener('keydown',function(e){ if(e.key===' '&&e.target.tagName==='BUTT
   if(e.key==='ArrowRight'&&i<T.days.length-1)seek(T.days[i+1].t0+.01,false);
   if(e.key==='ArrowLeft')seek(t-s.day.t0>2||i===0?s.day.t0+.01:T.days[i-1].t0+.01,false);
   if(e.key===' '){e.preventDefault();$('play').click()}});
-$('sub').textContent=T.subtitle;
-var MOON='M12.3 2.5a9.5 9.5 0 1 0 9.2 11.8A7.5 7.5 0 0 1 12.3 2.5z', SUN='M12 7a5 5 0 1 1 0 10a5 5 0 0 1 0-10zM11 1h2v3h-2zM11 20h2v3h-2zM1 11h3v2H1zM20 11h3v2h-3zM4.2 2.8l2.1 2.1-1.4 1.4-2.1-2.1zM17.7 16.3l2.1 2.1-1.4 1.4-2.1-2.1zM2.8 19.8l2.1-2.1 1.4 1.4-2.1 2.1zM16.3 6.3l2.1-2.1 1.4 1.4-2.1 2.1z';
-var DAWN='M2 17h20v2H2zM12 9a6 6 0 0 1 6 6H6a6 6 0 0 1 6-6zM11 3h2v3h-2zM3.5 7.9l1.4-1.4 2.1 2.1-1.4 1.4zM17 8.6l2.1-2.1 1.4 1.4-2.1 2.1z', NEXT={light:'dawn',dawn:'dark',dark:'light'};
-function themeIcon(){var n=NEXT[theme];$('ti').setAttribute('d',n==='dark'?MOON:n==='dawn'?DAWN:SUN)}
+$('sub').textContent=T.subtitle; $('bar').insertAdjacentHTML('afterbegin',Paper.strip());
+var NEXT={light:'dawn',dawn:'dark',dark:'light'};
+function themeIcon(){$('theme').dataset.look=theme}   // the sun up, the sun rising, the moon out
 $('theme').onclick=function(){setTheme(NEXT[theme]);themeIcon()}; setTheme(theme); themeIcon();
 $('cred').textContent=T.attribution+' '+T.disclaimer;
 
@@ -1030,7 +1022,7 @@ var tLoad=performance.now(), nBytes=0;
 // so history.back() returns to the same camera; otherwise the map opens on this trek's postcard.
 (function(){ if(!/[?&]from=map/.test(location.search)) return; document.documentElement.classList.add('from-map');
   // opened from the panorama's Fly-In button (&back=pano): the same button goes back to that panorama, so say so
-  if(/[?&]back=pano/.test(location.search)){var bk=$('back'); bk.setAttribute('aria-label','Back to the panorama'); bk.title='Back to the panorama'; bk.querySelector('svg').innerHTML='<path d="M3 18.5h18"/><path d="M3 15.5l5-6.5 3.5 4 3-3.5 6.5 6"/>'}
+  if(/[?&]back=pano/.test(location.search)){var bk=$('back'); bk.setAttribute('aria-label','Back to the panorama'); bk.title='Back to the panorama'; Paper.dress(bk,'ridge')}
   $('back').onclick=function(){ var r=document.referrer||''; if(history.length>1&&r.indexOf(location.origin)===0&&r.indexOf('/treks/')<0){history.back();return}
     location.href='../../../?trek='+encodeURIComponent((T&&T.id)||'')+'&nointro'; } })();
 function dropPoster(){var P=$('poster'); if(!P) return; P.classList.add('gone'); setTimeout(function(){P.remove()},1000)}

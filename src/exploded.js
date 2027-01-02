@@ -313,7 +313,7 @@ precision highp float; out vec4 o; uniform vec3 uCol; void main(){ o = vec4(uCol
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Exploded view of the ground around you');
     el.innerHTML = `<canvas id="ex-cv" aria-hidden="true"></canvas><div id="ex-tags"></div>
       <div class="ex-head"><h2 id="ex-title"></h2><p id="ex-sub"></p></div>
-      <button class="rb" id="ex-close" type="button" aria-label="Close the exploded view" title="Close (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <button class="rb" id="ex-close" type="button" aria-label="Close the exploded view" title="Close (Esc)">${Paper.face('close')}</button>
       <div class="ex-bar"><label>Pull apart <input id="ex-ex" type="range" min="0" max="1" step="0.01" value="${EX0}"></label></div>
       <div class="ex-note" id="ex-note"></div>
       <div class="ex-hint" id="ex-hint" aria-hidden="true"></div>`;

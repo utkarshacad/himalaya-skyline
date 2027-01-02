@@ -89,17 +89,23 @@ function swap(h, tag, body) {
   return h.replace(new RegExp(`(/\\* ${tag}:begin[^*]*\\*/\\n)[\\s\\S]*?(/\\* ${tag}:end \\*/)`), (m, a, b) => a + body + b);
 }
 const out = { 'tokens.css': css, 'tokens.js': js };
+// css/buttons.css carries its own colours and lettering, because the trek films use it without app.css
+const cutPage = path.join(__dirname, '..', 'css', 'buttons.css');
+const cutCss = `:root {\n${Object.entries(T.color.cut.value).map(([k, v]) => `  --cut-${kebab(k)}: ${v};`).join('\n')}\n  --cut-copper: ${R.accent.copper}; --f-hand: ${stack(T.font.hand)}; --cut-out: ${m.ease.glide.value};\n}\n`;
+const cutHtml = fs.readFileSync(cutPage, 'utf8');
 const cssHtml = fs.existsSync(cssPage) ? fs.readFileSync(cssPage, 'utf8') : null;
 const jsHtml = fs.existsSync(jsPage) ? fs.readFileSync(jsPage, 'utf8') : null;
 if (process.argv.includes('--check')) {
   const stale = Object.keys(out).filter((f) => !fs.existsSync(path.join(dir, f)) || fs.readFileSync(path.join(dir, f), 'utf8') !== out[f]);
   if (cssHtml && cssHtml.includes('design-tokens-css:begin') && swap(cssHtml, 'design-tokens-css', css) !== cssHtml) stale.push('css/app.css');
   if (jsHtml && jsHtml.includes('design-tokens-js:begin') && swap(jsHtml, 'design-tokens-js', js) !== jsHtml) stale.push('src/tokens.js');
+  if (swap(cutHtml, 'cut-tokens-css', cutCss) !== cutHtml) stale.push('css/buttons.css');
   if (stale.length) { console.error('Out of date: ' + stale.join(', ') + '. Run node tools/build-tokens.js'); process.exit(1); }
   console.log('tokens up to date');
 } else {
   for (const f in out) fs.writeFileSync(path.join(dir, f), out[f]);
   if (cssHtml && cssHtml.includes('design-tokens-css:begin')) { fs.writeFileSync(cssPage, swap(cssHtml, 'design-tokens-css', css)); console.log('updated the tokens inside css/app.css'); }
   if (jsHtml && jsHtml.includes('design-tokens-js:begin')) { fs.writeFileSync(jsPage, swap(jsHtml, 'design-tokens-js', js)); console.log('updated the tokens inside src/tokens.js'); }
+  fs.writeFileSync(cutPage, swap(cutHtml, 'cut-tokens-css', cutCss));
   console.log('wrote design/tokens.css, design/tokens.js');
 }
