@@ -98,6 +98,9 @@ async function enter(page, id, timeout = 90000) {
   }, id);
   if (!ok) throw new Error('enterViewpoint failed for ' + id);
   await page.waitForFunction(() => window.__game.ready(), null, { timeout, polling: 200 });
+  // and until the two pages have cross-faded: on a slow runner the picture was still half clear (gl-edges, outline, 2 Jan 2027)
+  await page.waitForFunction(() => document.getElementById('home').classList.contains('gone') &&
+    !document.getAnimations().some((a) => a.playState === 'running' && a.effect.target.matches('#home, #play, #veil')), null, { timeout, polling: 50 });
 }
 
 // after game.goHome(): wait until the panorama's frame loop sleeps (tickAsleep), not for a fixed time. With no map, reduced
