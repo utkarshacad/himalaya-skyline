@@ -1,20 +1,29 @@
-// Ground packs (test version, only with ?ground=fine): one file per viewpoint with the heights its panorama needs, made by
+// Ground packs (?ground=tiles turns them off): one file per viewpoint with the heights its panorama needs, made by
 // tools/pano/bake-ground.js from Copernicus GLO-30. The same four levels as buildLevels, and the fine ones reach further
 // out, but only over ground that can be seen from the viewpoint. Read by sampleBlocks in src/shared.js.
-//   Ground.has(def)   -> is there a pack for this viewpoint, and is the test version on
+//   Ground.has(def)   -> is there a pack for this viewpoint, and are packs on
 //   Ground.load(def)  -> its levels
 //   Ground.lift(levels, peaks) lifts the listed tops to their surveyed heights, on packs and on tiles
 // File, gzipped: u32 length, that many bytes of JSON, then for each level its blocks' map (1 byte each) and its numbers,
 // all high bytes before all low ones. A number is the difference from what its left, upper and upper-left neighbours suggest.
 const Ground = (() => {
-  const ON = new URLSearchParams(location.search).get('ground') === 'fine', IDS = ['gulmarg', 'kausani', 'pangarchulla', 'abc', 'kalapatthar', 'tigerhill'];
+  const ON = new URLSearchParams(location.search).get('ground') !== 'tiles', IDS = ['gulmarg', 'kausani', 'pangarchulla', 'abc', 'kalapatthar', 'tigerhill'];
   const has = (def) => ON && !!def && IDS.includes(def.id) && typeof DecompressionStream !== 'undefined';
   // Fetches and unpacks one file. It runs in a worker of its own, from its source: on the page it held up the opening card for
   // up to 80 ms at a time. So it may use nothing from outside itself.
-  async function unpack(url) {
-    const r = await fetch(url, { signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error('HTTP ' + r.status);
-    const buf = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), u8 = new Uint8Array(buf);
+  // A line that is silent for ten seconds ends it, a slow one does not. No line at all: the browser's own copy from an earlier visit.
+  async function unpack(url, say) {
+    const ac = new AbortController(); let clock = 0, got = 0;
+    const beat = () => { clearTimeout(clock); clock = setTimeout(() => ac.abort(new Error('the line went silent')), 10000); };
+    beat();
+    const kept = (x) => fetch(url, { cache: 'only-if-cached', mode: 'same-origin', signal: AbortSignal.timeout(3000) }).catch(() => { throw ac.signal.reason || x; });
+    const r = await fetch(url, { signal: ac.signal }).catch(kept);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const size = +r.headers.get('content-length') || 0;
+    const count = new TransformStream({ transform(part, to) { beat(); got += part.length; if (size) say(Math.min(1, got / size)); to.enqueue(part); } });
+    const buf = await new Response(r.body.pipeThrough(count).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), u8 = new Uint8Array(buf);
     const len = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(u8.subarray(4, 4 + len))), out = [];
+    clearTimeout(clock);
     let p = 4 + len;
     for (const L of head.levels) {
       const nb = L.nbx * L.nby, idx = new Int32Array(nb); let n = 0;
@@ -30,18 +39,19 @@ const Ground = (() => {
     }
     return out;
   }
-  const aside = (url) => new Promise((ok, no) => {
+  const aside = (url, say) => new Promise((ok, no) => {
     const src = URL.createObjectURL(new Blob([`${unpack}
-      onmessage = (e) => unpack(e.data).then((l) => postMessage({ l }, l.flatMap((x) => [x.idx.buffer, x.data.buffer])), (x) => postMessage({ fail: x.message }));`], { type: 'text/javascript' }));
+      onmessage = (e) => unpack(e.data, (at) => postMessage({ at })).then((l) => postMessage({ l }, l.flatMap((x) => [x.idx.buffer, x.data.buffer])), (x) => postMessage({ fail: x.message }));`], { type: 'text/javascript' }));
     const w = new Worker(src), end = (f, x) => { w.terminate(); URL.revokeObjectURL(src); f(x); };
-    w.onmessage = ({ data }) => (data.l ? end(ok, data.l) : end(no, new Error(data.fail)));
+    w.onmessage = ({ data }) => ('at' in data ? say(data.at) : data.l ? end(ok, data.l) : end(no, new Error(data.fail)));
     w.onerror = (e) => { e.preventDefault(); end(no, new Error('the worker broke')); };
     w.postMessage(url);
   });
   async function load(def, onProgress) {
-    onProgress(0, 1);
-    const levels = await aside(new URL('assets/ground/' + def.id + '.bin', location.href).href);   // a blob: worker can't resolve page-relative addresses
-    onProgress(1, 1);
+    onProgress(0, 100);
+    const levels = await aside(new URL('assets/ground/' + def.id + '.bin', location.href).href,
+      (at) => onProgress(Math.round(at * 100), 100));           // a blob: worker can't resolve page-relative addresses
+    onProgress(100, 100);
     return levels;
   }
   // Both height maps there are shave off sharp summits (Everest 100 m, Makalu 240, Jannu 350), so each listed top is lifted to its

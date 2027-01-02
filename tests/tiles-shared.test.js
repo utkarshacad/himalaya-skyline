@@ -12,7 +12,7 @@ H.run('terrain tiles: one downloader for the map and the panorama', async (keep)
     const page = await (await browser.newContext({ viewport: { width: 200, height: 300 } })).newPage(), asked = {};
     await page.addInitScript(H.DRAW_SWITCH); if (init) await page.addInitScript(init);
     await page.context().route(TILE, (r) => { const k = TILE.exec(r.request().url())[1]; asked[k] = (asked[k] || 0) + 1; return onTile ? onTile(r, k, asked[k]) : r.continue(); });
-    await page.goto(base + 'index.html?nointro&engine=terra');
+    await page.goto(base + 'index.html?nointro&engine=terra&ground=tiles');
     await page.waitForFunction(() => window.__terra && window.__terra.ready, null, { timeout: 60000 }); await H.drawing(page, false);
     return { page, asked };
   };

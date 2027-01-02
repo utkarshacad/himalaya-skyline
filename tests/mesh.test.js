@@ -53,7 +53,7 @@ async function meshChecks(page) {
 }
 
 H.run('mesh: polar grid around the viewer', async (keep) => {
-  let { page, browser, errors } = await H.open({ theme: 'dark', noMap: true });
+  let { page, browser, errors } = await H.open({ theme: 'dark', noMap: true, query: '?ground=tiles' });
   keep(browser);
   await H.enter(page, 'pangarchulla');
   const a = await meshChecks(page);
@@ -78,7 +78,7 @@ H.run('mesh: polar grid around the viewer', async (keep) => {
 
   // about a quarter of the tiles never arrive from either host (chosen by tile coordinates)
   const lost = (url) => { const m = url.match(/terrarium\/(\d+)\/(\d+)\/(\d+)/); return !!m && (+m[2] * 7 + +m[3] * 13 + +m[1]) % 4 === 1; };
-  ({ page, browser, errors } = await H.open({ theme: 'dark', noMap: true, blockTiles: lost }));
+  ({ page, browser, errors } = await H.open({ theme: 'dark', noMap: true, query: '?ground=tiles', blockTiles: lost }));
   keep(browser);
   await H.enter(page, 'pangarchulla');
   const b = await meshChecks(page);

@@ -6,23 +6,24 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
-## 2027-01-01, owner's agent: truer mountains, a test version (`?ground=fine`)
+## 2027-01-02, owner's agent: truer mountains
 
-- Off by default: without `?ground=fine` the panorama reads the same tiles into the same mesh. The owner has not chosen it yet.
-- With it, the six viewpoints open from one file each (`assets/ground/<id>.bin`, Copernicus GLO-30, 3.4 to 7.7 MB) and `Ground.lift` raises each listed top to its surveyed height, on packs and on tiles. Both satellite height maps shave off sharp summits (Everest 100 m, Makalu 240, Jannu 240 to 350). The shape of a lifted tip is ours: only its height is surveyed.
-- 51 peak views, the ground's top against the listed height: median 109 m off now, 70 with the packs alone, 2 with the lift; over 100 m off 27, 21, 0.
+- The six viewpoints now open from one file each (`assets/ground/<id>.bin`, Copernicus GLO-30, 3.4 to 7.7 MB) and `Ground.lift` raises each listed top to its surveyed height, on packs and on tiles. Both satellite height maps shave off sharp summits (Everest 100 m, Makalu 240, Jannu 240 to 350). The shape of a lifted tip is ours: only its height is surveyed.
+- 51 peak views, the ground's top against the listed height: median 109 m off before, 70 with the packs alone, 2 with the lift; over 100 m off 27, 21, 0.
 - The mesh is today's. A test on 26 Dec used twice the columns and crowded rings; that gave four times the triangles and no better skyline.
 - One more peak counts as in sight: Kamet from Kausani, which clears the ridge in front by 77 m at 119 km. No photo or guide found that names it.
 - A level from a pack has `idx` instead of `w`, `h`: read heights with `elevAt` or `blockPixel`, never straight from `L.data`.
 - The Copernicus credit is in the map's (i) button, the README and `assets/ground/ATTRIBUTION.md`. A saved hike needs no pack: without a connection the viewpoint opens on the saved tiles.
-- Still to do before it goes live: the owner's yes, and a run on the owner's iPhone. Test: `tests/ground.test.js`.
+- The file is fetched and unpacked in a worker of its own (on the page it held up the opening card for up to 80 ms). Ten silent seconds end it and the viewpoint opens on the tiles; with no signal a place seen before opens from the browser's own copy.
+- The owner's iPhone 16, 2 Jan, tiles against packs: picture ready 2.1 s both, no late frames in turning, flicking, zooming and landing with either, card 0.8 % late with both, dive 1.0 % against 2.1 % late (3 and 6 frames of about 280, longest 42 and 43 ms).
+- The way back is `?ground=tiles`; `?panotest&ground=fine` compares the two. Tests about tiles ask for them. Test: `tests/ground.test.js`.
 
 ## 2027-01-01, owner's agent: three names stood on the wrong mountain
 
 - Changabang's position was Kalanka's, Bandarpunch's was Kalanag's, and Jannu's was a shoulder 700 m east of its top: in December they had been moved "onto the highest terrain within a few km", which finds the higher neighbour. All three are now at OpenStreetMap's summits. Pandim, Machapuchare and Chomolhari moved by about half a kilometre, also to OpenStreetMap's.
 - All 68 positions in `assets/data/peaks.json` were compared with Wikipedia's, and those seen from a viewpoint or moved by hand with OpenStreetMap's. **Never move a position onto the highest ground nearby**: check it against a second source.
 - The panorama still looks for a drawn top within 1.6 km. A sixth number in a `VIEWPOINTS` peak narrows that: 500 m for Changabang, Jannu, Varaha Shikhar and Tharpu Chuli (the last two stood on ridges 1.5 km from their tops). `tools/sync-peaks.js` leaves it alone.
-- Khangsar Kang's tag still stands 1.6 km off, on the ridge towards Annapurna: the height tiles show no top of its own there. The truer heights (`?ground=fine`, not merged) give it one.
+- Khangsar Kang's tag still stands 1.6 km off, on the ridge towards Annapurna: the height tiles show no top of its own there. The truer heights (the entry above) give it one.
 - Jannu now counts as in sight from Tiger Hill, so its quiz has one more peak. The search list (`assets/data/places.json`) and the Pangarchulla film were corrected by hand, and Kalanka and Kalanag added to the search. The Annapurna film still has Machapuchare half a kilometre off, until `tools/trek/build.py` runs again. Test: `tests/peak-places.test.js`.
 
 ## 2027-01-01, owner's agent: two tests that failed on a slow machine

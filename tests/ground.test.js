@@ -1,11 +1,11 @@
-// The ground packs (src/ground.js), a test version behind ?ground=fine. Off by default: a viewpoint opens on the height tiles as
-// ever. On: it opens from its one file, every listed top stands at its surveyed height, and where a pack never arrives the
-// viewpoint opens on the tiles, with its tops lifted all the same.
+// The ground packs (src/ground.js): a viewpoint opens from its one file and every listed top stands at its surveyed height. Where
+// a pack never arrives, or its line goes silent, the viewpoint opens on the height tiles, with its tops lifted all the same.
+// ?ground=tiles is the way back: tiles only, tops as the tiles have them.
 const H = require('./harness');
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), http = require('http'), path = require('path');
 const PACKS = path.join(__dirname, '..', 'assets', 'ground');
 
-H.run('ground: truer heights, only where asked for', async (keep) => {
+H.run('ground: truer heights, and the ways back', async (keep) => {
   const open = async (o) => { const s = await H.open({ theme: 'light', noMap: true, viewport: { width: 393, height: 600 }, ...o }), packs = []; s.page.on('request', (r) => { if (/assets\/ground\//.test(r.url())) packs.push(r.url()); }); return { ...s, packs }; };
   const look = (page) => page.evaluate(async () => {
     const off = [];                                        // each listed top against the highest ground drawn from within 400 m of it
@@ -18,28 +18,46 @@ H.run('ground: truer heights, only where asked for', async (keep) => {
   const worst = (r) => r.off.reduce((a, b) => (Math.abs(b[1]) > Math.abs(a[1]) ? b : a));
   const far = (r) => r.requests.filter((u) => /terrarium/.test(u) && +u.split('/').slice(-3)[0] > 8);   // z8 is the map's own
 
-  const a = await open({ rivers: true }); keep(a.browser);
+  const a = await open({ rivers: true, query: '?ground=tiles' }); keep(a.browser);
   await H.enter(a.page, 'kalapatthar', 180000);
   const now = await look(a.page);
-  H.check(!a.packs.length && far(a).length > 0 && Math.abs(worst(now)[1]) > 50, `by default nothing changes: tiles, no pack, the tops as the tiles have them (worst ${worst(now).join(' ')} m)`);
+  H.check(!a.packs.length && far(a).length > 0 && Math.abs(worst(now)[1]) > 50, `with ?ground=tiles nothing of it: tiles, no pack, the tops as the tiles have them (worst ${worst(now).join(' ')} m)`);
   await a.page.close();
 
-  const b = await open({ browser: a.browser, rivers: true, query: '?ground=fine' });
+  const b = await open({ browser: a.browser, rivers: true });
   await H.enter(b.page, 'kalapatthar', 180000);
   const fine = await look(b.page);
-  H.check(b.packs.length === 1 && !far(b).length, `with ?ground=fine one file and none of the panorama's height tiles (${b.packs.length} file, ${far(b).length} tiles)`);
+  H.check(b.packs.length === 1 && !far(b).length, `by default one file and none of the panorama's height tiles (${b.packs.length} file, ${far(b).length} tiles)`);
   H.check(Math.abs(worst(fine)[1]) <= 15, `every listed top stands at its surveyed height (worst ${worst(fine).join(' ')} m)`);
   H.check(fine.rivers > 10, `rivers trace from a pack too (${fine.rivers})`);
   await b.page.close();
 
-  const c = await open({ browser: a.browser, query: '?ground=fine' });
+  const c = await open({ browser: a.browser });
   await c.page.route(/assets\/ground\//, (r) => r.abort());
   await H.enter(c.page, 'kalapatthar', 180000);
   const tiles = await look(c.page);
   H.check(far(c).length > 0 && Math.abs(worst(tiles)[1]) <= 15, `a pack that never arrives: the viewpoint opens on the tiles, its tops lifted too (worst ${worst(tiles).join(' ')} m)`);
+  await c.page.close();
+
+  const d = await open({ browser: a.browser });
+  await d.page.route(/assets\/ground\//, () => {});            // asked, never answered
+  const s = await d.page.evaluate(async () => { const t = performance.now(); return Ground.load(VIEWPOINTS[0], () => {}).then(() => 'loaded', (e) => e.message).then((m) => ({ m, s: (performance.now() - t) / 1000 })); });
+  H.check(/silent/.test(s.m) && s.s < 20, `a line that goes silent is given up after ten seconds, not a minute (${s.m}, ${s.s.toFixed(1)} s)`);
+  const ids = await d.page.evaluate(() => VIEWPOINTS.map((v) => v.id));
+  await d.page.close();
+
+  // a server that lets the browser keep files, as GitHub Pages does (the one of the harness does not)
+  const site = http.createServer((q, r) => { const bin = /\.bin$/.test(q.url); r.setHeader('content-type', bin ? 'application/octet-stream' : 'text/html'); r.setHeader('cache-control', 'max-age=0'); r.setHeader('etag', '"1"');
+    r.end(bin ? fs.readFileSync(path.join(PACKS, 'abc.bin')) : '<p>'); }).listen(0);
+  const e = await (await a.browser.newContext()).newPage();
+  await e.goto('http://localhost:' + site.address().port + '/');
+  await e.addScriptTag({ content: fs.readFileSync(path.join(__dirname, '..', 'src', 'ground.js'), 'utf8') });
+  const load = () => e.evaluate(() => Ground.load({ id: 'abc' }, () => {}).then((l) => l.length + ' levels', (x) => x.message));
+  const online = await load(); await e.context().setOffline(true); const offline = await load(); site.close();
+  H.check(online === '4 levels' && offline === online, `a place seen before opens again when the signal is gone (${offline})`);
+
   H.check(!a.errors.length && !b.errors.length, 'no console errors' + [...a.errors, ...b.errors].slice(0, 3).join(' | '));
 
-  const ids = await c.page.evaluate(() => VIEWPOINTS.map((v) => v.id));
   H.check(ids.every((id) => fs.existsSync(path.join(PACKS, id + '.bin'))), `every viewpoint has its file (${ids.join(', ')})`);
   return a.browser;
 });

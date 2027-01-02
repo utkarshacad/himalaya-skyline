@@ -23,7 +23,7 @@ function reportAgreement(rows, label) {
 }
 
 H.run('gl-terrain: pangarchulla, dark', async (keep) => {
-  let { page, browser, errors } = await H.open({ theme: 'dark', noMap: true });
+  let { page, browser, errors } = await H.open({ theme: 'dark', noMap: true, query: '?ground=tiles' });
   keep(browser);
   await H.enter(page, 'pangarchulla');
   H.check(await page.evaluate(() => window.__game.glActive()), 'GL panorama is active');
@@ -62,7 +62,7 @@ H.run('gl-terrain: pangarchulla, dark', async (keep) => {
   H.check(errors.length === 0, 'no console errors looking down');
   await browser.close();
 
-  ({ page, browser, errors } = await H.open({ theme: 'dark', noMap: true, dpr: 3 }));
+  ({ page, browser, errors } = await H.open({ theme: 'dark', noMap: true, query: '?ground=tiles', dpr: 3 }));
   keep(browser);
   await H.enter(page, 'pangarchulla');
   // a still view is drawn sharp up to the still budget (8.3 M px since 18 Dec; moving frames stay ≤ 4.2 M, see sharp-still)
@@ -73,7 +73,7 @@ H.run('gl-terrain: pangarchulla, dark', async (keep) => {
 
   // a mesh with holes (a quarter of the tiles never arrive) still draws a complete, opaque frame
   const lost = (url) => { const m = url.match(/terrarium\/(\d+)\/(\d+)\/(\d+)/); return !!m && (+m[2] * 7 + +m[3] * 13 + +m[1]) % 4 === 1; };
-  ({ page, browser, errors } = await H.open({ theme: 'dark', noMap: true, blockTiles: lost }));
+  ({ page, browser, errors } = await H.open({ theme: 'dark', noMap: true, query: '?ground=tiles', blockTiles: lost }));
   keep(browser);
   await H.enter(page, 'pangarchulla');
   H.check(await page.evaluate(() => window.__game.glActive()), 'holes: GL panorama is active');

@@ -11,7 +11,7 @@ A plain-file site: no build step, no bundler. MapLibre is the only outside libra
 | 0 | `src/early.js` | In the head, before the style sheets: paper or ink while the page loads, the pinch guard, the `?perf` kit and the panorama test for a phone (`?panotest`, `perf/pano.js`); starts the download of the home map's small first ground (`takeEarlyGround`), and `fetchWhole` |
 | 1 | `src/tokens.js` | `DESIGN`, built from `design/tokens.json` (`node tools/build-tokens.js`) |
 | 2 | `src/util.js` | `clamp`, `easeIO`, `glideIO`, `fmtM` (one copy each) and `TEST_HOOKS` |
-| 2 | `src/ground.js` | Test version, only with `?ground=fine`: the heights of a viewpoint from one file (`assets/ground/<id>.bin`, made by `tools/pano/bake-ground.js`), and every listed top lifted to its surveyed height |
+| 2 | `src/ground.js` | The heights of a viewpoint from one file (`assets/ground/<id>.bin`, made by `tools/pano/bake-ground.js`), and every listed top lifted to its surveyed height |
 | 2 | `src/heights.js` | Reads heights from the terrain files itself (`pngPixels`, `unpackHeights`), never through a canvas; also pasted into the tile worker |
 | 3 | `src/shared.js`, `mesh.js` | Maths shared with the render worker. These use `var` on purpose, because the worker `importScripts` them |
 | 4 | `src/shaders.js` | Every GLSL program as `window.GLSL[id]` |
