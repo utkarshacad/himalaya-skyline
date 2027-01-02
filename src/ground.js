@@ -59,7 +59,7 @@ const Ground = (() => {
   // tilesHere: does this device already have the viewpoint's height tiles (a saved hike, an earlier visit)? Asked when after
   // five seconds the file would still take longer than five more: then the tiles are quicker than a weak line.
   async function load(def, onProgress, tilesHere) {
-    let at = 0, job = null, slow = 0; const t0 = performance.now();
+    let at = 0, job = null, slow; const t0 = performance.now();
     const look = async () => {
       const t = performance.now() - t0; if (!tilesHere || at === 1) return;
       if (at && t / at - t < 5000) slow = setTimeout(look, 5000);      // nearly here
