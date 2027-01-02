@@ -1,4 +1,4 @@
-// Fly-In (the trek film) from inside the panorama (owner, 19 Dec): a round trek button in the top-left corner shows on a viewpoint
+// Fly-In (the trek film) from inside the panorama (owner, 19 Dec): a round trek button at the top of the bottom-right column (top left until 2 Jan 2027) shows on a viewpoint
 // where a trek ends (Pangarchulla), not elsewhere; it fades the film's first frame over the view and opens the film, and
 // Back from the film returns to the same panorama (no map, no postcard), also when the browser reloads the page.
 const H = require('./harness');
@@ -20,8 +20,8 @@ H.run('trek-pano: Fly-In from the panorama and come back to it', async (keep) =>
   await page.waitForFunction(() => window.__game.CUR && window.__game.CUR.def.id === 'pangarchulla', null, { timeout: 180000, polling: 500 });
   await H.panoDrawn(page);
   H.check(await btnShown(page), 'Pangarchulla\'s panorama shows the round trek button');
-  const pos = await page.evaluate(() => { const b = document.getElementById('trek-btn').getBoundingClientRect(); return { x: b.left, y: b.top }; });
-  H.check(pos.x < 200 && pos.y < 200, `it sits in the top-left corner (${Math.round(pos.x)}, ${Math.round(pos.y)})`);
+  const pos = await page.evaluate(() => { const b = document.getElementById('trek-btn').getBoundingClientRect(); return { x: innerWidth - b.right, above: document.getElementById('up-btn').getBoundingClientRect().top - b.bottom }; });
+  H.check(pos.x < 40 && pos.above >= 0 && pos.above < 40, `it sits on the right, just above the bird (${Math.round(pos.x)} px from the edge, ${Math.round(pos.above)} px over the bird)`);
   await H.shot(page, 'trek-pano-button');
   await page.evaluate(() => { const v = document.getElementById('trek-veil');
     new MutationObserver(() => { if (v.classList.contains('on')) sessionStorage.setItem('veil', v.style.backgroundImage); }).observe(v, { attributes: true }); });

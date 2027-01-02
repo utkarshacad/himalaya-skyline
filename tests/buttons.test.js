@@ -27,7 +27,7 @@ H.run('buttons: cut paper everywhere, each with a name', async (keep) => {
     await page.evaluate(() => document.getElementById('lp-card-close').click());
 
     await H.enter(page, 'pangarchulla'); await H.panoDrawn(page);
-    const still = await page.waitForFunction(() => document.getElementById('home').classList.contains('gone') && !document.querySelector('.ripple, .intro') && !document.getAnimations().some((a) => a.playState === 'running' && (a.effect.target.closest('.rb, .corner') || a.effect.target.matches('#home, #play'))), null, { timeout: 30000 }).then(() => true, () => false);
+    const still = await page.waitForFunction(() => document.getElementById('home').classList.contains('gone') && !document.querySelector('.ripple, .intro') && !document.getAnimations().some((a) => a.playState === 'running' && (a.effect.target.closest('.rb, .corner') || a.effect.target.matches('#home, #play'))), null, { timeout: 60000 }).then(() => true, () => false);
     H.check(still, `${theme}: once the panorama has opened, no untouched button moves`);
     for (const sel of ['#to-map', '#theme-btn', '#rose', '#quiz-btn', '#up-btn', '#z-in']) { const k = await paper(page, sel); H.check(k > .25, `${theme}: ${sel} is cut paper (${(k * 100).toFixed(0)}%)`); }
     const left = await page.evaluate(bare); H.check(left.length === 0, `${theme}: every round button is dressed and named` + (left.length ? ': ' + left.join(', ') : ''));

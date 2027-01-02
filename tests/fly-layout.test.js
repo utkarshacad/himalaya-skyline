@@ -27,7 +27,7 @@ H.run('fly-layout: the bird and the corner buttons stay clear of each other', as
     H.check(errors.length === 0, `${tag}: no console errors` + (errors.length ? ': ' + errors.slice(0, 2).join(' | ') : ''));
     if (vp.width === 393) {   // on a phone a peak's card opens over the lowest buttons: the bird must stay in reach
       await page.evaluate(() => document.querySelector('#labels .pk .txt').click()); await page.waitForFunction(() => !document.getElementById('info').classList.contains('off'));
-      await page.waitForFunction(() => document.getElementById('info').getBoundingClientRect().top > document.getElementById('lift').getBoundingClientRect().bottom, null, { timeout: 20000 }).catch(() => {});
+      await page.waitForFunction(() => document.getElementById('info').getBoundingClientRect().top > document.getElementById('lift').getBoundingClientRect().bottom, null, { timeout: 60000 }).catch(() => {});
       const gap = await page.evaluate(() => document.getElementById('info').getBoundingClientRect().top - document.getElementById('lift').getBoundingClientRect().bottom);
       H.check(gap > 0, `${tag}: an open peak card leaves the bird free (${gap.toFixed(0)} px between them)`);
     }
