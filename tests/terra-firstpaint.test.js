@@ -50,37 +50,26 @@ H.run('terra: first picture is the sky (before the mosaic) and the loop sleeps w
     try { t._warmDetail(); return { asked, redraw: t._needDraw }; } finally { window.setTimeout = later; delete t.gl.getProgramParameter; t.pDetail = keep; t._kpc = k; } });
   H.check(idle.asked === 1 && !idle.redraw, 'waiting for the close-up shader does not redraw the map');
 
-  // snow and stone is not built ahead of time (iPhone, 22 Dec: that work is the likely cause of two pauses while moving). The
-  // first night does not wait for it either (owner, 2 Jan 2027: "very slow the first time"): the very next frame is moonlit,
-  // drawn by the day's own program; the driver builds the other one behind it, and it takes over without a visible change far out
+  // the other look is not built ahead of time (iPhone, 22 Dec: that work is the likely cause of two pauses while moving). At a
+  // theme switch the last picture stays, and the page keeps running, until the driver has the new programs
   await page.waitForFunction(() => { const t = window.__terra; for (let k = 8; k <= (t._demMaxzoom || 12); k++) if (!(t._warmedLv || {})[k]) return false; return true; }, null, { timeout: 60000, polling: 200 });
   H.check(await page.evaluate(() => !window.__terra._looks[1]), 'the dark ground is not built while the map is light');
-  await page.evaluate(() => window.__terra.jumpTo({ center: [86.9, 27.95], zoom: 6, pitch: 30, bearing: 0 }));
-  const sw = await page.evaluate(async () => { const t = window.__terra, g = t.gl, k = t._kpc, ask = g.getProgramParameter.bind(g), frame = () => new Promise((r) => requestAnimationFrame(r)); let busy = true, n = 0;
-    const d = t._draw, px = () => { d.call(t); const o = new Uint8Array(64 * 64 * 4); g.readPixels(g.drawingBufferWidth / 2 - 32, g.drawingBufferHeight / 2 - 32, 64, 64, g.RGBA, g.UNSIGNED_BYTE, o); return o; };
-    const far = (a, b) => { let m = 0; for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i] - b[i])); return m; };
-    for (let i = 0; i < 400 && (t._needDraw || t._running); i++) await frame();
-    const day = px();
-    t._draw = function () { n++; return d.call(this); };
-    t._kpc = { COMPLETION_STATUS_KHR: 37297 }; g.getProgramParameter = (p, q) => (q === 37297 ? !busy : ask(p, q));
-    try {
-      t.setDayNight(false); for (let i = 0; i < 3; i++) await frame();
-      const first = { n, look: t._look, built: !!t._looks[1] }, moon = px();
-      for (let i = 0; i < 600 && !t._looks[1]; i++) await frame();
-      n = 0; for (let i = 0; i < 20; i++) await frame();
-      const wait = { n, look: t._look, asked: !!t._looks[1] };
-      busy = false; for (let i = 0; i < 600 && t._look !== 1; i++) await frame();
-      return { first, wait, look: t._look, turned: far(day, moon), jump: far(moon, px()) };
-    } finally { delete t._draw; delete g.getProgramParameter; t._kpc = k; } });
-  H.check(sw.first.n > 0 && sw.first.look === 0 && !sw.first.built && sw.turned > 40, `the first night is on the map in the next frames, with nothing built yet (${JSON.stringify(sw.first)}, colours moved by ${sw.turned})`);
-  H.check(sw.wait.asked && sw.wait.n === 0 && sw.wait.look === 0, `snow and stone is built behind it without redrawing the map (${JSON.stringify(sw.wait)})`);
-  H.check(sw.look === 1 && sw.jump <= 3, `and takes over far out without a visible change (${sw.jump} of 255)`);
-  await page.evaluate(() => window.__terra.setDayNight(true));
+  const sw = await page.evaluate(async () => { const t = window.__terra, k = t._kpc, g = t.gl.getProgramParameter.bind(t.gl), frame = () => new Promise((r) => requestAnimationFrame(r)); let busy = true, n = 0;
+    const d = t._draw; t._draw = function () { n++; return d.call(this); };
+    t._kpc = { COMPLETION_STATUS_KHR: 37297 }; t.gl.getProgramParameter = (p, q) => (q === 37297 ? !busy : g(p, q));
+    t._light = false; t._needDraw = true; t._wake();
+    try { for (let i = 0; i < 5; i++) await frame(); const later = window.setTimeout; window.setTimeout = () => 0; try { t._warmDetail(); } finally { window.setTimeout = later; }   // nor does the warm-up build it and wait
+      const held = { n, look: t._look, running: t._running };
+      busy = false; for (let i = 0; i < 200 && t._look !== 1; i++) await frame(); return { held, look: t._look, n }; }
+    finally { delete t._draw; delete t.gl.getProgramParameter; t._kpc = k; } });
+  H.check(sw.held.n === 0 && sw.held.look === 0 && sw.held.running, `a switch waits for the new look without drawing or stopping (${JSON.stringify(sw.held)})`);
+  H.check(sw.look === 1 && sw.n > 0, 'and takes it as soon as it is ready');
+  await page.evaluate(() => { const t = window.__terra; t._light = true; t._needDraw = true; t._wake(); });
   await page.waitForFunction(() => window.__terra._look === 0, null, { timeout: 60000 });
 
   // a dark ground that can't be built leaves the light one on the map, and the map keeps moving
   const bad = await page.evaluate(() => { const t = window.__terra, warn = console.warn; let n = 0; console.warn = () => { n++; };
-    t._looks[1] = { groundP: t._progStart('broken', 'broken'), startDetail: t._looks[0].startDetail }; t._looks[1].detP = t._looks[0].detP; t._light = false;
+    t._looks[1] = { groundP: t._progStart('broken', 'broken'), startDetail: t._looks[0].startDetail }; t._light = false;
     try { t._draw(); t._draw(); } finally { console.warn = warn; t._light = true; } return { n, look: t._look }; });
   H.check(bad.look === 0 && bad.n === 1, `a look that can't be built keeps the old one (look ${bad.look}, ${bad.n} warning)`);
   H.check(await page.evaluate(() => !window.__terra.gl.isContextLost()), 'GL context healthy');

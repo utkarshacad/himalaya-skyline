@@ -3,7 +3,7 @@
 // map's lines belong to the light map's look: always on in light, off in Summit Noir; the switch drives the panorama.
 const H = require('./harness');
 
-H.run('terra: the map keeps its contour lines by day and by night', async (keep) => {
+H.run('terra: the map keeps its contour lines in light, hides them in dark', async (keep) => {
   const { page, browser, errors } = await H.open({ query: '?engine=terra', theme: 'light' });
   keep(browser);
   await page.waitForFunction(() => window.__terra && window.__terra.sharp, null, { timeout: 60000 });
@@ -17,7 +17,7 @@ H.run('terra: the map keeps its contour lines by day and by night', async (keep)
   await click('off'); await H.frames(page);
   H.check((await vis()) !== 'none', `light: Contours Off in the panorama keeps the map's lines (${await vis()})`);
   await page.evaluate(() => setAppTheme('dark')); await H.frames(page);
-  H.check((await vis()) !== 'none', `dark: the night map keeps the lines, it is the day map in moonlight (${await vis()})`);
+  H.check((await vis()) === 'none', `dark: the map's lines are hidden (${await vis()})`);
   await page.evaluate(() => setAppTheme('light')); await H.frames(page);
   H.check((await vis()) !== 'none', `back to light: the lines are back (${await vis()})`);
   await click('on');

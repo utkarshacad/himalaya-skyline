@@ -55,9 +55,10 @@ H.run('terra: ink settles on the contour lines round a picked place', async (kee
   await home(); await touch([['pointerdown', px, py], ['pointermove', px + 30, py]]); await H.hold(page, 400, 'proving that nothing starts'); const pan = await inks(); await touch([['pointerup', px + 30, py]]);
   await home(); await touch([['pointerdown', px, py]]); const rest = await soon(); await touch([['pointerup', px, py]]);
   H.check(pan === 0 && rest, 'a finger resting on a peak starts it, a drag does not');
-  // the night map has the same lines (owner, 2 Jan 2027: the day map in moonlight), so the ink settles there too
+  // dark has no contour lines on the map: a pick or a pass over a peak must not keep it drawing for nothing
   await home(); await page.mouse.move(px, py + 230); await page.evaluate(() => { setAppTheme('dark'); selectVp(VIEWPOINTS.find((q) => q.id === 'kausani')); });
-  H.check(await inks() > 0, 'dark: a pick wets the lines too');
+  const picked = await inks(); await home(); await page.mouse.move(px, py, { steps: 3 }); await H.hold(page, 600, 'proving that nothing starts');
+  H.check(picked === 0 && await inks() === 0, 'dark: no lines, so no ink');
   H.check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 4).join(' | ') : ''));
 
   // off with reduced motion
