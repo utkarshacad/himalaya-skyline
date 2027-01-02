@@ -7,7 +7,7 @@ const InView = (() => {
   const el = document.createElement('div'); el.id = 'inview'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Mountains in view');
   const btn = document.createElement('button'); btn.className = 'rb'; btn.id = 'inview-btn'; btn.type = 'button'; btn.title = 'What can I see?';
   btn.setAttribute('aria-label', 'What can I see?'); btn.setAttribute('aria-expanded', 'false');
-  btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 11.5 7.6 4l2.6 4 1.7-2.4 3.6 5.9"/><path d="M3.5 16h17M3.5 20.5h11"/></svg>';
+  Paper.dress(btn, 'list');
   const WING = '<svg viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.6l6.6 3.1 3.2 6.8z"/><path d="m10.1 13.7 4.6-4.6"/></svg>';
   const quiz = () => PREFS.labels === 'quiz';
   const hidden = (p) => quiz() && vpSolved(CUR.def.id)[p.name] === undefined;
@@ -89,6 +89,6 @@ const InView = (() => {
   el.addEventListener('keydown', (e) => { if (e.key.startsWith('Arrow')) e.stopPropagation(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !el.hidden) { e.stopPropagation(); close(); } }, true);
   GameHooks.goHome.push(close);
-  document.querySelector('#play .c-br').prepend(btn); $('play').append(el);
+  document.querySelector('#play .c-bl').append(btn); $('play').append(el);
   return { open, close, tap, at, seen };
 })();

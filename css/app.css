@@ -155,7 +155,6 @@
   /* panorama theme (dark = PeakFinder's dark theme) */
   --pano-bg: #1f1f21; --stem: rgba(255,255,255,.72); --lbl-fg: #ffffff; --lbl-bg: rgba(26,27,30,.8);
   --q-line: #ffffff; --q-bg: rgba(20,21,24,.62); --q-fg: #ffffff; --river-shadow: 0 1px 3px #000;
-  --rb-bg: rgba(26,27,30,.9); --rb-hover: rgba(48,50,55,.95); --rose-txt: #e9ebee; --rose-bg: rgba(26,27,30,.85);
   --ruler-bg: transparent; --ruler-end: transparent;
   --mini-bg: rgba(24,25,28,.86);
   --river-tag: #9fd3ff; --river-tag-bg: rgba(16,20,26,.78);
@@ -168,21 +167,14 @@ body[data-theme=light] {
   --text: #2f3540; --muted: #6b7380; --chrome: rgba(246,243,236,.95); --chrome-line: rgba(47,53,64,.14);
   --pano-bg: #f6f3ec; --stem: rgba(47,53,64,.62); --lbl-fg: #2f3540; --lbl-bg: rgba(246,243,236,.9);
   --q-line: #2f3540; --q-bg: rgba(246,243,236,.82); --q-fg: #2f3540; --river: var(--c-river); --river-shadow: 0 0 3px #f6f3ec, 0 0 6px #f6f3ec;
-  --rb-bg: rgba(246,243,236,.9); --rb-hover: rgba(236,230,218,.97); --rose-txt: #2f3540; --rose-bg: rgba(246,243,236,.88);
   --ruler-bg: transparent; --ruler-end: transparent;
   --mini-bg: rgba(246,243,236,.92);
   --river-tag: var(--c-river); --river-tag-bg: rgba(246,243,236,.9);
   --panel-bg: rgba(246,243,236,.88); --panel-fg: #2f3540; --panel-mute: #7a818c; --panel-line: rgba(47,53,64,.12); --chip-on: rgba(184,115,74,.12);
   --scope: #2f3540; --scope-dim: rgba(246,243,236,.16); --scope-x: #b8734a; --scope-txt: #2f3540;
 }
-body[data-theme=light] .rb, body[data-theme=light] #play .pill, body[data-theme=light] .fly { color: #2f3540; border-color: rgba(47,53,64,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 6px 18px rgba(47,53,64,.12); }
-body[data-theme=light] .rb:hover { color: #b8734a; }
-body[data-theme=light] .rb.on { color: #fbf9f4; }
-body[data-theme=light] .pill small { color: #7a818c; }
-/* legibility (design review, 16 Dec): small text on paper meets 4.5:1. Copper as small text uses copper-deep; the altitude readout uses ink */
-body[data-theme=light] .fly .alt { color: #5f6774; }
-body[data-theme=light] .fly .alt.up, body[data-theme=light] .tag, body[data-theme=light] .pk .txt .mk { color: var(--c-copper-deep); }
-body[data-theme=light] .pill small { color: #5f6774; }
+/* legibility (design review, 16 Dec): small text on paper meets 4.5:1. Copper as small text uses copper-deep */
+body[data-theme=light] .tag, body[data-theme=light] .pk .txt .mk { color: var(--c-copper-deep); }
 html, body { height: 100%; margin: 0; }
 [hidden] { display: none !important; }
 body { background: var(--ink); color: var(--text); font-family: var(--f-ui); font-size-adjust: .5; font-variant-numeric: lining-nums; overflow: hidden; -webkit-font-smoothing: antialiased; }
@@ -250,8 +242,7 @@ body[data-theme=light] .brand span { color: #5b6370; }
 .vp-marker .nm { font-size: 11.5px; font-weight: 600; color: #f4f5f7; background: rgba(16,18,22,.8); padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
 /* Panels over the moving mountains use solid, slightly translucent fills. Never a live backdrop blur (backdrop-filter):
    it re-samples whatever moves behind it on every frame, a main cost on phones. tests/speed.test.js checks every rule. */
-body:not([data-theme=dark]) #lp-route, body:not([data-theme=dark]) #home .maplibregl-ctrl-group, body:not([data-theme=dark]) .lp-chip,
-body:not([data-theme=dark]) #home .bar .chip, body:not([data-theme=dark]) #home .lp-icons .lp-round, body:not([data-theme=dark]) #home #map-reset { background-color: rgba(247,244,238,.95); }
+body:not([data-theme=dark]) #home .maplibregl-ctrl-group, body:not([data-theme=dark]) #home .bar .chip { background-color: rgba(247,244,238,.95); }
 .river-lbl { font: italic 600 11.5px/1 var(--f-ui); color: var(--river-tag); background: var(--river-tag-bg); padding: 3px 7px 4px; border-radius: 999px; white-space: nowrap; pointer-events: none; letter-spacing: .02em; }
 
 .card {
@@ -334,7 +325,7 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 /* small night lights over the terrain, under the names (src/calm.js); only dark mode shows it */
 #calm { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; }
 /* last light: the buttons and names change over slowly with the sky (src/last-light.js) */
-#play.dusk :is(.rb, .pill, .fly, .txt, .txt small, #compass) { transition: color 2.4s var(--ease-glide), background-color 2.4s var(--ease-glide), border-color 2.4s var(--ease-glide), box-shadow 2.4s var(--ease-glide), opacity .3s; }
+#play.dusk :is(.txt, .txt small, #compass) { transition: color 2.4s var(--ease-glide), background-color 2.4s var(--ease-glide), border-color 2.4s var(--ease-glide), box-shadow 2.4s var(--ease-glide), opacity .3s; }
 #calm.on { display: block; animation: calmIn 3s var(--ease-glide) both; }
 @keyframes calmIn { from { opacity: 0; } }
 #stage { position: absolute; inset: 0; touch-action: none; cursor: grab; }
@@ -380,79 +371,70 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 
 .river-tag { position: absolute; left: 0; top: 0; font: italic 600 12px/1 var(--f-ui); color: var(--river-tag); background: var(--river-tag-bg); padding: 3px 7px 4px; border-radius: 999px; white-space: nowrap; pointer-events: none; letter-spacing: .02em; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
 
-/* round icon buttons, like PeakFinder's */
-.rb {
-  width: 48px; height: 48px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
-  display: grid; place-items: center; background: var(--rb-bg); color: #f4f5f7;
-  box-shadow: 0 2px 10px rgba(0,0,0,.28); transition: background .2s, transform .25s var(--ease-glide);
-  -webkit-tap-highlight-color: transparent;
-}
-.rb:hover { background: var(--rb-hover); }
-.rb:active { transform: scale(.94); }
-.rb.on { background: var(--accent); color: #ffffff; }
-#trek-btn svg { color: var(--accent); }   /* the panorama's Fly-In button wears the copper of the trek icon elsewhere */
-.rb svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.rb.sm { width: 40px; height: 40px; }
-.rb.sm svg { width: 20px; height: 20px; }
-.corner { position: absolute; z-index: 20; display: flex; gap: 10px; align-items: center; }
-.c-tl { left: max(14px, env(safe-area-inset-left, 0px)); top: calc(12px + env(safe-area-inset-top, 0px)); }
-.c-tr { right: max(14px, env(safe-area-inset-right, 0px)); top: calc(12px + env(safe-area-inset-top, 0px)); flex-direction: column; align-items: flex-end; gap: 6px; }
-.c-bl { left: max(14px, env(safe-area-inset-left, 0px)); bottom: calc(56px + env(safe-area-inset-bottom, 0px)); flex-direction: column-reverse; align-items: flex-start; }
-.c-br { right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(56px + env(safe-area-inset-bottom, 0px)); flex-direction: column; }
-.c-ml { left: max(14px, env(safe-area-inset-left, 0px)); top: 50%; transform: translateY(-50%); flex-direction: column; gap: 0; }
-/* the fly control (192 px tall) stays above the bottom-left column (up to 4 round buttons, ~222 px, 56 px off the bottom)
-   and below the top-left buttons; on short screens (landscape phones) it moves beside the column instead (tests/fly-layout) */
-.c-ml { top: clamp(160px, 50%, calc(100% - 386px - env(safe-area-inset-bottom, 0px))); }
-@media (max-height: 560px) {
-  .c-ml { top: auto; transform: none; left: calc(max(14px, env(safe-area-inset-left, 0px)) + 58px); bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
-}
-.pill {
-  display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 999px;
-  background: var(--rb-bg); color: #f4f5f7; font-size: 13px; white-space: nowrap; box-shadow: 0 2px 10px rgba(0,0,0,.22);
-}
-.pill small { color: #b5bac3; font-size: 12px; }
+/* the round buttons themselves: css/buttons.css */
+.corner { position: absolute; z-index: 20; display: flex; gap: 10px; align-items: center; --in: 14px; --low: 60px; }
+.c-tl { left: max(var(--in), env(safe-area-inset-left, 0px)); top: calc(var(--in) + env(safe-area-inset-top, 0px)); }
+.c-tr { right: max(var(--in), env(safe-area-inset-right, 0px)); top: calc(var(--in) + env(safe-area-inset-top, 0px)); flex-direction: column; align-items: flex-end; }
+.c-bl { left: max(var(--in), env(safe-area-inset-left, 0px)); bottom: calc(var(--low) + env(safe-area-inset-bottom, 0px)); flex-direction: column-reverse; }
+.c-br { right: max(var(--in), env(safe-area-inset-right, 0px)); bottom: calc(var(--low) + env(safe-area-inset-bottom, 0px)); flex-direction: column; }
+.tr-row { display: flex; gap: inherit; }
+/* the two buttons behind the beads, in a column under them */
+#more { position: absolute; top: 68px; left: 0; display: grid; gap: 10px; animation: moreIn .42s var(--ease-glide); }
+@keyframes moreIn { from { opacity: 0; transform: translateY(-14px); } }
+@media (max-width: 640px) { .corner { --in: 10px; --low: 56px; gap: 7px; } #more { top: 59px; gap: 7px; } #lift { margin-bottom: 18px; } }
+@media (max-height: 480px) { .corner { gap: 6px; } #more { top: 52px; gap: 6px; } }
+@media (prefers-reduced-motion: reduce) { #more { animation: none; } }
+/* small notes on a slip of the same paper */
+.pill { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px 2px; border-radius: 9px 7px 10px 6px; background: var(--cut-paper); color: var(--cut-ink); border: 1.4px solid var(--cut-edge); box-sizing: border-box;
+  font: italic 400 18px/1 var(--f-hand); font-size-adjust: none; white-space: nowrap; box-shadow: 1px 2px 0 rgba(74,88,118,.5); }
+.pill small { font-size: 17px; }
+@media (max-width: 640px) { .c-tl .pill { position: absolute; left: 0; top: 59px; } }   /* under the row: beside it, it lay beneath the beads */
 /* camera stencil: the live camera under the copper outline; only the camera's own round buttons stay */
 #cam-video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .cam-ui { display: none; }
 #play.cam .cam-ui { display: flex; }
-#play.cam .c-tl, #play.cam .c-ml, #play.cam .c-bl, #play.cam .c-br, #play.cam #vpbar, #play.cam #mini-btn, #play.cam #theme-btn, #play.cam #tune, #play.cam #info { display: none !important; }
+#play.cam .c-tl, #play.cam #lift, #play.cam .c-bl, #play.cam .c-br, #play.cam #vpbar, #play.cam #more-btn, #play.cam #more, #play.cam #theme-btn, #play.cam #tune, #play.cam #info { display: none !important; }
 #play.cam #gl { background: #000; }
 .cam-top { left: max(14px, env(safe-area-inset-left, 0px)); top: calc(12px + env(safe-area-inset-top, 0px)); }
 .cam-bot { left: 0; right: 0; bottom: calc(60px + env(safe-area-inset-bottom, 0px)); justify-content: center; gap: 22px; }
-.cam-bot .rb.shut { width: 64px; height: 64px; background: rgba(255,255,255,.92); color: #15171a; box-shadow: 0 0 0 4px rgba(255,255,255,.35); }
-.cam-bot .rb.shut svg { width: 26px; height: 26px; }
+.cam-bot .rb.shut { --disc: 74px; }
 #cam-msg { position: absolute; left: 50%; transform: translateX(-50%); top: calc(14px + env(safe-area-inset-top, 0px)); z-index: 21; max-width: calc(100% - 140px); white-space: normal; height: auto; min-height: 30px; padding: 6px 12px; text-align: center; display: none; }
 #play.cam #cam-msg:not(:empty) { display: block; }
 #play.flash::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: .55; z-index: 30; pointer-events: none; }
 #play.cam.nostencil #labels, #play.cam.nostencil .pk { visibility: hidden; }
-.pill b { font-weight: 600; }
+.pill b { font-weight: 400; }
 
-/* fly-up control: one rounded stack, like PeakFinder's up/down chevrons */
-.fly { display: grid; justify-items: center; background: var(--rb-bg); border-radius: 26px; padding: 4px 0; box-shadow: 0 2px 10px rgba(0,0,0,.28); }
-.fly button { width: 48px; height: 42px; border: 0; background: transparent; color: #f4f5f7; cursor: pointer; display: grid; place-items: center; border-radius: 22px; }
-.fly button:hover { background: rgba(255,255,255,.08); }
-.fly button:disabled { opacity: .3; cursor: default; }
-.fly svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.fly .alt { font: 600 10.5px/1 var(--f-mono); color: #c9ced6; padding: 3px 0; min-height: 11px; text-align: center; }
-.fly .alt small { display: block; font-size: 9px; font-weight: 500; opacity: .75; margin-top: 2px; letter-spacing: .04em; }   /* viewing height: number, then "ft" */
-.fly .alt.up { color: var(--accent); }
-/* v3: a drag track instead of steps. The eye follows the handle continuously from 0 to +5,000 m. */
-.fly .track { display: none; position: relative; width: 48px; height: 150px; touch-action: none; cursor: ns-resize; outline: none; }
-.fly .track .rail { position: absolute; left: 23px; top: 14px; bottom: 14px; width: 2px; border-radius: 1px; background: rgba(255,255,255,.18); overflow: hidden; }
-.fly .track .rail i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: var(--accent); }
-.fly .track .handle { position: absolute; left: 15px; width: 18px; height: 18px; margin-top: -9px; top: calc(100% - 14px); border-radius: 50%; background: #f4f5f7; box-shadow: 0 1px 6px rgba(0,0,0,.45); }
-.fly .track:focus-visible .handle { outline: 2px solid var(--accent); outline-offset: 2px; }
-#play.gl .fly .track { display: block; }
-#play.gl .fly button { display: none; }
-#play.gl .fly { padding: 6px 0 8px; }
+/* the bird on its thread (from the sandbox): shown while you are up. Its height on the thread is the height you look from */
+#lift { right: calc(max(var(--in), env(safe-area-inset-right, 0px)) + 78px); bottom: calc(var(--low) + 18px + env(safe-area-inset-bottom, 0px)); visibility: hidden; opacity: 0; transition: opacity .3s, visibility .3s; }
+#lift.up, #lift.held { visibility: visible; opacity: 1; }
+.fly { position: relative; display: grid; justify-items: center; gap: 6px; }
+.fly .rb { display: none; }
+.fly .track { position: relative; width: 20px; height: min(230px, calc(100vh - 190px)); touch-action: none; cursor: grab; outline: none; }
+.fly .track:active { cursor: grabbing; }
+.fly .thread { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke: var(--cut-snow); stroke-width: 1.6; filter: drop-shadow(0 0 2px var(--cut-halo)); }
+.fly .handle { position: absolute; left: -34px; bottom: -17px; width: 84px; height: 62px; will-change: transform; }
+.fly .track:focus-visible .handle { outline: 2px solid var(--accent); border-radius: 30px; }
+.fly .alt { position: absolute; right: 62px; bottom: 2px; font: italic 400 22px/1 var(--f-hand); font-size-adjust: none; color: var(--cut-snow); white-space: nowrap; pointer-events: none; text-shadow: 0 1px 8px var(--cut-halo), 0 0 3px var(--cut-halo); }
+.fly .alt small { font-size: 17px; margin-left: 4px; }
+.bird { width: 100%; height: 100%; }
+.bird path { stroke: var(--cut-ink); stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+.bird .bo { fill: #d8c9b6; } .bird .belly { fill: var(--cut-snow); stroke: none; } .bird .hood { fill: #8a7f86; stroke: none; } .bird .bill { fill: var(--cut-copper); } .bird .bar { stroke-width: 1.9; }
+.bird .wing { fill: #efe2cf; } .bird .tip { fill: #5c6377; } .bird .vein { stroke-width: 1; opacity: .55; } .bird .far { fill: #8f8893; }
+.bird .w1, .bird .w2 { transform-origin: 44px 32px; transform: scale(1.1,.92); transition: transform .5s var(--cut-out); }
+.beat .w1 { animation: cut-beat .5s ease-in-out infinite; } .beat .w2 { animation: cut-beat .5s ease-in-out .04s infinite; }
+@media (prefers-reduced-motion: reduce) { .beat .w1, .beat .w2 { animation: none; } }
+/* without WebGL2 the height goes in steps */
+#play:not(.gl) #up-btn, #play:not(.gl) .fly .track { display: none; }
+#play:not(.gl) .fly .rb { display: block; }
+@media (max-width: 640px) { #play:has(#info:not(.off)) #lift { bottom: calc(272px + env(safe-area-inset-bottom, 0px)); } }   /* above an open peak card */
+#play:not(.gl) #lift { visibility: visible; opacity: 1; }
+#play:not(.gl) .fly .alt { position: static; }
+.fly .rb:disabled { opacity: .5; cursor: default; }
 
-/* compass rose (top right) */
-#rose svg { width: 30px; height: 30px; transition: none; }
-#rose.follows { box-shadow: 0 0 0 2.5px var(--accent), 0 2px 10px rgba(0,0,0,.22); }   /* the view turns with the phone */
-#turn-say { position: absolute; top: 76px; right: 0; opacity: 0; transition: opacity .35s; pointer-events: none; color: var(--rose-txt); background: var(--rose-bg); }
+/* compass (top right) */
+#rose.follows .bd { stroke: var(--cut-copper); stroke-width: 4; }   /* the view turns with the phone */
+#turn-say { position: absolute; top: calc(100% + 8px); right: 0; opacity: 0; transition: opacity .35s; pointer-events: none; }
 #turn-say.on { opacity: 1; }
-.tr-row { display: flex; gap: 8px; align-items: center; }
-#rose-deg { font: 600 11px/1 var(--f-mono); color: var(--rose-txt); background: var(--rose-bg); padding: 4px 7px; border-radius: 999px; }
 
 #mini {
   width: 168px; height: 168px; border-radius: 50%; background: var(--mini-bg);
@@ -488,8 +470,6 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
   transform-origin: 0 100%;
 }
 #tune.off { transform: translateX(-6px) scale(.96); opacity: 0; pointer-events: none; }
-#play.tuning .c-ml { opacity: 0; pointer-events: none; }
-.c-ml { transition: opacity .25s; }
 .t-lab { display: flex; justify-content: space-between; align-items: baseline; font-size: 13.5px; font-style: italic; letter-spacing: .01em; color: var(--panel-mute); }
 .t-lab b { font: 500 11px var(--f-mono); letter-spacing: 0; text-transform: none; color: var(--panel-fg); }
 .t-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -540,7 +520,7 @@ body[data-theme=dark] .card.map-off { background: var(--c-chrome); }
 #info .acts { display: flex; gap: 6px; grid-row: 1 / span 2; grid-column: 2; }
 #info .acts:empty { display: none; }
 /* what can I see? (src/in-view.js) */
-#inview { position: absolute; z-index: 24; box-sizing: border-box; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 60px); bottom: calc(56px + env(safe-area-inset-bottom, 0px)); width: 330px; max-height: min(520px, calc(100% - 130px));
+#inview { position: absolute; z-index: 24; box-sizing: border-box; left: calc(max(14px, env(safe-area-inset-left, 0px)) + 70px); bottom: calc(60px + env(safe-area-inset-bottom, 0px)); width: 330px; max-height: min(520px, calc(100% - 130px));
   display: flex; flex-direction: column; background: var(--iv-bg); color: var(--iv-fg); border: 1px solid var(--panel-line); border-radius: 18px; box-shadow: 0 14px 34px rgba(47,53,64,.2); overflow: hidden; font-family: var(--f-text); animation: iv-in .28s var(--ease-glide); }
 body { --iv-bg: #15181d; --iv-fg: #e8ebef; --iv-mute: #b9c1cc; }
 body[data-theme=light] { --iv-bg: #f8f5ee; --iv-fg: #2f3540; --iv-mute: #5f6774; }
@@ -570,13 +550,13 @@ body[data-theme=dark] .iv-back { color: var(--accent); }
 .mark.pop { transform: scale(1.22); }
 .mark.txtbtn { width: auto; padding: 0 14px; border-radius: 19px; font-size: 13px; font-weight: 600; background: var(--accent); color: #ffffff; }
 
-#vpbar { position: absolute; z-index: 16; left: 50%; bottom: calc(56px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); transition: opacity .2s, visibility .2s; }
-#pl-name { max-width: min(36vw, 420px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#vpbar { position: absolute; z-index: 16; left: 50%; bottom: calc(50px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); transition: opacity .2s, visibility .2s; display: flex; align-items: baseline; gap: 8px; max-width: calc(100% - 136px);
+  padding: 6px 4px; border: 0; background: none; cursor: pointer; font: italic 400 22px/1 var(--f-hand); font-size-adjust: none; color: var(--cut-snow); text-shadow: 0 1px 8px var(--cut-halo), 0 0 3px var(--cut-halo); white-space: nowrap; }
+#pl-name { font-weight: 400; overflow: hidden; text-overflow: ellipsis; padding: 4px 2px; margin: -4px 0; }
+#pl-elev { font-size: 17px; }
 #vpbar.off { opacity: 0; pointer-events: none; visibility: hidden; }
-#vpbar svg { width: 15px; height: 15px; fill: currentColor; }
-#vpbar { cursor: pointer; border: 0; font-family: inherit; font-weight: inherit; font-size-adjust: inherit; letter-spacing: inherit; }
-body[data-theme=light] #play #vpbar { border: 0; }
-#vpbar .sun { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; opacity: .7; margin-left: 2px; }
+#vpbar .sun { flex: none; width: 17px; height: 17px; align-self: center; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; filter: drop-shadow(0 0 2px var(--cut-halo)); }
+@media (max-width: 640px) { #vpbar { font-size: 19px; gap: 6px; } #pl-elev { font-size: 15px; } }
 #info .day { height: 38px; width: 148px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 19px; background: rgba(255,255,255,.08); color: inherit; font: 500 16px/1 var(--f-mono); color-scheme: dark; }
 @media (max-width: 640px) { #info:has(.day, .txtbtn) { z-index: 21; background: #141518; bottom: calc(104px + env(safe-area-inset-bottom, 0px)); } }   /* the whole card over the side buttons, clear of the lowest row */
 
@@ -596,7 +576,7 @@ body[data-theme=light] #play #vpbar { border: 0; }
 #guess .msg { font-size: 13px; min-height: 18px; color: #aab0ba; }
 #guess .msg.bad { color: var(--bad); } #guess .msg.good { color: var(--good); }
 #guess.shake { animation: shake .35s; }
-#guess .btn { color: #eef0f3; }
+body #guess .btn { background: var(--cut-paper); border: 1.4px solid var(--cut-edge); border-radius: 9px 7px 10px 6px; color: var(--cut-ink); font: italic 400 18px/1.2 var(--f-hand); font-size-adjust: none; }   /* paper on both themes: in the light one the words were white on white */
 @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 .ac { display: grid; gap: 2px; max-height: 180px; overflow: auto; }
 .ac button { text-align: left; border: 0; background: transparent; color: #eef0f3; padding: 7px 8px; border-radius: 8px; font-size: 14px; cursor: pointer; }
@@ -619,7 +599,6 @@ body[data-theme=light] #play #vpbar { border: 0; }
 @media (max-width: 640px) {
   .brand span, .hide-sm { display: none; }
   #mini { width: 120px; height: 120px; }
-  .rb { width: 44px; height: 44px; }
   .grid { grid-template-columns: auto repeat(4, 42px); }
   .grid .rivers { display: none; }
   .grid-panel { padding: 10px; }

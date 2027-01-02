@@ -5,6 +5,7 @@ H.run('outline: copper skyline (camera overlay look), both themes', async (keep)
     const { page, browser, errors } = await H.open({ theme, noMap: true });
     keep(browser);
     await H.enter(page, 'pangarchulla');
+    await page.addStyleTag({ content: '#home, #home *, #play *:not(#stage):not(#gl) { visibility: hidden !important; }' });   // count the drawing alone: the buttons have copper in them too, and the map's page is still fading out
     const count = async () => { const px = await H.pixels(page); let c = 0;
       for (let y = 60; y < px.height - 60; y += 2) for (let x = 0; x < px.width; x += 3) { const [r, g, b] = px.px(x, y); if (r - b > 50 && r > 120 && g > 60 && g < r - 20) c++; } return c; };
     const before = await count();

@@ -121,9 +121,9 @@ const Treks = (() => {
   }
   function addButton() {
     const bar = document.querySelector('#home .bar'); if (!bar || $('lp-treks-chip')) return;
-    const chip = document.createElement('button'); chip.className = 'lp-chip'; chip.id = 'lp-treks-chip'; chip.type = 'button';
-    chip.setAttribute('aria-haspopup', 'true'); chip.title = 'Treks: fly a whole trek in 3D'; chip.innerHTML = `${TREK_SVG}<span>Treks</span>`;
-    bar.insertBefore(chip, bar.querySelector('.lp-icons'));
+    const chip = document.createElement('button'); chip.className = 'rb'; chip.id = 'lp-treks-chip'; chip.type = 'button';
+    chip.setAttribute('aria-haspopup', 'true'); chip.title = 'Treks: fly a whole trek in 3D'; chip.setAttribute('aria-label', 'Treks'); Paper.dress(chip, 'treks');
+    bar.prepend(chip);
     renderPop(); chip.onclick = (e) => { renderPop(); togglePop($('lp-treks'), e.currentTarget); if (!$('lp-treks').hidden) Sound.tick(); };
   }
   // the panorama's round trek button: shown only on a viewpoint where a trek ends

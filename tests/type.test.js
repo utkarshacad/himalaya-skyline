@@ -18,12 +18,11 @@ H.run('type: panorama and trek film use the token fonts', async (keep) => {
     const f = await page.evaluate(() => {
       const ff = (el) => el ? getComputedStyle(el).fontFamily : '';
       return { tag: ff(document.querySelector('.pk .txt')), num: ff(document.querySelector('.pk .txt small')),
-        pill: ff(document.querySelector('#play .pill')), deg: ff(document.getElementById('rose-deg')) };
+        pill: ff(document.querySelector('#play .pill')), hand: [...document.querySelectorAll('#vpbar, #fly-alt')].map(ff) };
     });
     H.check(/Cormorant/.test(f.tag), `${theme}: peak tags are Cormorant (${f.tag})`);
     H.check(/JetBrains/.test(f.num), `${theme}: peak heights are JetBrains Mono (${f.num})`);
-    H.check(/Cormorant/.test(f.pill), `${theme}: panorama pills are Cormorant (${f.pill})`);
-    H.check(/JetBrains/.test(f.deg), `${theme}: the bearing readout is JetBrains Mono (${f.deg})`);
+    H.check([f.pill, ...f.hand].every((x) => /^"?IM Fell English/.test(x)), `${theme}: the paper slips, the place's name and the bird's height are IM Fell English (${f.pill})`);
     H.check(errors.filter(e => !/fonts/.test(e)).length === 0, `${theme}: no console errors`);
     await browser.close();
   }

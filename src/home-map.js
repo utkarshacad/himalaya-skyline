@@ -145,7 +145,7 @@ function initMap() {
     cancelPendingTileRequestsWhileZooming: false, maxZoom: 14,   // coarse tiles keep arriving during a flight, so there is always something under the camera
   };
   map = window.ENGINE_TERRA ? new Terra({ ...mapOpts, dark: PREFS.theme === 'dark' }) : new maplibregl.Map(mapOpts);
-  if (!window.ENGINE_TERRA) map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+  if (!window.ENGINE_TERRA) map.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showZoom: false }), 'top-right');
   const Mk = window.ENGINE_TERRA ? Terra.Marker : maplibregl.Marker;
   smoothMap(); mapMouseTurn();
   map.once('style.load', applyMapTheme); map.on('load', applyMapTheme);
@@ -247,12 +247,9 @@ function smoothMap() {
     const r = box.getBoundingClientRect();
     push(dz, map.unproject([e.clientX - r.left, e.clientY - r.top]));
   }, { passive: false });
-  // the zoom and compass buttons feed the same spring
+  // MapLibre's own compass button ends the spring first (Terra has none; the + and - are the page's: #map-tools)
   const wire = () => {
-    const zi = document.querySelector('#home .maplibregl-ctrl-zoom-in'), zo = document.querySelector('#home .maplibregl-ctrl-zoom-out'), cp = document.querySelector('#home .maplibregl-ctrl-compass');
-    if (!zi) return setTimeout(wire, 200);
-    const btn = (dz) => (e) => { e.preventDefault(); e.stopPropagation(); push(dz, null); };
-    zi.addEventListener('click', btn(1), true); zo.addEventListener('click', btn(-1), true);
+    const cp = document.querySelector('#home .maplibregl-ctrl-compass'); if (!cp) return;
     cp.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); Glide.stop(); map.easeTo({ bearing: 0, pitch: 0, duration: 1100, easing: glideIO }); }, true);
   };
   wire();
@@ -407,7 +404,7 @@ function mapUnavailable(why) {
   const box = document.createElement('div'), tag = document.createElement('span'), p = document.createElement('p');
   box.className = 'card map-off'; box.setAttribute('role', 'status'); tag.className = 'tag';
   tag.textContent = 'Map unavailable'; p.textContent = MAP_OFF_TEXT[why] || MAP_OFF_TEXT.error;
-  box.append(tag, p); $('map').replaceChildren(box);
+  box.append(tag, p); $('map').replaceChildren(box); $('map-tools').hidden = true;
 }
 // Terra's terrain picture failed to arrive and is being asked for again: say so instead of showing an empty sky
 function mapWaiting(on) {
@@ -434,9 +431,12 @@ function startMapLibre() {
     refreshHome();
   });
 }
+// the paper buttons at the bottom right, for both map engines
+for (const [id, go] of [['map-in', () => MapNav.zoom(0.75)], ['map-out', () => MapNav.zoom(-0.75)],
+  ['map-reset', () => { if (!map.overview) return MapNav.range(); Glide.stop(); map.overview(reduced ? 0 : 1400); }]])
+  $(id).onclick = () => { if (!map) return; go(); try { Sound.tick(); } catch (e) {} };
 if (window.ENGINE_TERRA) {
   try { initMap(); } catch (e) { console.warn('map: Terra could not start, falling back to MapLibre:', e && e.message); map = null; }
   if (!map) { window.ENGINE_TERRA = false; $('map').replaceChildren(); startMapLibre(); }
-  if (map && map.overview) { const rb = $('map-reset'); rb.hidden = false; rb.onclick = () => { if (typeof Glide !== 'undefined' && Glide.stop) Glide.stop(); map.overview(reduced ? 0 : 1400); try { Sound.tick(); } catch (e) {} }; }
   if (map) { map.jumpTo(rangeCam()); refreshHome(); }   // the whole range on this screen, from the first picture on: it may be up before landing.js has run
 } else startMapLibre();
