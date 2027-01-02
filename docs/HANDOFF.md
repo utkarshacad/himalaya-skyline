@@ -6,6 +6,11 @@ What changed lately and what must not be undone, newest first. Several of the ow
 - **In the same PR as your change:** add an entry at the top, 5-10 lines: what changed, which files, what others must keep working. Say it if another thread has to do something.
 - **Keep it short:** past about 40 KB, move the oldest entries to a file in `docs/archive/`.
 
+## 2027-01-02, owner's agent: no card over a dive
+
+- The owner's card for Kala Patthar was still open inside the panorama and had to be closed by hand. The card does close at the tap on Dive in, but the map's places could still be touched while the camera flew, and that opened a card again, on top of the panorama. Seen on the live site by touching the place during the dive; the owner's own touch was not recorded.
+- `selectVp` and the treks' `open` now do nothing while a dive runs (`Warm.diving`). Test: `tests/dive-hold.test.js`, which fails without it.
+
 ## 2027-01-01, owner's agent: three names stood on the wrong mountain
 
 - Changabang's position was Kalanka's, Bandarpunch's was Kalanag's, and Jannu's was a shoulder 700 m east of its top: in December they had been moved "onto the highest terrain within a few km", which finds the higher neighbour. All three are now at OpenStreetMap's summits. Pandim, Machapuchare and Chomolhari moved by about half a kilometre, also to OpenStreetMap's.
